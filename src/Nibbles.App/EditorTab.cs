@@ -23,6 +23,7 @@ internal sealed class EditorTab : INotifyPropertyChanged
     private static IRawTheme? dark, light;
     private readonly DispatcherTimer autosave = new() { Interval = TimeSpan.FromMilliseconds(800) };
     private readonly TextMate.Installation textMate;
+    private readonly Gutter gutter;
     private TextFile file;
     private bool loading;
     private string? problem;
@@ -32,14 +33,14 @@ internal sealed class EditorTab : INotifyPropertyChanged
         this.file = file;
         Editor = new TextEditor
         {
-            ShowLineNumbers = true,
             FontSize = fontSize,
-            Padding = new Thickness(8, 0, 0, 0),
         };
+        gutter = new Gutter(Editor.TextArea);
+        Editor.TextArea.LeftMargins.Insert(0, gutter);
+        Editor.TextArea.TextView.Margin = new Thickness(6, 0, 0, 0);
         Editor[!TextEditor.FontFamilyProperty] = Editor.GetResourceObservable("CodeFont").ToBinding();
         Editor[!TextEditor.BackgroundProperty] = Editor.GetResourceObservable("EditorBrush").ToBinding();
         Editor[!TextEditor.ForegroundProperty] = Editor.GetResourceObservable("EditorTextBrush").ToBinding();
-        Editor[!TextEditor.LineNumbersForegroundProperty] = Editor.GetResourceObservable("LineNumberBrush").ToBinding();
         Editor.Options.HighlightCurrentLine = true;
         Editor.Options.AllowScrollBelowDocument = true;
 
@@ -271,6 +272,12 @@ internal sealed class EditorTab : INotifyPropertyChanged
         if (first > 0 && last - first >= 2)
         {
             FoldingManager folding = FoldingManager.Install(Editor.TextArea);
+            // The gutter draws the folds' chevrons in place of the editor's own boxed markers.
+            foreach (FoldingMargin margin in Editor.TextArea.LeftMargins.OfType<FoldingMargin>().ToList())
+            {
+                Editor.TextArea.LeftMargins.Remove(margin);
+            }
+            gutter.Folding = folding;
             FoldingSection section = folding.CreateFolding(
                 document.GetLineByNumber(first).Offset, document.GetLineByNumber(last).EndOffset);
             section.Title = "# …";

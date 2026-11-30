@@ -17,6 +17,7 @@
           <SolidColorBrush x:Key="EditorBrush" Color="#0F131C" />
           <SolidColorBrush x:Key="EditorTextBrush" Color="#D3DAE6" />
           <SolidColorBrush x:Key="LineNumberBrush" Color="#7A869E" />
+          <SolidColorBrush x:Key="LineNumberCurrentBrush" Color="#FFB547" />
           <SolidColorBrush x:Key="EditorSelectionBrush" Color="#22407F" />
           <SolidColorBrush x:Key="CaretBrush" Color="#FFB547" />
           <SolidColorBrush x:Key="TextBrush" Color="#D5DAE3" />
@@ -37,6 +38,7 @@
           <SolidColorBrush x:Key="EditorBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="EditorTextBrush" Color="#1A2232" />
           <SolidColorBrush x:Key="LineNumberBrush" Color="#6B7488" />
+          <SolidColorBrush x:Key="LineNumberCurrentBrush" Color="#A35E00" />
           <SolidColorBrush x:Key="EditorSelectionBrush" Color="#C9DBFF" />
           <SolidColorBrush x:Key="CaretBrush" Color="#B86A00" />
           <SolidColorBrush x:Key="TextBrush" Color="#1F2430" />
