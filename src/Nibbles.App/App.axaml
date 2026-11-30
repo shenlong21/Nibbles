@@ -1,0 +1,100 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Nibbles.App.App">
+  <Application.Resources>
+    <ResourceDictionary>
+      <FontFamily x:Key="CodeFont">JetBrains Mono, Cascadia Mono, Consolas</FontFamily>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <LinearGradientBrush x:Key="TitleBrush" StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Offset="0" Color="#1D2F6B" />
+            <GradientStop Offset="1" Color="#11414D" />
+          </LinearGradientBrush>
+          <SolidColorBrush x:Key="PanelBrush" Color="#1A1F2B" />
+          <SolidColorBrush x:Key="EditorBrush" Color="#0F141C" />
+          <SolidColorBrush x:Key="TextBrush" Color="#D5DAE3" />
+          <SolidColorBrush x:Key="MutedBrush" Color="#7D8794" />
+          <SolidColorBrush x:Key="AccentBrush" Color="#4C8DFF" />
+          <SolidColorBrush x:Key="SelectionBrush" Color="#1E3463" />
+          <SolidColorBrush x:Key="HoverBrush" Color="#18FFFFFF" />
+          <SolidColorBrush x:Key="LineBrush" Color="#181F2B" />
+          <SolidColorBrush x:Key="BorderLineBrush" Color="#262D3A" />
+          <SolidColorBrush x:Key="WarningBrush" Color="#4A3A12" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <LinearGradientBrush x:Key="TitleBrush" StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Offset="0" Color="#D9E2FA" />
+            <GradientStop Offset="1" Color="#D5EEF0" />
+          </LinearGradientBrush>
+          <SolidColorBrush x:Key="PanelBrush" Color="#F2F3F6" />
+          <SolidColorBrush x:Key="EditorBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="TextBrush" Color="#1F2430" />
+          <SolidColorBrush x:Key="MutedBrush" Color="#6A7280" />
+          <SolidColorBrush x:Key="AccentBrush" Color="#2F6FEB" />
+          <SolidColorBrush x:Key="SelectionBrush" Color="#CFDEFC" />
+          <SolidColorBrush x:Key="HoverBrush" Color="#12000000" />
+          <SolidColorBrush x:Key="LineBrush" Color="#F3F5F9" />
+          <SolidColorBrush x:Key="BorderLineBrush" Color="#DADDE3" />
+          <SolidColorBrush x:Key="WarningBrush" Color="#FFF0C2" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
+
+    <Style Selector="Window">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+
+    <!-- Flat buttons for the title bar, the strip and tabs. -->
+    <Style Selector="Button.flat">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Focusable" Value="False" />
+    </Style>
+    <Style Selector="Button.flat:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+    <Style Selector="Button.strip">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="4,2" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Button.strip.active /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+    </Style>
+
+    <Style Selector="TreeViewItem">
+      <Setter Property="MinHeight" Value="26" />
+    </Style>
+    <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
+      <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+    </Style>
+
+    <!-- The tab bar: an accent underline marks the active tab. -->
+    <Style Selector="ListBox.tabs ListBoxItem">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="2,4,2,0" />
+      <Setter Property="CornerRadius" Value="6,6,0,0" />
+    </Style>
+    <Style Selector="ListBox.tabs ListBoxItem /template/ ContentPresenter">
+      <Setter Property="BorderThickness" Value="0,0,0,2" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.tabs ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+  </Application.Styles>
+</Application>

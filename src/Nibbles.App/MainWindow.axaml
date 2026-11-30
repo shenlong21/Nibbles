@@ -1,0 +1,179 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:Nibbles.App"
+        x:Class="Nibbles.App.MainWindow"
+        Title="Nibbles" Width="1200" Height="760" MinWidth="640" MinHeight="400"
+        Background="{DynamicResource EditorBrush}"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="40"
+        WindowDecorations="BorderOnly">
+  <Grid RowDefinitions="40,*,26">
+
+    <!-- Title bar -->
+    <Border x:Name="TitleBar" Background="{DynamicResource TitleBrush}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+          <Button x:Name="MenuButton" Classes="flat" Content="☰" ToolTip.Tip="Menu" Margin="4">
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                <MenuItem Header="Open Folder…" Click="OnOpenFolder" InputGesture="Ctrl+K" />
+                <MenuItem Header="Open File…" Click="OnOpenFile" InputGesture="Ctrl+O" />
+                <MenuItem Header="Save" Click="OnSave" InputGesture="Ctrl+S" />
+                <MenuItem Header="Close Tab" Click="OnCloseActive" InputGesture="Ctrl+W" />
+                <Separator />
+                <MenuItem Header="Exit" Click="OnClose" />
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+          <Button x:Name="ProjectButton" Classes="flat" Click="OnOpenFolder" ToolTip.Tip="Open another folder"
+                  FontWeight="SemiBold" Margin="4" />
+          <Button x:Name="BranchButton" Classes="flat" Margin="4" ToolTip.Tip="Switching branches comes with the Git panel" />
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button x:Name="SettingsButton" Classes="flat" Content="⚙" ToolTip.Tip="Settings" Margin="4">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedRight">
+                <StackPanel Spacing="8" Width="200">
+                  <TextBlock Text="Theme" />
+                  <ComboBox x:Name="ThemeBox" HorizontalAlignment="Stretch">
+                    <ComboBoxItem>System</ComboBoxItem>
+                    <ComboBoxItem>Dark</ComboBoxItem>
+                    <ComboBoxItem>Light</ComboBoxItem>
+                  </ComboBox>
+                  <TextBlock Text="Font size" />
+                  <NumericUpDown x:Name="FontSizeBox" Minimum="8" Maximum="32" Increment="1" FormatString="0" />
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          <Button Classes="flat" Content="—" Width="46" CornerRadius="0" Click="OnMinimize" ToolTip.Tip="Minimize" />
+          <Button Classes="flat" Content="▢" Width="46" CornerRadius="0" Click="OnMaximize" ToolTip.Tip="Maximize" />
+          <Button Classes="flat" Content="✕" Width="46" CornerRadius="0" Click="OnClose" ToolTip.Tip="Close" />
+        </StackPanel>
+        <Panel />
+      </DockPanel>
+    </Border>
+
+    <Grid Grid.Row="1" x:Name="Body" ColumnDefinitions="Auto,280,4,*">
+      <!-- Left strip -->
+      <Border Background="{DynamicResource PanelBrush}">
+        <StackPanel>
+          <Button x:Name="ExplorerStrip" Classes="flat strip active" Content="🗀" ToolTip.Tip="Explorer" Click="OnStrip" />
+          <Button x:Name="SearchStrip" Classes="flat strip" Content="⌕" ToolTip.Tip="Search" Click="OnStrip" />
+          <Button x:Name="GitStrip" Classes="flat strip" Content="⎇" ToolTip.Tip="Git" Click="OnStrip" />
+          <Button x:Name="TerminalStrip" Classes="flat strip" Content="&gt;_" ToolTip.Tip="Terminal" Click="OnStrip" />
+        </StackPanel>
+      </Border>
+
+      <!-- Side panel -->
+      <Border Grid.Column="1" x:Name="SidePanel" Background="{DynamicResource PanelBrush}">
+        <DockPanel>
+          <TextBlock x:Name="PanelTitle" DockPanel.Dock="Top" Text="Explorer" FontWeight="SemiBold" Margin="10,8" />
+          <Panel>
+            <DockPanel x:Name="ExplorerView">
+              <TextBox x:Name="FilterBox" DockPanel.Dock="Top" Margin="6,0,6,6" PlaceholderText="Filter files" />
+              <Panel>
+                <TreeView x:Name="Tree" Background="Transparent">
+                  <TreeView.Styles>
+                    <Style Selector="TreeViewItem" x:DataType="app:ExplorerNode">
+                      <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                    </Style>
+                  </TreeView.Styles>
+                  <TreeView.ItemTemplate>
+                    <TreeDataTemplate x:DataType="app:ExplorerNode" ItemsSource="{Binding Children}">
+                      <StackPanel Orientation="Horizontal" Spacing="7" Background="Transparent">
+                        <TextBlock Text="{Binding Icon}" Width="18" FontSize="11" TextAlignment="Center"
+                                   VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" />
+                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </TreeDataTemplate>
+                  </TreeView.ItemTemplate>
+                  <TreeView.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="New File…" Click="OnNewFile" />
+                      <MenuItem Header="New Folder…" Click="OnNewFolder" />
+                      <Separator />
+                      <MenuItem Header="Rename…" Click="OnRename" InputGesture="F2" />
+                      <MenuItem Header="Delete" Click="OnDelete" InputGesture="Delete" />
+                    </ContextMenu>
+                  </TreeView.ContextMenu>
+                </TreeView>
+                <ListBox x:Name="Matches" Background="Transparent" IsVisible="False" />
+              </Panel>
+            </DockPanel>
+            <TextBlock x:Name="LaterNote" IsVisible="False" Margin="10" TextWrapping="Wrap"
+                       Foreground="{DynamicResource MutedBrush}" />
+          </Panel>
+        </DockPanel>
+      </Border>
+
+      <GridSplitter Grid.Column="2" x:Name="Splitter" Background="{DynamicResource PanelBrush}" ResizeDirection="Columns" />
+
+      <!-- Tabs, breadcrumbs and editor -->
+      <DockPanel Grid.Column="3">
+        <ListBox x:Name="Tabs" DockPanel.Dock="Top" Classes="tabs" Height="38" Background="{DynamicResource EditorBrush}"
+                 ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="app:EditorTab">
+              <StackPanel Orientation="Horizontal" Background="Transparent" Height="32" ToolTip.Tip="{Binding Path}"
+                          PointerPressed="OnTabPressed">
+                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" Margin="12,0,4,0" />
+                <Button Classes="flat" Content="✕" FontSize="10" Padding="6,2" Margin="0,5,4,5" Click="OnCloseTab" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <StackPanel x:Name="Breadcrumbs" DockPanel.Dock="Top" Orientation="Horizontal" Height="28"
+                    Margin="8,0" />
+
+        <Border x:Name="ProblemBar" DockPanel.Dock="Top" Background="{DynamicResource WarningBrush}"
+                Padding="10,4" IsVisible="False">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+              <!-- Not focusable: taking the editor's focus would save the edits before they are dropped. -->
+              <Button Content="Reload from disk" Click="OnReload" Focusable="False" />
+              <Button Content="Overwrite" Click="OnOverwrite" Focusable="False" />
+            </StackPanel>
+            <TextBlock x:Name="ProblemText" VerticalAlignment="Center" TextWrapping="Wrap" />
+          </DockPanel>
+        </Border>
+
+        <Panel>
+          <TextBlock x:Name="Empty" Text="Open a file from the explorer." HorizontalAlignment="Center"
+                     VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" />
+          <ContentControl x:Name="EditorHost" />
+        </Panel>
+      </DockPanel>
+    </Grid>
+
+    <!-- Status bar -->
+    <Border Grid.Row="2" Background="{DynamicResource EditorBrush}" BorderThickness="0,1,0,0"
+            BorderBrush="{DynamicResource BorderLineBrush}">
+      <DockPanel Margin="10,0">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+          <StackPanel.Styles>
+            <Style Selector="TextBlock">
+              <Setter Property="FontSize" Value="12" />
+              <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            </Style>
+          </StackPanel.Styles>
+          <TextBlock x:Name="BranchStatus" />
+          <TextBlock x:Name="CaretStatus" />
+          <TextBlock x:Name="EolStatus" />
+          <TextBlock x:Name="EncodingStatus" />
+          <TextBlock x:Name="IndentStatus" />
+          <TextBlock x:Name="LanguageStatus" />
+        </StackPanel>
+        <TextBlock x:Name="PathStatus" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

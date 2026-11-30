@@ -3,6 +3,7 @@
     <Project Path="prototypes/Nibbles.Prototype/Nibbles.Prototype.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Nibbles.App/Nibbles.App.csproj" />
     <Project Path="src/Nibbles.Core/Nibbles.Core.csproj" />
     <Project Path="src/Nibbles.Terminal/Nibbles.Terminal.csproj" />
   </Folder>

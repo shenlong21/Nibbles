@@ -1,0 +1,89 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using Nibbles.Core;
+
+namespace Nibbles.App;
+
+/// <summary>A file or folder in the explorer's tree. A folder reads its children when it is first expanded.</summary>
+internal sealed class ExplorerNode : INotifyPropertyChanged
+{
+    private bool expanded;
+    private bool read;
+
+    public ExplorerNode(string path, bool isFolder, string? name = null)
+    {
+        Path = path;
+        IsFolder = isFolder;
+        Name = name ?? System.IO.Path.GetFileName(path);
+        if (isFolder)
+        {
+            // A stand-in, so the folder shows its arrow before it is read.
+            Children.Add(new ExplorerNode(string.Empty, false, string.Empty));
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public string Path { get; }
+
+    public string Name { get; }
+
+    public bool IsFolder { get; }
+
+    public string Icon => IsFolder ? "📁" : System.IO.Path.GetExtension(Path).ToLowerInvariant() switch
+    {
+        ".ps1" or ".psm1" or ".psd1" => ">_",
+        ".sh" or ".bash" => "$",
+        ".md" => "M↓",
+        ".json" => "{}",
+        ".yml" or ".yaml" => "Y",
+        _ => "≡",
+    };
+
+    public ObservableCollection<ExplorerNode> Children { get; } = [];
+
+    public bool IsExpanded
+    {
+        get => expanded;
+        set
+        {
+            if (expanded != value)
+            {
+                expanded = value;
+                if (value && !read)
+                {
+                    Refresh();
+                }
+                PropertyChanged?.Invoke(this, new(nameof(IsExpanded)));
+            }
+        }
+    }
+
+    /// <summary>Reads the folder again, keeping the nodes that are still there, with what they have expanded.</summary>
+    public void Refresh()
+    {
+        if (!IsFolder || (!expanded && !read))
+        {
+            return;
+        }
+        Dictionary<(string, bool), ExplorerNode> before = Children
+            .Where(child => child.Path.Length > 0)
+            .ToDictionary(child => (child.Path, child.IsFolder));
+        List<ExplorerNode> now = [.. Workspace.Children(Path).Select(entry =>
+            before.GetValueOrDefault((entry.FullName, entry is DirectoryInfo))
+            ?? new ExplorerNode(entry.FullName, entry is DirectoryInfo))];
+        read = true;
+        if (!now.SequenceEqual(Children))
+        {
+            Children.Clear();
+            foreach (ExplorerNode child in now)
+            {
+                Children.Add(child);
+            }
+        }
+        foreach (ExplorerNode child in now)
+        {
+            child.Refresh();
+        }
+    }
+}

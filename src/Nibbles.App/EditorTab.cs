@@ -1,0 +1,261 @@
+using System.ComponentModel;
+using System.Text;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using AvaloniaEdit;
+using AvaloniaEdit.Folding;
+using AvaloniaEdit.TextMate;
+using Nibbles.Core;
+using TextMateSharp.Grammars;
+
+namespace Nibbles.App;
+
+/// <summary>An open file: its editor, and the autosave that writes it.</summary>
+internal sealed class EditorTab : INotifyPropertyChanged
+{
+    private static readonly RegistryOptions Grammars = new(ThemeName.DarkPlus);
+    private readonly DispatcherTimer autosave = new() { Interval = TimeSpan.FromMilliseconds(800) };
+    private readonly TextMate.Installation textMate;
+    private TextFile file;
+    private bool loading;
+    private string? problem;
+
+    private EditorTab(TextFile file, string text, double fontSize)
+    {
+        this.file = file;
+        Editor = new TextEditor
+        {
+            ShowLineNumbers = true,
+            FontSize = fontSize,
+            Padding = new Thickness(8, 0, 0, 0),
+        };
+        Editor[!TextEditor.FontFamilyProperty] = Editor.GetResourceObservable("CodeFont").ToBinding();
+        Editor[!TextEditor.BackgroundProperty] = Editor.GetResourceObservable("EditorBrush").ToBinding();
+        Editor[!TextEditor.ForegroundProperty] = Editor.GetResourceObservable("TextBrush").ToBinding();
+        Editor[!TextEditor.LineNumbersForegroundProperty] = Editor.GetResourceObservable("MutedBrush").ToBinding();
+        Editor.Options.HighlightCurrentLine = true;
+        Editor.Options.AllowScrollBelowDocument = true;
+
+        textMate = Editor.InstallTextMate(Grammars);
+        Language? language = Grammars.GetLanguageByExtension(System.IO.Path.GetExtension(file.Path).ToLowerInvariant());
+        LanguageName = language?.Aliases?.FirstOrDefault() ?? "Plain text";
+        if (language is not null)
+        {
+            textMate.SetGrammar(Grammars.GetScopeByLanguageId(language.Id));
+        }
+
+        SetText(text);
+        FoldHeader();
+        Editor.TextChanged += (_, _) =>
+        {
+            if (loading)
+            {
+                return;
+            }
+            Dirty = true;
+            autosave.Stop();
+            autosave.Start();
+        };
+        Editor.LostFocus += (_, _) => Save();
+        autosave.Tick += (_, _) => Save();
+        Editor.AttachedToVisualTree += (_, _) => ApplyTheme();
+        Editor.ActualThemeVariantChanged += (_, _) => ApplyTheme();
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public TextEditor Editor { get; }
+
+    public string Path => file.Path;
+
+    public string Name => System.IO.Path.GetFileName(file.Path);
+
+    public string Title => Problem is null ? Name : $"{Name} ⚠";
+
+    public string EncodingName => file.EncodingName;
+
+    public string LanguageName { get; }
+
+    /// <summary>Whether the editor holds text the file does not.</summary>
+    public bool Dirty { get; private set; }
+
+    /// <summary>Why the text is not being saved, or null.</summary>
+    public string? Problem
+    {
+        get => problem;
+        private set
+        {
+            if (problem != value)
+            {
+                problem = value;
+                PropertyChanged?.Invoke(this, new(nameof(Problem)));
+                PropertyChanged?.Invoke(this, new(nameof(Title)));
+            }
+        }
+    }
+
+    public static EditorTab Open(string path, double fontSize)
+    {
+        (TextFile file, string text) = TextFile.Load(path);
+        return new EditorTab(file, text, fontSize);
+    }
+
+    public void Save()
+    {
+        autosave.Stop();
+        if (!Dirty)
+        {
+            return;
+        }
+        try
+        {
+            if (file.Save(Editor.Text) == SaveResult.Saved)
+            {
+                Dirty = false;
+                Problem = null;
+            }
+            else
+            {
+                Problem = "This file was changed or deleted outside Nibbles, so your edits are not saved.";
+            }
+        }
+        catch (EncoderFallbackException)
+        {
+            Problem = $"A character cannot be saved as {file.EncodingName}.";
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
+        {
+            Problem = $"Could not save: {failed.Message}";
+        }
+    }
+
+    /// <summary>Takes in a change made on disk. Edits of the user's own are never replaced without asking.</summary>
+    public void CheckDisk()
+    {
+        try
+        {
+            if (!file.HasChangedOnDisk())
+            {
+                return;
+            }
+            if (Dirty)
+            {
+                Problem = "This file was changed or deleted outside Nibbles, so your edits are not saved.";
+            }
+            else if (File.Exists(file.Path))
+            {
+                Reload();
+            }
+            else
+            {
+                Problem = "This file was deleted or moved.";
+            }
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
+        {
+            // Still being written; the next change or activation looks again.
+        }
+    }
+
+    /// <summary>Reads the file again, dropping any edits.</summary>
+    public void Reload()
+    {
+        autosave.Stop();
+        try
+        {
+            (file, string text) = TextFile.Load(file.Path);
+            int caret = Editor.CaretOffset;
+            SetText(text);
+            Editor.CaretOffset = Math.Min(caret, text.Length);
+            Dirty = false;
+            Problem = null;
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Problem = $"Could not read: {failed.Message}";
+        }
+    }
+
+    /// <summary>Writes the editor's text over whatever the file holds now.</summary>
+    public void Overwrite()
+    {
+        try
+        {
+            if (File.Exists(file.Path))
+            {
+                (file, _) = TextFile.Load(file.Path);
+            }
+            else
+            {
+                File.WriteAllBytes(file.Path, []);
+                (file, _) = TextFile.Load(file.Path);
+            }
+            Dirty = true;
+            Save();
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Problem = $"Could not save: {failed.Message}";
+        }
+    }
+
+    /// <summary>Stops autosaving, for a tab whose file is going away.</summary>
+    public void Abandon()
+    {
+        autosave.Stop();
+        Dirty = false;
+    }
+
+    private void SetText(string text)
+    {
+        loading = true;
+        Editor.Text = text;
+        loading = false;
+    }
+
+    private void ApplyTheme()
+    {
+        textMate.SetTheme(Grammars.LoadTheme(
+            Editor.ActualThemeVariant == ThemeVariant.Light ? ThemeName.LightPlus : ThemeName.DarkPlus));
+        Editor.TextArea.TextView.CurrentLineBackground =
+            Editor.TryFindResource("LineBrush", Editor.ActualThemeVariant, out object? brush) ? brush as IBrush : null;
+        Editor.TextArea.TextView.CurrentLineBorder = new Pen(Brushes.Transparent);
+    }
+
+    /// <summary>Folds the comment lines a file opens with, when there are three or more.</summary>
+    private void FoldHeader()
+    {
+        var document = Editor.Document;
+        string marker = LanguageName.Contains("markdown", StringComparison.OrdinalIgnoreCase) ? "" : "#";
+        if (marker.Length == 0)
+        {
+            return;
+        }
+        int first = 0, last = 0;
+        foreach (var line in document.Lines)
+        {
+            string text = document.GetText(line).TrimStart();
+            if (line.LineNumber == 1 && text.StartsWith("#!"))
+            {
+                continue;
+            }
+            if (!text.StartsWith(marker))
+            {
+                break;
+            }
+            first = first == 0 ? line.LineNumber : first;
+            last = line.LineNumber;
+        }
+        if (first > 0 && last - first >= 2)
+        {
+            FoldingManager folding = FoldingManager.Install(Editor.TextArea);
+            FoldingSection section = folding.CreateFolding(
+                document.GetLineByNumber(first).Offset, document.GetLineByNumber(last).EndOffset);
+            section.Title = "# …";
+            section.IsFolded = true;
+        }
+    }
+}
