@@ -14,13 +14,17 @@
             <GradientStop Offset="1" Color="#11414D" />
           </LinearGradientBrush>
           <SolidColorBrush x:Key="PanelBrush" Color="#1A1F2B" />
-          <SolidColorBrush x:Key="EditorBrush" Color="#0F141C" />
+          <SolidColorBrush x:Key="EditorBrush" Color="#0F131C" />
+          <SolidColorBrush x:Key="EditorTextBrush" Color="#D3DAE6" />
+          <SolidColorBrush x:Key="LineNumberBrush" Color="#7A869E" />
+          <SolidColorBrush x:Key="EditorSelectionBrush" Color="#22407F" />
+          <SolidColorBrush x:Key="CaretBrush" Color="#FFB547" />
           <SolidColorBrush x:Key="TextBrush" Color="#D5DAE3" />
           <SolidColorBrush x:Key="MutedBrush" Color="#7D8794" />
           <SolidColorBrush x:Key="AccentBrush" Color="#4C8DFF" />
           <SolidColorBrush x:Key="SelectionBrush" Color="#1E3463" />
           <SolidColorBrush x:Key="HoverBrush" Color="#18FFFFFF" />
-          <SolidColorBrush x:Key="LineBrush" Color="#181F2B" />
+          <SolidColorBrush x:Key="LineBrush" Color="#161B27" />
           <SolidColorBrush x:Key="BorderLineBrush" Color="#262D3A" />
           <SolidColorBrush x:Key="WarningBrush" Color="#4A3A12" />
         </ResourceDictionary>
@@ -31,12 +35,16 @@
           </LinearGradientBrush>
           <SolidColorBrush x:Key="PanelBrush" Color="#F2F3F6" />
           <SolidColorBrush x:Key="EditorBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="EditorTextBrush" Color="#1A2232" />
+          <SolidColorBrush x:Key="LineNumberBrush" Color="#6B7488" />
+          <SolidColorBrush x:Key="EditorSelectionBrush" Color="#C9DBFF" />
+          <SolidColorBrush x:Key="CaretBrush" Color="#B86A00" />
           <SolidColorBrush x:Key="TextBrush" Color="#1F2430" />
           <SolidColorBrush x:Key="MutedBrush" Color="#6A7280" />
           <SolidColorBrush x:Key="AccentBrush" Color="#2F6FEB" />
           <SolidColorBrush x:Key="SelectionBrush" Color="#CFDEFC" />
           <SolidColorBrush x:Key="HoverBrush" Color="#12000000" />
-          <SolidColorBrush x:Key="LineBrush" Color="#F3F5F9" />
+          <SolidColorBrush x:Key="LineBrush" Color="#F4F7FE" />
           <SolidColorBrush x:Key="BorderLineBrush" Color="#DADDE3" />
           <SolidColorBrush x:Key="WarningBrush" Color="#FFF0C2" />
         </ResourceDictionary>

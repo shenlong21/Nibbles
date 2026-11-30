@@ -6,6 +6,8 @@ The terminal in `src/Nibbles.Terminal` is adapted from
 [Passenger](https://github.com/Zaneris/passenger) (`src/Passenger.Terminal` and a few
 helpers from its editor, core and text projects), cut down to Windows.
 
+The colours in `src/Nibbles.App/Themes` and the editor are Passenger's too.
+
 ```
 MIT License
 

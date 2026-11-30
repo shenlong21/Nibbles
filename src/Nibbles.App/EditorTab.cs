@@ -3,6 +3,7 @@ using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using AvaloniaEdit;
@@ -10,6 +11,8 @@ using AvaloniaEdit.Folding;
 using AvaloniaEdit.TextMate;
 using Nibbles.Core;
 using TextMateSharp.Grammars;
+using TextMateSharp.Internal.Themes.Reader;
+using TextMateSharp.Themes;
 
 namespace Nibbles.App;
 
@@ -17,6 +20,7 @@ namespace Nibbles.App;
 internal sealed class EditorTab : INotifyPropertyChanged
 {
     private static readonly RegistryOptions Grammars = new(ThemeName.DarkPlus);
+    private static IRawTheme? dark, light;
     private readonly DispatcherTimer autosave = new() { Interval = TimeSpan.FromMilliseconds(800) };
     private readonly TextMate.Installation textMate;
     private TextFile file;
@@ -34,8 +38,8 @@ internal sealed class EditorTab : INotifyPropertyChanged
         };
         Editor[!TextEditor.FontFamilyProperty] = Editor.GetResourceObservable("CodeFont").ToBinding();
         Editor[!TextEditor.BackgroundProperty] = Editor.GetResourceObservable("EditorBrush").ToBinding();
-        Editor[!TextEditor.ForegroundProperty] = Editor.GetResourceObservable("TextBrush").ToBinding();
-        Editor[!TextEditor.LineNumbersForegroundProperty] = Editor.GetResourceObservable("MutedBrush").ToBinding();
+        Editor[!TextEditor.ForegroundProperty] = Editor.GetResourceObservable("EditorTextBrush").ToBinding();
+        Editor[!TextEditor.LineNumbersForegroundProperty] = Editor.GetResourceObservable("LineNumberBrush").ToBinding();
         Editor.Options.HighlightCurrentLine = true;
         Editor.Options.AllowScrollBelowDocument = true;
 
@@ -222,11 +226,22 @@ internal sealed class EditorTab : INotifyPropertyChanged
 
     private void ApplyTheme()
     {
-        textMate.SetTheme(Grammars.LoadTheme(
-            Editor.ActualThemeVariant == ThemeVariant.Light ? ThemeName.LightPlus : ThemeName.DarkPlus));
-        Editor.TextArea.TextView.CurrentLineBackground =
-            Editor.TryFindResource("LineBrush", Editor.ActualThemeVariant, out object? brush) ? brush as IBrush : null;
+        bool isLight = Editor.ActualThemeVariant == ThemeVariant.Light;
+        textMate.SetTheme(isLight ? light ??= ReadTheme("light") : dark ??= ReadTheme("dark"));
+        Editor.TextArea.TextView.CurrentLineBackground = Brush("LineBrush");
+        Editor.TextArea.SelectionBrush = Brush("EditorSelectionBrush");
+        Editor.TextArea.SelectionForeground = null;
+        Editor.TextArea.Caret.CaretBrush = Brush("CaretBrush");
         Editor.TextArea.TextView.CurrentLineBorder = new Pen(Brushes.Transparent);
+    }
+
+    private IBrush? Brush(string key) =>
+        Editor.TryFindResource(key, Editor.ActualThemeVariant, out object? found) ? found as IBrush : null;
+
+    private static IRawTheme ReadTheme(string name)
+    {
+        using StreamReader reader = new(AssetLoader.Open(new Uri($"avares://nibbles/Themes/{name}.json")));
+        return ThemeReader.ReadThemeSync(reader);
     }
 
     /// <summary>Folds the comment lines a file opens with, when there are three or more.</summary>
