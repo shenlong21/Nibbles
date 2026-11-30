@@ -85,6 +85,8 @@ internal sealed class PrototypeWindow : Window
             ShowLineNumbers = true,
             FontFamily = new FontFamily("JetBrains Mono, Cascadia Mono, Consolas"),
             FontSize = 14,
+            // Without a background, clicks on empty space pass through the editor.
+            Background = new SolidColorBrush(Color.Parse("#0F141C")),
         };
         RegistryOptions registry = new(ThemeName.DarkPlus);
         TextMate.Installation textMate = editor.InstallTextMate(registry);
