@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -38,16 +39,25 @@ internal sealed partial class MainWindow : Window
                 OpenFile(Path.Combine(root.Path, match));
             }
         };
-        Tree.SelectionChanged += (_, _) =>
+        // One click opens a file, or opens and closes a folder. The arrow does its own folders.
+        Tree.Tapped += (_, e) =>
         {
-            if (Tree.SelectedItem is ExplorerNode { IsFolder: false } node)
+            if (e.Source is Visual source && source.FindAncestorOfType<ToggleButton>(true) is null
+                && source.FindAncestorOfType<TreeViewItem>(true)?.DataContext is ExplorerNode node)
             {
-                OpenFile(node.Path);
+                Activate(node);
             }
         };
+        // The tree's own double-click toggle would undo the second click's.
+        Tree.AddHandler(DoubleTappedEvent, (_, e) => e.Handled = true, RoutingStrategies.Tunnel);
         Tree.KeyDown += (_, e) =>
         {
-            if (e.Key == Key.F2)
+            if (e.Key == Key.Enter && Tree.SelectedItem is ExplorerNode selected)
+            {
+                e.Handled = true;
+                Activate(selected);
+            }
+            else if (e.Key == Key.F2)
             {
                 OnRename(this, new RoutedEventArgs());
             }
@@ -131,13 +141,25 @@ internal sealed partial class MainWindow : Window
         Tabs.SelectedItem = tab;
     }
 
+    private void Activate(ExplorerNode node)
+    {
+        if (node.IsFolder)
+        {
+            node.IsExpanded = !node.IsExpanded;
+        }
+        else
+        {
+            OpenFile(node.Path);
+        }
+    }
+
     private void OpenFolder(string folder)
     {
         root = new ExplorerNode(folder, true);
         root.IsExpanded = true;
         Tree.ItemsSource = root.Children;
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
-        ProjectButton.Content = $"{(name.Length > 0 ? name : folder)} ⌄";
+        ProjectName.Text = name.Length > 0 ? name : folder;
         Title = $"{name} - Nibbles";
         FilterBox.Text = string.Empty;
 
@@ -183,7 +205,7 @@ internal sealed partial class MainWindow : Window
             return;
         }
         BranchButton.IsVisible = branch is not null;
-        BranchButton.Content = $"⎇ {branch}";
+        BranchName.Text = branch;
         BranchStatus.Text = branch is null ? string.Empty : $"⎇ {branch}";
     }
 
@@ -214,9 +236,14 @@ internal sealed partial class MainWindow : Window
             string parent = current;
             current = Path.Combine(current, part);
             Button crumb = new() { Content = part, Classes = { "flat" }, Padding = new Thickness(6, 2), FontSize = 12 };
-            MenuFlyout menu = new();
-            menu.Opening += (_, _) => Fill(menu.Items, parent);
-            crumb.Flyout = menu;
+            // Filled before it is shown: a menu filled as it opens stays an empty popup that takes the next click.
+            crumb.Click += (_, _) =>
+            {
+                MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
+                Fill(menu.Items, parent);
+                menu.Closed += (_, _) => Dispatcher.UIThread.Post(() => Active?.Editor.TextArea.Focus());
+                menu.ShowAt(crumb);
+            };
             if (Breadcrumbs.Children.Count > 0)
             {
                 Breadcrumbs.Children.Add(new TextBlock { Text = "›", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });

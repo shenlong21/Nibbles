@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using Avalonia.Media;
 using Nibbles.Core;
 
 namespace Nibbles.App;
@@ -30,15 +31,11 @@ internal sealed class ExplorerNode : INotifyPropertyChanged
 
     public bool IsFolder { get; }
 
-    public string Icon => IsFolder ? "📁" : System.IO.Path.GetExtension(Path).ToLowerInvariant() switch
-    {
-        ".ps1" or ".psm1" or ".psd1" => ">_",
-        ".sh" or ".bash" => "$",
-        ".md" => "M↓",
-        ".json" => "{}",
-        ".yml" or ".yaml" => "Y",
-        _ => "≡",
-    };
+    public Geometry? Glyph => Path.Length == 0 ? null : Look.Glyph;
+
+    public IBrush? Tint => Path.Length == 0 ? null : Look.Tint;
+
+    private (Geometry Glyph, IBrush Tint) Look => IsFolder ? FileLook.Folder(expanded) : FileLook.File(Path);
 
     public ObservableCollection<ExplorerNode> Children { get; } = [];
 
@@ -55,6 +52,7 @@ internal sealed class ExplorerNode : INotifyPropertyChanged
                     Refresh();
                 }
                 PropertyChanged?.Invoke(this, new(nameof(IsExpanded)));
+                PropertyChanged?.Invoke(this, new(nameof(Glyph)));
             }
         }
     }

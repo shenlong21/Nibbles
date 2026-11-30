@@ -75,6 +75,10 @@ internal sealed class EditorTab : INotifyPropertyChanged
 
     public string Title => Problem is null ? Name : $"{Name} ⚠";
 
+    public Geometry Glyph => FileLook.File(file.Path).Glyph;
+
+    public IBrush Tint => FileLook.File(file.Path).Tint;
+
     public string EncodingName => file.EncodingName;
 
     public string LanguageName { get; }
