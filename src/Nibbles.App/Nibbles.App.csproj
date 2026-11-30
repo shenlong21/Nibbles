@@ -24,5 +24,6 @@
     <PackageReference Include="AvaloniaEdit.TextMate" />
     <PackageReference Include="TextMateSharp.Grammars" />
     <ProjectReference Include="../Nibbles.Core/Nibbles.Core.csproj" />
+    <ProjectReference Include="../Nibbles.Terminal/Nibbles.Terminal.csproj" />
   </ItemGroup>
 </Project>

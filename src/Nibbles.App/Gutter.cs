@@ -15,6 +15,9 @@ namespace Nibbles.App;
 internal sealed class Gutter : AbstractMargin
 {
     private const double PadLeft = 14;
+
+    /// <summary>The room left of the numbers in a script, for the Run button.</summary>
+    private const double RunPadLeft = 26;
     private const double PadRight = 22;
 
     private readonly TextArea area;
@@ -25,8 +28,19 @@ internal sealed class Gutter : AbstractMargin
     {
         this.area = area;
         area.Caret.PositionChanged += (_, _) => InvalidateVisual();
+        area.SelectionChanged += (_, _) => InvalidateVisual();
         ActualThemeVariantChanged += (_, _) => InvalidateVisual();
     }
+
+    /// <summary>Whether the file is a script, which has a Run button.</summary>
+    public bool Runnable { get; set; }
+
+    public event Action? RunRequested;
+
+    /// <summary>The line the Run button is on: the first selected, or else the file's first.</summary>
+    private int RunLine => area.Selection.IsEmpty
+        ? 1
+        : Document.GetLineByOffset(area.Selection.SurroundingSegment.Offset).LineNumber;
 
     /// <summary>The editor's folds, once it has any.</summary>
     public FoldingManager? Folding { get; set; }
@@ -48,7 +62,7 @@ internal sealed class Gutter : AbstractMargin
     protected override Size MeasureOverride(Size availableSize)
     {
         int digits = Math.Max(2, (Document?.LineCount ?? 1).ToString(CultureInfo.InvariantCulture).Length);
-        return new Size(PadLeft + Text(new string('0', digits), Brushes.Black).Width + PadRight, 0);
+        return new Size((Runnable ? RunPadLeft : PadLeft) + Text(new string('0', digits), Brushes.Black).Width + PadRight, 0);
     }
 
     public override void Render(DrawingContext context)
@@ -69,6 +83,20 @@ internal sealed class Gutter : AbstractMargin
             FormattedText number = Text(first.LineNumber.ToString(CultureInfo.InvariantCulture), isCurrent ? current : plain);
             double y = line.GetTextLineVisualYPosition(line.TextLines[0], VisualYPosition.TextTop) - view.VerticalOffset;
             context.DrawText(number, new Point(Bounds.Width - PadRight - number.Width, y));
+
+            if (Runnable && first.LineNumber == RunLine)
+            {
+                double centre = y + (number.Height / 2);
+                StreamGeometry play = new();
+                using (StreamGeometryContext path = play.Open())
+                {
+                    path.BeginFigure(new Point(8, centre - 5), true);
+                    path.LineTo(new Point(17, centre));
+                    path.LineTo(new Point(8, centre + 5));
+                    path.EndFigure(true);
+                }
+                context.DrawGeometry(Brush("RunBrush"), null, play);
+            }
 
             if (FoldOn(first.LineNumber) is { } fold && (fold.IsFolded || hovered))
             {
@@ -105,6 +133,11 @@ internal sealed class Gutter : AbstractMargin
             return;
         }
         e.Handled = true;
+        if (Runnable && line == RunLine && e.GetPosition(this).X < RunPadLeft - 4)
+        {
+            RunRequested?.Invoke();
+            return;
+        }
         if (e.GetPosition(this).X >= Bounds.Width - PadRight && FoldOn(line) is { } fold)
         {
             fold.IsFolded = !fold.IsFolded;

@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.VisualBasic.FileIO;
 using Nibbles.Core;
+using Nibbles.Terminal;
 
 namespace Nibbles.App;
 
@@ -23,6 +24,8 @@ internal sealed partial class MainWindow : Window
     private FileSystemWatcher? watcher;
     private CancellationTokenSource? filtering;
     private GridLength sideWidth = new(280);
+    private GridLength terminalHeight = new(260);
+    private readonly string runFolder = Path.Combine(Path.GetTempPath(), "nibbles-run", Guid.NewGuid().ToString("N"));
 
     public MainWindow(Settings settings, string folder)
     {
@@ -82,6 +85,8 @@ internal sealed partial class MainWindow : Window
             }
         };
         AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
+        Terminals.TerminalFontSize = settings.FontSize;
+        Terminals.HideRequested += () => ShowTerminal(false);
 
         ThemeBox.SelectedIndex = settings.Theme switch { "Dark" => 1, "Light" => 2, _ => 0 };
         ThemeBox.SelectionChanged += (_, _) =>
@@ -100,6 +105,7 @@ internal sealed partial class MainWindow : Window
                 {
                     tab.Editor.FontSize = settings.FontSize;
                 }
+                Terminals.TerminalFontSize = settings.FontSize;
                 settings.Save();
             }
         };
@@ -112,7 +118,12 @@ internal sealed partial class MainWindow : Window
         Activated += (_, _) => Refresh();
         Deactivated += (_, _) => SaveAll();
         Closing += OnClosing;
-        Closed += (_, _) => watcher?.Dispose();
+        Closed += (_, _) =>
+        {
+            watcher?.Dispose();
+            Terminals.Shutdown();
+            DeleteRunFolder();
+        };
 
         OpenFolder(folder);
         ShowActive();
@@ -136,6 +147,7 @@ internal sealed partial class MainWindow : Window
             }
             tab.Editor.TextArea.Caret.PositionChanged += (_, _) => ShowCaret();
             tab.PropertyChanged += (_, _) => ShowProblem();
+            tab.RunRequested += selection => Run(tab, selection);
             tabs.Add(tab);
         }
         Tabs.SelectedItem = tab;
@@ -156,6 +168,7 @@ internal sealed partial class MainWindow : Window
     private void OpenFolder(string folder)
     {
         root = new ExplorerNode(folder, true);
+        Terminals.Folder = folder;
         root.IsExpanded = true;
         Tree.ItemsSource = root.Children;
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
@@ -342,7 +355,21 @@ internal sealed partial class MainWindow : Window
 
     private void OnShortcut(object? sender, KeyEventArgs e)
     {
-        if (e.KeyModifiers != KeyModifiers.Control)
+        if (e.Key == Key.OemTilde && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            e.Handled = true;
+            if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            {
+                ShowTerminal(true);
+                Terminals.Open(ShellType.PowerShell);
+            }
+            else
+            {
+                OnToggleTerminal(this, new RoutedEventArgs());
+            }
+            return;
+        }
+        if (e.KeyModifiers != KeyModifiers.Control || e.Source is TerminalView)
         {
             return;
         }
@@ -469,12 +496,17 @@ internal sealed partial class MainWindow : Window
     private void OnStrip(object? sender, RoutedEventArgs e)
     {
         Button button = (Button)sender!;
+        if (button == TerminalStrip)
+        {
+            OnToggleTerminal(this, new RoutedEventArgs());
+            return;
+        }
         if (button.Classes.Contains("active") && SidePanel.IsVisible)
         {
             ShowSidePanel(false);
             return;
         }
-        foreach (Button other in new[] { ExplorerStrip, SearchStrip, GitStrip, TerminalStrip })
+        foreach (Button other in new[] { ExplorerStrip, SearchStrip, GitStrip })
         {
             other.Classes.Set("active", other == button);
         }
@@ -482,9 +514,7 @@ internal sealed partial class MainWindow : Window
         ExplorerView.IsVisible = button == ExplorerStrip;
         LaterNote.IsVisible = button != ExplorerStrip;
         PanelTitle.Text = ToolTip.GetTip(button) as string;
-        LaterNote.Text = button == SearchStrip ? "Search arrives in milestone 5."
-            : button == GitStrip ? "The Git panel arrives in milestone 4."
-            : "Terminal tabs arrive in milestone 3.";
+        LaterNote.Text = button == SearchStrip ? "Search arrives in milestone 5." : "The Git panel arrives in milestone 4.";
     }
 
     private void ShowSidePanel(bool shown)
@@ -497,6 +527,78 @@ internal sealed partial class MainWindow : Window
         column.Width = shown ? sideWidth : new GridLength(0);
         SidePanel.IsVisible = shown;
         Splitter.IsVisible = shown;
+    }
+
+    private void OnToggleTerminal(object? sender, RoutedEventArgs e)
+    {
+        bool show = !Terminals.IsVisible;
+        ShowTerminal(show);
+        if (!show)
+        {
+            Active?.Editor.TextArea.Focus();
+        }
+        else if (!Terminals.HasTabs)
+        {
+            Terminals.Open(ShellType.PowerShell);
+        }
+        else
+        {
+            Terminals.FocusActive();
+        }
+    }
+
+    private void ShowTerminal(bool shown)
+    {
+        RowDefinition row = Work.RowDefinitions[2];
+        if (!shown && Terminals.IsVisible)
+        {
+            terminalHeight = row.Height;
+        }
+        if (shown != Terminals.IsVisible)
+        {
+            row.Height = shown ? terminalHeight : new GridLength(0);
+            row.MinHeight = shown ? 80 : 0;
+            Work.RowDefinitions[1].Height = new GridLength(shown ? 4 : 0);
+        }
+        Terminals.IsVisible = shown;
+        TerminalSplitter.IsVisible = shown;
+        TerminalStrip.Classes.Set("active", shown);
+    }
+
+    /// <summary>Saves, then runs the file, or the selected text where there is some.</summary>
+    private void Run(EditorTab tab, string? selection)
+    {
+        if (Shells.ForScript(tab.Path) is not { } shell)
+        {
+            return;
+        }
+        tab.Save();
+        if (tab.Dirty)
+        {
+            // The problem bar says why; running the old file would mislead.
+            return;
+        }
+        Try(() =>
+        {
+            string script = selection is null ? tab.Path : Shells.WriteSelection(shell, runFolder, selection);
+            ShowTerminal(true);
+            Terminals.Run(shell, script, tab.Path);
+        });
+    }
+
+    private void DeleteRunFolder()
+    {
+        try
+        {
+            if (Directory.Exists(runFolder))
+            {
+                Directory.Delete(runFolder, true);
+            }
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
+        {
+            // Left in the temporary folder, which Windows clears.
+        }
     }
 
     private void OnMinimize(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

@@ -44,6 +44,10 @@ internal sealed class EditorTab : INotifyPropertyChanged
         Editor.Options.HighlightCurrentLine = true;
         Editor.Options.AllowScrollBelowDocument = true;
 
+        gutter.Runnable = Shells.ForScript(file.Path) is not null;
+        gutter.RunRequested += () => RunRequested?.Invoke(
+            Editor.SelectionLength > 0 ? Editor.SelectedText : null);
+
         textMate = Editor.InstallTextMate(Grammars);
         Language? language = Grammars.GetLanguageByExtension(System.IO.Path.GetExtension(file.Path).ToLowerInvariant());
         LanguageName = language?.Aliases?.FirstOrDefault() ?? "Plain text";
@@ -71,6 +75,9 @@ internal sealed class EditorTab : INotifyPropertyChanged
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>Raised by the gutter's Run button, with the selected text, or null for the whole file.</summary>
+    public event Action<string?>? RunRequested;
 
     public TextEditor Editor { get; }
 

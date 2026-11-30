@@ -28,6 +28,29 @@
           <SolidColorBrush x:Key="LineBrush" Color="#161B27" />
           <SolidColorBrush x:Key="BorderLineBrush" Color="#262D3A" />
           <SolidColorBrush x:Key="WarningBrush" Color="#4A3A12" />
+          <SolidColorBrush x:Key="Terminal.Ansi0" Color="#3F4148" />
+          <SolidColorBrush x:Key="Terminal.Ansi1" Color="#F0524F" />
+          <SolidColorBrush x:Key="Terminal.Ansi2" Color="#5C962C" />
+          <SolidColorBrush x:Key="Terminal.Ansi3" Color="#A68A0D" />
+          <SolidColorBrush x:Key="Terminal.Ansi4" Color="#3993D4" />
+          <SolidColorBrush x:Key="Terminal.Ansi5" Color="#A771BF" />
+          <SolidColorBrush x:Key="Terminal.Ansi6" Color="#00A3A3" />
+          <SolidColorBrush x:Key="Terminal.Ansi7" Color="#9DA0A8" />
+          <SolidColorBrush x:Key="Terminal.Ansi8" Color="#5F636B" />
+          <SolidColorBrush x:Key="Terminal.Ansi9" Color="#FF4050" />
+          <SolidColorBrush x:Key="Terminal.Ansi10" Color="#4FC414" />
+          <SolidColorBrush x:Key="Terminal.Ansi11" Color="#E5BF00" />
+          <SolidColorBrush x:Key="Terminal.Ansi12" Color="#1FB0FF" />
+          <SolidColorBrush x:Key="Terminal.Ansi13" Color="#ED7EED" />
+          <SolidColorBrush x:Key="Terminal.Ansi14" Color="#00E5E5" />
+          <SolidColorBrush x:Key="Terminal.Ansi15" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="Terminal.Background" Color="#0F131C" />
+          <SolidColorBrush x:Key="Terminal.Foreground" Color="#D3DAE6" />
+          <SolidColorBrush x:Key="Terminal.Cursor" Color="#FFB547" />
+          <SolidColorBrush x:Key="Terminal.Selection" Color="#22407F" />
+          <SolidColorBrush x:Key="Syntax.Link" Color="#80A8FF" />
+          <SolidColorBrush x:Key="Editor.LinkUnderline" Color="#80A8FF" />
+          <SolidColorBrush x:Key="RunBrush" Color="#4CAF6A" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
           <LinearGradientBrush x:Key="TitleBrush" StartPoint="0%,0%" EndPoint="100%,0%">
@@ -49,6 +72,29 @@
           <SolidColorBrush x:Key="LineBrush" Color="#F4F7FE" />
           <SolidColorBrush x:Key="BorderLineBrush" Color="#DADDE3" />
           <SolidColorBrush x:Key="WarningBrush" Color="#FFF0C2" />
+          <SolidColorBrush x:Key="Terminal.Ansi0" Color="#000000" />
+          <SolidColorBrush x:Key="Terminal.Ansi1" Color="#C42B1C" />
+          <SolidColorBrush x:Key="Terminal.Ansi2" Color="#26812A" />
+          <SolidColorBrush x:Key="Terminal.Ansi3" Color="#8D7A00" />
+          <SolidColorBrush x:Key="Terminal.Ansi4" Color="#2062D4" />
+          <SolidColorBrush x:Key="Terminal.Ansi5" Color="#9136A8" />
+          <SolidColorBrush x:Key="Terminal.Ansi6" Color="#00848A" />
+          <SolidColorBrush x:Key="Terminal.Ansi7" Color="#7A7E85" />
+          <SolidColorBrush x:Key="Terminal.Ansi8" Color="#5C5F66" />
+          <SolidColorBrush x:Key="Terminal.Ansi9" Color="#E5373D" />
+          <SolidColorBrush x:Key="Terminal.Ansi10" Color="#3BA33F" />
+          <SolidColorBrush x:Key="Terminal.Ansi11" Color="#B39600" />
+          <SolidColorBrush x:Key="Terminal.Ansi12" Color="#3D7BF5" />
+          <SolidColorBrush x:Key="Terminal.Ansi13" Color="#B154C9" />
+          <SolidColorBrush x:Key="Terminal.Ansi14" Color="#00A2A8" />
+          <SolidColorBrush x:Key="Terminal.Ansi15" Color="#A8ADBD" />
+          <SolidColorBrush x:Key="Terminal.Background" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="Terminal.Foreground" Color="#1A2232" />
+          <SolidColorBrush x:Key="Terminal.Cursor" Color="#B86A00" />
+          <SolidColorBrush x:Key="Terminal.Selection" Color="#C9DBFF" />
+          <SolidColorBrush x:Key="Syntax.Link" Color="#1F55D6" />
+          <SolidColorBrush x:Key="Editor.LinkUnderline" Color="#1F55D6" />
+          <SolidColorBrush x:Key="RunBrush" Color="#26812A" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>
@@ -88,6 +134,10 @@
     <Style Selector="Button.caption PathIcon">
       <Setter Property="Width" Value="11" />
       <Setter Property="Height" Value="11" />
+    </Style>
+    <Style Selector="Button.terminalTab">
+      <Setter Property="Padding" Value="10,2,4,2" />
+      <Setter Property="FontSize" Value="12" />
     </Style>
     <Style Selector="Button.strip">
       <Setter Property="Width" Value="32" />

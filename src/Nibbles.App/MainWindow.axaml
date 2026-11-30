@@ -22,6 +22,8 @@
                 <MenuItem Header="Save" Click="OnSave" InputGesture="Ctrl+S" />
                 <MenuItem Header="Close Tab" Click="OnCloseActive" InputGesture="Ctrl+W" />
                 <Separator />
+                <MenuItem Header="Toggle Terminal" Click="OnToggleTerminal" InputGesture="Ctrl+OemTilde" />
+                <Separator />
                 <MenuItem Header="Exit" Click="OnClose" />
               </MenuFlyout>
             </Button.Flyout>
@@ -135,8 +137,9 @@
 
       <GridSplitter Grid.Column="2" x:Name="Splitter" Background="{DynamicResource PanelBrush}" ResizeDirection="Columns" />
 
-      <!-- Tabs, breadcrumbs and editor -->
-      <DockPanel Grid.Column="3">
+      <!-- Tabs, breadcrumbs and editor, with the terminal under them -->
+      <Grid Grid.Column="3" x:Name="Work" RowDefinitions="*,0,0">
+      <DockPanel>
         <ListBox x:Name="Tabs" DockPanel.Dock="Top" Classes="tabs" Height="38" Background="{DynamicResource EditorBrush}"
                  ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollBarVisibility="Disabled">
           <ListBox.ItemsPanel>
@@ -179,6 +182,10 @@
           <ContentControl x:Name="EditorHost" />
         </Panel>
       </DockPanel>
+      <GridSplitter Grid.Row="1" x:Name="TerminalSplitter" Background="{DynamicResource BorderLineBrush}"
+                    ResizeDirection="Rows" IsVisible="False" />
+      <app:TerminalPanel Grid.Row="2" x:Name="Terminals" IsVisible="False" />
+      </Grid>
     </Grid>
 
     <!-- Status bar -->
