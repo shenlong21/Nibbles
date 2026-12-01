@@ -36,6 +36,16 @@ internal static class Dialogs
         return dialog.ShowDialog<bool>(owner);
     }
 
+    /// <summary>Says something there is only to acknowledge.</summary>
+    public static Task TellAsync(Window owner, string title, string message)
+    {
+        Window dialog = Make(title);
+        Button ok = new() { Content = "OK", IsDefault = true };
+        ok.Click += (_, _) => dialog.Close();
+        dialog.Content = Layout(dialog, new SelectableTextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, ok, cancellable: false);
+        return dialog.ShowDialog(owner);
+    }
+
     private static Window Make(string title)
     {
         Window dialog = new()
@@ -57,10 +67,11 @@ internal static class Dialogs
         return dialog;
     }
 
-    private static Control Layout(Window dialog, Control body, Button ok)
+    private static Control Layout(Window dialog, Control body, Button ok, bool cancellable = true)
     {
         Button cancel = new() { Content = "Cancel" };
         cancel.Click += (_, _) => dialog.Close();
+        cancel.IsVisible = cancellable;
         return new StackPanel
         {
             Margin = new Thickness(16),

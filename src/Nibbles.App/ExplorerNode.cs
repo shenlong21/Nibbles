@@ -10,16 +10,20 @@ internal sealed class ExplorerNode : INotifyPropertyChanged
 {
     private bool expanded;
     private bool read;
+    private readonly IReadOnlyDictionary<string, char> statuses;
+    private char? status;
 
-    public ExplorerNode(string path, bool isFolder, string? name = null)
+    public ExplorerNode(string path, bool isFolder, IReadOnlyDictionary<string, char> statuses, string? name = null)
     {
+        this.statuses = statuses;
+        status = statuses.TryGetValue(path, out char letter) ? letter : null;
         Path = path;
         IsFolder = isFolder;
         Name = name ?? System.IO.Path.GetFileName(path);
         if (isFolder)
         {
             // A stand-in, so the folder shows its arrow before it is read.
-            Children.Add(new ExplorerNode(string.Empty, false, string.Empty));
+            Children.Add(new ExplorerNode(string.Empty, false, statuses, string.Empty));
         }
     }
 
@@ -30,6 +34,30 @@ internal sealed class ExplorerNode : INotifyPropertyChanged
     public string Name { get; }
 
     public bool IsFolder { get; }
+
+    /// <summary>The file's Git status letter, or nothing.</summary>
+    public string Letter => status?.ToString() ?? string.Empty;
+
+    public IBrush? NameBrush => status is { } letter ? GitLook.Of(letter) : null;
+
+    public bool IsChanged => status is not null;
+
+    /// <summary>Takes up the statuses as they are now, here and in every folder already read.</summary>
+    public void Decorate()
+    {
+        char? now = statuses.TryGetValue(Path, out char letter) ? letter : null;
+        if (now != status)
+        {
+            status = now;
+            PropertyChanged?.Invoke(this, new(nameof(Letter)));
+            PropertyChanged?.Invoke(this, new(nameof(NameBrush)));
+            PropertyChanged?.Invoke(this, new(nameof(IsChanged)));
+        }
+        foreach (ExplorerNode child in Children)
+        {
+            child.Decorate();
+        }
+    }
 
     public Geometry? Glyph => Path.Length == 0 ? null : Look.Glyph;
 
@@ -69,7 +97,7 @@ internal sealed class ExplorerNode : INotifyPropertyChanged
             .ToDictionary(child => (child.Path, child.IsFolder));
         List<ExplorerNode> now = [.. Workspace.Children(Path).Select(entry =>
             before.GetValueOrDefault((entry.FullName, entry is DirectoryInfo))
-            ?? new ExplorerNode(entry.FullName, entry is DirectoryInfo))];
+            ?? new ExplorerNode(entry.FullName, entry is DirectoryInfo, statuses))];
         read = true;
         if (!now.SequenceEqual(Children))
         {

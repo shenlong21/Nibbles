@@ -18,12 +18,15 @@ internal sealed partial class MainWindow : Window
     private const int MostMatches = 200;
 
     private readonly Settings settings;
-    private readonly ObservableCollection<EditorTab> tabs = [];
+    private readonly ObservableCollection<ITab> tabs = [];
     private readonly DispatcherTimer diskChanged = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private ExplorerNode root = null!;
     private FileSystemWatcher? watcher;
     private CancellationTokenSource? filtering;
     private GridLength sideWidth = new(280);
+
+    /// <summary>The strip button of the view the side panel holds.</summary>
+    private Button sideButton = null!;
     private GridLength terminalHeight = new(260);
     private readonly string runFolder = Path.Combine(Path.GetTempPath(), "nibbles-run", Guid.NewGuid().ToString("N"));
 
@@ -31,10 +34,22 @@ internal sealed partial class MainWindow : Window
     {
         this.settings = settings;
         InitializeComponent();
+        sideButton = ExplorerStrip;
 
         Tabs.ItemsSource = tabs;
+        tabs.CollectionChanged += (_, _) => AllTabs.IsVisible = tabs.Count > 1;
+        AllTabs.Click += (_, _) => ShowAllTabs();
+        StartGit();
         Tabs.SelectionChanged += (_, _) => ShowActive();
         FilterBox.TextChanged += (_, _) => Filter();
+        FilterBox.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                FilterBox.Text = string.Empty;
+            }
+        };
         Matches.SelectionChanged += (_, _) =>
         {
             if (Matches.SelectedItem is string match)
@@ -101,9 +116,13 @@ internal sealed partial class MainWindow : Window
             if (e.NewValue is { } size)
             {
                 settings.FontSize = (double)size;
-                foreach (EditorTab tab in tabs)
+                foreach (EditorTab tab in tabs.OfType<EditorTab>())
                 {
                     tab.Editor.FontSize = settings.FontSize;
+                }
+                foreach (DiffTab diff in tabs.OfType<DiffTab>())
+                {
+                    diff.FontSize = settings.FontSize;
                 }
                 Terminals.TerminalFontSize = settings.FontSize;
                 settings.Save();
@@ -133,7 +152,7 @@ internal sealed partial class MainWindow : Window
 
     public void OpenFile(string path)
     {
-        EditorTab? tab = tabs.FirstOrDefault(open => string.Equals(open.Path, path, StringComparison.OrdinalIgnoreCase));
+        EditorTab? tab = tabs.OfType<EditorTab>().FirstOrDefault(open => string.Equals(open.Path, path, StringComparison.OrdinalIgnoreCase));
         if (tab is null)
         {
             try
@@ -153,6 +172,39 @@ internal sealed partial class MainWindow : Window
         Tabs.SelectedItem = tab;
     }
 
+    /// <summary>Two letters for the project's badge: of its first two words, or its first two characters.</summary>
+    private static string Initials(string name)
+    {
+        string[] words = name.Split(['-', '_', '.', ' '], StringSplitOptions.RemoveEmptyEntries);
+        return (words.Length > 1 ? $"{words[0][0]}{words[1][0]}" : name[..Math.Min(2, name.Length)]).ToUpperInvariant();
+    }
+
+    /// <summary>The way from the folder to a file, or the folder itself where there is none.</summary>
+    private string Crumbs(string? path)
+    {
+        if (path is null)
+        {
+            return root.Path;
+        }
+        string relative = Path.GetRelativePath(root.Path, path);
+        return relative.StartsWith("..") || Path.IsPathRooted(relative)
+            ? path
+            : relative.Replace(Path.DirectorySeparatorChar.ToString(), "  ›  ");
+    }
+
+    private void ShowAllTabs()
+    {
+        MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedRight };
+        foreach (ITab tab in tabs)
+        {
+            // In a text block, so that an underscore in a name is not taken for an access key.
+            MenuItem item = new() { Header = new TextBlock { Text = tab == Tabs.SelectedItem ? $"✓ {tab.Title}" : tab.Title } };
+            item.Click += (_, _) => Tabs.SelectedItem = tab;
+            menu.Items.Add(item);
+        }
+        menu.ShowAt(AllTabs);
+    }
+
     private void Activate(ExplorerNode node)
     {
         if (node.IsFolder)
@@ -167,12 +219,13 @@ internal sealed partial class MainWindow : Window
 
     private void OpenFolder(string folder)
     {
-        root = new ExplorerNode(folder, true);
+        root = new ExplorerNode(folder, true, decorations);
         Terminals.Folder = folder;
         root.IsExpanded = true;
         Tree.ItemsSource = root.Children;
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
         ProjectName.Text = name.Length > 0 ? name : folder;
+        ProjectInitials.Text = Initials(ProjectName.Text);
         Title = $"{name} - Nibbles";
         FilterBox.Text = string.Empty;
 
@@ -184,7 +237,7 @@ internal sealed partial class MainWindow : Window
         watcher.Deleted += changed;
         watcher.Renamed += (_, _) => Dispatcher.UIThread.Post(DiskChanged);
         watcher.EnableRaisingEvents = true;
-        ShowBranch();
+        ReadGit();
     }
 
     /// <summary>Refreshes once the changes pause, without waiting for a busy folder to go quiet.</summary>
@@ -199,39 +252,24 @@ internal sealed partial class MainWindow : Window
     private void Refresh()
     {
         root.Refresh();
-        foreach (EditorTab tab in tabs)
+        foreach (EditorTab tab in tabs.OfType<EditorTab>())
         {
             tab.CheckDisk();
         }
-        ShowBranch();
-    }
-
-    private void ShowBranch()
-    {
-        string? branch;
-        try
-        {
-            branch = Workspace.Branch(root.Path);
-        }
-        catch (IOException)
-        {
-            return;
-        }
-        BranchButton.IsVisible = branch is not null;
-        BranchName.Text = branch;
-        BranchStatus.Text = branch is null ? string.Empty : $"⎇ {branch}";
+        ReadGit();
     }
 
     private void ShowActive()
     {
         EditorTab? tab = Active;
-        EditorHost.Content = tab?.Editor;
-        Empty.IsVisible = tab is null;
+        EditorHost.Content = (Tabs.SelectedItem as ITab)?.View;
+        Empty.IsVisible = Tabs.SelectedItem is null;
         Breadcrumbs.Children.Clear();
         if (tab is not null)
         {
             ShowBreadcrumbs(tab);
             Dispatcher.UIThread.Post(() => tab.Editor.TextArea.Focus());
+            _ = ReadMarksAsync(tab);
         }
         ShowDocument();
         ShowCaret();
@@ -294,7 +332,7 @@ internal sealed partial class MainWindow : Window
     private void ShowDocument()
     {
         EditorTab? tab = Active;
-        PathStatus.Text = tab?.Path ?? root.Path;
+        PathStatus.Text = Crumbs((Tabs.SelectedItem as ITab)?.Path);
         string? text = tab?.Editor.Text;
         EolStatus.Text = text is null ? string.Empty : Workspace.LineEndings(text);
         EncodingStatus.Text = tab?.EncodingName;
@@ -375,6 +413,15 @@ internal sealed partial class MainWindow : Window
             }
             return;
         }
+        if (e.Key == Key.G && e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift) && e.Source is not TerminalView)
+        {
+            e.Handled = true;
+            if (!GitChanges.IsVisible || !SidePanel.IsVisible)
+            {
+                OnStrip(GitStrip, new RoutedEventArgs());
+            }
+            return;
+        }
         if (e.KeyModifiers != KeyModifiers.Control || e.Source is TerminalView)
         {
             return;
@@ -382,7 +429,7 @@ internal sealed partial class MainWindow : Window
         Action? action = e.Key switch
         {
             Key.S => () => Active?.Save(),
-            Key.W => () => Close(Active),
+            Key.W => () => Close(Tabs.SelectedItem as ITab),
             Key.O => () => OnOpenFile(this, new RoutedEventArgs()),
             Key.K => () => OnOpenFolder(this, new RoutedEventArgs()),
             Key.B => () => ShowSidePanel(!SidePanel.IsVisible),
@@ -423,7 +470,7 @@ internal sealed partial class MainWindow : Window
 
     private void SaveAll()
     {
-        foreach (EditorTab tab in tabs)
+        foreach (EditorTab tab in tabs.OfType<EditorTab>())
         {
             tab.Save();
         }
@@ -433,7 +480,7 @@ internal sealed partial class MainWindow : Window
     private bool CanLeave()
     {
         SaveAll();
-        if (tabs.FirstOrDefault(tab => tab.Dirty) is { } unsaved)
+        if (tabs.OfType<EditorTab>().FirstOrDefault(tab => tab.Dirty) is { } unsaved)
         {
             Tabs.SelectedItem = unsaved;
             return false;
@@ -450,7 +497,7 @@ internal sealed partial class MainWindow : Window
         e.Cancel = true;
         if (await Dialogs.ConfirmAsync(this, "Unsaved changes", "Some edits could not be saved. Close and lose them?", "Close anyway"))
         {
-            foreach (EditorTab tab in tabs)
+            foreach (EditorTab tab in tabs.OfType<EditorTab>())
             {
                 tab.Abandon();
             }
@@ -458,9 +505,21 @@ internal sealed partial class MainWindow : Window
         }
     }
 
-    private async void Close(EditorTab? tab)
+    private async void Close(ITab? closing)
     {
-        if (tab is null)
+        if (closing is DiffTab)
+        {
+            int at = tabs.IndexOf(closing);
+            bool shown = Tabs.SelectedItem == closing;
+            tabs.Remove(closing);
+            if (shown && tabs.Count > 0)
+            {
+                Tabs.SelectedIndex = Math.Min(at, tabs.Count - 1);
+            }
+            ShowActive();
+            return;
+        }
+        if (closing is not EditorTab tab)
         {
             return;
         }
@@ -486,15 +545,15 @@ internal sealed partial class MainWindow : Window
         ShowActive();
     }
 
-    private void OnCloseTab(object? sender, RoutedEventArgs e) => Close((sender as Control)?.DataContext as EditorTab);
+    private void OnCloseTab(object? sender, RoutedEventArgs e) => Close((sender as Control)?.DataContext as ITab);
 
-    private void OnCloseActive(object? sender, RoutedEventArgs e) => Close(Active);
+    private void OnCloseActive(object? sender, RoutedEventArgs e) => Close(Tabs.SelectedItem as ITab);
 
     private void OnTabPressed(object? sender, PointerPressedEventArgs e)
     {
         if (e.GetCurrentPoint(this).Properties.IsMiddleButtonPressed)
         {
-            Close((sender as Control)?.DataContext as EditorTab);
+            Close((sender as Control)?.DataContext as ITab);
             e.Handled = true;
         }
     }
@@ -512,15 +571,17 @@ internal sealed partial class MainWindow : Window
             ShowSidePanel(false);
             return;
         }
-        foreach (Button other in new[] { ExplorerStrip, SearchStrip, GitStrip })
-        {
-            other.Classes.Set("active", other == button);
-        }
+        sideButton = button;
         ShowSidePanel(true);
         ExplorerView.IsVisible = button == ExplorerStrip;
-        LaterNote.IsVisible = button != ExplorerStrip;
+        GitChanges.IsVisible = button == GitStrip;
+        LaterNote.IsVisible = button == SearchStrip;
         PanelTitle.Text = ToolTip.GetTip(button) as string;
-        LaterNote.Text = button == SearchStrip ? "Search arrives in milestone 5." : "The Git panel arrives in milestone 4.";
+        LaterNote.Text = "Search arrives in milestone 5.";
+        if (button == GitStrip)
+        {
+            ReadGit();
+        }
     }
 
     private void ShowSidePanel(bool shown)
@@ -533,6 +594,11 @@ internal sealed partial class MainWindow : Window
         column.Width = shown ? sideWidth : new GridLength(0);
         SidePanel.IsVisible = shown;
         Splitter.IsVisible = shown;
+        foreach (Button button in new[] { ExplorerStrip, SearchStrip, GitStrip })
+        {
+            // Nothing is picked out while the panel is away.
+            button.Classes.Set("active", shown && button == sideButton);
+        }
     }
 
     private void OnToggleTerminal(object? sender, RoutedEventArgs e)
@@ -720,7 +786,7 @@ internal sealed partial class MainWindow : Window
         });
     }
 
-    private List<EditorTab> TabsUnder(string path) => [.. tabs.Where(tab =>
+    private List<EditorTab> TabsUnder(string path) => [.. tabs.OfType<EditorTab>().Where(tab =>
         string.Equals(tab.Path, path, StringComparison.OrdinalIgnoreCase)
         || tab.Path.StartsWith(path + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))];
 

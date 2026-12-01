@@ -10,7 +10,7 @@
   <Grid RowDefinitions="40,*,26">
 
     <!-- Title bar -->
-    <Border x:Name="TitleBar" Background="{DynamicResource TitleBrush}">
+    <Border x:Name="TitleBar" Classes="titleBar" Background="{DynamicResource TitleBrush}">
       <DockPanel>
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
           <Button x:Name="MenuButton" Classes="flat" ToolTip.Tip="Menu" Margin="4">
@@ -31,14 +31,19 @@
           <Button x:Name="ProjectButton" Classes="flat" Click="OnOpenFolder" ToolTip.Tip="Open another folder"
                   FontWeight="SemiBold" Margin="4">
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <TextBlock x:Name="ProjectName" />
+              <Border Width="20" Height="20" CornerRadius="6" Background="#FFB547">
+                <TextBlock x:Name="ProjectInitials" Foreground="#1A1305" FontSize="10" FontWeight="Bold"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <TextBlock x:Name="ProjectName" VerticalAlignment="Center" />
               <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="10" Height="10" />
             </StackPanel>
           </Button>
-          <Button x:Name="BranchButton" Classes="flat" Margin="4" ToolTip.Tip="Switching branches comes with the Git panel">
+          <Button x:Name="BranchButton" Classes="flat" Margin="4" ToolTip.Tip="Switch or create a branch">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <PathIcon Data="{StaticResource Icon.Branch}" />
-              <TextBlock x:Name="BranchName" />
+              <TextBlock x:Name="BranchName" VerticalAlignment="Center" />
+              <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="10" Height="10" />
             </StackPanel>
           </Button>
         </StackPanel>
@@ -77,7 +82,7 @@
 
     <Grid Grid.Row="1" x:Name="Body" ColumnDefinitions="Auto,280,4,*">
       <!-- Left strip -->
-      <Border Background="{DynamicResource PanelBrush}">
+      <Border Background="{DynamicResource FrameBrush}">
         <StackPanel>
           <Button x:Name="ExplorerStrip" Classes="flat strip active" ToolTip.Tip="Explorer" Click="OnStrip">
             <PathIcon Data="{StaticResource Icon.Explorer}" />
@@ -100,7 +105,12 @@
           <TextBlock x:Name="PanelTitle" DockPanel.Dock="Top" Text="Explorer" FontWeight="SemiBold" Margin="10,8" />
           <Panel>
             <DockPanel x:Name="ExplorerView">
-              <TextBox x:Name="FilterBox" DockPanel.Dock="Top" Margin="6,0,6,6" PlaceholderText="Filter files" />
+              <TextBox x:Name="FilterBox" DockPanel.Dock="Top" Margin="6,0,6,6" PlaceholderText="Filter files" CornerRadius="6">
+                <TextBox.InnerLeftContent>
+                  <PathIcon Data="{StaticResource Icon.Search}" Width="13" Height="13" Margin="8,0,0,0"
+                            Foreground="{DynamicResource MutedBrush}" />
+                </TextBox.InnerLeftContent>
+              </TextBox>
               <Panel>
                 <TreeView x:Name="Tree" Background="Transparent">
                   <TreeView.Styles>
@@ -112,7 +122,15 @@
                     <TreeDataTemplate x:DataType="app:ExplorerNode" ItemsSource="{Binding Children}">
                       <StackPanel Orientation="Horizontal" Spacing="7" Background="Transparent">
                         <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" />
-                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Classes.changed="{Binding IsChanged}">
+                          <TextBlock.Styles>
+                            <Style Selector="TextBlock.changed" x:DataType="app:ExplorerNode">
+                              <Setter Property="Foreground" Value="{Binding NameBrush}" />
+                            </Style>
+                          </TextBlock.Styles>
+                        </TextBlock>
+                        <TextBlock Text="{Binding Letter}" Foreground="{Binding NameBrush}" FontWeight="Bold" FontSize="12"
+                                   VerticalAlignment="Center" />
                       </StackPanel>
                     </TreeDataTemplate>
                   </TreeView.ItemTemplate>
@@ -129,6 +147,7 @@
                 <ListBox x:Name="Matches" Background="Transparent" IsVisible="False" />
               </Panel>
             </DockPanel>
+            <app:GitPanel x:Name="GitChanges" IsVisible="False" />
             <TextBlock x:Name="LaterNote" IsVisible="False" Margin="10" TextWrapping="Wrap"
                        Foreground="{DynamicResource MutedBrush}" />
           </Panel>
@@ -140,7 +159,12 @@
       <!-- Tabs, breadcrumbs and editor, with the terminal under them -->
       <Grid Grid.Column="3" x:Name="Work" RowDefinitions="*,0,0">
       <DockPanel>
-        <ListBox x:Name="Tabs" DockPanel.Dock="Top" Classes="tabs" Height="38" Background="{DynamicResource EditorBrush}"
+        <Border DockPanel.Dock="Top" Background="{DynamicResource FrameBrush}">
+        <DockPanel>
+        <Button x:Name="AllTabs" DockPanel.Dock="Right" Classes="flat" Margin="4" ToolTip.Tip="All open tabs" IsVisible="False">
+          <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="10" Height="10" />
+        </Button>
+        <ListBox x:Name="Tabs" Classes="tabs" Height="38" Background="Transparent"
                  ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollBarVisibility="Disabled">
           <ListBox.ItemsPanel>
             <ItemsPanelTemplate>
@@ -148,7 +172,7 @@
             </ItemsPanelTemplate>
           </ListBox.ItemsPanel>
           <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="app:EditorTab">
+            <DataTemplate x:DataType="app:ITab">
               <StackPanel Orientation="Horizontal" Background="Transparent" Height="32" ToolTip.Tip="{Binding Path}"
                           PointerPressed="OnTabPressed">
                 <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" Width="14" Height="14" Margin="10,0,0,0" />
@@ -160,6 +184,8 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
+        </DockPanel>
+        </Border>
 
         <StackPanel x:Name="Breadcrumbs" DockPanel.Dock="Top" Orientation="Horizontal" Height="28"
                     Margin="8,0" />
@@ -189,8 +215,7 @@
     </Grid>
 
     <!-- Status bar -->
-    <Border Grid.Row="2" Background="{DynamicResource EditorBrush}" BorderThickness="0,1,0,0"
-            BorderBrush="{DynamicResource BorderLineBrush}">
+    <Border Grid.Row="2" Background="{DynamicResource FrameBrush}">
       <DockPanel Margin="10,0">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
           <StackPanel.Styles>
@@ -199,7 +224,11 @@
               <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
             </Style>
           </StackPanel.Styles>
-          <TextBlock x:Name="BranchStatus" />
+          <StackPanel x:Name="BranchStatusPanel" Orientation="Horizontal" Spacing="5" IsVisible="False">
+            <PathIcon Data="{StaticResource Icon.Branch}" Width="12" Height="12" Foreground="{DynamicResource MutedBrush}" />
+            <TextBlock x:Name="BranchStatus" />
+          </StackPanel>
+          <TextBlock x:Name="ChangesStatus" />
           <TextBlock x:Name="CaretStatus" />
           <TextBlock x:Name="EolStatus" />
           <TextBlock x:Name="EncodingStatus" />

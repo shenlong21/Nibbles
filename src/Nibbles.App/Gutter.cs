@@ -7,6 +7,7 @@ using Avalonia.Media;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Folding;
 using AvaloniaEdit.Rendering;
+using Nibbles.Core;
 
 namespace Nibbles.App;
 
@@ -36,6 +37,18 @@ internal sealed class Gutter : AbstractMargin
     public bool Runnable { get; set; }
 
     public event Action? RunRequested;
+
+    private IReadOnlyList<ChangeMark> marks = [];
+
+    /// <summary>The lines that differ from what is staged, drawn as bars against the left edge.</summary>
+    public IReadOnlyList<ChangeMark> Marks
+    {
+        set
+        {
+            marks = value;
+            InvalidateVisual();
+        }
+    }
 
     /// <summary>The line the Run button is on: the first selected, or else the file's first.</summary>
     private int RunLine => area.Selection.IsEmpty
@@ -83,6 +96,24 @@ internal sealed class Gutter : AbstractMargin
             FormattedText number = Text(first.LineNumber.ToString(CultureInfo.InvariantCulture), isCurrent ? current : plain);
             double y = line.GetTextLineVisualYPosition(line.TextLines[0], VisualYPosition.TextTop) - view.VerticalOffset;
             context.DrawText(number, new Point(Bounds.Width - PadRight - number.Width, y));
+
+            foreach (ChangeMark mark in marks)
+            {
+                int at = first.LineNumber;
+                if (mark.Kind == MarkKind.Deleted)
+                {
+                    // After the line it names; a deletion before the first line is named line 0.
+                    if (at == Math.Max(1, mark.First))
+                    {
+                        context.FillRectangle(GitLook.Deleted, new Rect(0, mark.First == 0 ? line.VisualTop - view.VerticalOffset : y + number.Height - 2, 7, 3));
+                    }
+                }
+                else if (at >= mark.First && at < mark.First + mark.Count)
+                {
+                    context.FillRectangle(mark.Kind == MarkKind.Added ? GitLook.Added : GitLook.Modified,
+                        new Rect(0, line.VisualTop - view.VerticalOffset, 3, line.Height));
+                }
+            }
 
             if (Runnable && first.LineNumber == RunLine)
             {
