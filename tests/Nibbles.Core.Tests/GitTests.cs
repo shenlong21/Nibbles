@@ -131,6 +131,41 @@ public sealed class GitTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task StashingPutsEveryChangeAwayAndPoppingBringsItBack()
+    {
+        Write("a file.txt", "changed\n");
+        Write("new.txt", "new\n");
+
+        await git.StashAsync("work in hand");
+
+        GitStatus clean = await git.StatusAsync();
+        Assert.Empty(clean.Unstaged);
+        GitStash stash = Assert.Single(await git.StashesAsync());
+        Assert.Equal("stash@{0}", stash.Name);
+        Assert.Contains("work in hand", stash.Message);
+
+        await git.PopAsync(stash);
+
+        Assert.Equal(["a file.txt", "new.txt"], (await git.StatusAsync()).Unstaged.Select(change => change.Path));
+        Assert.Empty(await git.StashesAsync());
+    }
+
+    [Fact]
+    public async Task AStashThatHasMovedIsNeitherPoppedNorDropped()
+    {
+        Write("a file.txt", "first\n");
+        await git.StashAsync(string.Empty);
+        GitStash listed = Assert.Single(await git.StashesAsync());
+        Write("a file.txt", "second\n");
+        await git.StashAsync(string.Empty);
+
+        await Assert.ThrowsAsync<GitException>(() => git.DropAsync(listed));
+        await Assert.ThrowsAsync<GitException>(() => git.PopAsync(listed));
+
+        Assert.Equal(2, (await git.StashesAsync()).Count);
+    }
+
+    [Fact]
     public async Task AFailureCarriesGitsOwnWords()
     {
         GitException failed = await Assert.ThrowsAsync<GitException>(() => git.SwitchAsync("no-such-branch"));

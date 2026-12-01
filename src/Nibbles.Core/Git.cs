@@ -5,6 +5,9 @@ using System.Text;
 
 namespace Nibbles.Core;
 
+/// <summary>A stash: its place in the list, the commit it is, and what it was saved from.</summary>
+public sealed record GitStash(string Name, string Commit, string Message);
+
 /// <summary>One side of a changed file: what is staged, or what is not yet.</summary>
 /// <param name="Path">From the repository's root, with forward slashes.</param>
 /// <param name="Letter">M, A, D, R, C, T, U for untracked, or ! for a conflict.</param>
@@ -95,6 +98,37 @@ public sealed class Git
     public Task PushAsync(GitStatus status) => status.Upstream is null
         ? RunAsync("push", "--set-upstream", "origin", "HEAD")
         : RunAsync("push");
+
+    /// <summary>Puts every change away, new files included.</summary>
+    public Task StashAsync(string message) => message.Length == 0
+        ? RunAsync("stash", "push", "--include-untracked")
+        : RunAsync("stash", "push", "--include-untracked", "--message", message);
+
+    public async Task<IReadOnlyList<GitStash>> StashesAsync() => [.. Lines(await RunAsync("stash", "list", "--format=%gd%x09%H%x09%gs"))
+        .Select(line => line.Split('\t', 3))
+        .Select(parts => new GitStash(parts[0], parts[1], parts.Length > 2 ? parts[2] : string.Empty))];
+
+    /// <summary>Brings a stash's changes back and forgets it; one that conflicts is kept.</summary>
+    public async Task PopAsync(GitStash stash)
+    {
+        await CheckAsync(stash);
+        await RunAsync("stash", "pop", stash.Name);
+    }
+
+    public async Task DropAsync(GitStash stash)
+    {
+        await CheckAsync(stash);
+        await RunAsync("stash", "drop", stash.Name);
+    }
+
+    /// <summary>A stash's name is its place in the list, which another stash made or dropped meanwhile moves.</summary>
+    private async Task CheckAsync(GitStash stash)
+    {
+        if ((await RunAsync("rev-parse", "--verify", stash.Name)).Trim() != stash.Commit)
+        {
+            throw new GitException("The stashes have changed since they were listed. Try again.");
+        }
+    }
 
     /// <summary>Local branches, then remote ones that have no local branch of their name.</summary>
     public async Task<(IReadOnlyList<string> Local, IReadOnlyList<string> Remote)> BranchesAsync()
@@ -287,8 +321,11 @@ public sealed class Git
             StandardErrorEncoding = utf8,
             CreateNoWindow = true,
         };
-        // Paths are names, never patterns. A repository's settings must not start a program just by being looked at.
-        foreach (string argument in (string[])["--literal-pathspecs", "-c", "core.fsmonitor=false", .. arguments])
+        // Paths are names, never patterns. Not for stash, which takes none here and names ":/" itself: read literally,
+        // that leaves the new files it stashed where they were.
+        string[] literal = arguments[0] == "stash" ? [] : ["--literal-pathspecs"];
+        // A repository's settings must not start a program just by being looked at.
+        foreach (string argument in (string[])[.. literal, "-c", "core.fsmonitor=false", .. arguments])
         {
             start.ArgumentList.Add(argument);
         }

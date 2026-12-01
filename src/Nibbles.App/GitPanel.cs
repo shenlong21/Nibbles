@@ -7,6 +7,38 @@ using Nibbles.Core;
 
 namespace Nibbles.App;
 
+/// <summary>An icon button with a tip, and a count beside the icon where there is one.</summary>
+internal sealed class ToolButton : Button
+{
+    private readonly TextBlock count = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+
+    public ToolButton(string icon, string tip)
+    {
+        Classes.Add("flat");
+        Padding = new Thickness(9, 6);
+        Content = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 3,
+            Children = { new PathIcon { Data = FileLook.Icon(icon), Width = 16, Height = 16 }, count },
+        };
+        ToolTip.SetTip(this, tip);
+        // The tip is the button's only words, for a screen reader too.
+        Avalonia.Automation.AutomationProperties.SetName(this, tip);
+    }
+
+    protected override Type StyleKeyOverride => typeof(Button);
+
+    public int Count
+    {
+        set
+        {
+            count.Text = value.ToString(System.Globalization.CultureInfo.CurrentCulture);
+            count.IsVisible = value > 0;
+        }
+    }
+}
+
 /// <summary>The source control view: commit, fetch, pull, push, and the staged and unstaged changes.</summary>
 internal sealed class GitPanel : DockPanel
 {
@@ -20,24 +52,31 @@ internal sealed class GitPanel : DockPanel
     };
 
     private readonly Button commit = new() { Content = "Commit", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
-    private readonly Button fetch = new() { Content = "Fetch" };
-    private readonly Button pull = new() { Content = "Pull" };
-    private readonly Button push = new() { Content = "Push" };
+    private readonly ToolButton fetch = new("Icon.Rerun", "Fetch");
+    private readonly ToolButton pull = new("Icon.ArrowDown", "Pull");
+    private readonly ToolButton push = new("Icon.ArrowUp", "Push");
+    private readonly ToolButton stash = new("Icon.Package", "Stash all changes (the message below names it)");
+    private readonly ToolButton pop = new("Icon.Rollback", "Pop the latest stash");
     private readonly SelectableTextBlock report = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12, IsVisible = false };
     private readonly StackPanel lists = new() { Spacing = 2 };
     private readonly StackPanel top = new() { Spacing = 6, Margin = new Thickness(6, 0, 6, 6) };
+    private readonly StackPanel bottom = new() { Spacing = 6, Margin = new Thickness(6) };
+    private IReadOnlyList<GitStash> stashes = [];
     private Git? git;
     private GitStatus? status;
     private bool busy;
 
     public GitPanel()
     {
-        top.Children.Add(message);
-        top.Children.Add(commit);
-        top.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { fetch, pull, push } });
+        // The actions above the changes, the message and its button below them.
+        top.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { fetch, pull, push, stash, pop } });
         top.Children.Add(report);
+        bottom.Children.Add(message);
+        bottom.Children.Add(commit);
         SetDock(top, Dock.Top);
+        SetDock(bottom, Dock.Bottom);
         Children.Add(top);
+        Children.Add(bottom);
         Children.Add(new ScrollViewer { Content = lists });
 
         message.TextChanged += (_, _) => Enable();
@@ -53,7 +92,9 @@ internal sealed class GitPanel : DockPanel
         fetch.Click += (_, _) => Do("Fetching…", repository => repository.FetchAsync());
         pull.Click += (_, _) => Do("Pulling…", repository => repository.PullAsync(), changesFiles: true);
         push.Click += (_, _) => Do("Pushing…", repository => repository.PushAsync(status!));
-        Update(null, null);
+        stash.Click += (_, _) => Stash();
+        pop.Click += (_, _) => Do("Popping…", repository => repository.PopAsync(stashes[0]), changesFiles: true);
+        Update(null, null, []);
     }
 
     /// <summary>Raised to open a change's diff, with whether it is the staged side.</summary>
@@ -62,13 +103,18 @@ internal sealed class GitPanel : DockPanel
     /// <summary>Set by the window: runs a Git operation, saving and refreshing around it.</summary>
     public Func<Func<Git, Task>, bool, Task<string?>> Operate { get; set; } = (_, _) => Task.FromResult<string?>(null);
 
-    public void Update(Git? repository, GitStatus? now)
+    /// <summary>Set by the window: asks before something that cannot be taken back.</summary>
+    public Func<string, Task<bool>> Confirm { get; set; } = _ => Task.FromResult(false);
+
+    public void Update(Git? repository, GitStatus? now, IReadOnlyList<GitStash> saved)
     {
         bool same = git?.Root == repository?.Root && status is not null && now is not null
-            && status.Staged.SequenceEqual(now.Staged) && status.Unstaged.SequenceEqual(now.Unstaged);
+            && status.Staged.SequenceEqual(now.Staged) && status.Unstaged.SequenceEqual(now.Unstaged)
+            && stashes.SequenceEqual(saved);
+        stashes = saved;
         git = repository;
         status = now;
-        top.IsVisible = now is not null;
+        top.IsVisible = bottom.IsVisible = now is not null;
         if (now is null)
         {
             lists.Children.Clear();
@@ -83,6 +129,7 @@ internal sealed class GitPanel : DockPanel
             {
                 lists.Children.Add(Note("No changes."));
             }
+            Stashes();
         }
         Enable();
     }
@@ -144,6 +191,46 @@ internal sealed class GitPanel : DockPanel
         }
     }
 
+    private void Stashes()
+    {
+        if (stashes.Count == 0)
+        {
+            return;
+        }
+        lists.Children.Add(new TextBlock { Text = $"Stashes  {stashes.Count}", FontWeight = FontWeight.SemiBold, Margin = new Thickness(8, 8, 6, 2) });
+        foreach (GitStash saved in stashes)
+        {
+            DockPanel row = new();
+            Button drop = Small("✕", "Delete this stash", () => Drop(saved));
+            Button take = Small("↩", "Pop this stash", () => Do("Popping…", repository => repository.PopAsync(saved), changesFiles: true));
+            SetDock(drop, Dock.Right);
+            SetDock(take, Dock.Right);
+            row.Children.Add(drop);
+            row.Children.Add(take);
+            TextBlock name = new() { Text = saved.Message, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 3) };
+            ToolTip.SetTip(name, $"{saved.Name}: {saved.Message}");
+            row.Children.Add(name);
+            lists.Children.Add(row);
+        }
+    }
+
+    private async void Drop(GitStash saved)
+    {
+        if (await Confirm($"Delete the stash \"{saved.Message}\"? Its changes will be lost."))
+        {
+            Do(null, repository => repository.DropAsync(saved));
+        }
+    }
+
+    private async void Stash()
+    {
+        string text = message.Text?.Trim() ?? string.Empty;
+        if (await Run("Stashing…", repository => repository.StashAsync(text), changesFiles: true))
+        {
+            message.Text = string.Empty;
+        }
+    }
+
     private static Button Small(string text, string tip, Action action)
     {
         Button button = new() { Classes = { "flat" }, Content = text, Padding = new Thickness(7, 1), Margin = new Thickness(0, 1, 6, 1) };
@@ -190,7 +277,9 @@ internal sealed class GitPanel : DockPanel
     {
         commit.IsEnabled = !busy && status?.Staged.Count > 0 && !string.IsNullOrWhiteSpace(message.Text);
         fetch.IsEnabled = pull.IsEnabled = push.IsEnabled = !busy;
-        pull.Content = status?.Behind > 0 ? $"Pull ↓{status.Behind}" : "Pull";
-        push.Content = status?.Ahead > 0 ? $"Push ↑{status.Ahead}" : "Push";
+        stash.IsEnabled = !busy && status is { } now && now.Staged.Count + now.Unstaged.Count > 0;
+        pop.IsEnabled = !busy && stashes.Count > 0;
+        pull.Count = status?.Behind ?? 0;
+        push.Count = status?.Ahead ?? 0;
     }
 }

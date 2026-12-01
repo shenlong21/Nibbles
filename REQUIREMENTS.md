@@ -61,6 +61,7 @@ Modelled on Passenger's dark UI.
 ### Git
 - Minimal panel, like VS Code's source control view.
 - Status, diff, stage, commit, fetch, pull, push; switch and create branches.
+- Stash (new files included), list stashes, pop and delete them.
 - Diffs are inline by default. Side-by-side is optional.
 - Change marks in the editor margin.
 

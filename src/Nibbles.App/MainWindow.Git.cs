@@ -10,6 +10,7 @@ internal sealed partial class MainWindow
     private readonly Dictionary<string, char> decorations = new(StringComparer.OrdinalIgnoreCase);
     private Git? git;
     private GitStatus? gitStatus;
+    private IReadOnlyList<GitStash> gitStashes = [];
     private bool readingGit;
     private bool readGitAgain;
 
@@ -17,6 +18,7 @@ internal sealed partial class MainWindow
     {
         GitChanges.DiffRequested += (change, staged) => OpenDiff(change, staged);
         GitChanges.Operate = OperateAsync;
+        GitChanges.Confirm = message => Dialogs.ConfirmAsync(this, "Git", message, "Delete");
         MenuFlyout branches = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
         // Read before the menu shows: one filled as it opens stays empty.
         BranchButton.Click += async (_, _) =>
@@ -45,16 +47,17 @@ internal sealed partial class MainWindow
             {
                 Git? repository = git is not null && gitFolder == folder ? git : await Git.OpenAsync(folder);
                 GitStatus? status = repository is null ? null : await repository.StatusAsync();
+                IReadOnlyList<GitStash> stashes = repository is null ? [] : await repository.StashesAsync();
                 if (folder != root.Path)
                 {
                     readGitAgain = true;
                     continue;
                 }
-                (git, gitFolder, gitStatus) = (repository, folder, status);
+                (git, gitFolder, gitStatus, gitStashes) = (repository, folder, status, stashes);
             }
             catch (GitException failed)
             {
-                (git, gitStatus) = (null, null);
+                (git, gitStatus, gitStashes) = (null, null, []);
                 PathStatus.Text = $"Git: {failed.Message}";
             }
             ShowGit();
@@ -68,7 +71,7 @@ internal sealed partial class MainWindow
 
     private void ShowGit()
     {
-        GitChanges.Update(git, gitStatus);
+        GitChanges.Update(git, gitStatus, gitStashes);
         BranchButton.IsVisible = gitStatus is not null;
         BranchName.Text = gitStatus?.Branch;
         BranchStatusPanel.IsVisible = gitStatus is not null;

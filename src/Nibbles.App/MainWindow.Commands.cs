@@ -91,6 +91,11 @@ internal sealed partial class MainWindow
             commands.Add(new("Git: Fetch", string.Empty, async () => Report(await OperateAsync(repository => repository.FetchAsync(), false))));
             commands.Add(new("Git: Pull", string.Empty, async () => Report(await OperateAsync(repository => repository.PullAsync(), true))));
             commands.Add(new("Git: Push", string.Empty, async () => Report(await OperateAsync(repository => repository.PushAsync(status), false))));
+            commands.Add(new("Git: Stash All Changes", string.Empty, async () => Report(await OperateAsync(repository => repository.StashAsync(string.Empty), true))));
+            if (gitStashes is [var latest, ..])
+            {
+                commands.Add(new("Git: Pop Latest Stash", string.Empty, async () => Report(await OperateAsync(repository => repository.PopAsync(latest), true))));
+            }
         }
         CommandBox.Open("Type a command", commands, searchNote: false);
     }
