@@ -72,6 +72,27 @@ public sealed class GitTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SeveralFilesAreStagedAndUnstagedTogether()
+    {
+        Write("one.txt", "1\n");
+        Write("two.txt", "2\n");
+        Write("three.txt", "3\n");
+
+        await git.StageAsync(new GitChange("one.txt", 'U'), new GitChange("two.txt", 'U'));
+        GitStatus staged = await git.StatusAsync();
+        Assert.Equal(["one.txt", "two.txt"], staged.Staged.Select(change => change.Path));
+
+        await git.UnstageAsync(staged.Staged);
+        Assert.Empty((await git.StatusAsync()).Staged);
+
+        await git.StageAllAsync();
+        await git.UnstageAllAsync();
+        GitStatus none = await git.StatusAsync();
+        Assert.Empty(none.Staged);
+        Assert.Equal(3, none.Unstaged.Count);
+    }
+
+    [Fact]
     public async Task ADiffShowsTheWholeFileWithItsChanges()
     {
         Write("a file.txt", "one\n2\nthree\n");

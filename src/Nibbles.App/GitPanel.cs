@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Nibbles.Core;
 
 namespace Nibbles.App;
@@ -145,54 +146,81 @@ internal sealed class GitPanel : DockPanel
             return;
         }
         DockPanel header = new() { Margin = new Thickness(8, 4, 6, 2) };
-        if (!staged)
-        {
-            Button all = Small("＋", "Stage all changes", () => Do(null, repository => repository.StageAllAsync()));
-            SetDock(all, Dock.Right);
-            header.Children.Add(all);
-        }
+        Button all = staged
+            ? Small("－", "Unstage all", () => Do(null, repository => repository.UnstageAllAsync()))
+            : Small("＋", "Stage all", () => Do(null, repository => repository.StageAllAsync()));
+        SetDock(all, Dock.Right);
+        header.Children.Add(all);
         header.Children.Add(new TextBlock { Text = $"{title}  {changes.Count}", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
         lists.Children.Add(header);
 
+        ListBox list = new() { SelectionMode = SelectionMode.Multiple, Background = Brushes.Transparent, Classes = { "changes" } };
+        ScrollViewer.SetVerticalScrollBarVisibility(list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
+        ScrollViewer.SetHorizontalScrollBarVisibility(list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
         foreach (GitChange change in changes)
         {
-            int slash = change.Path.LastIndexOf('/');
-            DockPanel row = new() { Background = Brushes.Transparent };
-            Button move = staged
-                ? Small("－", "Unstage", () => Do(null, repository => repository.UnstageAsync(change)))
-                : Small("＋", "Stage", () => Do(null, repository => repository.StageAsync(change)));
-            TextBlock letter = new()
-            {
-                Text = change.Letter.ToString(),
-                Foreground = GitLook.Of(change.Letter),
-                FontWeight = FontWeight.Bold,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(4, 0),
-            };
-            SetDock(move, Dock.Right);
-            SetDock(letter, Dock.Right);
-            row.Children.Add(move);
-            row.Children.Add(letter);
-
-            TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-            name.Inlines!.Add(new Avalonia.Controls.Documents.Run(change.Path[(slash + 1)..]));
-            if (slash > 0)
-            {
-                name.Inlines.Add(new Avalonia.Controls.Documents.Run($"  {change.Path[..slash]}") { Foreground = Brushes.Gray, FontSize = 11 });
-            }
-            Button open = new()
-            {
-                Classes = { "flat" },
-                Padding = new Thickness(8, 3),
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Left,
-                Content = name,
-            };
-            ToolTip.SetTip(open, change.OldPath is null ? change.Path : $"{change.OldPath} → {change.Path}");
-            open.Click += (_, _) => DiffRequested?.Invoke(change, staged);
-            row.Children.Add(open);
-            lists.Children.Add(row);
+            list.Items.Add(Row(list, change, staged));
         }
+        list.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter && list.SelectedItem is ListBoxItem { Tag: GitChange chosen })
+            {
+                e.Handled = true;
+                DiffRequested?.Invoke(chosen, staged);
+            }
+        };
+        lists.Children.Add(list);
+    }
+
+    /// <summary>A change's row: its status letter, name and folder, and the button that moves it, or every selected
+    /// row with it.</summary>
+    private ListBoxItem Row(ListBox list, GitChange change, bool staged)
+    {
+        int slash = change.Path.LastIndexOf('/');
+        DockPanel row = new() { Background = Brushes.Transparent };
+        TextBlock letter = new()
+        {
+            Text = change.Letter.ToString(),
+            Foreground = GitLook.Of(change.Letter),
+            FontWeight = FontWeight.Bold,
+            Width = 16,
+            Margin = new Thickness(0, 0, 6, 0),
+            TextAlignment = TextAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        SetDock(letter, Dock.Left);
+        row.Children.Add(letter);
+
+        ListBoxItem item = new() { Content = row, Tag = change };
+        Button move = Small(staged ? "－" : "＋", staged ? "Unstage" : "Stage", () =>
+        {
+            IReadOnlyList<GitChange> chosen = item.IsSelected
+                ? [.. list.SelectedItems!.OfType<ListBoxItem>().Select(selected => (GitChange)selected.Tag!)]
+                : [change];
+            Do(null, repository => staged ? repository.UnstageAsync(chosen) : repository.StageAsync(chosen));
+        });
+        // Pressing the button must not first narrow the selection to this row.
+        move.AddHandler(PointerPressedEvent, (_, e) => e.Handled = true, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
+        SetDock(move, Dock.Right);
+        row.Children.Add(move);
+
+        TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        name.Inlines!.Add(new Avalonia.Controls.Documents.Run(change.Path[(slash + 1)..]));
+        if (slash > 0)
+        {
+            name.Inlines.Add(new Avalonia.Controls.Documents.Run($"  {change.Path[..slash]}") { Foreground = Brushes.Gray, FontSize = 11 });
+        }
+        row.Children.Add(name);
+        ToolTip.SetTip(item, change.OldPath is null ? change.Path : $"{change.OldPath} → {change.Path}");
+        item.Tapped += (_, e) =>
+        {
+            // With Ctrl or Shift a click picks rows; alone it shows the file's changes.
+            if (e.KeyModifiers == KeyModifiers.None && !(e.Source is Visual source && source.FindAncestorOfType<Button>(true) is not null))
+            {
+                DiffRequested?.Invoke(change, staged);
+            }
+        };
+        return item;
     }
 
     private void Stashes()

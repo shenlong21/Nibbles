@@ -82,11 +82,15 @@ public sealed class Git
     public async Task<GitStatus> StatusAsync() =>
         ParseStatus(await RunAsync("status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"));
 
-    public Task StageAsync(GitChange change) => RunAsync(["add", "-A", "--", .. Paths(change)]);
+    public Task StageAsync(params IReadOnlyList<GitChange> changes) =>
+        RunAsync(["add", "-A", "--", .. changes.SelectMany(Paths)]);
 
     public Task StageAllAsync() => RunAsync("add", "-A");
 
-    public Task UnstageAsync(GitChange change) => RunAsync(["reset", "-q", "--", .. Paths(change)]);
+    public Task UnstageAsync(params IReadOnlyList<GitChange> changes) =>
+        RunAsync(["reset", "-q", "--", .. changes.SelectMany(Paths)]);
+
+    public Task UnstageAllAsync() => RunAsync("reset", "-q");
 
     public Task CommitAsync(string message) => RunAsync(["commit", "--file=-"], message);
 

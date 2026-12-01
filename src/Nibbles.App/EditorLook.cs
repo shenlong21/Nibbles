@@ -19,6 +19,7 @@ internal static class EditorLook
 
     public static void Apply(TextEditor editor)
     {
+        editor.Options.LineHeightFactor = 1.2;
         editor[!TextEditor.FontFamilyProperty] = editor.GetResourceObservable("CodeFont").ToBinding();
         editor[!TextEditor.BackgroundProperty] = editor.GetResourceObservable("EditorBrush").ToBinding();
         editor[!TextEditor.ForegroundProperty] = editor.GetResourceObservable("EditorTextBrush").ToBinding();

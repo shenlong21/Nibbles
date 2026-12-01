@@ -233,8 +233,23 @@
       <Setter Property="Foreground" Value="{DynamicResource StripeSelectedIconBrush}" />
     </Style>
 
+    <!-- Passenger's rows in the file lists. -->
     <Style Selector="TreeViewItem">
-      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="MinHeight" Value="24" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="TreeViewItem /template/ Border#PART_LayoutRoot">
+      <Setter Property="MinHeight" Value="24" />
+    </Style>
+    <Style Selector="ListBox.changes ListBoxItem">
+      <Setter Property="MinHeight" Value="24" />
+      <Setter Property="Padding" Value="8,0,4,0" />
+    </Style>
+    <Style Selector="ListBox.changes ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+    <Style Selector="ListBox.changes ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
     </Style>
     <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
       <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
