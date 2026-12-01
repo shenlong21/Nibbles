@@ -4,6 +4,7 @@
     <AssemblyName>nibbles</AssemblyName>
     <RootNamespace>Nibbles.App</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationIcon>Assets\Icon.ico</ApplicationIcon>
   </PropertyGroup>
   <!-- Publishing compiles ahead of time, .NET included, so that the app starts quickly and needs nothing
        installed. Building and running stay as they are. -->
@@ -15,6 +16,8 @@
   </PropertyGroup>
   <ItemGroup>
     <AvaloniaResource Include="Themes/*.json" />
+    <AvaloniaResource Include="Assets/Icon.png" />
+    <AvaloniaResource Include="Assets/Fonts/*.ttf" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" />

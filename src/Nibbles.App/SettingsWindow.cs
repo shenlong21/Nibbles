@@ -6,22 +6,14 @@ using Avalonia.Input;
 namespace Nibbles.App;
 
 /// <summary>The settings: theme, font size, and which version this is.</summary>
-internal sealed class SettingsWindow : Window
+internal sealed class SettingsWindow : DialogWindow
 {
     /// <summary>The version in Directory.Build.props, without the commit a build adds after it.</summary>
     public static string Version { get; } = typeof(SettingsWindow).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
 
-    public SettingsWindow(Settings settings, Action<string> theme, Action<double> fontSize)
+    public SettingsWindow(Settings settings, Action<string> theme, Action<double> fontSize) : base("Settings", 400)
     {
-        Title = "Settings";
-        Width = 380;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        ShowInTaskbar = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        this[!BackgroundProperty] = this.GetResourceObservable("PanelBrush").ToBinding();
-
         ComboBox themes = new() { ItemsSource = new[] { "System", "Dark", "Light" }, SelectedItem = settings.Theme, Width = 160 };
         themes.SelectionChanged += (_, _) => theme((string)themes.SelectedItem!);
         NumericUpDown size = new() { Minimum = 8, Maximum = 32, Increment = 1, FormatString = "0", Value = (decimal)settings.FontSize, Width = 160 };
@@ -40,13 +32,6 @@ internal sealed class SettingsWindow : Window
             Margin = new Thickness(20),
             Spacing = 14,
             Children = { Row("Theme", themes), Row("Font size", size), Row("Version", new TextBlock { Text = Version }), close },
-        };
-        KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Escape)
-            {
-                Close();
-            }
         };
     }
 

@@ -6,7 +6,9 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://nibbles/Icons.axaml" />
       </ResourceDictionary.MergedDictionaries>
-      <FontFamily x:Key="CodeFont">JetBrains Mono, Cascadia Mono, Consolas</FontFamily>
+      <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">10</CornerRadius>
+      <FontFamily x:Key="CodeFont">avares://nibbles/Assets/Fonts#JetBrains Mono, Cascadia Mono, Consolas</FontFamily>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Dark">
           <LinearGradientBrush x:Key="TitleBrush" StartPoint="0%,0%" EndPoint="100%,0%">
@@ -83,6 +85,50 @@
           <SolidColorBrush x:Key="ToolTipBackground" Color="#1D2434" />
           <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#2F384B" />
           <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="#14A6C2FF" />
+          <SolidColorBrush x:Key="FieldHoverBorderBrush" Color="#9AA5BA" />
+          <SolidColorBrush x:Key="AccentHoverBrush" Color="#2A5FD9" />
+          <SolidColorBrush x:Key="AccentPressedBrush" Color="#1D51CA" />
+          <SolidColorBrush x:Key="ThumbBrush" Color="#66AAB6D0" />
+          <SolidColorBrush x:Key="ThumbHoverBrush" Color="#99AAB6D0" />
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#656E81" />
+          <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#9AA5BA" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#656E81" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#9AA5BA" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#2F6BF2" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#0F131C" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#0F131C" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundBorderBrushFocused" Color="#2F6BF2" />
+          <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="#9AA5BA" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#2F384B" />
+          <SolidColorBrush x:Key="ButtonBorderBrush" Color="#00000000" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#00000000" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#00000000" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUnchecked" Color="#00000000" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" Color="#14A6C2FF" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#656E81" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#9AA5BA" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#2F6BF2" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#2A5FD9" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#1D51CA" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#2F6BF2" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="#2A5FD9" />
+          <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#FFFFFFFF" />
+          <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#FFFFFFFF" />
+          <SolidColorBrush x:Key="ScrollBarThumbFill" Color="#66AAB6D0" />
+          <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#99AAB6D0" />
+          <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#99AAB6D0" />
+          <SolidColorBrush x:Key="ScrollBarTrackFill" Color="#00000000" />
+          <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="#00000000" />
+          <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="#00000000" />
+          <SolidColorBrush x:Key="ScrollBarTrackStrokePointerOver" Color="#00000000" />
+          <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed" Color="#1B3366" />
+          <SolidColorBrush x:Key="MenuFlyoutItemForeground" Color="#E4E9F2" />
+          <SolidColorBrush x:Key="MenuFlyoutItemForegroundPointerOver" Color="#E4E9F2" />
+          <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForeground" Color="#9AA5BA" />
+          <SolidColorBrush x:Key="TreeViewItemBackgroundPointerOver" Color="#14A6C2FF" />
+          <SolidColorBrush x:Key="TreeViewItemBackgroundSelected" Color="#1B3366" />
+          <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPointerOver" Color="#1B3366" />
+          <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPressed" Color="#1B3366" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
           <LinearGradientBrush x:Key="TitleBrush" StartPoint="0%,0%" EndPoint="100%,0%">
@@ -159,6 +205,50 @@
           <SolidColorBrush x:Key="ToolTipBackground" Color="#FFFFFF" />
           <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#D6DDE9" />
           <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="#121F3A70" />
+          <SolidColorBrush x:Key="FieldHoverBorderBrush" Color="#556074" />
+          <SolidColorBrush x:Key="AccentHoverBrush" Color="#2459D6" />
+          <SolidColorBrush x:Key="AccentPressedBrush" Color="#1345C1" />
+          <SolidColorBrush x:Key="ThumbBrush" Color="#66556074" />
+          <SolidColorBrush x:Key="ThumbHoverBrush" Color="#99556074" />
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#858E9E" />
+          <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#556074" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#858E9E" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#556074" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#2F6BF2" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundBorderBrushFocused" Color="#2F6BF2" />
+          <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="#556074" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#D6DDE9" />
+          <SolidColorBrush x:Key="ButtonBorderBrush" Color="#00000000" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#00000000" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#00000000" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUnchecked" Color="#00000000" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" Color="#121F3A70" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#858E9E" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#556074" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#2F6BF2" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#2459D6" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#1345C1" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#2F6BF2" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="#2459D6" />
+          <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#FFFFFFFF" />
+          <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#FFFFFFFF" />
+          <SolidColorBrush x:Key="ScrollBarThumbFill" Color="#66556074" />
+          <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#99556074" />
+          <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#99556074" />
+          <SolidColorBrush x:Key="ScrollBarTrackFill" Color="#00000000" />
+          <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="#00000000" />
+          <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="#00000000" />
+          <SolidColorBrush x:Key="ScrollBarTrackStrokePointerOver" Color="#00000000" />
+          <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed" Color="#DBE6FF" />
+          <SolidColorBrush x:Key="MenuFlyoutItemForeground" Color="#141B2B" />
+          <SolidColorBrush x:Key="MenuFlyoutItemForegroundPointerOver" Color="#141B2B" />
+          <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForeground" Color="#556074" />
+          <SolidColorBrush x:Key="TreeViewItemBackgroundPointerOver" Color="#121F3A70" />
+          <SolidColorBrush x:Key="TreeViewItemBackgroundSelected" Color="#DBE6FF" />
+          <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPointerOver" Color="#DBE6FF" />
+          <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPressed" Color="#DBE6FF" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>
@@ -176,6 +266,46 @@
     <Style Selector="Window">
       <Setter Property="FontSize" Value="13" />
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+
+    <Style Selector="Button.caption.close:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#E81123" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.caption.close:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="#C50F1F" />
+    </Style>
+    <Style Selector="DockPanel.dialogStrip">
+      <Setter Property="Background" Value="{DynamicResource FrameBrush}" />
+    </Style>
+
+    <!-- The one button a dialog wants pressed is the accent's. -->
+    <Style Selector="Button.accent /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.accent:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="Padding" Value="14,6" />
+      <Setter Property="MinHeight" Value="30" />
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Padding" Value="9,5" />
+    </Style>
+    <Style Selector="MenuItem">
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter, ContextMenu">
+      <Setter Property="Padding" Value="4" />
     </Style>
 
     <!-- The title bar's gradient takes its own text and hover colours. -->
@@ -240,6 +370,49 @@
     </Style>
     <Style Selector="TreeViewItem /template/ Border#PART_LayoutRoot">
       <Setter Property="MinHeight" Value="24" />
+      <Setter Property="BorderThickness" Value="3,0,0,0" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+
+    <!-- Tabs: a close button that shows when wanted, and a dot for what is not yet saved. -->
+    <Style Selector="PathIcon.closeGlyph">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="ListBoxItem:selected PathIcon.closeGlyph, ListBoxItem:pointerover PathIcon.closeGlyph">
+      <Setter Property="Opacity" Value="0.8" />
+    </Style>
+    <Style Selector="Grid.dirty PathIcon.closeGlyph">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="ListBoxItem:pointerover Grid.dirty PathIcon.closeGlyph">
+      <Setter Property="Opacity" Value="0.8" />
+    </Style>
+    <Style Selector="ListBoxItem:pointerover Ellipse.dot">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Button.tabClose">
+      <Setter Property="CornerRadius" Value="5" />
+    </Style>
+    <Style Selector="Button.tabClose:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#33FFFFFF" />
+    </Style>
+
+    <!-- The status bar's items. -->
+    <Style Selector="Button.status">
+      <Setter Property="Padding" Value="8,3" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Button.status:pointerover /template/ ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="Button.status.passive:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
     </Style>
     <Style Selector="ListBox.changes ListBoxItem">
       <Setter Property="MinHeight" Value="24" />

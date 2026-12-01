@@ -89,6 +89,11 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 ```
 
+## JetBrains Mono
+
+`src/Nibbles.App/Assets/Fonts` holds JetBrains Mono (https://github.com/JetBrains/JetBrainsMono), the editor and
+terminal font, under the SIL Open Font License 1.1. Its licence is `JetBrainsMono-OFL.txt` beside the fonts.
+
 ## Icons
 
 `src/Nibbles.App/Icons.axaml` holds path data, taken from Passenger, from Microsoft's

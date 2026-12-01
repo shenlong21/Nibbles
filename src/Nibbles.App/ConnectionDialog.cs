@@ -9,7 +9,7 @@ using Nibbles.Core;
 namespace Nibbles.App;
 
 /// <summary>Adds or changes a connection. A saved password is never shown again: an empty box keeps it.</summary>
-internal sealed class ConnectionDialog : Window
+internal sealed class ConnectionDialog : DialogWindow
 {
     private readonly TextBox name = new();
     private readonly TextBox host = new() { PlaceholderText = "server.example.com or 10.0.0.5" };
@@ -22,17 +22,10 @@ internal sealed class ConnectionDialog : Window
     private readonly TextBlock problem = new() { Foreground = Brush.Parse("#FF6B7A"), TextWrapping = TextWrapping.Wrap, IsVisible = false };
     private readonly Connection? before;
 
-    public ConnectionDialog(Connection? connection)
+    public ConnectionDialog(Connection? connection) : base(connection is null ? "New Connection" : "Edit Connection", 460)
     {
         before = connection;
-        Title = connection is null ? "New Connection" : "Edit Connection";
-        Width = 440;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
-        ShowInTaskbar = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        this[!BackgroundProperty] = this.GetResourceObservable("PanelBrush").ToBinding();
-
+        before = connection;
         if (connection is not null)
         {
             name.Text = connection.Name;
@@ -79,7 +72,7 @@ internal sealed class ConnectionDialog : Window
         method.SelectionChanged += (_, _) => Fit();
         Fit();
 
-        Button save = new() { Content = "Save", IsDefault = true };
+        Button save = new() { Content = "Save", IsDefault = true, Classes = { "accent" } };
         save.Click += (_, _) => Accept();
         Button cancel = new() { Content = "Cancel" };
         cancel.Click += (_, _) => Close();
@@ -96,13 +89,6 @@ internal sealed class ConnectionDialog : Window
             },
         };
         Opened += (_, _) => name.Focus();
-        KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Escape)
-            {
-                Close();
-            }
-        };
     }
 
     private static StackPanel Field(string title, Control control) => new()

@@ -22,6 +22,9 @@ public sealed class Session
 
     public string? LastFolder { get; set; }
 
+    /// <summary>The folders last left, the most recent first.</summary>
+    public List<string> Recent { get; set; } = [];
+
     public WindowLayout Layout { get; set; } = new();
 
     /// <summary>By folder, the most recently left last.</summary>
@@ -39,6 +42,9 @@ public sealed class Session
         kept[key] = state;
         Folders = kept;
         LastFolder = folder;
+        Recent = [folder, .. Recent.Where(entry => !string.Equals(
+            System.IO.Path.TrimEndingDirectorySeparator(entry), System.IO.Path.TrimEndingDirectorySeparator(folder), StringComparison.OrdinalIgnoreCase))
+            .Take(11)];
     }
 
     /// <summary>A session that cannot be read is not worth failing a start over.</summary>
@@ -49,6 +55,7 @@ public sealed class Session
             Session session = JsonSerializer.Deserialize<Session>(File.ReadAllText(path)) ?? new();
             session.Folders ??= [];
             session.Layout ??= new();
+            session.Recent ??= [];
             return session;
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or JsonException)

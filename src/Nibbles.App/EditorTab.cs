@@ -174,7 +174,36 @@ internal sealed partial class EditorTab : ITab
     public string LanguageName { get; }
 
     /// <summary>Whether the editor holds text the file does not.</summary>
-    public bool Dirty { get; private set; }
+    public bool Dirty
+    {
+        get => dirty;
+        private set
+        {
+            if (dirty != value)
+            {
+                dirty = value;
+                PropertyChanged?.Invoke(this, new(nameof(IsDirty)));
+            }
+        }
+    }
+
+    public bool IsDirty => Dirty;
+
+    private bool dirty;
+
+    /// <summary>What the status bar's menu chose for how to indent, over what the text suggests.</summary>
+    public (bool Tabs, int Size)? IndentOverride { get; set; }
+
+    /// <summary>Writes every line break as <paramref name="newLine"/>, as one step to undo.</summary>
+    public void ConvertLineEndings(string newLine)
+    {
+        string text = Editor.Text;
+        string converted = text.ReplaceLineEndings(newLine);
+        if (converted != text)
+        {
+            Editor.Document.Replace(0, text.Length, converted);
+        }
+    }
 
     /// <summary>Why the text is not being saved, or null.</summary>
     public string? Problem

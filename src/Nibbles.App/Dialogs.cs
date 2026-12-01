@@ -12,8 +12,8 @@ internal static class Dialogs
     public static Task<string?> AskAsync(Window owner, string title, string value)
     {
         TextBox box = new() { Text = value };
-        Window dialog = Make(title);
-        Button ok = new() { Content = "OK", IsDefault = true };
+        DialogWindow dialog = Make(title);
+        Button ok = new() { Content = "OK", IsDefault = true, Classes = { "accent" } };
         ok.Click += (_, _) => dialog.Close(box.Text?.Trim());
         dialog.Content = Layout(dialog, box, ok);
         dialog.Opened += (_, _) =>
@@ -29,8 +29,8 @@ internal static class Dialogs
 
     public static Task<bool> ConfirmAsync(Window owner, string title, string message, string action)
     {
-        Window dialog = Make(title);
-        Button ok = new() { Content = action, IsDefault = true };
+        DialogWindow dialog = Make(title);
+        Button ok = new() { Content = action, IsDefault = true, Classes = { "accent" } };
         ok.Click += (_, _) => dialog.Close(true);
         dialog.Content = Layout(dialog, new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, ok);
         return dialog.ShowDialog<bool>(owner);
@@ -40,8 +40,8 @@ internal static class Dialogs
     public static Task<string?> AskSecretAsync(Window owner, string title, string question)
     {
         TextBox box = new() { PasswordChar = '●' };
-        Window dialog = Make(title);
-        Button ok = new() { Content = "OK", IsDefault = true };
+        DialogWindow dialog = Make(title);
+        Button ok = new() { Content = "OK", IsDefault = true, Classes = { "accent" } };
         ok.Click += (_, _) => dialog.Close(box.Text ?? string.Empty);
         StackPanel body = new() { Spacing = 8, Children = { new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap }, box } };
         dialog.Content = Layout(dialog, body, ok);
@@ -52,35 +52,16 @@ internal static class Dialogs
     /// <summary>Says something there is only to acknowledge.</summary>
     public static Task TellAsync(Window owner, string title, string message)
     {
-        Window dialog = Make(title);
-        Button ok = new() { Content = "OK", IsDefault = true };
+        DialogWindow dialog = Make(title);
+        Button ok = new() { Content = "OK", IsDefault = true, Classes = { "accent" } };
         ok.Click += (_, _) => dialog.Close();
         dialog.Content = Layout(dialog, new SelectableTextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, ok, cancellable: false);
         return dialog.ShowDialog(owner);
     }
 
-    private static Window Make(string title)
-    {
-        Window dialog = new()
-        {
-            Title = title,
-            Width = 380,
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
-            ShowInTaskbar = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-        };
-        dialog.KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Escape)
-            {
-                dialog.Close();
-            }
-        };
-        return dialog;
-    }
+    private static DialogWindow Make(string title) => new(title, 400);
 
-    private static Control Layout(Window dialog, Control body, Button ok, bool cancellable = true)
+    private static Control Layout(DialogWindow dialog, Control body, Button ok, bool cancellable = true)
     {
         Button cancel = new() { Content = "Cancel" };
         cancel.Click += (_, _) => dialog.Close();

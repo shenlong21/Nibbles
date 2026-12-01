@@ -44,6 +44,7 @@ internal sealed partial class MainWindow : Window
         StartMenu();
         StartConnections();
         StartMoving();
+        StartStatus();
         Tabs.SelectionChanged += (_, _) => ShowActive();
         FilterBox.TextChanged += (_, _) => Filter();
         FilterBox.KeyDown += (_, e) =>
@@ -252,6 +253,10 @@ internal sealed partial class MainWindow : Window
         EditorHost.Content = (Tabs.SelectedItem as ITab)?.View;
         (Tabs.SelectedItem as TerminalTab)?.Handle.Focus();
         Empty.IsVisible = Tabs.SelectedItem is null;
+        if (Empty.IsVisible)
+        {
+            ShowWelcome();
+        }
         Breadcrumbs.Children.Clear();
         if (tab is not null)
         {
@@ -270,12 +275,22 @@ internal sealed partial class MainWindow : Window
     private void ShowBreadcrumbs(EditorTab tab)
     {
         string relative = Path.GetRelativePath(root.Path, tab.Path);
-        string current = relative.StartsWith("..") || Path.IsPathRooted(relative) ? Path.GetDirectoryName(tab.Path)! : root.Path;
-        string[] parts = Path.GetRelativePath(current, tab.Path).Split(Path.DirectorySeparatorChar);
-        foreach (string part in parts)
+        bool inside = !relative.StartsWith("..") && !Path.IsPathRooted(relative);
+        string current = inside ? root.Path : Path.GetDirectoryName(tab.Path)!;
+        List<(string Name, string Parent)> crumbs = [];
+        if (inside)
         {
-            string parent = current;
+            // The folder itself first: its menu is what it holds.
+            string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(root.Path));
+            crumbs.Add((name.Length > 0 ? name : root.Path, root.Path));
+        }
+        foreach (string part in Path.GetRelativePath(current, tab.Path).Split(Path.DirectorySeparatorChar))
+        {
+            crumbs.Add((part, current));
             current = Path.Combine(current, part);
+        }
+        foreach ((string part, string parent) in crumbs)
+        {
             Button crumb = new() { Content = part, Classes = { "flat" }, Padding = new Thickness(6, 2), FontSize = 12 };
             // Filled before it is shown: a menu filled as it opens stays an empty popup that takes the next click.
             crumb.Click += (_, _) =>
@@ -287,7 +302,7 @@ internal sealed partial class MainWindow : Window
             };
             if (Breadcrumbs.Children.Count > 0)
             {
-                Breadcrumbs.Children.Add(new TextBlock { Text = "›", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+                Breadcrumbs.Children.Add(new TextBlock { Text = "›", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Opacity = 0.6 });
             }
             Breadcrumbs.Children.Add(crumb);
         }
@@ -331,8 +346,11 @@ internal sealed partial class MainWindow : Window
         LanguageStatus.Text = tab?.LanguageName;
         if (tab is not null)
         {
-            tab.Editor.Options.IndentationSize = size;
-            tab.Editor.Options.ConvertTabsToSpaces = !tabsUsed;
+            // What the status bar's menu chose wins over what the text suggests.
+            (bool tabsChosen, int sizeChosen) = tab.IndentOverride ?? (tabsUsed, size);
+            IndentStatus.Text = tabsChosen ? "Tabs" : $"{sizeChosen} spaces";
+            tab.Editor.Options.IndentationSize = sizeChosen;
+            tab.Editor.Options.ConvertTabsToSpaces = !tabsChosen;
         }
     }
 
@@ -466,22 +484,31 @@ internal sealed partial class MainWindow : Window
     private async void OnOpenFolder(object? sender, RoutedEventArgs e)
     {
         var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Open Folder" });
-        if (picked is [var folder] && folder.TryGetLocalPath() is { } path && CanLeave())
+        if (picked is [var folder] && folder.TryGetLocalPath() is { } path)
         {
-            RememberSession();
-            restoring = true;
-            // Terminals in the tab bar go back to the panel: they belong to no folder.
-            foreach (TerminalTab terminal in tabs.OfType<TerminalTab>().ToList())
-            {
-                MoveToPanel(terminal, show: false);
-            }
-            tabs.Clear();
-            closed.Clear();
-            OpenFolder(path);
-            restoring = false;
-            ShowActive();
-            RestoreTabs();
+            OpenFolderAt(path);
         }
+    }
+
+    private void OpenFolderAt(string path)
+    {
+        if (!Directory.Exists(path) || !CanLeave())
+        {
+            return;
+        }
+        RememberSession();
+        restoring = true;
+        // Terminals in the tab bar go back to the panel: they belong to no folder.
+        foreach (TerminalTab terminal in tabs.OfType<TerminalTab>().ToList())
+        {
+            MoveToPanel(terminal, show: false);
+        }
+        tabs.Clear();
+        closed.Clear();
+        OpenFolder(path);
+        restoring = false;
+        ShowActive();
+        RestoreTabs();
     }
 
     private async void OnOpenFile(object? sender, RoutedEventArgs e)

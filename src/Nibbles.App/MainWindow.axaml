@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:app="using:Nibbles.App"
         x:Class="Nibbles.App.MainWindow"
+        Icon="avares://nibbles/Assets/Icon.png"
         Title="Nibbles" Width="1200" Height="760" MinWidth="640" MinHeight="400"
         Background="{DynamicResource EditorBrush}"
         ExtendClientAreaToDecorationsHint="True"
@@ -46,7 +47,7 @@
           <Button Classes="flat caption" Width="46" CornerRadius="0" Click="OnMaximize" ToolTip.Tip="Maximize">
             <PathIcon Data="F0 M0,0 H10 V10 H0 Z M1,1 V9 H9 V1 Z" />
           </Button>
-          <Button Classes="flat caption" Width="46" CornerRadius="0" Click="OnClose" ToolTip.Tip="Close">
+          <Button Classes="flat caption close" Width="46" CornerRadius="0" Click="OnClose" ToolTip.Tip="Close">
             <PathIcon Data="{StaticResource Icon.Close}" />
           </Button>
         </StackPanel>
@@ -158,8 +159,12 @@
                           PointerPressed="OnTabPressed">
                 <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" Width="14" Height="14" Margin="10,0,0,0" />
                 <TextBlock Text="{Binding Title}" VerticalAlignment="Center" Margin="7,0,4,0" />
-                <Button Classes="flat" Padding="6,2" Margin="0,5,4,5" Click="OnCloseTab">
-                  <PathIcon Data="{StaticResource Icon.Close}" Width="9" Height="9" />
+                <Button Classes="flat tabClose" Padding="0" Margin="0,5,5,5" Width="22" Height="22" Click="OnCloseTab"
+                        ToolTip.Tip="Close">
+                  <Grid Classes.dirty="{Binding IsDirty}">
+                    <Ellipse Classes="dot" Width="8" Height="8" Fill="#FFB547" IsVisible="{Binding IsDirty}" />
+                    <PathIcon Classes="closeGlyph" Data="{StaticResource Icon.Close}" Width="9" Height="9" />
+                  </Grid>
                 </Button>
               </StackPanel>
             </DataTemplate>
@@ -187,8 +192,7 @@
         </Border>
 
         <Panel>
-          <TextBlock x:Name="Empty" Text="Open a file from the explorer." HorizontalAlignment="Center"
-                     VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" />
+          <app:Welcome x:Name="Empty" />
           <ContentControl x:Name="EditorHost" />
         </Panel>
       </DockPanel>
@@ -207,23 +211,26 @@
     <!-- Status bar -->
     <Border Grid.Row="2" Background="{DynamicResource FrameBrush}">
       <DockPanel Margin="10,0">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
           <StackPanel.Styles>
             <Style Selector="TextBlock">
               <Setter Property="FontSize" Value="12" />
               <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
             </Style>
           </StackPanel.Styles>
-          <StackPanel x:Name="BranchStatusPanel" Orientation="Horizontal" Spacing="5" IsVisible="False">
-            <PathIcon Data="{StaticResource Icon.Branch}" Width="12" Height="12" Foreground="{DynamicResource MutedBrush}" />
-            <TextBlock x:Name="BranchStatus" />
-          </StackPanel>
-          <TextBlock x:Name="ChangesStatus" />
-          <TextBlock x:Name="CaretStatus" />
-          <TextBlock x:Name="EolStatus" />
-          <TextBlock x:Name="EncodingStatus" />
-          <TextBlock x:Name="IndentStatus" />
-          <TextBlock x:Name="LanguageStatus" />
+          <Button x:Name="BranchStatusPanel" Classes="flat status" IsVisible="False" Focusable="False"
+                  ToolTip.Tip="Switch or create a branch">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <PathIcon Data="{StaticResource Icon.Branch}" Width="12" Height="12" />
+              <TextBlock x:Name="BranchStatus" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <app:StatusItem x:Name="ChangesStatus" Changes="True" ToolTip.Tip="Show the changes" />
+          <app:StatusItem x:Name="CaretStatus" Changes="True" ToolTip.Tip="Go to line (Ctrl+G)" />
+          <app:StatusItem x:Name="EolStatus" Changes="True" ToolTip.Tip="Line endings: click to change" />
+          <app:StatusItem x:Name="EncodingStatus" Changes="False" ToolTip.Tip="Encoding the file is saved in" />
+          <app:StatusItem x:Name="IndentStatus" Changes="True" ToolTip.Tip="Indentation: click to change" />
+          <app:StatusItem x:Name="LanguageStatus" Changes="False" ToolTip.Tip="Language" />
         </StackPanel>
         <TextBlock x:Name="PathStatus" FontSize="12" Foreground="{DynamicResource MutedBrush}"
                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />

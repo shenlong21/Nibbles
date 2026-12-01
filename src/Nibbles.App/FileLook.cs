@@ -13,6 +13,7 @@ internal static class FileLook
     private static readonly IBrush Red = Brush.Parse("#E0646E");
     private static readonly IBrush Purple = Brush.Parse("#A878E0");
     private static readonly IBrush Grey = Brush.Parse("#8A94A3");
+    private static readonly IBrush FolderTint = Brush.Parse("#9AA5BA");
 
     public static Geometry Icon(string key) =>
         Application.Current!.TryGetResource(key, null, out object? found) && found is Geometry glyph
@@ -20,7 +21,7 @@ internal static class FileLook
             : throw new KeyNotFoundException(key);
 
     public static (Geometry Glyph, IBrush Tint) Folder(bool open) =>
-        (Icon(open ? "Icon.SolutionFolderOpen" : "Icon.SolutionFolder"), Grey);
+        (Icon(open ? "Icon.FolderOpen" : "Icon.Explorer"), FolderTint);
 
     public static (Geometry Glyph, IBrush Tint) File(string path)
     {

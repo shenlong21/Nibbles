@@ -41,6 +41,8 @@ internal sealed class DiffTab : ITab
 
     public bool Staged { get; }
 
+    public bool IsDirty => false;
+
     public string Title => $"{System.IO.Path.GetFileName(Path)} ({(Staged ? "staged" : "changes")})";
 
     public Geometry Glyph => FileLook.File(Path).Glyph;

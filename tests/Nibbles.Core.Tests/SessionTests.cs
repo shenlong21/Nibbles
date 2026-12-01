@@ -41,6 +41,18 @@ public sealed class SessionTests : IDisposable
         Assert.Null(session.For(@"C:\p\11"));
     }
 
+    [Fact]
+    public void RecentFoldersAreNewestFirstWithoutRepeats()
+    {
+        Session session = new();
+        foreach (string folder in new[] { @"C:\a", @"C:\b", @"C:\c", @"c:\A\" })
+        {
+            session.Remember(folder, new FolderState([], null));
+        }
+
+        Assert.Equal([@"c:\A\", @"C:\c", @"C:\b"], session.Recent);
+    }
+
     [Theory]
     [InlineData("not json")]
     [InlineData("null")]

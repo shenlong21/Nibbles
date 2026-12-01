@@ -9,6 +9,9 @@ internal interface ITab : INotifyPropertyChanged
 {
     string Title { get; }
 
+    /// <summary>Whether it holds something not yet saved.</summary>
+    bool IsDirty { get; }
+
     /// <summary>The file it is of.</summary>
     string Path { get; }
 
