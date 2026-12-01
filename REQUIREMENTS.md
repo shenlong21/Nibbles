@@ -2,7 +2,8 @@
 
 ## Goal
 
-A lightweight, good-looking IDE for scripts and text files, with a JetBrains-like feel
+A lightweight, good-looking IDE for scripts and text files, made for system administrators,
+with a JetBrains-like feel
 (Passenger is the visual reference) and VS Code-like keybindings.
 
 ## Technology
@@ -21,9 +22,11 @@ A lightweight, good-looking IDE for scripts and text files, with a JetBrains-lik
 Modelled on Passenger's dark UI.
 - **Title bar:** menu, project (folder) switcher, Git branch switcher, settings button,
   window controls. Nothing else.
-- **Left strip:** Explorer, Search, Git, Terminal. No right strip.
+- **Menu:** opens from the title bar's menu button, laid out as Passenger's: File, Edit,
+  View, Navigate, Code, Run, Tools, Git, Window, Help. Only items that work.
+- **Left strip:** Explorer, Search, Git, Terminal, Connections. No right strip.
 - **Explorer:** filter box on top, file tree with icons, indentation and a clear
-  selection highlight. Changed files are coloured and marked with their Git status
+  selection highlight, with Passenger's row spacing. Changed files are coloured and marked with their Git status
   letter (M, A, R and so on).
 - **Tab bar:** Passenger style, with an accent underline on the active tab.
 - **Editor:** Passenger's fonts, spacing, line height, current-line highlight and syntax
@@ -32,15 +35,18 @@ Modelled on Passenger's dark UI.
 - **Status bar:** file path, branch, incoming/outgoing counts, changes count,
   line:column, line endings, encoding, indentation, language.
 - **Run button:** in the editor's line-number gutter, shown for runnable scripts.
-- **Settings:** small, limited to theme and font size.
+- **Settings:** a small window: theme, font size and the version.
+- **Version:** semantic, starting at 0.1.0. The first release's number is decided then.
 - One dark and one light theme, following Windows.
 
 ### Files and editing
 - Highlighting: Bash, PowerShell, Markdown, YAML, JSON, plain text.
-- Multiple cursors, folding, find and replace, undo and redo.
+- Folding of code blocks, find and replace, undo and redo.
+- Sticky lines as in VS Code: up to five enclosing lines (function, block, Markdown
+  heading) stay at the top; clicking one goes there.
 - File tree: create, rename, delete.
 - UTF-8 and other common encodings. Line endings (LF/CRLF) are preserved.
-- JSON format and validate.
+- JSON format (Shift+Alt+F) and validation as you type. Comments only in `.jsonc`.
 
 ### Markdown
 - Full-width rendered preview or full-width source, with a toggle between them.
@@ -64,18 +70,32 @@ Modelled on Passenger's dark UI.
 - Stash (new files included), list stashes, pop and delete them.
 - Diffs are inline by default. Side-by-side is optional.
 - Change marks in the editor margin.
+- In the panel, the status letter comes first on each row, rows highlight on hover, there
+  are Stage all and Unstage all, and Ctrl or Shift+click picks several files.
 
 ### Session
 - One folder per window; multiple windows allowed.
-- `nibbles .` from a terminal; opening single files.
+- Opening single files. (`nibbles .` from any terminal is postponed.)
 - Autosave after a short typing pause and on focus loss.
 - Reopens the last folder, tabs, cursor positions and window layout.
+
+### Connections (SSH)
+- Saved servers: name, host, port, username, and a password or a key file with its
+  passphrase. No jump hosts or one-time codes.
+- Kept per folder in the user's Windows profile, never inside the project folder, and not
+  shared between folders or exported. Secrets are protected with Windows' own encryption.
+- One click opens a terminal logged in with Windows' `ssh`; the password or passphrase is
+  supplied automatically and never put on a command line.
+- A Copy password button at the top right of that terminal. The clipboard is cleared after
+  30 seconds and the password is kept out of clipboard history.
 
 ## Distribution
 
 Public-ready open source under MIT.
 
 ## Version 2
+
+### Multiple cursors
 
 ### MCP server
 - An agent can read and edit files, search, list open tabs and read Git status.
@@ -92,7 +112,7 @@ auto-update.
 
 ## Later
 
-1. Completion and error checking (PowerShell Editor Services, Bash language server,
+1. After version 1: completion and error checking (PowerShell Editor Services, Bash language server,
    ShellCheck). This comes soon after version 1, so version 1 leaves a clean place for
    language servers.
 2. TOML and `.env` highlighting (they open as plain text until then).
@@ -116,4 +136,6 @@ Each ends with something to try, then a commit.
 3. Terminal tabs and Run.
 4. Git panel, inline diff, branches, change marks.
 5. Markdown preview, search, command palette, session restore.
-6. Close what is left of version 1.
+6. Git panel rows and spacing, JSON, folding and sticky lines.
+7. Menus, settings window, version.
+8. Connections.
