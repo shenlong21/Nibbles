@@ -10,17 +10,18 @@ namespace Nibbles.App;
 /// <summary>An icon button with a tip, and a count beside the icon where there is one.</summary>
 internal sealed class ToolButton : Button
 {
-    private readonly TextBlock count = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+    private readonly TextBlock count = new() { FontSize = 11, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
 
     public ToolButton(string icon, string tip)
     {
         Classes.Add("flat");
-        Padding = new Thickness(9, 6);
+        Padding = new Thickness(5, 3);
+        MinHeight = 0;
         Content = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = 3,
-            Children = { new PathIcon { Data = FileLook.Icon(icon), Width = 16, Height = 16 }, count },
+            Children = { new PathIcon { Data = FileLook.Icon(icon), Width = 14, Height = 14 }, count },
         };
         ToolTip.SetTip(this, tip);
         // The tip is the button's only words, for a screen reader too.
@@ -66,10 +67,13 @@ internal sealed class GitPanel : DockPanel
     private GitStatus? status;
     private bool busy;
 
+    /// <summary>Fetch, pull, push, stash and pop, for the header above this panel.</summary>
+    public Control Actions { get; }
+
     public GitPanel()
     {
-        // The actions above the changes, the message and its button below them.
-        top.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { fetch, pull, push, stash, pop } });
+        // The message and its button below the changes; the actions go in the side panel's header.
+        Actions = new StackPanel { Orientation = Orientation.Horizontal, Children = { fetch, pull, push, stash, pop } };
         top.Children.Add(report);
         bottom.Children.Add(message);
         bottom.Children.Add(commit);
@@ -114,7 +118,7 @@ internal sealed class GitPanel : DockPanel
         stashes = saved;
         git = repository;
         status = now;
-        top.IsVisible = bottom.IsVisible = now is not null;
+        top.IsVisible = bottom.IsVisible = Actions.IsVisible = now is not null;
         if (now is null)
         {
             lists.Children.Clear();

@@ -587,6 +587,7 @@ internal sealed partial class MainWindow : Window
         ShowSidePanel(true);
         ExplorerView.IsVisible = button == ExplorerStrip;
         GitChanges.IsVisible = button == GitStrip;
+        PanelActions.IsVisible = button == GitStrip;
         FileSearch.IsVisible = button == SearchStrip;
         PanelTitle.Text = ToolTip.GetTip(button) as string;
         if (button == SearchStrip)

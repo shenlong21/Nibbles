@@ -17,6 +17,7 @@ internal sealed partial class MainWindow
     private void StartGit()
     {
         GitChanges.DiffRequested += (change, staged) => OpenDiff(change, staged);
+        PanelActions.Content = GitChanges.Actions;
         GitChanges.Operate = OperateAsync;
         GitChanges.Confirm = message => Dialogs.ConfirmAsync(this, "Git", message, "Delete");
         MenuFlyout branches = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };

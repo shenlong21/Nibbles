@@ -104,7 +104,11 @@
       <!-- Side panel -->
       <Border Grid.Column="1" x:Name="SidePanel" Background="{DynamicResource PanelBrush}">
         <DockPanel>
-          <TextBlock x:Name="PanelTitle" DockPanel.Dock="Top" Text="Explorer" FontWeight="SemiBold" Margin="10,8" />
+          <DockPanel DockPanel.Dock="Top" Height="32">
+            <ContentControl x:Name="PanelActions" DockPanel.Dock="Right" Margin="0,0,4,0" VerticalAlignment="Center" IsVisible="False" />
+            <TextBlock x:Name="PanelTitle" Text="Explorer" FontWeight="SemiBold" Margin="10,0" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
+          </DockPanel>
           <Panel>
             <DockPanel x:Name="ExplorerView">
               <TextBox x:Name="FilterBox" DockPanel.Dock="Top" Margin="6,0,6,6" PlaceholderText="Filter files" CornerRadius="6">
