@@ -173,6 +173,7 @@ internal sealed partial class MainWindow : Window
             tab.PropertyChanged += (_, _) => ShowProblem();
             tab.RunRequested += selection => Run(tab, selection);
             tab.FileRequested += OpenFile;
+            tab.ProblemChanged += (_, _) => ShowCaret();
             tabs.Add(tab);
         }
         Tabs.SelectedItem = tab;
@@ -356,8 +357,15 @@ internal sealed partial class MainWindow : Window
         }
     }
 
-    private void ShowCaret() =>
+    private void ShowCaret()
+    {
         CaretStatus.Text = Active is { } tab ? $"{tab.Editor.TextArea.Caret.Line}:{tab.Editor.TextArea.Caret.Column}" : string.Empty;
+        // A JSON file's mistake is told where its path is.
+        string? path = Crumbs((Tabs.SelectedItem as ITab)?.Path);
+        PathStatus.Text = Active?.JsonProblem is { } problem
+            ? $"Line {problem.Line}, column {problem.Column}: {problem.Message}"
+            : path;
+    }
 
     private void ShowProblem()
     {
@@ -421,6 +429,12 @@ internal sealed partial class MainWindow : Window
             {
                 OnToggleTerminal(this, new RoutedEventArgs());
             }
+            return;
+        }
+        if (e.Key == Key.F && e.KeyModifiers == (KeyModifiers.Shift | KeyModifiers.Alt) && e.Source is not TerminalView)
+        {
+            e.Handled = true;
+            Active?.FormatJson();
             return;
         }
         if (e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift) && e.Source is not TerminalView)

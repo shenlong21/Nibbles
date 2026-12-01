@@ -5,13 +5,12 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
 using AvaloniaEdit;
-using AvaloniaEdit.Folding;
 using Nibbles.Core;
 
 namespace Nibbles.App;
 
 /// <summary>An open file: its editor, and the autosave that writes it.</summary>
-internal sealed class EditorTab : ITab
+internal sealed partial class EditorTab : ITab
 {
     private readonly DispatcherTimer autosave = new() { Interval = TimeSpan.FromMilliseconds(800) };
     private readonly Gutter gutter;
@@ -42,8 +41,9 @@ internal sealed class EditorTab : ITab
         LanguageName = EditorLook.Highlight(Editor, file.Path);
 
         SetText(text);
-        FoldHeader();
         host.Children.Add(Editor);
+        StartStructure();
+        host.Children.Add(sticky!);
         Editor.TextChanged += (_, _) =>
         {
             if (loading)
@@ -95,6 +95,11 @@ internal sealed class EditorTab : ITab
                 preview.IsVisible = false;
             }
             Editor.IsVisible = !Previewing;
+            if (sticky is not null)
+            {
+                sticky.Opacity = Previewing ? 0 : 1;
+                sticky.IsHitTestVisible = !Previewing;
+            }
         }
     }
 
@@ -291,45 +296,5 @@ internal sealed class EditorTab : ITab
         loading = true;
         Editor.Text = text;
         loading = false;
-    }
-
-    /// <summary>Folds the comment lines a file opens with, when there are three or more.</summary>
-    private void FoldHeader()
-    {
-        var document = Editor.Document;
-        string marker = LanguageName.Contains("markdown", StringComparison.OrdinalIgnoreCase) ? "" : "#";
-        if (marker.Length == 0)
-        {
-            return;
-        }
-        int first = 0, last = 0;
-        foreach (var line in document.Lines)
-        {
-            string text = document.GetText(line).TrimStart();
-            if (line.LineNumber == 1 && text.StartsWith("#!"))
-            {
-                continue;
-            }
-            if (!text.StartsWith(marker))
-            {
-                break;
-            }
-            first = first == 0 ? line.LineNumber : first;
-            last = line.LineNumber;
-        }
-        if (first > 0 && last - first >= 2)
-        {
-            FoldingManager folding = FoldingManager.Install(Editor.TextArea);
-            // The gutter draws the folds' chevrons in place of the editor's own boxed markers.
-            foreach (FoldingMargin margin in Editor.TextArea.LeftMargins.OfType<FoldingMargin>().ToList())
-            {
-                Editor.TextArea.LeftMargins.Remove(margin);
-            }
-            gutter.Folding = folding;
-            FoldingSection section = folding.CreateFolding(
-                document.GetLineByNumber(first).Offset, document.GetLineByNumber(last).EndOffset);
-            section.Title = "# …";
-            section.IsFolded = true;
-        }
     }
 }

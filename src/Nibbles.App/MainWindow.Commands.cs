@@ -101,6 +101,10 @@ internal sealed partial class MainWindow
         {
             commands.Insert(0, new("Markdown: Toggle Preview", "Ctrl+Shift+V", TogglePreview));
         }
+        if (Active is { IsJson: true } json)
+        {
+            commands.Insert(0, new("JSON: Format Document", "Shift+Alt+F", json.FormatJson));
+        }
         CommandBox.Open("Type a command", commands, searchNote: false);
     }
 
