@@ -64,6 +64,19 @@ internal sealed class EditorTab : ITab
 
     public Control View => Editor;
 
+    public string? Selection => Editor.SelectionLength > 0 ? Editor.SelectedText : null;
+
+    /// <summary>Puts the caret on a match, selected, in the middle of the view.</summary>
+    public void Go(int line, int column, int length)
+    {
+        var target = Editor.Document.GetLineByNumber(Math.Clamp(line, 1, Editor.Document.LineCount));
+        int start = target.Offset + Math.Clamp(column - 1, 0, target.Length);
+        Editor.CaretOffset = start;
+        Editor.Select(start, Math.Min(length, target.EndOffset - start));
+        Editor.ScrollTo(target.LineNumber, column);
+        Editor.TextArea.Focus();
+    }
+
     /// <summary>Shows in the gutter which lines differ from what is staged.</summary>
     public void Mark(IReadOnlyList<ChangeMark> marks) => gutter.Marks = marks;
 

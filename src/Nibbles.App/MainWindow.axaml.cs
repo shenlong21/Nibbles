@@ -40,6 +40,7 @@ internal sealed partial class MainWindow : Window
         tabs.CollectionChanged += (_, _) => AllTabs.IsVisible = tabs.Count > 1;
         AllTabs.Click += (_, _) => ShowAllTabs();
         StartGit();
+        StartCommands();
         Tabs.SelectionChanged += (_, _) => ShowActive();
         FilterBox.TextChanged += (_, _) => Filter();
         FilterBox.KeyDown += (_, e) =>
@@ -221,6 +222,8 @@ internal sealed partial class MainWindow : Window
     {
         root = new ExplorerNode(folder, true, decorations);
         Terminals.Folder = folder;
+        FileSearch.Folder = folder;
+        FileSearch.Clear();
         root.IsExpanded = true;
         Tree.ItemsSource = root.Children;
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
@@ -413,14 +416,22 @@ internal sealed partial class MainWindow : Window
             }
             return;
         }
-        if (e.Key == Key.G && e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift) && e.Source is not TerminalView)
+        if (e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift) && e.Source is not TerminalView)
         {
-            e.Handled = true;
-            if (!GitChanges.IsVisible || !SidePanel.IsVisible)
+            Action? view = e.Key switch
             {
-                OnStrip(GitStrip, new RoutedEventArgs());
+                Key.P => ShowCommands,
+                Key.F => FindInFiles,
+                Key.E => () => ShowView(ExplorerStrip),
+                Key.G => () => ShowView(GitStrip),
+                _ => null,
+            };
+            if (view is not null)
+            {
+                e.Handled = true;
+                view();
+                return;
             }
-            return;
         }
         if (e.KeyModifiers != KeyModifiers.Control || e.Source is TerminalView)
         {
@@ -433,6 +444,7 @@ internal sealed partial class MainWindow : Window
             Key.O => () => OnOpenFile(this, new RoutedEventArgs()),
             Key.K => () => OnOpenFolder(this, new RoutedEventArgs()),
             Key.B => () => ShowSidePanel(!SidePanel.IsVisible),
+            Key.P => GoToFile,
             _ => null,
         };
         if (action is not null)
@@ -575,9 +587,12 @@ internal sealed partial class MainWindow : Window
         ShowSidePanel(true);
         ExplorerView.IsVisible = button == ExplorerStrip;
         GitChanges.IsVisible = button == GitStrip;
-        LaterNote.IsVisible = button == SearchStrip;
+        FileSearch.IsVisible = button == SearchStrip;
         PanelTitle.Text = ToolTip.GetTip(button) as string;
-        LaterNote.Text = "Search arrives in milestone 5.";
+        if (button == SearchStrip)
+        {
+            FileSearch.Start(null);
+        }
         if (button == GitStrip)
         {
             ReadGit();
@@ -672,6 +687,10 @@ internal sealed partial class MainWindow : Window
             // Left in the temporary folder, which Windows clears.
         }
     }
+
+    private void OnGoToFile(object? sender, RoutedEventArgs e) => GoToFile();
+
+    private void OnCommands(object? sender, RoutedEventArgs e) => ShowCommands();
 
     private void OnMinimize(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 

@@ -22,6 +22,8 @@
                 <MenuItem Header="Save" Click="OnSave" InputGesture="Ctrl+S" />
                 <MenuItem Header="Close Tab" Click="OnCloseActive" InputGesture="Ctrl+W" />
                 <Separator />
+                <MenuItem Header="Go to File…" Click="OnGoToFile" InputGesture="Ctrl+P" />
+                <MenuItem Header="Command Palette…" Click="OnCommands" InputGesture="Ctrl+Shift+P" />
                 <MenuItem Header="Toggle Terminal" Click="OnToggleTerminal" InputGesture="Ctrl+OemTilde" />
                 <Separator />
                 <MenuItem Header="Exit" Click="OnClose" />
@@ -148,8 +150,7 @@
               </Panel>
             </DockPanel>
             <app:GitPanel x:Name="GitChanges" IsVisible="False" />
-            <TextBlock x:Name="LaterNote" IsVisible="False" Margin="10" TextWrapping="Wrap"
-                       Foreground="{DynamicResource MutedBrush}" />
+            <app:SearchPanel x:Name="FileSearch" IsVisible="False" />
           </Panel>
         </DockPanel>
       </Border>
@@ -213,6 +214,8 @@
       <app:TerminalPanel Grid.Row="2" x:Name="Terminals" IsVisible="False" />
       </Grid>
     </Grid>
+
+    <app:Palette Grid.Row="1" x:Name="CommandBox" Margin="0,4,0,0" />
 
     <!-- Status bar -->
     <Border Grid.Row="2" Background="{DynamicResource FrameBrush}">
