@@ -355,13 +355,19 @@ internal sealed partial class MainWindow : Window
 
     private void OnShortcut(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.OemTilde && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        // The key left of 1, by where it is as well as by what the layout calls it.
+        if ((e.PhysicalKey == PhysicalKey.Backquote || e.Key == Key.OemTilde) && e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
             e.Handled = true;
             if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
             {
                 ShowTerminal(true);
                 Terminals.Open(ShellType.PowerShell);
+            }
+            else if (Terminals.IsVisible && !Terminals.IsKeyboardFocusWithin)
+            {
+                // Showing but elsewhere: go to it rather than hide it, as VS Code does.
+                Terminals.FocusActive();
             }
             else
             {
