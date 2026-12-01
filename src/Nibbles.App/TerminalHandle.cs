@@ -1,0 +1,61 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Nibbles.Core;
+using Nibbles.Terminal;
+
+namespace Nibbles.App;
+
+/// <summary>A running terminal: its shell, its view, and what it is. It lives in the bottom panel or in the editor's
+/// tab bar, and moves between them without its shell noticing.</summary>
+internal sealed class TerminalHandle
+{
+    public TerminalHandle(string title, string? runKey, double fontSize)
+    {
+        Title = title;
+        RunKey = runKey;
+        Session = new TerminalSession();
+        View = new TerminalView { Session = Session, FontSize = fontSize, CursorBlinking = true };
+        View[!TerminalView.FontFamilyProperty] = View.GetResourceObservable("CodeFont").ToBinding();
+        Session.Exited += (_, code) =>
+        {
+            // A shell the user left goes with its tab; a failure or a run stays to be read.
+            if (CloseOnExit && code == 0)
+            {
+                CloseRequested?.Invoke();
+            }
+            else
+            {
+                Session.Say($"\r\n[process exited with code {code}]\r\n");
+            }
+        };
+    }
+
+    public string Title { get; }
+
+    /// <summary>For a script's terminal, the script: running it again takes the terminal over.</summary>
+    public string? RunKey { get; }
+
+    public TerminalSession Session { get; }
+
+    public TerminalView View { get; }
+
+    /// <summary>The server this terminal is logged in to, if it is one's.</summary>
+    public Connection? Server { get; set; }
+
+    /// <summary>What answers ssh's questions while the terminal lives.</summary>
+    public IDisposable? Helper { get; set; }
+
+    public bool CloseOnExit { get; set; }
+
+    /// <summary>Set by whatever shows the terminal: closes its tab.</summary>
+    public Action? CloseRequested { get; set; }
+
+    public async Task EndAsync()
+    {
+        Helper?.Dispose();
+        await Session.DisposeAsync();
+    }
+
+    public void Focus() => Dispatcher.UIThread.Post(() => View.Focus());
+}

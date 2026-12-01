@@ -139,7 +139,7 @@
 
       <!-- Tabs, breadcrumbs and editor, with the terminal under them -->
       <Grid Grid.Column="3" x:Name="Work" RowDefinitions="*,0,0">
-      <DockPanel>
+      <DockPanel x:Name="EditorArea">
         <Border DockPanel.Dock="Top" Background="{DynamicResource FrameBrush}">
         <DockPanel>
         <Button x:Name="AllTabs" DockPanel.Dock="Right" Classes="flat" Margin="4" ToolTip.Tip="All open tabs" IsVisible="False">
@@ -195,6 +195,10 @@
       <GridSplitter Grid.Row="1" x:Name="TerminalSplitter" Background="{DynamicResource BorderLineBrush}"
                     ResizeDirection="Rows" IsVisible="False" />
       <app:TerminalPanel Grid.Row="2" x:Name="Terminals" IsVisible="False" />
+      <!-- Where a dragged terminal would land. -->
+      <Border x:Name="DropHint" Grid.RowSpan="3" IsVisible="False" IsHitTestVisible="False" HorizontalAlignment="Left"
+              VerticalAlignment="Top" BorderThickness="2" CornerRadius="6" BorderBrush="{DynamicResource AccentBrush}"
+              Background="#262F6BF2" />
       </Grid>
     </Grid>
 

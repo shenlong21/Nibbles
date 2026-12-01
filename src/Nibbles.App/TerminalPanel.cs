@@ -1,9 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Nibbles.Core;
-using Nibbles.Terminal;
 
 namespace Nibbles.App;
 
@@ -39,7 +40,7 @@ internal sealed class TerminalPanel : DockPanel
 
         copy.Click += (_, _) =>
         {
-            if (active?.Server is { } server)
+            if (active?.Handle.Server is { } server)
             {
                 CopyRequested?.Invoke(server);
             }
@@ -65,21 +66,19 @@ internal sealed class TerminalPanel : DockPanel
     /// <summary>Raised by the Copy password button of a connection's terminal.</summary>
     public event Action<Connection>? CopyRequested;
 
-    /// <summary>Opens a terminal that logs in to a server; <paramref name="helper"/> answers ssh while it lives.</summary>
-    public void OpenConnection(Connection server, string ssh, IReadOnlyList<string> arguments,
-        Dictionary<string, string> variables, IDisposable helper)
-    {
-        Tab tab = Add(server.Name, runKey: null, at: tabs.Count);
-        tab.Server = server;
-        tab.Helper = helper;
-        Show(tab);
-        Start(tab, server.Name, new LaunchCommand(ssh, arguments), closeOnExit: true, variables);
-    }
+    /// <summary>Raised to move a terminal to the editor's tab bar.</summary>
+    public event Action<TerminalHandle>? MoveRequested;
+
+    /// <summary>Raised as a tab is dragged, and with null when it is let go or lost.</summary>
+    public event Action<TerminalHandle, PointerEventArgs?, bool>? Dragged;
 
     /// <summary>The folder new terminals start in.</summary>
     public string Folder { get; set; } = string.Empty;
 
     public bool HasTabs => tabs.Count > 0;
+
+    /// <summary>The terminal showing, if any.</summary>
+    public TerminalHandle? Current => active?.Handle;
 
     public double TerminalFontSize
     {
@@ -89,37 +88,63 @@ internal sealed class TerminalPanel : DockPanel
             fontSize = value;
             foreach (Tab tab in tabs)
             {
-                tab.View.FontSize = value;
+                tab.Handle.View.FontSize = value;
             }
         }
     }
 
+    /// <summary>Opens a terminal that logs in to a server; <paramref name="helper"/> answers ssh while it lives.</summary>
+    public void OpenConnection(Connection server, string ssh, IReadOnlyList<string> arguments,
+        Dictionary<string, string> variables, IDisposable helper)
+    {
+        TerminalHandle handle = new(server.Name, null, fontSize) { Server = server, Helper = helper, CloseOnExit = true };
+        Add(handle, tabs.Count);
+        Start(handle, new LaunchCommand(ssh, arguments), variables);
+    }
+
     public void Open(ShellType type)
     {
-        Tab tab = Add(Shells.Name(type), runKey: null, at: tabs.Count);
-        Start(tab, Shells.Name(type), Shells.Open(type), closeOnExit: true);
+        TerminalHandle handle = new(Shells.Name(type), null, fontSize) { CloseOnExit = true };
+        Add(handle, tabs.Count);
+        Start(handle, Shells.Open(type));
     }
 
     /// <summary>Runs a script in a tab of its own, which the next run of the same file takes over.</summary>
     public void Run(ShellType type, string script, string source)
     {
-        Tab? before = tabs.FirstOrDefault(tab => string.Equals(tab.RunKey, source, StringComparison.OrdinalIgnoreCase));
-        Tab run = Add($"Run: {Path.GetFileName(source)}", source, before is null ? tabs.Count : tabs.IndexOf(before));
+        Tab? before = tabs.FirstOrDefault(tab => string.Equals(tab.Handle.RunKey, source, StringComparison.OrdinalIgnoreCase));
+        TerminalHandle handle = new($"Run: {Path.GetFileName(source)}", source, fontSize);
+        Add(handle, before is null ? tabs.Count : tabs.IndexOf(before));
         if (before is not null)
         {
             // Closed once the new tab is there: closing the last tab would hide the panel.
             Close(before);
         }
-        Start(run, Shells.Name(type), Shells.Run(type, script), closeOnExit: false);
+        Start(handle, Shells.Run(type, script));
     }
 
-    public void FocusActive() => Dispatcher.UIThread.Post(() => active?.View.Focus());
+    /// <summary>Takes in a terminal that was shown elsewhere.</summary>
+    public void Adopt(TerminalHandle handle)
+    {
+        handle.View.FontSize = fontSize;
+        Add(handle, tabs.Count);
+    }
+
+    /// <summary>Lets a terminal go to be shown elsewhere; its shell keeps running.</summary>
+    public void Detach(TerminalHandle handle)
+    {
+        if (tabs.FirstOrDefault(tab => tab.Handle == handle) is { } tab)
+        {
+            Remove(tab);
+        }
+    }
+
+    public void FocusActive() => active?.Handle.Focus();
 
     /// <summary>Ends every shell, waiting a moment for them to go, as the window closes.</summary>
-    public void Shutdown()
+    public void Shutdown(IEnumerable<TerminalHandle> elsewhere)
     {
-        tabs.ForEach(tab => tab.Helper?.Dispose());
-        Task[] ending = [.. tabs.Select(tab => tab.Session.DisposeAsync().AsTask())];
+        Task[] ending = [.. tabs.Select(tab => tab.Handle).Concat(elsewhere).Select(handle => handle.EndAsync())];
         tabs.Clear();
         Task.WaitAll(ending, TimeSpan.FromSeconds(3));
     }
@@ -131,13 +156,9 @@ internal sealed class TerminalPanel : DockPanel
         return button;
     }
 
-    private Tab Add(string title, string? runKey, int at)
+    private Tab Add(TerminalHandle handle, int at)
     {
-        TerminalSession session = new();
-        TerminalView view = new() { Session = session, FontSize = fontSize, CursorBlinking = true, IsVisible = false };
-        view[!TerminalView.FontFamilyProperty] = view.GetResourceObservable("CodeFont").ToBinding();
-
-        Button select = new() { Classes = { "flat", "terminalTab" }, Content = title };
+        Button select = new() { Classes = { "flat", "terminalTab" }, Content = handle.Title };
         Button close = Flat(null, "Close terminal");
         close.Content = new PathIcon { Data = FileLook.Icon("Icon.Close"), Width = 8, Height = 8 };
         close.Padding = new Thickness(6, 2);
@@ -147,57 +168,62 @@ internal sealed class TerminalPanel : DockPanel
             BorderThickness = new Thickness(0, 0, 0, 2),
             Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { select, close } },
         };
+        ToolTip.SetTip(header, "Drag into the editor area to show it as a tab there");
 
-        Tab tab = new(session, view, header, runKey);
+        Tab tab = new(handle, header);
         select.Click += (_, _) => Show(tab);
         close.Click += (_, _) => Close(tab);
+        handle.CloseRequested = () => Close(tab);
+        header.ContextMenu = Menu(handle, tab);
+        // Dragged by its name, not by its close button.
+        Draggable.Attach(header,
+            e => e.Source is Visual source && source.FindAncestorOfType<Button>(true) is not { Content: PathIcon },
+            e => Dragged?.Invoke(handle, e, false),
+            e => Dragged?.Invoke(handle, e, true));
         tabs.Insert(at, tab);
         headers.Children.Insert(at, header);
-        views.Children.Add(view);
+        handle.View.IsVisible = false;
+        views.Children.Add(handle.View);
         Show(tab);
         return tab;
     }
 
-    private async void Start(Tab tab, string name, LaunchCommand? command, bool closeOnExit,
-        Dictionary<string, string>? extra = null)
+    private ContextMenu Menu(TerminalHandle handle, Tab tab)
+    {
+        MenuItem move = new() { Header = "Move to Editor Area" };
+        move.Click += (_, _) => MoveRequested?.Invoke(handle);
+        MenuItem close = new() { Header = "Close" };
+        close.Click += (_, _) => Close(tab);
+        return new ContextMenu { Items = { move, close } };
+    }
+
+    private async void Start(TerminalHandle handle, LaunchCommand? command, Dictionary<string, string>? extra = null)
     {
         if (command is null)
         {
-            tab.Session.Say($"{name} was not found on this computer.\r\n");
+            handle.Session.Say($"{handle.Title} was not found on this computer.\r\n");
             return;
         }
-        tab.Session.Exited += (_, code) =>
-        {
-            // A shell the user left goes with its tab; a failure or a run stays to be read.
-            if (closeOnExit && code == 0)
-            {
-                Close(tab);
-            }
-            else
-            {
-                tab.Session.Say($"\r\n[process exited with code {code}]\r\n");
-            }
-        };
         try
         {
             // Keeps Git Bash in the folder it is started in.
             Dictionary<string, string> variables = new(extra ?? []) { ["CHERE_INVOKING"] = "1" };
-            await tab.Session.StartAsync(Folder, command.Program, command.Arguments, variables);
+            await handle.Session.StartAsync(Folder, command.Program, command.Arguments, variables);
         }
         catch (Exception failed)
         {
-            tab.Session.Say($"Could not start {name}: {failed.Message}\r\n");
+            handle.Session.Say($"Could not start {handle.Title}: {failed.Message}\r\n");
         }
     }
 
     private void Show(Tab tab)
     {
         active = tab;
-        copy.IsVisible = tab.Server?.Secret is not null;
-        copy.Content = tab.Server?.UsesKey == true ? "Copy passphrase" : "Copy password";
+        copy.IsVisible = tab.Handle.Server?.Secret is not null;
+        copy.Content = tab.Handle.Server?.UsesKey == true ? "Copy passphrase" : "Copy password";
         foreach (Tab other in tabs)
         {
-            other.View.IsVisible = other == tab;
+            other.Handle.View.IsVisible = other == tab;
             other.Header[!Border.BorderBrushProperty] = other == tab
                 ? other.Header.GetResourceObservable("AccentBrush").ToBinding()
                 : other.Header.GetResourceObservable("Terminal.Background").ToBinding();
@@ -207,15 +233,23 @@ internal sealed class TerminalPanel : DockPanel
 
     private async void Close(Tab tab)
     {
+        if (Remove(tab))
+        {
+            await tab.Handle.EndAsync();
+        }
+    }
+
+    /// <summary>Takes a tab out of the panel, leaving its terminal running; false if it was not there.</summary>
+    private bool Remove(Tab tab)
+    {
         int index = tabs.IndexOf(tab);
         if (index < 0)
         {
-            return;
+            return false;
         }
         tabs.RemoveAt(index);
-        tab.Helper?.Dispose();
         headers.Children.Remove(tab.Header);
-        views.Children.Remove(tab.View);
+        views.Children.Remove(tab.Handle.View);
         if (active == tab)
         {
             active = null;
@@ -229,14 +263,8 @@ internal sealed class TerminalPanel : DockPanel
                 HideRequested?.Invoke();
             }
         }
-        await tab.Session.DisposeAsync();
+        return true;
     }
 
-    private sealed record Tab(TerminalSession Session, TerminalView View, Border Header, string? RunKey)
-    {
-        /// <summary>The server this terminal is logged in to, if it is one's.</summary>
-        public Connection? Server { get; set; }
-
-        public IDisposable? Helper { get; set; }
-    }
+    private sealed record Tab(TerminalHandle Handle, Border Header);
 }

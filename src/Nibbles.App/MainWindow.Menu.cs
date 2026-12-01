@@ -35,7 +35,8 @@ internal sealed partial class MainWindow
             Item("Save", () => editor?.Save(), "Ctrl+S", file),
             Item("Save All", SaveAll, enabled: tabs.Count > 0),
             Item("Close Tab", () => Close(Tabs.SelectedItem as ITab), "Ctrl+W", tabs.Count > 0),
-            Item("Close All Tabs", CloseAll, enabled: tabs.Count > 0),
+            Item("Close All Tabs", CloseAll, enabled: tabs.Any(tab => tab is not TerminalTab)),
+            Item("Reopen Closed Tab", ReopenClosed, "Ctrl+Shift+T", closed.Count > 0),
             null,
             Item("Settings…", ShowSettings, "Ctrl+,"),
             Item("Exit", Close)));
@@ -147,6 +148,10 @@ internal sealed partial class MainWindow
             diff.FontSize = size;
         }
         Terminals.TerminalFontSize = size;
+        foreach (TerminalTab terminal in tabs.OfType<TerminalTab>())
+        {
+            terminal.Handle.View.FontSize = size;
+        }
         settings.Save();
     }
 
@@ -168,7 +173,8 @@ internal sealed partial class MainWindow
 
     private void CloseAll()
     {
-        foreach (ITab tab in tabs.ToList())
+        // Files and diffs; a terminal in the tab bar has a login running, which one command should not end.
+        foreach (ITab tab in tabs.Where(tab => tab is not TerminalTab).ToList())
         {
             Close(tab);
         }

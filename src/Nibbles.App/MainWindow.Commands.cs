@@ -108,6 +108,18 @@ internal sealed partial class MainWindow
         {
             commands.Insert(0, new("JSON: Format Document", "Shift+Alt+F", json.FormatJson));
         }
+        if (closed.Count > 0)
+        {
+            commands.Add(new("Reopen Closed Tab", "Ctrl+Shift+T", ReopenClosed));
+        }
+        if (Tabs.SelectedItem is TerminalTab shown)
+        {
+            commands.Add(new("Terminal: Move to Panel", string.Empty, () => MoveToPanel(shown)));
+        }
+        else if (Terminals.Current is { } current)
+        {
+            commands.Add(new("Terminal: Move to Editor Area", string.Empty, () => MoveToEditor(current)));
+        }
         commands.Add(new("Show Connections", string.Empty, () => ShowView(ConnectionsStrip)));
         commands.AddRange(SavedConnections().Select(server => new Choice($"Connect: {server.Name}", server.Address, () => Connect(server))));
         CommandBox.Open("Type a command", commands, searchNote: false);

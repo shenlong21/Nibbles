@@ -43,6 +43,7 @@ internal sealed partial class MainWindow : Window
         StartCommands();
         StartMenu();
         StartConnections();
+        StartMoving();
         Tabs.SelectionChanged += (_, _) => ShowActive();
         FilterBox.TextChanged += (_, _) => Filter();
         FilterBox.KeyDown += (_, e) =>
@@ -121,7 +122,7 @@ internal sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             watcher?.Dispose();
-            Terminals.Shutdown();
+            Terminals.Shutdown(tabs.OfType<TerminalTab>().Select(tab => tab.Handle));
             DeleteRunFolder();
         };
 
@@ -249,6 +250,7 @@ internal sealed partial class MainWindow : Window
     {
         EditorTab? tab = Active;
         EditorHost.Content = (Tabs.SelectedItem as ITab)?.View;
+        (Tabs.SelectedItem as TerminalTab)?.Handle.Focus();
         Empty.IsVisible = Tabs.SelectedItem is null;
         Breadcrumbs.Children.Clear();
         if (tab is not null)
@@ -423,6 +425,8 @@ internal sealed partial class MainWindow : Window
                 Key.E => () => ShowView(ExplorerStrip),
                 Key.G => () => ShowView(GitStrip),
                 Key.V => TogglePreview,
+                Key.T => ReopenClosed,
+                Key.Tab => ReopenClosed,
                 Key.N => NewWindow,
                 _ => null,
             };
@@ -466,7 +470,13 @@ internal sealed partial class MainWindow : Window
         {
             RememberSession();
             restoring = true;
+            // Terminals in the tab bar go back to the panel: they belong to no folder.
+            foreach (TerminalTab terminal in tabs.OfType<TerminalTab>().ToList())
+            {
+                MoveToPanel(terminal, show: false);
+            }
             tabs.Clear();
+            closed.Clear();
             OpenFolder(path);
             restoring = false;
             ShowActive();
@@ -528,28 +538,25 @@ internal sealed partial class MainWindow : Window
 
     private async void Close(ITab? closing)
     {
-        if (closing is DiffTab)
+        switch (closing)
         {
-            int at = tabs.IndexOf(closing);
-            bool shown = Tabs.SelectedItem == closing;
-            tabs.Remove(closing);
-            if (shown && tabs.Count > 0)
-            {
-                Tabs.SelectedIndex = Math.Min(at, tabs.Count - 1);
-            }
-            ShowActive();
-            return;
+            case TerminalTab terminal:
+                CloseTerminalTab(terminal);
+                return;
+            case DiffTab diff:
+                RemoveTab(diff);
+                return;
+            case not EditorTab:
+                return;
         }
-        if (closing is not EditorTab tab)
-        {
-            return;
-        }
+        EditorTab tab = (EditorTab)closing!;
         tab.Save();
         if (tab.Dirty && !await Dialogs.ConfirmAsync(this, "Unsaved changes",
             $"{tab.Name} could not be saved. Close it and lose the edits?", "Close anyway"))
         {
             return;
         }
+        Closed_Remember(tab);
         Remove(tab);
     }
 
