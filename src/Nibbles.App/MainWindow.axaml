@@ -192,8 +192,11 @@
         </DockPanel>
         </Border>
 
-        <StackPanel x:Name="Breadcrumbs" DockPanel.Dock="Top" Orientation="Horizontal" Height="28"
-                    Margin="8,0" />
+        <DockPanel DockPanel.Dock="Top" Height="28" Margin="8,0">
+          <Button x:Name="PreviewButton" DockPanel.Dock="Right" Classes="flat" Content="Preview" FontSize="12" Padding="8,2"
+                  IsVisible="False" Click="OnTogglePreview" ToolTip.Tip="Switch between source and preview (Ctrl+Shift+V)" />
+          <StackPanel x:Name="Breadcrumbs" Orientation="Horizontal" />
+        </DockPanel>
 
         <Border x:Name="ProblemBar" DockPanel.Dock="Top" Background="{DynamicResource WarningBrush}"
                 Padding="10,4" IsVisible="False">

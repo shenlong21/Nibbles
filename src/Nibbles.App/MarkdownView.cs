@@ -1,0 +1,466 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Styling;
+using Markdig;
+using Markdig.Extensions.Tables;
+using Markdig.Extensions.TaskLists;
+using Markdig.Syntax;
+using Markdig.Syntax.Inlines;
+using Block = Markdig.Syntax.Block;
+using Inline = Markdig.Syntax.Inlines.Inline;
+
+namespace Nibbles.App;
+
+/// <summary>A rendered Markdown document, drawn with the app's own controls: no browser, and no HTML. Nothing is
+/// fetched from a network for being looked at.</summary>
+internal sealed class MarkdownView : ScrollViewer
+{
+    private const long LargestImage = 10 * 1024 * 1024;
+
+    private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
+        .UsePipeTables()
+        .UseTaskLists()
+        .UseEmphasisExtras()
+        .UseAutoLinks()
+        .DisableHtml()
+        .Build();
+
+    private readonly StackPanel body = new() { Spacing = 12, Margin = new Thickness(32, 20), MaxWidth = 900 };
+    private string folder = string.Empty;
+    private string markdown = string.Empty;
+    private double size = 14;
+
+    public MarkdownView()
+    {
+        Focusable = true;
+        HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled;
+        Content = body;
+        this[!BackgroundProperty] = this.GetResourceObservable("EditorBrush").ToBinding();
+        // Code colours are made for one theme, so the other draws again.
+        ActualThemeVariantChanged += (_, _) => Draw();
+    }
+
+    protected override Type StyleKeyOverride => typeof(ScrollViewer);
+
+    /// <summary>Raised for a link to a file beside the document.</summary>
+    public event Action<string>? FileRequested;
+
+    public void Show(string text, string documentFolder, double fontSize)
+    {
+        (markdown, folder, size) = (text, documentFolder, fontSize);
+        Draw();
+    }
+
+    private void Draw()
+    {
+        body.Children.Clear();
+        foreach (Block block in Markdown.Parse(markdown, Pipeline))
+        {
+            Add(body.Children, block, 0);
+        }
+    }
+
+    private void Add(Avalonia.Controls.Controls into, Block block, int depth)
+    {
+        if (depth > 20)
+        {
+            return;
+        }
+        switch (block)
+        {
+            case HeadingBlock heading:
+                double scale = heading.Level switch { 1 => 2.0, 2 => 1.55, 3 => 1.3, 4 => 1.15, _ => 1.0 };
+                SelectableTextBlock title = Text(heading.Inline, size * scale);
+                title.FontWeight = FontWeight.SemiBold;
+                into.Add(heading.Level <= 2 ? Ruled(title) : title);
+                break;
+            case ParagraphBlock paragraph:
+                into.Add(Text(paragraph.Inline, size));
+                break;
+            case CodeBlock code:
+                into.Add(Code(code));
+                break;
+            case ThematicBreakBlock:
+                into.Add(Line(2));
+                break;
+            case QuoteBlock quote:
+                into.Add(Quote(quote, depth));
+                break;
+            case ListBlock list:
+                into.Add(List(list, depth));
+                break;
+            case Table table:
+                into.Add(Grid(table, depth));
+                break;
+            case ContainerBlock container:
+                foreach (Block child in container)
+                {
+                    Add(into, child, depth + 1);
+                }
+                break;
+        }
+    }
+
+    private SelectableTextBlock Text(ContainerInline? inlines, double fontSize)
+    {
+        SelectableTextBlock text = new() { FontSize = fontSize, TextWrapping = TextWrapping.Wrap, LineHeight = fontSize * 1.55 };
+        Writing writing = new();
+        if (inlines is not null)
+        {
+            Fill(text.Inlines!, inlines, writing, 0);
+        }
+        // A line holding a picture takes the picture's height.
+        if (writing.HasPicture)
+        {
+            text.LineHeight = double.NaN;
+        }
+        if (writing.Links.Count > 0)
+        {
+            Listen(text, writing.Links);
+        }
+        return text;
+    }
+
+    /// <summary>How far a block's text has got, and where its links are in it.</summary>
+    private sealed class Writing
+    {
+        public int Length;
+        public bool HasPicture;
+        public List<(int Start, int End, string Url)> Links { get; } = [];
+    }
+
+    private void Listen(SelectableTextBlock text, List<(int Start, int End, string Url)> links)
+    {
+        string? At(PointerEventArgs e)
+        {
+            var hit = text.TextLayout.HitTestPoint(e.GetPosition(text));
+            return hit.IsInside
+                ? links.FirstOrDefault(link => hit.TextPosition >= link.Start && hit.TextPosition < link.End).Url
+                : null;
+        }
+
+        text.PointerMoved += (_, e) =>
+        {
+            string? url = At(e);
+            text.Cursor = new Cursor(url is null ? StandardCursorType.Ibeam : StandardCursorType.Hand);
+            ToolTip.SetTip(text, url);
+        };
+        // On release, and with nothing selected, so that dragging across a link selects it. The text block marks the
+        // event handled for its selection.
+        text.AddHandler(PointerReleasedEvent, (_, e) =>
+        {
+            if (e.InitialPressMouseButton == MouseButton.Left && text.SelectionStart == text.SelectionEnd && At(e) is { } url)
+            {
+                Follow(url);
+            }
+        }, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
+    }
+
+    private void Fill(InlineCollection into, ContainerInline from, Writing writing, int depth)
+    {
+        void Write(Run run)
+        {
+            writing.Length += run.Text?.Length ?? 0;
+            into.Add(run);
+        }
+
+        void Linked(string words, string url)
+        {
+            int start = writing.Length;
+            Write(new Run(words.Length > 0 ? words : url) { Foreground = Resource("Syntax.Link"), TextDecorations = TextDecorations.Underline });
+            writing.Links.Add((start, writing.Length, url));
+        }
+
+        foreach (Inline inline in from)
+        {
+            switch (inline)
+            {
+                case LiteralInline literal:
+                    string words = literal.Content.ToString();
+                    // The space after a task's box is part of the box.
+                    Write(new Run(literal.PreviousSibling is TaskList ? words.TrimStart() : words));
+                    break;
+                case CodeInline code:
+                    Write(new Run(code.Content) { FontFamily = Font(), Foreground = Resource("MarkdownCodeBrush") });
+                    break;
+                case LineBreakInline broken:
+                    if (broken.IsHard)
+                    {
+                        writing.Length += Environment.NewLine.Length;
+                        into.Add(new LineBreak());
+                    }
+                    else
+                    {
+                        Write(new Run(" "));
+                    }
+                    break;
+                case TaskList:
+                    // Drawn where a list's marks are.
+                    break;
+                case EmphasisInline emphasis when depth < 20:
+                    Span span = emphasis.DelimiterChar switch
+                    {
+                        '~' => new Span { TextDecorations = TextDecorations.Strikethrough },
+                        _ when emphasis.DelimiterCount == 2 => new Bold(),
+                        _ => new Italic(),
+                    };
+                    Fill(span.Inlines, emphasis, writing, depth + 1);
+                    into.Add(span);
+                    break;
+                case LinkInline { IsImage: true } image:
+                    if (Picture(image) is { } picture)
+                    {
+                        writing.Length++;
+                        writing.HasPicture = true;
+                        into.Add(picture);
+                    }
+                    else
+                    {
+                        string name = Plain(image);
+                        Linked($"[image: {(name.Length > 0 ? name : image.Url)}]", image.Url ?? string.Empty);
+                    }
+                    break;
+                case LinkInline link:
+                    Linked(Plain(link), link.Url ?? string.Empty);
+                    break;
+                case AutolinkInline auto:
+                    Linked(auto.Url, auto.IsEmail ? "mailto:" + auto.Url : auto.Url);
+                    break;
+                case HtmlEntityInline entity:
+                    Write(new Run(entity.Transcoded.ToString()));
+                    break;
+                case ContainerInline container when depth < 20:
+                    Fill(into, container, writing, depth + 1);
+                    break;
+            }
+        }
+    }
+
+    private static string Plain(ContainerInline container) => string.Concat(container.Descendants().Select(inline => inline switch
+    {
+        LiteralInline literal => literal.Content.ToString(),
+        CodeInline code => code.Content,
+        _ => string.Empty,
+    }));
+
+    /// <summary>Web and mail addresses open outside; a file beside the document opens here; nothing else does.</summary>
+    private async void Follow(string url)
+    {
+        if (Uri.TryCreate(url, UriKind.Absolute, out Uri? address) && address.Scheme is "http" or "https" or "mailto")
+        {
+            if (TopLevel.GetTopLevel(this) is { } top)
+            {
+                await top.Launcher.LaunchUriAsync(address);
+            }
+        }
+        else if (LocalFile(url) is { } file)
+        {
+            FileRequested?.Invoke(file);
+        }
+    }
+
+    /// <summary>The file a relative address names, if it is there. Never a network share: opening one would hand the
+    /// share's server the user's sign-in.</summary>
+    private string? LocalFile(string url)
+    {
+        int cut = url.IndexOfAny(['#', '?']);
+        string name = Uri.UnescapeDataString(cut >= 0 ? url[..cut] : url);
+        if (name.Length == 0 || name.Contains(':') || name.StartsWith("//") || name.StartsWith(@"\\"))
+        {
+            return null;
+        }
+        try
+        {
+            string path = Path.GetFullPath(name.TrimStart('/', '\\'), folder);
+            return !path.StartsWith(@"\\") && File.Exists(path) ? path : null;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A picture from beside the document, or null where there is none to draw.</summary>
+    private InlineUIContainer? Picture(LinkInline image)
+    {
+        string words = Plain(image);
+        if (LocalFile(image.Url ?? string.Empty) is { } file && new FileInfo(file).Length <= LargestImage)
+        {
+            try
+            {
+                Bitmap bitmap = new(file);
+                Image picture = new()
+                {
+                    Source = bitmap,
+                    Stretch = Stretch.Uniform,
+                    StretchDirection = StretchDirection.DownOnly,
+                    MaxWidth = Math.Min(836, bitmap.Size.Width),
+                };
+                ToolTip.SetTip(picture, words.Length > 0 ? words : null);
+                Avalonia.Automation.AutomationProperties.SetName(picture, words);
+                return new InlineUIContainer(picture);
+            }
+            catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or ArgumentException
+                or InvalidOperationException or NotSupportedException)
+            {
+                // Not a picture that can be drawn; its words stand in.
+            }
+        }
+        return null;
+    }
+
+    private Control Code(CodeBlock code)
+    {
+        string text = code.Lines.ToString().TrimEnd('\n', '\r').Replace("\r", string.Empty);
+        SelectableTextBlock block = new() { FontFamily = Font(), FontSize = size * 0.95, LineHeight = size * 1.45 };
+        foreach (Run run in CodeColours.Runs(text, (code as FencedCodeBlock)?.Info, ActualThemeVariant == ThemeVariant.Light))
+        {
+            block.Inlines!.Add(run);
+        }
+        return new Border
+        {
+            Background = Resource("PanelBrush"),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(14, 10),
+            Child = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+                Content = block,
+            },
+        };
+    }
+
+    private Control Quote(QuoteBlock quote, int depth)
+    {
+        StackPanel inside = new() { Spacing = 8, Opacity = 0.8 };
+        foreach (Block child in quote)
+        {
+            Add(inside.Children, child, depth + 1);
+        }
+        return new Border
+        {
+            BorderBrush = Resource("AccentBrush"),
+            BorderThickness = new Thickness(3, 0, 0, 0),
+            Padding = new Thickness(14, 2),
+            Child = inside,
+        };
+    }
+
+    private Control List(ListBlock list, int depth)
+    {
+        StackPanel items = new() { Spacing = 4 };
+        int number = int.TryParse(list.OrderedStart, out int start) ? start : 1;
+        foreach (Block item in list)
+        {
+            if (item is not ListItemBlock entry)
+            {
+                continue;
+            }
+            TaskList? task = (entry.FirstOrDefault() as ParagraphBlock)?.Inline?.FirstChild as TaskList;
+            DockPanel row = new();
+            Control mark = task is not null ? Box(task.Checked) : new TextBlock
+            {
+                Text = list.IsOrdered ? $"{number++}." : "•",
+                Width = 28,
+                FontSize = size,
+                LineHeight = size * 1.55,
+                TextAlignment = TextAlignment.Right,
+                Padding = new Thickness(0, 0, 8, 0),
+                VerticalAlignment = VerticalAlignment.Top,
+            };
+            DockPanel.SetDock(mark, Dock.Left);
+            row.Children.Add(mark);
+            StackPanel content = new() { Spacing = 4 };
+            foreach (Block child in entry)
+            {
+                Add(content.Children, child, depth + 1);
+            }
+            row.Children.Add(content);
+            items.Children.Add(row);
+        }
+        return items;
+    }
+
+    private Control Box(bool done)
+    {
+        Border box = new()
+        {
+            Width = 14,
+            Height = 14,
+            CornerRadius = new CornerRadius(3),
+            BorderThickness = new Thickness(1),
+            BorderBrush = Resource(done ? "AccentBrush" : "MutedBrush"),
+            Background = done ? Resource("AccentBrush") : null,
+            Margin = new Thickness(6, (size * 1.55 - 14) / 2, 8, 0),
+            VerticalAlignment = VerticalAlignment.Top,
+            Child = done
+                ? new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M2.5,6 L5,8.5 L9.5,3.5"), Stroke = Brushes.White, StrokeThickness = 1.6 }
+                : null,
+        };
+        Avalonia.Automation.AutomationProperties.SetName(box, done ? "Done" : "Not done");
+        return box;
+    }
+
+    private Control Grid(Table table, int depth)
+    {
+        List<TableRow> rows = [.. table.OfType<TableRow>()];
+        int columns = rows.Count == 0 ? 0 : rows.Max(row => row.Count);
+        Grid grid = new() { HorizontalAlignment = HorizontalAlignment.Left };
+        for (int c = 0; c < columns; c++)
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        }
+        for (int r = 0; r < rows.Count; r++)
+        {
+            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            for (int c = 0; c < rows[r].Count; c++)
+            {
+                StackPanel content = new() { MaxWidth = 420 };
+                foreach (Block child in (TableCell)rows[r][c])
+                {
+                    Add(content.Children, child, depth + 1);
+                }
+                TableColumnAlign? align = c < table.ColumnDefinitions.Count ? table.ColumnDefinitions[c].Alignment : null;
+                content.HorizontalAlignment = align switch
+                {
+                    TableColumnAlign.Center => HorizontalAlignment.Center,
+                    TableColumnAlign.Right => HorizontalAlignment.Right,
+                    _ => HorizontalAlignment.Left,
+                };
+                Border cell = new()
+                {
+                    BorderBrush = Resource("PopupBorderBrush"),
+                    BorderThickness = new Thickness(c == 0 ? 1 : 0, r == 0 ? 1 : 0, 1, 1),
+                    Padding = new Thickness(10, 5),
+                    Background = rows[r].IsHeader ? Resource("PanelBrush") : null,
+                    Child = content,
+                };
+                Avalonia.Controls.Grid.SetRow(cell, r);
+                Avalonia.Controls.Grid.SetColumn(cell, c);
+                grid.Children.Add(cell);
+            }
+        }
+        return new ScrollViewer
+        {
+            HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+            Content = grid,
+        };
+    }
+
+    private Control Ruled(Control heading) => new StackPanel { Spacing = 6, Children = { heading, Line(1) } };
+
+    private Border Line(double thickness) => new() { Height = thickness, Background = Resource("PopupBorderBrush") };
+
+    private IBrush? Resource(string key) =>
+        this.TryFindResource(key, ActualThemeVariant, out object? found) ? found as IBrush : null;
+
+    private FontFamily Font() =>
+        this.TryFindResource("CodeFont", out object? found) && found is FontFamily font ? font : FontFamily.Default;
+}

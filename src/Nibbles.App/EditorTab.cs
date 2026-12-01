@@ -15,6 +15,8 @@ internal sealed class EditorTab : ITab
 {
     private readonly DispatcherTimer autosave = new() { Interval = TimeSpan.FromMilliseconds(800) };
     private readonly Gutter gutter;
+    private readonly Panel host = new();
+    private MarkdownView? preview;
     private TextFile file;
     private bool loading;
     private string? problem;
@@ -41,6 +43,7 @@ internal sealed class EditorTab : ITab
 
         SetText(text);
         FoldHeader();
+        host.Children.Add(Editor);
         Editor.TextChanged += (_, _) =>
         {
             if (loading)
@@ -62,13 +65,68 @@ internal sealed class EditorTab : ITab
 
     public TextEditor Editor { get; }
 
-    public Control View => Editor;
+    public Control View => host;
+
+    public bool IsMarkdown => System.IO.Path.GetExtension(file.Path).ToLowerInvariant() is ".md" or ".markdown";
+
+    /// <summary>Raised for a link in the preview to a file beside this one.</summary>
+    public event Action<string>? FileRequested;
+
+    /// <summary>Whether the rendered document is shown in place of its source.</summary>
+    public bool Previewing
+    {
+        get => preview?.IsVisible == true;
+        set
+        {
+            if (value && IsMarkdown)
+            {
+                Save();
+                if (preview is null)
+                {
+                    preview = new MarkdownView();
+                    preview.FileRequested += path => FileRequested?.Invoke(path);
+                    host.Children.Add(preview);
+                }
+                preview.Show(Editor.Text, System.IO.Path.GetDirectoryName(file.Path)!, Editor.FontSize);
+                preview.IsVisible = true;
+            }
+            else if (preview is not null)
+            {
+                preview.IsVisible = false;
+            }
+            Editor.IsVisible = !Previewing;
+        }
+    }
+
+    public void Focus() => Dispatcher.UIThread.Post(() =>
+    {
+        if (Previewing)
+        {
+            preview!.Focus();
+        }
+        else
+        {
+            Editor.TextArea.Focus();
+        }
+    });
+
+    public void ScrollToCaretWhenShown()
+    {
+        void Scroll(object? sender, VisualTreeAttachmentEventArgs e)
+        {
+            Editor.AttachedToVisualTree -= Scroll;
+            Dispatcher.UIThread.Post(() => Editor.TextArea.Caret.BringCaretToView(), DispatcherPriority.Background);
+        }
+        Editor.AttachedToVisualTree += Scroll;
+    }
 
     public string? Selection => Editor.SelectionLength > 0 ? Editor.SelectedText : null;
 
     /// <summary>Puts the caret on a match, selected, in the middle of the view.</summary>
     public void Go(int line, int column, int length)
     {
+        // A place in the source is shown in the source.
+        Previewing = false;
         var target = Editor.Document.GetLineByNumber(Math.Clamp(line, 1, Editor.Document.LineCount));
         int start = target.Offset + Math.Clamp(column - 1, 0, target.Length);
         Editor.CaretOffset = start;
@@ -187,6 +245,10 @@ internal sealed class EditorTab : ITab
             Editor.CaretOffset = Math.Min(caret, text.Length);
             Dirty = false;
             Problem = null;
+            if (Previewing)
+            {
+                Previewing = true;
+            }
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException)
         {

@@ -51,6 +51,7 @@
           <SolidColorBrush x:Key="Syntax.Link" Color="#80A8FF" />
           <SolidColorBrush x:Key="Editor.LinkUnderline" Color="#80A8FF" />
           <SolidColorBrush x:Key="RunBrush" Color="#4CAF6A" />
+          <SolidColorBrush x:Key="MarkdownCodeBrush" Color="#4FD8C5" />
           <SolidColorBrush x:Key="FrameBrush" Color="#080B11" />
           <SolidColorBrush x:Key="FieldBrush" Color="#0F131C" />
           <SolidColorBrush x:Key="FieldBorderBrush" Color="#656E81" />
@@ -126,6 +127,7 @@
           <SolidColorBrush x:Key="Syntax.Link" Color="#1F55D6" />
           <SolidColorBrush x:Key="Editor.LinkUnderline" Color="#1F55D6" />
           <SolidColorBrush x:Key="RunBrush" Color="#26812A" />
+          <SolidColorBrush x:Key="MarkdownCodeBrush" Color="#08766A" />
           <SolidColorBrush x:Key="FrameBrush" Color="#E2E7F0" />
           <SolidColorBrush x:Key="FieldBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="FieldBorderBrush" Color="#858E9E" />

@@ -24,7 +24,7 @@ internal sealed partial class MainWindow
             listing?.Cancel();
             if (!picked)
             {
-                Active?.Editor.TextArea.Focus();
+                Active?.Focus();
             }
         };
     }
@@ -96,6 +96,10 @@ internal sealed partial class MainWindow
             {
                 commands.Add(new("Git: Pop Latest Stash", string.Empty, async () => Report(await OperateAsync(repository => repository.PopAsync(latest), true))));
             }
+        }
+        if (Active?.IsMarkdown == true)
+        {
+            commands.Insert(0, new("Markdown: Toggle Preview", "Ctrl+Shift+V", TogglePreview));
         }
         CommandBox.Open("Type a command", commands, searchNote: false);
     }

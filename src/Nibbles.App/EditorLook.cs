@@ -41,7 +41,7 @@ internal static class EditorLook
     private static void Theme(TextEditor editor, TextMate.Installation textMate)
     {
         bool isLight = editor.ActualThemeVariant == ThemeVariant.Light;
-        textMate.SetTheme(isLight ? light ??= Read("light") : dark ??= Read("dark"));
+        textMate.SetTheme(RawTheme(isLight));
         editor.TextArea.TextView.CurrentLineBackground = Find(editor, "LineBrush");
         editor.TextArea.TextView.CurrentLineBorder = new Pen(Brushes.Transparent);
         editor.TextArea.SelectionBrush = Find(editor, "EditorSelectionBrush");
@@ -51,6 +51,8 @@ internal static class EditorLook
 
     private static IBrush? Find(Control control, string key) =>
         control.TryFindResource(key, control.ActualThemeVariant, out object? found) ? found as IBrush : null;
+
+    public static IRawTheme RawTheme(bool isLight) => isLight ? light ??= Read("light") : dark ??= Read("dark");
 
     private static IRawTheme Read(string name)
     {

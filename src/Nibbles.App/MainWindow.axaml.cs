@@ -136,7 +136,11 @@ internal sealed partial class MainWindow : Window
             Refresh();
         };
         Activated += (_, _) => Refresh();
-        Deactivated += (_, _) => SaveAll();
+        Deactivated += (_, _) =>
+        {
+            SaveAll();
+            RememberSession();
+        };
         Closing += OnClosing;
         Closed += (_, _) =>
         {
@@ -168,6 +172,7 @@ internal sealed partial class MainWindow : Window
             tab.Editor.TextArea.Caret.PositionChanged += (_, _) => ShowCaret();
             tab.PropertyChanged += (_, _) => ShowProblem();
             tab.RunRequested += selection => Run(tab, selection);
+            tab.FileRequested += OpenFile;
             tabs.Add(tab);
         }
         Tabs.SelectedItem = tab;
@@ -271,12 +276,14 @@ internal sealed partial class MainWindow : Window
         if (tab is not null)
         {
             ShowBreadcrumbs(tab);
-            Dispatcher.UIThread.Post(() => tab.Editor.TextArea.Focus());
+            tab.Focus();
             _ = ReadMarksAsync(tab);
         }
         ShowDocument();
         ShowCaret();
         ShowProblem();
+        ShowPreviewButton();
+        RememberSession();
     }
 
     /// <summary>The path from the folder to the file. Each step lists what is beside it, to move to.</summary>
@@ -424,6 +431,7 @@ internal sealed partial class MainWindow : Window
                 Key.F => FindInFiles,
                 Key.E => () => ShowView(ExplorerStrip),
                 Key.G => () => ShowView(GitStrip),
+                Key.V => TogglePreview,
                 _ => null,
             };
             if (view is not null)
@@ -459,9 +467,13 @@ internal sealed partial class MainWindow : Window
         var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Open Folder" });
         if (picked is [var folder] && folder.TryGetLocalPath() is { } path && CanLeave())
         {
+            RememberSession();
+            restoring = true;
             tabs.Clear();
             OpenFolder(path);
+            restoring = false;
             ShowActive();
+            RestoreTabs();
         }
     }
 
@@ -504,6 +516,7 @@ internal sealed partial class MainWindow : Window
     {
         if (CanLeave())
         {
+            RememberSession();
             return;
         }
         e.Cancel = true;

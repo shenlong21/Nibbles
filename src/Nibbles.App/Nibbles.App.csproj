@@ -23,6 +23,7 @@
     <PackageReference Include="Avalonia.AvaloniaEdit" />
     <PackageReference Include="AvaloniaEdit.TextMate" />
     <PackageReference Include="TextMateSharp.Grammars" />
+    <PackageReference Include="Markdig" />
     <ProjectReference Include="../Nibbles.Core/Nibbles.Core.csproj" />
     <ProjectReference Include="../Nibbles.Terminal/Nibbles.Terminal.csproj" />
   </ItemGroup>
