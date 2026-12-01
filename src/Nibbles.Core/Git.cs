@@ -1,0 +1,321 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+
+namespace Nibbles.Core;
+
+/// <summary>One side of a changed file: what is staged, or what is not yet.</summary>
+/// <param name="Path">From the repository's root, with forward slashes.</param>
+/// <param name="Letter">M, A, D, R, C, T, U for untracked, or ! for a conflict.</param>
+/// <param name="OldPath">What a renamed or copied file was called.</param>
+public sealed record GitChange(string Path, char Letter, string? OldPath = null);
+
+public sealed record GitStatus(
+    string Branch,
+    string? Upstream,
+    int Ahead,
+    int Behind,
+    IReadOnlyList<GitChange> Staged,
+    IReadOnlyList<GitChange> Unstaged);
+
+public enum DiffKind
+{
+    Same,
+    Added,
+    Removed,
+}
+
+/// <summary>A line of an inline diff, with its number before and after; null on the side that lacks it.</summary>
+public sealed record DiffLine(DiffKind Kind, string Text, int? Before, int? After);
+
+public enum MarkKind
+{
+    Added,
+    Modified,
+    Deleted,
+}
+
+/// <summary>Lines of a file that differ from what is staged. A deletion has no lines: it sits after
+/// <paramref name="First"/>.</summary>
+public sealed record ChangeMark(MarkKind Kind, int First, int Count);
+
+public sealed class GitException(string message) : Exception(message);
+
+/// <summary>A repository, worked with through the user's own git.</summary>
+public sealed class Git
+{
+    private readonly string program;
+
+    private Git(string program, string root)
+    {
+        this.program = program;
+        Root = root;
+    }
+
+    /// <summary>The top folder of the working tree.</summary>
+    public string Root { get; }
+
+    /// <summary>The repository a folder is in, or null where there is none, or no git.</summary>
+    public static async Task<Git?> OpenAsync(string folder)
+    {
+        // Found on the PATH by its full path: a bare name would also be looked for in the current folder, where an
+        // opened project could plant a git.exe of its own.
+        if (Shells.OnPath(OperatingSystem.IsWindows() ? "git.exe" : "git") is not { } program)
+        {
+            return null;
+        }
+        try
+        {
+            string root = (await new Git(program, folder).RunAsync("rev-parse", "--show-toplevel")).Trim();
+            return root.Length == 0 ? null : new Git(program, System.IO.Path.GetFullPath(root));
+        }
+        catch (GitException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<GitStatus> StatusAsync() =>
+        ParseStatus(await RunAsync("status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"));
+
+    public Task StageAsync(GitChange change) => RunAsync(["add", "-A", "--", .. Paths(change)]);
+
+    public Task StageAllAsync() => RunAsync("add", "-A");
+
+    public Task UnstageAsync(GitChange change) => RunAsync(["reset", "-q", "--", .. Paths(change)]);
+
+    public Task CommitAsync(string message) => RunAsync(["commit", "--file=-"], message);
+
+    public Task FetchAsync() => RunAsync("fetch");
+
+    /// <summary>Takes the upstream's commits where that needs no merge; anything else is left to the user.</summary>
+    public Task PullAsync() => RunAsync("pull", "--ff-only");
+
+    public Task PushAsync(GitStatus status) => status.Upstream is null
+        ? RunAsync("push", "--set-upstream", "origin", "HEAD")
+        : RunAsync("push");
+
+    /// <summary>Local branches, then remote ones that have no local branch of their name.</summary>
+    public async Task<(IReadOnlyList<string> Local, IReadOnlyList<string> Remote)> BranchesAsync()
+    {
+        string[] local = Lines(await RunAsync("for-each-ref", "--format=%(refname:short)", "refs/heads"));
+        string[] remote = Lines(await RunAsync("for-each-ref", "--format=%(refname:short)%09%(symref)", "refs/remotes"));
+        return (local, [.. remote
+            // A remote's HEAD names another branch rather than being one.
+            .Select(line => line.Split('\t'))
+            .Where(parts => parts.Length == 1 || parts[1].Length == 0)
+            .Select(parts => parts[0])
+            .Where(name => !local.Contains(name[(name.IndexOf('/') + 1)..]))]);
+    }
+
+    public Task SwitchAsync(string branch) => RunAsync("switch", "--no-guess", branch);
+
+    public Task TrackAsync(string remoteBranch) => RunAsync("switch", "--track", remoteBranch);
+
+    public Task CreateBranchAsync(string name) => RunAsync("switch", "--create", name);
+
+    /// <summary>The whole file, with what changed in place: staged against the last commit, or the working file against
+    /// what is staged. Empty for a binary file.</summary>
+    public async Task<IReadOnlyList<DiffLine>> DiffAsync(GitChange change, bool staged)
+    {
+        if (change.Letter == 'U')
+        {
+            string[] text = await File.ReadAllLinesAsync(System.IO.Path.Combine(Root, change.Path));
+            return [.. text.Select((line, i) => new DiffLine(DiffKind.Added, line, null, i + 1))];
+        }
+        List<string> arguments = ["diff", "--no-ext-diff", "--no-textconv", "--no-color", "--unified=1000000", "--find-renames"];
+        if (staged)
+        {
+            arguments.Add("--cached");
+        }
+        return ParseDiff(await RunAsync([.. arguments, "--", .. Paths(change)]));
+    }
+
+    public async Task<IReadOnlyList<ChangeMark>> MarksAsync(string file) => ParseMarks(await RunAsync(
+        "diff", "--no-ext-diff", "--no-textconv", "--no-color", "--unified=0", "--", Relative(file)));
+
+    public string Relative(string file) => System.IO.Path.GetRelativePath(Root, file).Replace('\\', '/');
+
+    public static GitStatus ParseStatus(string output)
+    {
+        string branch = string.Empty, oid = string.Empty;
+        string? upstream = null;
+        int ahead = 0, behind = 0;
+        List<GitChange> staged = [], unstaged = [];
+        string[] records = output.Split('\0');
+        for (int i = 0; i < records.Length; i++)
+        {
+            string record = records[i];
+            if (record.StartsWith("# branch.head "))
+            {
+                branch = record["# branch.head ".Length..];
+            }
+            else if (record.StartsWith("# branch.oid "))
+            {
+                oid = record["# branch.oid ".Length..];
+            }
+            else if (record.StartsWith("# branch.upstream "))
+            {
+                upstream = record["# branch.upstream ".Length..];
+            }
+            else if (record.StartsWith("# branch.ab "))
+            {
+                string[] counts = record.Split(' ');
+                ahead = int.Parse(counts[2], CultureInfo.InvariantCulture);
+                behind = -int.Parse(counts[3], CultureInfo.InvariantCulture);
+            }
+            else if (record.StartsWith("1 "))
+            {
+                string[] parts = record.Split(' ', 9);
+                Add(parts[1], parts[8], null);
+            }
+            else if (record.StartsWith("2 "))
+            {
+                string[] parts = record.Split(' ', 10);
+                // The old path of a rename is the record after it.
+                Add(parts[1], parts[9], records[++i]);
+            }
+            else if (record.StartsWith("u "))
+            {
+                unstaged.Add(new GitChange(record.Split(' ', 11)[10], '!'));
+            }
+            else if (record.StartsWith("? "))
+            {
+                unstaged.Add(new GitChange(record[2..], 'U'));
+            }
+        }
+        if (branch == "(detached)")
+        {
+            branch = oid[..Math.Min(7, oid.Length)];
+        }
+        return new GitStatus(branch, upstream, ahead, behind, staged, unstaged);
+
+        void Add(string xy, string path, string? old)
+        {
+            if (xy[0] != '.')
+            {
+                staged.Add(new GitChange(path, xy[0], xy[0] is 'R' or 'C' ? old : null));
+            }
+            if (xy[1] != '.')
+            {
+                unstaged.Add(new GitChange(path, xy[1], xy[1] is 'R' or 'C' ? old : null));
+            }
+        }
+    }
+
+    public static IReadOnlyList<DiffLine> ParseDiff(string output)
+    {
+        List<DiffLine> lines = [];
+        int before = 0, after = 0;
+        bool inHunk = false;
+        foreach (string line in output.Split('\n'))
+        {
+            if (line.StartsWith("@@ "))
+            {
+                (before, _, after, _) = Hunk(line);
+                inHunk = true;
+            }
+            else if (inHunk && line.Length > 0)
+            {
+                string text = line[1..].TrimEnd('\r');
+                switch (line[0])
+                {
+                    case ' ':
+                        lines.Add(new DiffLine(DiffKind.Same, text, before++, after++));
+                        break;
+                    case '+':
+                        lines.Add(new DiffLine(DiffKind.Added, text, null, after++));
+                        break;
+                    case '-':
+                        lines.Add(new DiffLine(DiffKind.Removed, text, before++, null));
+                        break;
+                    case 'd':
+                        // "diff --git": the next file's header.
+                        inHunk = false;
+                        break;
+                }
+            }
+        }
+        return lines;
+    }
+
+    public static IReadOnlyList<ChangeMark> ParseMarks(string output) => [.. output.Split('\n')
+        .Where(line => line.StartsWith("@@ "))
+        .Select(line =>
+        {
+            (_, int removed, int first, int added) = Hunk(line);
+            return added == 0 ? new ChangeMark(MarkKind.Deleted, first, 0)
+                : new ChangeMark(removed == 0 ? MarkKind.Added : MarkKind.Modified, first, added);
+        })];
+
+    /// <summary>The numbers of "@@ -a,b +c,d @@", a count left out being one.</summary>
+    private static (int Before, int Removed, int After, int Added) Hunk(string header)
+    {
+        string[] parts = header.Split(' ');
+        (int before, int removed) = Range(parts[1]);
+        (int after, int added) = Range(parts[2]);
+        return (before, removed, after, added);
+
+        static (int, int) Range(string range)
+        {
+            string[] numbers = range[1..].Split(',');
+            return (int.Parse(numbers[0], CultureInfo.InvariantCulture),
+                numbers.Length > 1 ? int.Parse(numbers[1], CultureInfo.InvariantCulture) : 1);
+        }
+    }
+
+    private static string[] Paths(GitChange change) =>
+        change.OldPath is null ? [change.Path] : [change.OldPath, change.Path];
+
+    private static string[] Lines(string output) =>
+        output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private Task<string> RunAsync(params string[] arguments) => RunAsync(arguments, null);
+
+    private async Task<string> RunAsync(string[] arguments, string? input)
+    {
+        UTF8Encoding utf8 = new(false);
+        ProcessStartInfo start = new(program)
+        {
+            WorkingDirectory = Root,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardInputEncoding = utf8,
+            StandardOutputEncoding = utf8,
+            StandardErrorEncoding = utf8,
+            CreateNoWindow = true,
+        };
+        // Paths are names, never patterns. A repository's settings must not start a program just by being looked at.
+        foreach (string argument in (string[])["--literal-pathspecs", "-c", "core.fsmonitor=false", .. arguments])
+        {
+            start.ArgumentList.Add(argument);
+        }
+        // No one can answer a prompt here; a credential manager's own window still shows.
+        start.Environment["GIT_TERMINAL_PROMPT"] = "0";
+        // Looking at the status must not take the lock a commit in a terminal needs.
+        start.Environment["GIT_OPTIONAL_LOCKS"] = "0";
+        try
+        {
+            using Process process = Process.Start(start)!;
+            Task<string> output = process.StandardOutput.ReadToEndAsync();
+            Task<string> error = process.StandardError.ReadToEndAsync();
+            if (input is not null)
+            {
+                await process.StandardInput.WriteAsync(input);
+            }
+            process.StandardInput.Close();
+            await process.WaitForExitAsync();
+            string result = await output;
+            string complaint = (await error).Trim();
+            return process.ExitCode == 0
+                ? result
+                : throw new GitException(complaint.Length > 0 ? complaint : result.Trim());
+        }
+        catch (Exception failed) when (failed is Win32Exception or IOException)
+        {
+            throw new GitException(failed.Message);
+        }
+    }
+}

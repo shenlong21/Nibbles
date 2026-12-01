@@ -68,9 +68,10 @@ public static class Shells
         return path;
     }
 
-    private static string? OnPath(string file) =>
+    internal static string? OnPath(string file) =>
         (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            .Where(Path.IsPathFullyQualified)
             .Select(folder => Path.Combine(folder, file))
             .FirstOrDefault(File.Exists);
 }
