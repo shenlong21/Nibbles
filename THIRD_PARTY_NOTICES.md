@@ -39,6 +39,7 @@ SOFTWARE.
 | Avalonia, Avalonia.AvaloniaEdit, AvaloniaEdit.TextMate | MIT |
 | TextMateSharp.Grammars | MIT |
 | Porta.Pty, Microsoft.Windows.Console.ConPTY | MIT |
+| System.Security.Cryptography.ProtectedData | MIT |
 | Markdig, Copyright (c) 2018-2019 Alexandre Mutel | BSD-2-Clause |
 
 ## Unicode Character Database

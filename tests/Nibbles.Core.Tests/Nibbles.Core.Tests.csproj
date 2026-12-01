@@ -7,5 +7,6 @@
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <ProjectReference Include="../../src/Nibbles.Core/Nibbles.Core.csproj" />
+    <ProjectReference Include="../../src/Nibbles.App/Nibbles.App.csproj" />
   </ItemGroup>
 </Project>
