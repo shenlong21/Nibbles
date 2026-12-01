@@ -127,6 +127,22 @@ internal sealed partial class EditorTab : ITab
 
     public string? Selection => Editor.SelectionLength > 0 ? Editor.SelectedText : null;
 
+    /// <summary>Opens the bar that finds in this file, with or without the one that replaces.</summary>
+    public void Find(bool replace)
+    {
+        if (Previewing)
+        {
+            return;
+        }
+        Editor.SearchPanel.Open();
+        Editor.SearchPanel.IsReplaceMode = replace;
+        if (Selection is { } text && !text.Contains('\n'))
+        {
+            Editor.SearchPanel.SearchPattern = text;
+        }
+        Dispatcher.UIThread.Post(Editor.SearchPanel.Reactivate);
+    }
+
     /// <summary>Puts the caret on a match, selected, in the middle of the view.</summary>
     public void Go(int line, int column, int length)
     {

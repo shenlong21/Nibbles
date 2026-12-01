@@ -15,20 +15,6 @@
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
           <Button x:Name="MenuButton" Classes="flat" ToolTip.Tip="Menu" Margin="4">
             <PathIcon Data="{StaticResource Icon.Menu}" />
-            <Button.Flyout>
-              <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                <MenuItem Header="Open Folder…" Click="OnOpenFolder" InputGesture="Ctrl+K" />
-                <MenuItem Header="Open File…" Click="OnOpenFile" InputGesture="Ctrl+O" />
-                <MenuItem Header="Save" Click="OnSave" InputGesture="Ctrl+S" />
-                <MenuItem Header="Close Tab" Click="OnCloseActive" InputGesture="Ctrl+W" />
-                <Separator />
-                <MenuItem Header="Go to File…" Click="OnGoToFile" InputGesture="Ctrl+P" />
-                <MenuItem Header="Command Palette…" Click="OnCommands" InputGesture="Ctrl+Shift+P" />
-                <MenuItem Header="Toggle Terminal" Click="OnToggleTerminal" InputGesture="Ctrl+OemTilde" />
-                <Separator />
-                <MenuItem Header="Exit" Click="OnClose" />
-              </MenuFlyout>
-            </Button.Flyout>
           </Button>
           <Button x:Name="ProjectButton" Classes="flat" Click="OnOpenFolder" ToolTip.Tip="Open another folder"
                   FontWeight="SemiBold" Margin="4">
@@ -51,22 +37,8 @@
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-          <Button x:Name="SettingsButton" Classes="flat" ToolTip.Tip="Settings" Margin="4">
+          <Button x:Name="SettingsButton" Classes="flat" ToolTip.Tip="Settings (Ctrl+,)" Margin="4">
             <PathIcon Data="{StaticResource Icon.Settings}" />
-            <Button.Flyout>
-              <Flyout Placement="BottomEdgeAlignedRight">
-                <StackPanel Spacing="8" Width="200">
-                  <TextBlock Text="Theme" />
-                  <ComboBox x:Name="ThemeBox" HorizontalAlignment="Stretch">
-                    <ComboBoxItem>System</ComboBoxItem>
-                    <ComboBoxItem>Dark</ComboBoxItem>
-                    <ComboBoxItem>Light</ComboBoxItem>
-                  </ComboBox>
-                  <TextBlock Text="Font size" />
-                  <NumericUpDown x:Name="FontSizeBox" Minimum="8" Maximum="32" Increment="1" FormatString="0" />
-                </StackPanel>
-              </Flyout>
-            </Button.Flyout>
           </Button>
           <Button Classes="flat caption" Width="46" CornerRadius="0" Click="OnMinimize" ToolTip.Tip="Minimize">
             <PathIcon Data="M0,5 H10 V6 H0 Z" />

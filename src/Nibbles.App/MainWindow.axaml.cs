@@ -41,6 +41,7 @@ internal sealed partial class MainWindow : Window
         AllTabs.Click += (_, _) => ShowAllTabs();
         StartGit();
         StartCommands();
+        StartMenu();
         Tabs.SelectionChanged += (_, _) => ShowActive();
         FilterBox.TextChanged += (_, _) => Filter();
         FilterBox.KeyDown += (_, e) =>
@@ -103,32 +104,6 @@ internal sealed partial class MainWindow : Window
         AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
         Terminals.TerminalFontSize = settings.FontSize;
         Terminals.HideRequested += () => ShowTerminal(false);
-
-        ThemeBox.SelectedIndex = settings.Theme switch { "Dark" => 1, "Light" => 2, _ => 0 };
-        ThemeBox.SelectionChanged += (_, _) =>
-        {
-            settings.Theme = ThemeBox.SelectedIndex switch { 1 => "Dark", 2 => "Light", _ => "System" };
-            settings.ApplyTheme(Application.Current!);
-            settings.Save();
-        };
-        FontSizeBox.Value = (decimal)settings.FontSize;
-        FontSizeBox.ValueChanged += (_, e) =>
-        {
-            if (e.NewValue is { } size)
-            {
-                settings.FontSize = (double)size;
-                foreach (EditorTab tab in tabs.OfType<EditorTab>())
-                {
-                    tab.Editor.FontSize = settings.FontSize;
-                }
-                foreach (DiffTab diff in tabs.OfType<DiffTab>())
-                {
-                    diff.FontSize = settings.FontSize;
-                }
-                Terminals.TerminalFontSize = settings.FontSize;
-                settings.Save();
-            }
-        };
 
         diskChanged.Tick += (_, _) =>
         {
@@ -446,6 +421,7 @@ internal sealed partial class MainWindow : Window
                 Key.E => () => ShowView(ExplorerStrip),
                 Key.G => () => ShowView(GitStrip),
                 Key.V => TogglePreview,
+                Key.N => NewWindow,
                 _ => null,
             };
             if (view is not null)
@@ -467,6 +443,11 @@ internal sealed partial class MainWindow : Window
             Key.K => () => OnOpenFolder(this, new RoutedEventArgs()),
             Key.B => () => ShowSidePanel(!SidePanel.IsVisible),
             Key.P => GoToFile,
+            Key.G => GoToLine,
+            Key.H => () => Active?.Find(replace: true),
+            Key.OemComma => ShowSettings,
+            Key.PageDown => () => MoveTab(1),
+            Key.PageUp => () => MoveTab(-1),
             _ => null,
         };
         if (action is not null)
@@ -500,7 +481,6 @@ internal sealed partial class MainWindow : Window
         }
     }
 
-    private void OnSave(object? sender, RoutedEventArgs e) => Active?.Save();
 
     private void OnReload(object? sender, RoutedEventArgs e) => Active?.Reload();
 
@@ -586,7 +566,6 @@ internal sealed partial class MainWindow : Window
 
     private void OnCloseTab(object? sender, RoutedEventArgs e) => Close((sender as Control)?.DataContext as ITab);
 
-    private void OnCloseActive(object? sender, RoutedEventArgs e) => Close(Tabs.SelectedItem as ITab);
 
     private void OnTabPressed(object? sender, PointerPressedEventArgs e)
     {
@@ -715,10 +694,6 @@ internal sealed partial class MainWindow : Window
             // Left in the temporary folder, which Windows clears.
         }
     }
-
-    private void OnGoToFile(object? sender, RoutedEventArgs e) => GoToFile();
-
-    private void OnCommands(object? sender, RoutedEventArgs e) => ShowCommands();
 
     private void OnMinimize(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 

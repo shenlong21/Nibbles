@@ -55,6 +55,17 @@ internal sealed partial class EditorTab
         }
     }
 
+    /// <summary>Folds or opens every block.</summary>
+    public void FoldAll(bool folded)
+    {
+        Reshape();
+        foreach (FoldingSection section in folding?.AllFoldings ?? [])
+        {
+            section.IsFolded = folded;
+        }
+        gutter.InvalidateVisual();
+    }
+
     private void StartStructure()
     {
         folding = FoldingManager.Install(Editor.TextArea);

@@ -78,9 +78,12 @@ internal sealed partial class MainWindow
             new("New Git Bash Terminal", string.Empty, () => NewTerminal(ShellType.GitBash)),
             new("Show Explorer", "Ctrl+Shift+E", () => ShowView(ExplorerStrip)),
             new("Show Git", "Ctrl+Shift+G", () => ShowView(GitStrip)),
-            new("Theme: Follow Windows", string.Empty, () => ThemeBox.SelectedIndex = 0),
-            new("Theme: Dark", string.Empty, () => ThemeBox.SelectedIndex = 1),
-            new("Theme: Light", string.Empty, () => ThemeBox.SelectedIndex = 2),
+            new("Theme: Follow Windows", string.Empty, () => SetTheme("System")),
+            new("Theme: Dark", string.Empty, () => SetTheme("Dark")),
+            new("Theme: Light", string.Empty, () => SetTheme("Light")),
+            new("Settings…", "Ctrl+,", ShowSettings),
+            new("Go to Line…", "Ctrl+G", GoToLine),
+            new("New Window", "Ctrl+Shift+N", NewWindow),
         ];
         if (Active is { } tab && Shells.ForScript(tab.Path) is not null)
         {
