@@ -108,6 +108,8 @@ internal sealed partial class MainWindow
         {
             commands.Insert(0, new("JSON: Format Document", "Shift+Alt+F", json.FormatJson));
         }
+        commands.Add(new("Show Connections", string.Empty, () => ShowView(ConnectionsStrip)));
+        commands.AddRange(SavedConnections().Select(server => new Choice($"Connect: {server.Name}", server.Address, () => Connect(server))));
         CommandBox.Open("Type a command", commands, searchNote: false);
     }
 

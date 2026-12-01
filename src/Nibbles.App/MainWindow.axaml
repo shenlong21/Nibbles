@@ -70,6 +70,9 @@
           <Button x:Name="TerminalStrip" Classes="flat strip" ToolTip.Tip="Terminal" Click="OnStrip">
             <PathIcon Data="{StaticResource Icon.Terminal}" />
           </Button>
+          <Button x:Name="ConnectionsStrip" Classes="flat strip" ToolTip.Tip="Connections" Click="OnStrip">
+            <PathIcon Data="{StaticResource Icon.Server}" />
+          </Button>
         </StackPanel>
       </Border>
 
@@ -127,6 +130,7 @@
             </DockPanel>
             <app:GitPanel x:Name="GitChanges" IsVisible="False" />
             <app:SearchPanel x:Name="FileSearch" IsVisible="False" />
+            <app:ConnectionsPanel x:Name="Servers" IsVisible="False" />
           </Panel>
         </DockPanel>
       </Border>

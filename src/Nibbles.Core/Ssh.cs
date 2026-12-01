@@ -139,7 +139,10 @@ public sealed class AskPass : IDisposable
                     {
                         string? said = await answer(Encoding.UTF8.GetString(Convert.FromBase64String(asked)));
                         await writer.WriteLineAsync(said is null ? "-" : "=" + Convert.ToBase64String(Encoding.UTF8.GetBytes(said)));
-                        server.WaitForPipeDrain();
+                        if (OperatingSystem.IsWindows())
+                        {
+                            server.WaitForPipeDrain();
+                        }
                     }
                 }
             }

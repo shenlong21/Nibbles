@@ -42,6 +42,7 @@ internal sealed partial class MainWindow : Window
         StartGit();
         StartCommands();
         StartMenu();
+        StartConnections();
         Tabs.SelectionChanged += (_, _) => ShowActive();
         FilterBox.TextChanged += (_, _) => Filter();
         FilterBox.KeyDown += (_, e) =>
@@ -205,6 +206,7 @@ internal sealed partial class MainWindow : Window
         Terminals.Folder = folder;
         FileSearch.Folder = folder;
         FileSearch.Clear();
+        ShowConnections();
         root.IsExpanded = true;
         Tree.ItemsSource = root.Children;
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
@@ -593,7 +595,13 @@ internal sealed partial class MainWindow : Window
         ShowSidePanel(true);
         ExplorerView.IsVisible = button == ExplorerStrip;
         GitChanges.IsVisible = button == GitStrip;
-        PanelActions.IsVisible = button == GitStrip;
+        Servers.IsVisible = button == ConnectionsStrip;
+        PanelActions.Content = button == ConnectionsStrip ? Servers.Actions : GitChanges.Actions;
+        PanelActions.IsVisible = button == GitStrip || button == ConnectionsStrip;
+        if (button == ConnectionsStrip)
+        {
+            ShowConnections();
+        }
         FileSearch.IsVisible = button == SearchStrip;
         PanelTitle.Text = ToolTip.GetTip(button) as string;
         if (button == SearchStrip)
@@ -616,7 +624,7 @@ internal sealed partial class MainWindow : Window
         column.Width = shown ? sideWidth : new GridLength(0);
         SidePanel.IsVisible = shown;
         Splitter.IsVisible = shown;
-        foreach (Button button in new[] { ExplorerStrip, SearchStrip, GitStrip })
+        foreach (Button button in new[] { ExplorerStrip, SearchStrip, GitStrip, ConnectionsStrip })
         {
             // Nothing is picked out while the panel is away.
             button.Classes.Set("active", shown && button == sideButton);

@@ -14,6 +14,7 @@ internal sealed class TerminalPanel : DockPanel
     private readonly StackPanel headers = new() { Orientation = Orientation.Horizontal };
     private readonly Panel views = new();
     private Tab? active;
+    private readonly Button copy = new() { Classes = { "flat" }, FontSize = 12, Margin = new Thickness(2, 3), IsVisible = false };
     private double fontSize = 14;
 
     public TerminalPanel()
@@ -36,9 +37,18 @@ internal sealed class TerminalPanel : DockPanel
         hide.Content = new PathIcon { Data = FileLook.Icon("Icon.Minimize"), Width = 11, Height = 11 };
         hide.Click += (_, _) => HideRequested?.Invoke();
 
+        copy.Click += (_, _) =>
+        {
+            if (active?.Server is { } server)
+            {
+                CopyRequested?.Invoke(server);
+            }
+        };
         DockPanel bar = new() { Height = 32 };
         SetDock(hide, Dock.Right);
         bar.Children.Add(hide);
+        SetDock(copy, Dock.Right);
+        bar.Children.Add(copy);
         bar.Children.Add(new ScrollViewer
         {
             HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden,
@@ -51,6 +61,20 @@ internal sealed class TerminalPanel : DockPanel
     }
 
     public event Action? HideRequested;
+
+    /// <summary>Raised by the Copy password button of a connection's terminal.</summary>
+    public event Action<Connection>? CopyRequested;
+
+    /// <summary>Opens a terminal that logs in to a server; <paramref name="helper"/> answers ssh while it lives.</summary>
+    public void OpenConnection(Connection server, string ssh, IReadOnlyList<string> arguments,
+        Dictionary<string, string> variables, IDisposable helper)
+    {
+        Tab tab = Add(server.Name, runKey: null, at: tabs.Count);
+        tab.Server = server;
+        tab.Helper = helper;
+        Show(tab);
+        Start(tab, server.Name, new LaunchCommand(ssh, arguments), closeOnExit: true, variables);
+    }
 
     /// <summary>The folder new terminals start in.</summary>
     public string Folder { get; set; } = string.Empty;
@@ -73,7 +97,7 @@ internal sealed class TerminalPanel : DockPanel
     public void Open(ShellType type)
     {
         Tab tab = Add(Shells.Name(type), runKey: null, at: tabs.Count);
-        Start(tab, type, Shells.Open(type), closeOnExit: true);
+        Start(tab, Shells.Name(type), Shells.Open(type), closeOnExit: true);
     }
 
     /// <summary>Runs a script in a tab of its own, which the next run of the same file takes over.</summary>
@@ -86,7 +110,7 @@ internal sealed class TerminalPanel : DockPanel
             // Closed once the new tab is there: closing the last tab would hide the panel.
             Close(before);
         }
-        Start(run, type, Shells.Run(type, script), closeOnExit: false);
+        Start(run, Shells.Name(type), Shells.Run(type, script), closeOnExit: false);
     }
 
     public void FocusActive() => Dispatcher.UIThread.Post(() => active?.View.Focus());
@@ -94,6 +118,7 @@ internal sealed class TerminalPanel : DockPanel
     /// <summary>Ends every shell, waiting a moment for them to go, as the window closes.</summary>
     public void Shutdown()
     {
+        tabs.ForEach(tab => tab.Helper?.Dispose());
         Task[] ending = [.. tabs.Select(tab => tab.Session.DisposeAsync().AsTask())];
         tabs.Clear();
         Task.WaitAll(ending, TimeSpan.FromSeconds(3));
@@ -133,11 +158,12 @@ internal sealed class TerminalPanel : DockPanel
         return tab;
     }
 
-    private async void Start(Tab tab, ShellType type, LaunchCommand? command, bool closeOnExit)
+    private async void Start(Tab tab, string name, LaunchCommand? command, bool closeOnExit,
+        Dictionary<string, string>? extra = null)
     {
         if (command is null)
         {
-            tab.Session.Say($"{Shells.Name(type)} was not found on this computer.\r\n");
+            tab.Session.Say($"{name} was not found on this computer.\r\n");
             return;
         }
         tab.Session.Exited += (_, code) =>
@@ -155,18 +181,20 @@ internal sealed class TerminalPanel : DockPanel
         try
         {
             // Keeps Git Bash in the folder it is started in.
-            Dictionary<string, string> variables = new() { ["CHERE_INVOKING"] = "1" };
+            Dictionary<string, string> variables = new(extra ?? []) { ["CHERE_INVOKING"] = "1" };
             await tab.Session.StartAsync(Folder, command.Program, command.Arguments, variables);
         }
         catch (Exception failed)
         {
-            tab.Session.Say($"Could not start {Shells.Name(type)}: {failed.Message}\r\n");
+            tab.Session.Say($"Could not start {name}: {failed.Message}\r\n");
         }
     }
 
     private void Show(Tab tab)
     {
         active = tab;
+        copy.IsVisible = tab.Server?.Secret is not null;
+        copy.Content = tab.Server?.UsesKey == true ? "Copy passphrase" : "Copy password";
         foreach (Tab other in tabs)
         {
             other.View.IsVisible = other == tab;
@@ -185,11 +213,13 @@ internal sealed class TerminalPanel : DockPanel
             return;
         }
         tabs.RemoveAt(index);
+        tab.Helper?.Dispose();
         headers.Children.Remove(tab.Header);
         views.Children.Remove(tab.View);
         if (active == tab)
         {
             active = null;
+            copy.IsVisible = false;
             if (tabs.Count > 0)
             {
                 Show(tabs[Math.Min(index, tabs.Count - 1)]);
@@ -202,5 +232,11 @@ internal sealed class TerminalPanel : DockPanel
         await tab.Session.DisposeAsync();
     }
 
-    private sealed record Tab(TerminalSession Session, TerminalView View, Border Header, string? RunKey);
+    private sealed record Tab(TerminalSession Session, TerminalView View, Border Header, string? RunKey)
+    {
+        /// <summary>The server this terminal is logged in to, if it is one's.</summary>
+        public Connection? Server { get; set; }
+
+        public IDisposable? Helper { get; set; }
+    }
 }

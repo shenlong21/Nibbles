@@ -55,6 +55,7 @@ internal sealed partial class MainWindow
             Item("Explorer", () => ShowView(ExplorerStrip), "Ctrl+Shift+E"),
             Item("Search", () => ShowView(SearchStrip)),
             Item("Git", () => ShowView(GitStrip), "Ctrl+Shift+G"),
+            Item("Connections", () => ShowView(ConnectionsStrip)),
             Item("Terminal", () => OnToggleTerminal(this, none), "Ctrl+`"),
             Item("Side Panel", () => ShowSidePanel(!SidePanel.IsVisible), "Ctrl+B"),
             null,
@@ -75,7 +76,9 @@ internal sealed partial class MainWindow
             Item("Run Script or Selection", () => Run(editor!, editor!.Selection), enabled: file && Shells.ForScript(editor!.Path) is not null)));
         menu.Items.Add(Sub("Tools",
             Item("New PowerShell Terminal", () => NewTerminal(ShellType.PowerShell), "Ctrl+Shift+`"),
-            Item("New Git Bash Terminal", () => NewTerminal(ShellType.GitBash))));
+            Item("New Git Bash Terminal", () => NewTerminal(ShellType.GitBash)),
+            null,
+            Item("New Connection…", () => EditConnection(null))));
         GitStatus? status = gitStatus;
         menu.Items.Add(Sub("Git",
             Item("Commit…", () => ShowView(GitStrip), enabled: repository),

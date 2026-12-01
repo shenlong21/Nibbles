@@ -36,6 +36,19 @@ internal static class Dialogs
         return dialog.ShowDialog<bool>(owner);
     }
 
+    /// <summary>Asks for something that is not shown as it is typed; null when cancelled.</summary>
+    public static Task<string?> AskSecretAsync(Window owner, string title, string question)
+    {
+        TextBox box = new() { PasswordChar = '●' };
+        Window dialog = Make(title);
+        Button ok = new() { Content = "OK", IsDefault = true };
+        ok.Click += (_, _) => dialog.Close(box.Text ?? string.Empty);
+        StackPanel body = new() { Spacing = 8, Children = { new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap }, box } };
+        dialog.Content = Layout(dialog, body, ok);
+        dialog.Opened += (_, _) => box.Focus();
+        return dialog.ShowDialog<string?>(owner);
+    }
+
     /// <summary>Says something there is only to acknowledge.</summary>
     public static Task TellAsync(Window owner, string title, string message)
     {

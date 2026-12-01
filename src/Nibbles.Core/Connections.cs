@@ -2,6 +2,7 @@ using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Nibbles.Core;
 
@@ -16,8 +17,10 @@ public sealed record Connection(
     string? KeyFile = null,
     string? Secret = null)
 {
+    [JsonIgnore]
     public bool UsesKey => KeyFile is not null;
 
+    [JsonIgnore]
     public string Address => Port == 22 ? $"{User}@{Host}" : $"{User}@{Host}:{Port}";
 
     /// <summary>Why the connection cannot be used, or null. A host or user that began like an option, or held a space,
