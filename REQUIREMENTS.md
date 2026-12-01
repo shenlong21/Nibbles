@@ -71,13 +71,18 @@ Modelled on Passenger's dark UI.
 - Autosave after a short typing pause and on focus loss.
 - Reopens the last folder, tabs, cursor positions and window layout.
 
+## Distribution
+
+Public-ready open source under MIT.
+
+## Version 2
+
 ### MCP server
 - An agent can read and edit files, search, list open tabs and read Git status.
 - It cannot run commands, commit or push.
 
-## Distribution
-
-Public-ready open source under MIT. First release is a portable zip with no auto-update.
+### Portable zip
+- The first release is a portable zip with no auto-update.
 
 ## Out of scope for version 1
 
@@ -111,4 +116,4 @@ Each ends with something to try, then a commit.
 3. Terminal tabs and Run.
 4. Git panel, inline diff, branches, change marks.
 5. Markdown preview, search, command palette, session restore.
-6. MCP server and portable zip.
+6. Close what is left of version 1.
