@@ -6,7 +6,24 @@ using System.Text;
 namespace Nibbles.Core;
 
 /// <summary>A stash: its place in the list, the commit it is, and what it was saved from.</summary>
-public sealed record GitStash(string Name, string Commit, string Message);
+public sealed record GitStash(string Name, string Commit, string Message)
+{
+    /// <summary>What the stash is called when listed: Git's "On main: " or "WIP on main: 1a2b3c4 " in front of the
+    /// words is dropped, so the list says what was saved and not where.</summary>
+    public string Title
+    {
+        get
+        {
+            System.Text.RegularExpressions.Match wip = System.Text.RegularExpressions.Regex.Match(Message, @"^WIP on [^:]+: [0-9a-f]{7,} (.*)$");
+            if (wip.Success)
+            {
+                return $"WIP: {wip.Groups[1].Value}";
+            }
+            System.Text.RegularExpressions.Match named = System.Text.RegularExpressions.Regex.Match(Message, @"^On [^:]+: (.+)$");
+            return named.Success ? named.Groups[1].Value : Message;
+        }
+    }
+}
 
 /// <summary>One side of a changed file: what is staged, or what is not yet.</summary>
 /// <param name="Path">From the repository's root, with forward slashes.</param>

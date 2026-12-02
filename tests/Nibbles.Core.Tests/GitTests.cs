@@ -219,4 +219,11 @@ public sealed class GitTests : IAsyncLifetime
         process.WaitForExit();
         Assert.True(process.ExitCode == 0, error);
     }
+
+    [Theory]
+    [InlineData("On main: work in progress", "work in progress")]
+    [InlineData("WIP on main: 1a2b3c4 Fix the thing", "WIP: Fix the thing")]
+    [InlineData("a plain message", "a plain message")]
+    public void AStashIsListedByWhatWasSaved(string message, string title) =>
+        Assert.Equal(title, new GitStash("stash@{0}", "abc", message).Title);
 }

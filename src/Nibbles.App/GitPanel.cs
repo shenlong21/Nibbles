@@ -53,7 +53,7 @@ internal sealed class GitPanel : DockPanel
         MaxHeight = Sizes.TextAreaMost,
     };
 
-    private readonly Button commit = new() { Content = "Commit", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
+    private readonly Button commit = new() { Content = "Commit", Classes = { "accent" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
     private readonly ToolButton fetch = new("Icon.Rerun", "Fetch");
     private readonly ToolButton pull = new("Icon.ArrowDown", "Pull");
     private readonly ToolButton push = new("Icon.ArrowUp", "Push");
@@ -151,7 +151,7 @@ internal sealed class GitPanel : DockPanel
             : Small("＋", "Stage all", () => Do(null, repository => repository.StageAllAsync()));
         SetDock(all, Dock.Right);
         header.Children.Add(all);
-        header.Children.Add(new TextBlock { Text = $"{title}  {changes.Count}", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        header.Children.Add(Heading(title, changes.Count));
         lists.Children.Add(header);
 
         ListBox list = new() { SelectionMode = SelectionMode.Multiple, Background = Brushes.Transparent, Classes = { "changes" } };
@@ -204,13 +204,23 @@ internal sealed class GitPanel : DockPanel
         SetDock(move, Dock.Right);
         row.Children.Add(move);
 
-        TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        name.Inlines!.Add(new Avalonia.Controls.Documents.Run(change.Path[(slash + 1)..]));
+        // The name keeps its room; the folder, set back, takes what is left and is cut first.
+        TextBlock name = new() { Text = change.Path[(slash + 1)..], VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        SetDock(name, Dock.Left);
+        row.Children.Add(name);
         if (slash > 0)
         {
-            name.Inlines.Add(new Avalonia.Controls.Documents.Run($"  {change.Path[..slash]}") { Foreground = Brushes.Gray, FontSize = TextSizes.Small });
+            TextBlock folder = new()
+            {
+                Text = change.Path[..slash],
+                FontSize = TextSizes.Small,
+                Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.PrefixCharacterEllipsis,
+            };
+            folder.Bind(TextBlock.ForegroundProperty, folder.GetResourceObservable("MutedBrush"));
+            row.Children.Add(folder);
         }
-        row.Children.Add(name);
         ToolTip.SetTip(item, change.OldPath is null ? change.Path : $"{change.OldPath} → {change.Path}");
         item.Tapped += (_, e) =>
         {
@@ -229,7 +239,9 @@ internal sealed class GitPanel : DockPanel
         {
             return;
         }
-        lists.Children.Add(new TextBlock { Text = $"Stashes  {stashes.Count}", FontWeight = FontWeight.SemiBold, Margin = new Thickness(Gaps.Normal, Gaps.Normal, Gaps.Small, Gaps.Hair) });
+        TextBlock heading = Heading("Stashes", stashes.Count);
+        heading.Margin = new Thickness(Gaps.Normal, Gaps.Normal, Gaps.Small, Gaps.Hair);
+        lists.Children.Add(heading);
         foreach (GitStash saved in stashes)
         {
             DockPanel row = new();
@@ -239,7 +251,7 @@ internal sealed class GitPanel : DockPanel
             SetDock(take, Dock.Right);
             row.Children.Add(drop);
             row.Children.Add(take);
-            TextBlock name = new() { Text = saved.Message, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, Gaps.Tight) };
+            TextBlock name = new() { Text = saved.Title, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, Gaps.Tight) };
             ToolTip.SetTip(name, $"{saved.Name}: {saved.Message}");
             row.Children.Add(name);
             lists.Children.Add(row);
@@ -263,9 +275,18 @@ internal sealed class GitPanel : DockPanel
         }
     }
 
+    /// <summary>A list's heading: its title, and how many it holds, set back.</summary>
+    private static TextBlock Heading(string title, int count)
+    {
+        TextBlock heading = new() { VerticalAlignment = VerticalAlignment.Center };
+        heading.Inlines!.Add(new Avalonia.Controls.Documents.Run(title) { FontWeight = FontWeight.SemiBold });
+        heading.Inlines.Add(new Avalonia.Controls.Documents.Run($"  {count}") { FontSize = TextSizes.Small });
+        return heading;
+    }
+
     private static Button Small(string text, string tip, Action action)
     {
-        Button button = new() { Classes = { "flat" }, Content = text, Padding = Insets.Chip, Margin = new Thickness(0, Gaps.Hair, Gaps.Small, Gaps.Hair) };
+        Button button = new() { Classes = { "flat" }, Content = text, Padding = Insets.Chip, MinHeight = 0, Margin = new Thickness(0, Gaps.Hair, Gaps.Small, Gaps.Hair) };
         ToolTip.SetTip(button, tip);
         button.Click += (_, _) => action();
         return button;
