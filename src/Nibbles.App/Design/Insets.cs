@@ -38,6 +38,12 @@ public static class Insets
     public static readonly Thickness Tab = new(Gaps.Hair, Gaps.Tight, Gaps.Hair, 0);
 
     /// <summary>Room to the left only (an icon inside a field, a tab's glyph).</summary>
+    /// <summary>A card's room: more at its sides than above and below, so it covers little of the code.</summary>
+    public static readonly Thickness Card = new(Gaps.Wide, Gaps.Normal);
+
+    /// <summary>The outset of a focus ring: it stands just outside the control's edge.</summary>
+    public static readonly Thickness Ring = new(-Hairlines.Thick);
+
     public static readonly Thickness Lead = new(Gaps.Normal, 0, 0, 0);
 
     /// <summary>Room above only (a popup under a bar).</summary>

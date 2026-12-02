@@ -11,10 +11,8 @@ namespace Nibbles.App;
 internal sealed class TerminalTab : ITab
 {
     private readonly Panel host = new();
-    private readonly Button copy = new()
+    private readonly CopyButton copy = new()
     {
-        Classes = { "flat" },
-        FontSize = TextSizes.Caption,
         Margin = new Thickness(0, Gaps.Normal, Gaps.Page, 0),
         HorizontalAlignment = HorizontalAlignment.Right,
         VerticalAlignment = VerticalAlignment.Top,
@@ -27,7 +25,7 @@ internal sealed class TerminalTab : ITab
         host.Children.Add(handle.View);
         if (handle.Server?.Secret is not null)
         {
-            copy.Content = handle.Server.UsesKey ? "Copy passphrase" : "Copy password";
+            copy.Label = handle.Server.UsesKey ? "Copy passphrase" : "Copy password";
             copy.Click += (_, _) => CopyRequested?.Invoke(handle.Server);
             host.Children.Add(copy);
         }

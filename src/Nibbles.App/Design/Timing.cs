@@ -1,0 +1,14 @@
+namespace Nibbles.App;
+
+/// <summary>How long the interface waits before it acts, so that like things feel alike: a hover card, a notice.</summary>
+public static class Timing
+{
+    /// <summary>The pointer rests this long on a word before its card shows.</summary>
+    public static readonly TimeSpan HoverRest = TimeSpan.FromMilliseconds(450);
+
+    /// <summary>The pointer leaves a card, or the word it is of, this long before the card goes: time to reach it.</summary>
+    public static readonly TimeSpan HoverLeave = TimeSpan.FromMilliseconds(300);
+
+    /// <summary>How long a button says what it did ("Copied") before it says what it does again.</summary>
+    public static readonly TimeSpan Confirmed = TimeSpan.FromMilliseconds(1500);
+}

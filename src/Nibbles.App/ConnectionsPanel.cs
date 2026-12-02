@@ -11,19 +11,14 @@ namespace Nibbles.App;
 internal sealed class ConnectionsPanel : DockPanel
 {
     private readonly ListBox list = new() { Background = Brushes.Transparent, Classes = { "changes" } };
-    private readonly TextBlock note = new()
-    {
-        Text = "No connections saved for this folder. Add one with ＋.",
-        TextWrapping = TextWrapping.Wrap,
-        Foreground = Brushes.Gray,
-        Margin = Insets.Wide,
-    };
+    private readonly EmptyState note = new();
 
     public ConnectionsPanel()
     {
         ToolButton add = new("Icon.Add", "New connection");
         add.Click += (_, _) => EditRequested?.Invoke(null);
         Actions = add;
+        note.Say("No connections are saved for this folder.", "New connection", () => EditRequested?.Invoke(null));
 
         SetDock(note, Dock.Top);
         Children.Add(note);

@@ -1,0 +1,38 @@
+namespace Nibbles.App;
+
+/// <summary>Every shortcut the window shows, in one place: the menu and the tips name keys from here, so that the two never
+/// say different keys for one action. (The window's key handling, in MainWindow, is what hears them.)</summary>
+internal static class Shortcuts
+{
+    public const string OpenFolder = "Ctrl+K";
+    public const string OpenFile = "Ctrl+O";
+    public const string NewWindow = "Ctrl+Shift+N";
+    public const string Save = "Ctrl+S";
+    public const string CloseTab = "Ctrl+W";
+    public const string ReopenTab = "Ctrl+Shift+T";
+    public const string Settings = "Ctrl+,";
+    public const string Undo = "Ctrl+Z";
+    public const string Redo = "Ctrl+Y";
+    public const string Cut = "Ctrl+X";
+    public const string Copy = "Ctrl+C";
+    public const string Paste = "Ctrl+V";
+    public const string SelectAll = "Ctrl+A";
+    public const string Find = "Ctrl+F";
+    public const string Replace = "Ctrl+H";
+    public const string FindInFiles = "Ctrl+Shift+F";
+    public const string Explorer = "Ctrl+Shift+E";
+    public const string Git = "Ctrl+Shift+G";
+    public const string Terminal = "Ctrl+`";
+    public const string NewTerminal = "Ctrl+Shift+`";
+    public const string SidePanel = "Ctrl+B";
+    public const string Commands = "Ctrl+Shift+P";
+    public const string Preview = "Ctrl+Shift+V";
+    public const string GoToFile = "Ctrl+P";
+    public const string GoToLine = "Ctrl+G";
+    public const string NextTab = "Ctrl+PageDown";
+    public const string PreviousTab = "Ctrl+PageUp";
+    public const string FormatJson = "Shift+Alt+F";
+    public const string QuickInfo = "Ctrl+Q";
+    public const string Rename = "F2";
+    public const string Delete = "Delete";
+}

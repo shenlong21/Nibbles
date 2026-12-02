@@ -15,7 +15,7 @@ internal sealed class TerminalPanel : DockPanel
     private readonly StackPanel headers = new() { Orientation = Orientation.Horizontal };
     private readonly Panel views = new();
     private Tab? active;
-    private readonly Button copy = new() { Classes = { "flat" }, FontSize = TextSizes.Caption, Margin = new Thickness(Gaps.Hair, Gaps.Tight), IsVisible = false };
+    private readonly CopyButton copy = new() { Margin = new Thickness(Gaps.Hair, Gaps.Tight), IsVisible = false };
     private double fontSize = 14;
 
     public TerminalPanel()
@@ -220,7 +220,7 @@ internal sealed class TerminalPanel : DockPanel
     {
         active = tab;
         copy.IsVisible = tab.Handle.Server?.Secret is not null;
-        copy.Content = tab.Handle.Server?.UsesKey == true ? "Copy passphrase" : "Copy password";
+        copy.Label = tab.Handle.Server?.UsesKey == true ? "Copy passphrase" : "Copy password";
         foreach (Tab other in tabs)
         {
             other.Handle.View.IsVisible = other == tab;

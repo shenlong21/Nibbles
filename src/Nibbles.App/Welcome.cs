@@ -31,10 +31,10 @@ internal sealed class Welcome : ScrollViewer
         about[!TextBlock.ForegroundProperty] = about.GetResourceObservable("MutedBrush").ToBinding();
 
         StackPanel actions = new() { Spacing = Gaps.Hair, Margin = new Thickness(0, Gaps.Page, 0, 0) };
-        actions.Children.Add(Row("Open Folder", "Ctrl+K", "folder"));
-        actions.Children.Add(Row("Go to File", "Ctrl+P", "file"));
-        actions.Children.Add(Row("Command Palette", "Ctrl+Shift+P", "commands"));
-        actions.Children.Add(Row("Open Terminal", "Ctrl+`", "terminal"));
+        actions.Children.Add(Row("Open Folder", Shortcuts.OpenFolder, "folder"));
+        actions.Children.Add(Row("Go to File", Shortcuts.GoToFile, "file"));
+        actions.Children.Add(Row("Command Palette", Shortcuts.Commands, "commands"));
+        actions.Children.Add(Row("Open Terminal", Shortcuts.Terminal, "terminal"));
         actions.Children.Add(Row("New Connection", string.Empty, "connection"));
 
         Content = new Border

@@ -37,6 +37,9 @@ public static class Sizes
     /// <summary>A chevron or a close mark.</summary>
     public const double IconTiny = 10;
 
+    /// <summary>The error stripe down the editor's right edge.</summary>
+    public const double Stripe = 12;
+
     /// <summary>The unsaved dot on a tab.</summary>
     public const double Dot = 8;
 

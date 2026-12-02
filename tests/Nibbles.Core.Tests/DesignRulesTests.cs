@@ -75,7 +75,7 @@ public sealed partial class DesignRulesTests
     {
         XDocument tokens = XDocument.Load(Path.Combine(AppFolder, "Design", "Tokens.axaml"));
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        return tokens.Root!.Elements().Where(e => e.Attribute(x + "Key") is not null)
+        return tokens.Root!.Elements().Where(e => e.Attribute(x + "Key") is not null && e.Name.LocalName is "Double" or "Thickness" or "CornerRadius")
             .ToDictionary(e => e.Attribute(x + "Key")!.Value, e => Normal(e.Value));
     }
 

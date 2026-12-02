@@ -42,6 +42,10 @@ internal sealed partial class EditorTab : ITab
 
         SetText(text);
         host.Children.Add(Editor);
+        Marks = new DiagnosticMarks(Editor);
+        host.Children.Add(new ErrorStripe(Editor, Marks));
+        Hover = new HoverHost(Editor, host);
+        Hover.Sources.Add(new DiagnosticHover(Marks));
         StartStructure();
         host.Children.Add(sticky!);
         Editor.TextChanged += (_, _) =>
@@ -64,6 +68,12 @@ internal sealed partial class EditorTab : ITab
     public event Action<string?>? RunRequested;
 
     public TextEditor Editor { get; }
+
+    /// <summary>What is wrong with the text, underlined, marked on the scrollbar and told on hover.</summary>
+    public DiagnosticMarks Marks { get; }
+
+    /// <summary>The card that tells what is under the pointer.</summary>
+    public HoverHost Hover { get; }
 
     public Control View => host;
 

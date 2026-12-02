@@ -47,6 +47,7 @@ internal sealed partial class MainWindow : Window
         StartConnections();
         StartMoving();
         StartStatus();
+        StartTips();
         Tabs.SelectionChanged += (_, _) => ShowActive();
         FilterBox.TextChanged += (_, _) => Filter();
         FilterBox.KeyDown += (_, e) =>
@@ -368,8 +369,9 @@ internal sealed partial class MainWindow : Window
 
     private void ShowProblem()
     {
-        ProblemBar.IsVisible = Active?.Problem is not null;
-        ProblemText.Text = Active?.Problem;
+        Notice.Show(Active?.Problem, BannerKind.Warning,
+            ("Reload from disk", () => OnReload(this, new RoutedEventArgs())),
+            ("Overwrite", () => OnOverwrite(this, new RoutedEventArgs())));
     }
 
     private async void Filter()
@@ -470,6 +472,7 @@ internal sealed partial class MainWindow : Window
             Key.B => () => ShowSidePanel(!SidePanel.IsVisible),
             Key.P => GoToFile,
             Key.G => GoToLine,
+            Key.Q => () => Active?.Hover.ShowAtCaret(),
             Key.H => () => Active?.Find(replace: true),
             Key.OemComma => ShowSettings,
             Key.PageDown => () => MoveTab(1),

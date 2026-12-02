@@ -15,10 +15,10 @@
     <Border x:Name="TitleBar" Classes="titleBar" Background="{DynamicResource TitleBrush}" Height="{StaticResource Size.TitleBar}">
       <DockPanel>
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-          <Button x:Name="MenuButton" Classes="flat" ToolTip.Tip="Menu" Margin="{StaticResource Inset.Tight}">
+          <Button x:Name="MenuButton" Classes="flat" Margin="{StaticResource Inset.Tight}">
             <PathIcon Data="{StaticResource Icon.Menu}" />
           </Button>
-          <Button x:Name="ProjectButton" Classes="flat" Click="OnOpenFolder" ToolTip.Tip="Open another folder"
+          <Button x:Name="ProjectButton" Classes="flat" Click="OnOpenFolder"
                   FontWeight="SemiBold" Margin="{StaticResource Inset.Tight}">
             <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Small}">
               <Border Width="{StaticResource Size.Badge}" Height="{StaticResource Size.Badge}" CornerRadius="{StaticResource Radius.Control}" Background="{DynamicResource BadgeBrush}">
@@ -29,7 +29,7 @@
               <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="{StaticResource Size.IconTiny}" Height="{StaticResource Size.IconTiny}" />
             </StackPanel>
           </Button>
-          <Button x:Name="BranchButton" Classes="flat" Margin="{StaticResource Inset.Tight}" ToolTip.Tip="Switch or create a branch">
+          <Button x:Name="BranchButton" Classes="flat" Margin="{StaticResource Inset.Tight}">
             <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Small}">
               <PathIcon Data="{StaticResource Icon.Branch}" />
               <TextBlock x:Name="BranchName" VerticalAlignment="Center" />
@@ -39,16 +39,16 @@
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-          <Button x:Name="SettingsButton" Classes="flat" ToolTip.Tip="Settings (Ctrl+,)" Margin="{StaticResource Inset.Tight}">
+          <Button x:Name="SettingsButton" Classes="flat" Margin="{StaticResource Inset.Tight}">
             <PathIcon Data="{StaticResource Icon.Settings}" />
           </Button>
-          <Button Classes="flat caption" Width="{StaticResource Size.CaptionButton}" CornerRadius="0" Click="OnMinimize" ToolTip.Tip="Minimize">
+          <Button Classes="flat caption" Width="{StaticResource Size.CaptionButton}" CornerRadius="0" Click="OnMinimize" x:Name="MinimizeButton">
             <PathIcon Data="M0,5 H10 V6 H0 Z" />
           </Button>
-          <Button Classes="flat caption" Width="{StaticResource Size.CaptionButton}" CornerRadius="0" Click="OnMaximize" ToolTip.Tip="Maximize">
+          <Button Classes="flat caption" Width="{StaticResource Size.CaptionButton}" CornerRadius="0" Click="OnMaximize" x:Name="MaximizeButton">
             <PathIcon Data="F0 M0,0 H10 V10 H0 Z M1,1 V9 H9 V1 Z" />
           </Button>
-          <Button Classes="flat caption close" Width="{StaticResource Size.CaptionButton}" CornerRadius="0" Click="OnClose" ToolTip.Tip="Close">
+          <Button Classes="flat caption close" Width="{StaticResource Size.CaptionButton}" CornerRadius="0" Click="OnClose" x:Name="CloseButton">
             <PathIcon Data="{StaticResource Icon.Close}" />
           </Button>
         </StackPanel>
@@ -60,19 +60,19 @@
       <!-- Left strip -->
       <Border Background="{DynamicResource FrameBrush}">
         <StackPanel>
-          <Button x:Name="ExplorerStrip" Classes="flat strip active" ToolTip.Tip="Explorer" Click="OnStrip">
+          <Button x:Name="ExplorerStrip" Classes="flat strip active" Click="OnStrip">
             <PathIcon Data="{StaticResource Icon.Explorer}" />
           </Button>
-          <Button x:Name="SearchStrip" Classes="flat strip" ToolTip.Tip="Search" Click="OnStrip">
+          <Button x:Name="SearchStrip" Classes="flat strip" Click="OnStrip">
             <PathIcon Data="{StaticResource Icon.Search}" />
           </Button>
-          <Button x:Name="GitStrip" Classes="flat strip" ToolTip.Tip="Git" Click="OnStrip">
+          <Button x:Name="GitStrip" Classes="flat strip" Click="OnStrip">
             <PathIcon Data="{StaticResource Icon.Branch}" />
           </Button>
-          <Button x:Name="TerminalStrip" Classes="flat strip" ToolTip.Tip="Terminal" Click="OnStrip">
+          <Button x:Name="TerminalStrip" Classes="flat strip" Click="OnStrip">
             <PathIcon Data="{StaticResource Icon.Terminal}" />
           </Button>
-          <Button x:Name="ConnectionsStrip" Classes="flat strip" ToolTip.Tip="Connections" Click="OnStrip">
+          <Button x:Name="ConnectionsStrip" Classes="flat strip" Click="OnStrip">
             <PathIcon Data="{StaticResource Icon.Server}" />
           </Button>
         </StackPanel>
@@ -137,14 +137,14 @@
         </DockPanel>
       </Border>
 
-      <GridSplitter Grid.Column="2" x:Name="Splitter" Background="{DynamicResource PanelBrush}" ResizeDirection="Columns" />
+      <app:HairlineSplitter Grid.Column="2" x:Name="Splitter" Background="{DynamicResource PanelBrush}" ResizeDirection="Columns" />
 
       <!-- Tabs, breadcrumbs and editor, with the terminal under them -->
       <Grid Grid.Column="3" x:Name="Work" RowDefinitions="*,0,0">
       <DockPanel x:Name="EditorArea">
         <Border DockPanel.Dock="Top" Background="{DynamicResource FrameBrush}">
         <DockPanel>
-        <Button x:Name="AllTabs" DockPanel.Dock="Right" Classes="flat" Margin="{StaticResource Inset.Tight}" ToolTip.Tip="All open tabs" IsVisible="False">
+        <Button x:Name="AllTabs" DockPanel.Dock="Right" Classes="flat" Margin="{StaticResource Inset.Tight}" IsVisible="False">
           <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="{StaticResource Size.IconTiny}" Height="{StaticResource Size.IconTiny}" />
         </Button>
         <ListBox x:Name="Tabs" Classes="tabs" Height="{StaticResource Size.TabStrip}" Background="Transparent"
@@ -176,28 +176,18 @@
 
         <DockPanel DockPanel.Dock="Top" Height="{StaticResource Size.Slim}" Margin="{StaticResource Inset.Sides}">
           <Button x:Name="PreviewButton" DockPanel.Dock="Right" Classes="flat" Content="Preview" FontSize="{StaticResource Text.Caption}" Padding="{StaticResource Inset.Chip}"
-                  IsVisible="False" Click="OnTogglePreview" ToolTip.Tip="Switch between source and preview (Ctrl+Shift+V)" />
+                  IsVisible="False" Click="OnTogglePreview" />
           <StackPanel x:Name="Breadcrumbs" Orientation="Horizontal" />
         </DockPanel>
 
-        <Border x:Name="ProblemBar" DockPanel.Dock="Top" Background="{DynamicResource WarningBrush}"
-                Padding="{StaticResource Inset.Flat}" IsVisible="False">
-          <DockPanel>
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{StaticResource Gap.Small}">
-              <!-- Not focusable: taking the editor's focus would save the edits before they are dropped. -->
-              <Button Content="Reload from disk" Click="OnReload" Focusable="False" />
-              <Button Content="Overwrite" Click="OnOverwrite" Focusable="False" />
-            </StackPanel>
-            <TextBlock x:Name="ProblemText" VerticalAlignment="Center" TextWrapping="Wrap" />
-          </DockPanel>
-        </Border>
+        <app:Banner x:Name="Notice" />
 
         <Panel>
           <app:Welcome x:Name="Empty" />
           <ContentControl x:Name="EditorHost" />
         </Panel>
       </DockPanel>
-      <GridSplitter Grid.Row="1" x:Name="TerminalSplitter" Background="{DynamicResource BorderLineBrush}"
+      <app:HairlineSplitter Grid.Row="1" x:Name="TerminalSplitter" Background="{DynamicResource BorderLineBrush}"
                     ResizeDirection="Rows" IsVisible="False" />
       <app:TerminalPanel Grid.Row="2" x:Name="Terminals" IsVisible="False" />
       <!-- Where a dragged terminal would land. -->
@@ -219,19 +209,18 @@
               <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
             </Style>
           </StackPanel.Styles>
-          <Button x:Name="BranchStatusPanel" Classes="flat status" IsVisible="False" Focusable="False"
-                  ToolTip.Tip="Switch or create a branch">
+          <Button x:Name="BranchStatusPanel" Classes="flat status" IsVisible="False" Focusable="False">
             <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Small}">
               <PathIcon Data="{StaticResource Icon.Branch}" Width="{StaticResource Size.IconSmall}" Height="{StaticResource Size.IconSmall}" />
               <TextBlock x:Name="BranchStatus" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
-          <app:StatusItem x:Name="ChangesStatus" Changes="True" ToolTip.Tip="Show the changes" />
-          <app:StatusItem x:Name="CaretStatus" Changes="True" ToolTip.Tip="Go to line (Ctrl+G)" />
-          <app:StatusItem x:Name="EolStatus" Changes="True" ToolTip.Tip="Line endings: click to change" />
-          <app:StatusItem x:Name="EncodingStatus" Changes="False" ToolTip.Tip="Encoding the file is saved in" />
-          <app:StatusItem x:Name="IndentStatus" Changes="True" ToolTip.Tip="Indentation: click to change" />
-          <app:StatusItem x:Name="LanguageStatus" Changes="False" ToolTip.Tip="Language" />
+          <app:StatusItem x:Name="ChangesStatus" Changes="True" />
+          <app:StatusItem x:Name="CaretStatus" Changes="True" />
+          <app:StatusItem x:Name="EolStatus" Changes="True" />
+          <app:StatusItem x:Name="EncodingStatus" Changes="False" />
+          <app:StatusItem x:Name="IndentStatus" Changes="True" />
+          <app:StatusItem x:Name="LanguageStatus" Changes="False" />
         </StackPanel>
         <TextBlock x:Name="PathStatus" FontSize="{StaticResource Text.Caption}" Foreground="{DynamicResource MutedBrush}"
                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />

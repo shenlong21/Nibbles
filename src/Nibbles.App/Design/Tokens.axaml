@@ -48,6 +48,7 @@
   <x:Double x:Key="Size.IconLarge">18</x:Double>
   <x:Double x:Key="Size.IconSmall">14</x:Double>
   <x:Double x:Key="Size.IconTiny">10</x:Double>
+  <x:Double x:Key="Size.Stripe">12</x:Double>
   <x:Double x:Key="Size.Dot">8</x:Double>
   <x:Double x:Key="Size.Badge">20</x:Double>
   <x:Double x:Key="Size.PanelFirst">260</x:Double>
@@ -78,6 +79,7 @@
   <x:Double x:Key="Text.EditorLeast">8</x:Double>
   <x:Double x:Key="Text.EditorMost">32</x:Double>
   <x:Double x:Key="Text.EditorFirst">14</x:Double>
+  <x:Double x:Key="Text.EditorLeading">1.2</x:Double>
   <x:Double x:Key="Text.ProseLeading">1.55</x:Double>
   <x:Double x:Key="Text.CodeLeading">1.45</x:Double>
   <x:Double x:Key="Text.CodeScale">0.95</x:Double>
@@ -102,10 +104,15 @@
   <Thickness x:Key="Inset.Row">8,0,4,0</Thickness>
   <Thickness x:Key="Inset.Chip">6,2</Thickness>
   <Thickness x:Key="Inset.Tab">2,4,2,0</Thickness>
+  <Thickness x:Key="Inset.Card">12,8</Thickness>
+  <Thickness x:Key="Inset.Ring">-2</Thickness>
   <Thickness x:Key="Inset.Lead">8,0,0,0</Thickness>
   <Thickness x:Key="Inset.Under">0,4,0,0</Thickness>
   <Thickness x:Key="Inset.Sides">8,0</Thickness>
   <Thickness x:Key="Inset.Stacked">0,4</Thickness>
+
+  <!-- Shadows: what lifts a card or a menu off the window. -->
+  <BoxShadows x:Key="Shadow.Card">0 8 24 0 #59000000</BoxShadows>
 
   <!-- Popups -->
   <x:Double x:Key="Popup.Narrow">400</x:Double>

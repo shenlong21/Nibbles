@@ -271,8 +271,12 @@ internal sealed class GitPanel : DockPanel
         return button;
     }
 
-    private static TextBlock Note(string text) =>
-        new() { Text = text, TextWrapping = TextWrapping.Wrap, Margin = Insets.Wide, Foreground = Brushes.Gray };
+    private static EmptyState Note(string text)
+    {
+        EmptyState note = new();
+        note.Say(text);
+        return note;
+    }
 
     private async void Commit()
     {

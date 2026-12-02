@@ -24,6 +24,9 @@ public static class TextSizes
     /// <summary>The first size of the editor's and the terminal's text.</summary>
     public const double EditorFirst = 14;
 
+    /// <summary>The editor's line height, as a multiple of its size.</summary>
+    public const double EditorLeading = 1.2;
+
     /// <summary>The line height of prose and of code in a document, as a multiple of its size.</summary>
     public const double ProseLeading = 1.55;
 
