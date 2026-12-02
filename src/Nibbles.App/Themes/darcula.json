@@ -1,11 +1,11 @@
 {
   "name": "Nibbles Darcula",
   "colors": {
-    "editor.foreground": "#A9B7C6",
-    "editor.background": "#2B2B2B"
+    "editor.foreground": "#BCBEC4",
+    "editor.background": "#1E1F22"
   },
   "tokenColors": [
-    { "settings": { "foreground": "#A9B7C6", "background": "#2B2B2B" } },
+    { "settings": { "foreground": "#BCBEC4", "background": "#1E1F22" } },
     { "scope": ["keyword", "storage", "constant.language", "keyword.control"], "settings": { "foreground": "#CC7832" } },
     { "scope": ["keyword.operator", "punctuation"], "settings": { "foreground": "#A9B7C6" } },
     { "scope": ["comment", "punctuation.definition.comment"], "settings": { "foreground": "#808080", "fontStyle": "italic" } },

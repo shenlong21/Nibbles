@@ -37,6 +37,9 @@ public static class Insets
     /// <summary>A tab: a little room round it, none under it where its underline stands.</summary>
     public static readonly Thickness Tab = new(Gaps.Hair, Gaps.Tight, Gaps.Hair, 0);
 
+    /// <summary>None: a tab that fills its strip.</summary>
+    public static readonly Thickness None = new(0);
+
     /// <summary>Room to the left only (an icon inside a field, a tab's glyph).</summary>
     /// <summary>A card's room: more at its sides than above and below, so it covers little of the code.</summary>
     public static readonly Thickness Card = new(Gaps.Wide, Gaps.Normal);

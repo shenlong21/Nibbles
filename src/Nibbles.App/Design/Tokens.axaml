@@ -104,6 +104,7 @@
   <Thickness x:Key="Inset.Row">8,0,4,0</Thickness>
   <Thickness x:Key="Inset.Chip">6,2</Thickness>
   <Thickness x:Key="Inset.Tab">2,4,2,0</Thickness>
+  <Thickness x:Key="Inset.None">0</Thickness>
   <Thickness x:Key="Inset.Card">12,8</Thickness>
   <Thickness x:Key="Inset.Ring">-2</Thickness>
   <Thickness x:Key="Inset.Lead">8,0,0,0</Thickness>
