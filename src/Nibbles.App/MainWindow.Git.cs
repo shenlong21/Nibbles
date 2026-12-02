@@ -18,10 +18,10 @@ internal sealed partial class MainWindow
     {
         GitChanges.DiffRequested += (change, staged) => OpenDiff(change, staged);
         GitChanges.StashDiffRequested += OpenStashDiff;
-        GitChanges.PaneChanged += ShowPanelHeader;
         PanelActions.Content = GitChanges.Actions;
         GitChanges.Operate = OperateAsync;
         GitChanges.Confirm = message => Dialogs.ConfirmAsync(this, "Git", message, "Delete");
+        GitChanges.Ask = (title, value) => Dialogs.AskAsync(this, title, value);
         MenuFlyout branches = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
         // Read before the menu shows: one filled as it opens stays empty.
         BranchButton.Click += async (_, _) =>
@@ -75,7 +75,6 @@ internal sealed partial class MainWindow
     private void ShowGit()
     {
         GitChanges.Update(git, gitStatus, gitStashes);
-        ShowPanelHeader();
         BranchButton.IsVisible = gitStatus is not null;
         BranchName.Text = gitStatus?.Branch;
         BranchStatusPanel.IsVisible = gitStatus is not null;
@@ -148,15 +147,6 @@ internal sealed partial class MainWindow
         }
         Tabs.SelectedItem = tab;
         await ReadDiffAsync(tab);
-    }
-
-    /// <summary>The Git view's header: the dropdown that chooses changes or stashes, and the buttons that go with the choice.</summary>
-    private void ShowPanelHeader()
-    {
-        bool gitView = sideButton == GitStrip;
-        PanelSwitch.Content = GitChanges.Switcher;
-        PanelSwitch.IsVisible = gitView && GitChanges.Switcher.IsVisible;
-        PanelTitle.IsVisible = !PanelSwitch.IsVisible;
     }
 
     private async void OpenStashDiff(GitStash stash, GitChange change)

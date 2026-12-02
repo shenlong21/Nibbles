@@ -20,6 +20,9 @@ public static class Radii
     /// <summary>A tab: a pill on its strip.</summary>
     public static readonly CornerRadius Tab = new(7);
 
+    /// <summary>A count's badge: round.</summary>
+    public static readonly CornerRadius Count = new(Sizes.Count / 2);
+
     /// <summary>None: a caption button, which fills its corner.</summary>
     public static readonly CornerRadius None = new(0);
 }

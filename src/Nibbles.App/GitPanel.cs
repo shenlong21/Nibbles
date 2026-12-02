@@ -44,83 +44,75 @@ internal sealed class ToolButton : Button
     }
 }
 
-/// <summary>The two things the Git view shows, kept apart: the changes to commit, and the stashes put aside.</summary>
-internal enum GitPane
-{
-    Changes,
-    Stashes,
-}
-
-/// <summary>The source control view. Its dropdown in the panel's header chooses between the changes (commit, fetch, pull, push,
-/// the staged and unstaged files) and the stashes (each opens to its files, and is applied, popped or dropped).</summary>
+/// <summary>The source control view, laid out as VS Code's is: the message and the Commit button at the top, then the staged
+/// changes, the changes and the stashes, each a section that folds, with its count in a round badge. A file's row is its icon,
+/// its name, its folder set back and its status letter; the button that stages it shows under the pointer. What the header
+/// above it holds (Commit, Refresh and the menu of Pull, Push, Fetch and Stash) is <see cref="Actions"/>.</summary>
 internal sealed class GitPanel : DockPanel
 {
-    /// <summary>A chevron turned to point right when a stash is closed.</summary>
+    /// <summary>A chevron turned to point right when a section or a stash is closed.</summary>
     private const double ClosedAngle = -90;
+
+    /// <summary>The menu's dots, turned to lie along the row.</summary>
+    private const double AlongAngle = 90;
+
+    private const string StagedSection = "staged";
+    private const string ChangesSection = "changes";
+    private const string StashesSection = "stashes";
 
     private readonly TextBox message = new()
     {
-        PlaceholderText = "Message (Ctrl+Enter to commit)",
         AcceptsReturn = true,
         TextWrapping = TextWrapping.Wrap,
-        MinHeight = Sizes.TextAreaLeast,
+        MinHeight = Sizes.Control,
         MaxHeight = Sizes.TextAreaMost,
+        Margin = Insets.ScmInput,
     };
 
-    private readonly TextBox stashMessage = new()
+    private readonly Button commit = new()
     {
-        PlaceholderText = "Name this stash (optional)",
-        AcceptsReturn = false,
+        Classes = { "accent" },
+        HorizontalAlignment = HorizontalAlignment.Stretch,
+        HorizontalContentAlignment = HorizontalAlignment.Center,
+        Margin = Insets.ScmInput,
     };
 
-    private readonly Button commit = new() { Content = "Commit", Classes = { "accent" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
-    private readonly Button stashAll = new() { Content = "Stash changes", Classes = { "accent" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
-    private readonly ToolButton fetch = new("Icon.Rerun", "Fetch");
-    private readonly ToolButton pull = new("Icon.ArrowDown", "Pull");
-    private readonly ToolButton push = new("Icon.ArrowUp", "Push");
-    private readonly SelectableTextBlock report = new() { TextWrapping = TextWrapping.Wrap, FontSize = TextSizes.Caption, IsVisible = false };
-    private readonly StackPanel lists = new() { Spacing = Gaps.Hair };
-    private readonly StackPanel top = new() { Spacing = Gaps.Small, Margin = new Thickness(Gaps.Normal, 0, Gaps.Normal, Gaps.Small) };
-    private readonly StackPanel bottom = new() { Spacing = Gaps.Small, Margin = Insets.Small };
-    private readonly TextBlock paneName = new() { FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-    private readonly TextBlock paneCount = new() { FontSize = TextSizes.Small, VerticalAlignment = VerticalAlignment.Center };
+    private readonly ToolButton commitAction = new("Icon.Check", "Commit");
+    private readonly ToolButton refresh = new("Icon.Rerun", "Refresh");
+    private readonly ToolButton more = new("Icon.More", "More actions");
+    private readonly SelectableTextBlock report = new() { TextWrapping = TextWrapping.Wrap, FontSize = TextSizes.Caption, IsVisible = false, Margin = Insets.ScmInput };
+    private readonly StackPanel lists = new();
+    private readonly StackPanel top = new();
     private readonly HashSet<string> open = [];
+    private readonly HashSet<string> folded = [];
     private readonly Dictionary<string, IReadOnlyList<GitChange>> held = [];
     private IReadOnlyList<GitStash> stashes = [];
-    private GitPane pane;
     private Git? git;
     private GitStatus? status;
     private bool busy;
 
-    /// <summary>Fetch, pull and push, for the header above this panel (shown with the changes).</summary>
+    /// <summary>Commit, Refresh and the menu of the rest, for the header above this panel.</summary>
     public Control Actions { get; }
-
-    /// <summary>The dropdown in that header that chooses what the panel shows.</summary>
-    public Button Switcher { get; } = new() { Classes = { "flat", "widget" } };
 
     public GitPanel()
     {
-        Actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Children = { fetch, pull, push } };
-        Switcher.Content = new StackPanel
+        Actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Children = { commitAction, refresh, more } };
+        commit.Content = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = Gaps.Small,
             Children =
             {
-                paneName,
-                paneCount,
-                new PathIcon { Data = FileLook.Icon("Icon.ChevronDown"), Width = Sizes.IconTiny, Height = Sizes.IconTiny, VerticalAlignment = VerticalAlignment.Center },
+                new PathIcon { Data = FileLook.Icon("Icon.Check"), Width = Sizes.IconSmall, Height = Sizes.IconSmall },
+                new TextBlock { Text = "Commit", VerticalAlignment = VerticalAlignment.Center },
             },
         };
-        paneCount.Bind(TextBlock.ForegroundProperty, paneCount.GetResourceObservable("MutedBrush"));
-        Switcher.Click += (_, _) => ChoosePane();
-        Avalonia.Automation.AutomationProperties.SetName(Switcher, "What the Git view shows");
 
         top.Children.Add(report);
+        top.Children.Add(message);
+        top.Children.Add(commit);
         SetDock(top, Dock.Top);
-        SetDock(bottom, Dock.Bottom);
         Children.Add(top);
-        Children.Add(bottom);
         Children.Add(new ScrollViewer { Content = lists });
 
         message.TextChanged += (_, _) => Enable();
@@ -132,19 +124,14 @@ internal sealed class GitPanel : DockPanel
                 Commit();
             }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
-        stashMessage.KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Enter)
-            {
-                e.Handled = true;
-                Stash();
-            }
-        };
         commit.Click += (_, _) => Commit();
-        stashAll.Click += (_, _) => Stash();
-        fetch.Click += (_, _) => Do("Fetching…", repository => repository.FetchAsync());
-        pull.Click += (_, _) => Do("Pulling…", repository => repository.PullAsync(), changesFiles: true);
-        push.Click += (_, _) => Do("Pushing…", repository => repository.PushAsync(status!));
+        commitAction.Click += (_, _) => Commit();
+        refresh.Click += (_, _) => Do("Refreshing…", _ => Task.CompletedTask);
+        more.Click += (_, _) => ShowMore();
+        if (more.Content is StackPanel { Children: [PathIcon dots, ..] })
+        {
+            dots.RenderTransform = new RotateTransform(AlongAngle);
+        }
         Update(null, null, []);
     }
 
@@ -154,23 +141,20 @@ internal sealed class GitPanel : DockPanel
     /// <summary>Raised to open what a stash holds of one file.</summary>
     public event Action<GitStash, GitChange>? StashDiffRequested;
 
-    /// <summary>Raised when the dropdown chose the other pane, so the header can follow.</summary>
-    public event Action? PaneChanged;
-
     /// <summary>Set by the window: runs a Git operation, saving and refreshing around it.</summary>
     public Func<Func<Git, Task>, bool, Task<string?>> Operate { get; set; } = (_, _) => Task.FromResult<string?>(null);
 
     /// <summary>Set by the window: asks before something that cannot be taken back.</summary>
     public Func<string, Task<bool>> Confirm { get; set; } = _ => Task.FromResult(false);
 
-    /// <summary>Whether the header's action buttons belong to what is shown.</summary>
-    public bool ShowsActions => pane == GitPane.Changes && status is not null;
+    /// <summary>Set by the window: asks for a line of text (a title and what it starts as); null when cancelled.</summary>
+    public Func<string, string, Task<string?>> Ask { get; set; } = (_, _) => Task.FromResult<string?>(null);
 
     public void Update(Git? repository, GitStatus? now, IReadOnlyList<GitStash> saved)
     {
         bool same = git?.Root == repository?.Root && status is not null && now is not null
             && status.Staged.SequenceEqual(now.Staged) && status.Unstaged.SequenceEqual(now.Unstaged)
-            && stashes.SequenceEqual(saved);
+            && status.Branch == now.Branch && stashes.SequenceEqual(saved);
         if (git?.Root != repository?.Root)
         {
             open.Clear();
@@ -186,90 +170,96 @@ internal sealed class GitPanel : DockPanel
         Enable();
     }
 
-    private void ChoosePane()
-    {
-        if (git is null)
-        {
-            return;
-        }
-        MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
-        foreach ((GitPane which, string name, int count) in new[] { (GitPane.Changes, "Git", 0), (GitPane.Stashes, "Stash", stashes.Count) })
-        {
-            string shown = count > 0 ? $"{name}  {count}" : name;
-            MenuItem item = new() { Header = new TextBlock { Text = which == pane ? $"✓ {shown}" : shown } };
-            item.Click += (_, _) =>
-            {
-                pane = which;
-                Show();
-                Enable();
-                PaneChanged?.Invoke();
-            };
-            menu.Items.Add(item);
-        }
-        menu.ShowAt(Switcher);
-    }
-
     private int Changed() => status is null ? 0 : status.Staged.Concat(status.Unstaged).Select(change => change.Path).Distinct().Count();
 
-    /// <summary>Builds what the chosen pane shows.</summary>
+    /// <summary>Builds the message, the button and the sections.</summary>
     private void Show()
     {
         bool repository = status is not null;
-        top.IsVisible = bottom.IsVisible = repository;
-        Switcher.IsVisible = repository;
-        Actions.IsVisible = ShowsActions;
-        paneName.Text = pane == GitPane.Changes ? "Git" : "Stash";
-        int count = pane == GitPane.Changes ? 0 : stashes.Count;
-        paneCount.Text = count > 0 ? count.ToString(System.Globalization.CultureInfo.CurrentCulture) : string.Empty;
-
-        bottom.Children.Clear();
-        if (pane == GitPane.Changes)
-        {
-            bottom.Children.Add(message);
-            bottom.Children.Add(commit);
-        }
-        else
-        {
-            bottom.Children.Add(stashMessage);
-            bottom.Children.Add(stashAll);
-        }
+        top.IsVisible = repository;
+        Actions.IsVisible = repository;
+        message.PlaceholderText = status is null ? string.Empty : "Message (Ctrl+Enter to commit)";
 
         lists.Children.Clear();
         if (status is null)
         {
             lists.Children.Add(Note("This folder is not in a Git repository."));
+            return;
         }
-        else if (pane == GitPane.Changes)
+        Section(StagedSection, "Staged Changes", status.Staged, staged: true);
+        Section(ChangesSection, "Changes", status.Unstaged, staged: false);
+        if (status.Staged.Count == 0 && status.Unstaged.Count == 0)
         {
-            Section("Staged Changes", status.Staged, staged: true);
-            Section("Changes", status.Unstaged, staged: false);
-            if (status.Staged.Count == 0 && status.Unstaged.Count == 0)
-            {
-                lists.Children.Add(Note("No changes."));
-            }
+            lists.Children.Add(Note("No changes."));
         }
-        else
+        if (stashes.Count > 0)
         {
-            ShowStashes();
+            StashSection();
         }
     }
 
-    private void Section(string title, IReadOnlyList<GitChange> changes, bool staged)
+    /// <summary>A section's header: its chevron, its title, what can be done with all of it under the pointer, and its count.
+    /// A click folds it.</summary>
+    private Border Header(string id, string title, int count, Button? all)
+    {
+        bool closed = folded.Contains(id);
+        PathIcon chevron = new()
+        {
+            Data = FileLook.Icon("Icon.ChevronDown"),
+            Width = Sizes.IconTiny,
+            Height = Sizes.IconTiny,
+            Margin = new Thickness(0, 0, Gaps.Small, 0),
+            RenderTransform = closed ? new RotateTransform(ClosedAngle) : null,
+        };
+        TextBlock name = new() { Text = title, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock number = new() { Text = count.ToString(System.Globalization.CultureInfo.CurrentCulture), FontSize = TextSizes.Small, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        number.Bind(TextBlock.ForegroundProperty, number.GetResourceObservable("AccentTextBrush"));
+        Border badge = new() { Classes = { "countBadge" }, Child = number, VerticalAlignment = VerticalAlignment.Center };
+        DockPanel line = new() { LastChildFill = true };
+        SetDock(chevron, Dock.Left);
+        SetDock(badge, Dock.Right);
+        line.Children.Add(chevron);
+        line.Children.Add(badge);
+        if (all is not null)
+        {
+            SetDock(all, Dock.Right);
+            all.Margin = new Thickness(0, 0, Gaps.Small, 0);
+            line.Children.Add(all);
+        }
+        line.Children.Add(name);
+        Border header = new() { Classes = { "scmHeader" }, Child = line };
+        header.PointerPressed += (_, e) =>
+        {
+            if (e.Source is Visual source && source.FindAncestorOfType<Button>(true) is not null)
+            {
+                return;
+            }
+            if (!folded.Remove(id))
+            {
+                folded.Add(id);
+            }
+            Show();
+        };
+        return header;
+    }
+
+    private void Section(string id, string title, IReadOnlyList<GitChange> changes, bool staged)
     {
         if (changes.Count == 0)
         {
             return;
         }
-        DockPanel header = new() { Margin = new Thickness(Gaps.Normal, Gaps.Tight, Gaps.Small, Gaps.Hair) };
         Button all = staged
             ? Small("Icon.Remove", "Unstage all", () => Do(null, repository => repository.UnstageAllAsync()))
             : Small("Icon.Add", "Stage all", () => Do(null, repository => repository.StageAllAsync()));
-        SetDock(all, Dock.Right);
-        header.Children.Add(all);
-        header.Children.Add(Heading(title, changes.Count));
-        lists.Children.Add(header);
+        all.Classes.Add("rowAction");
+        lists.Children.Add(Header(id, title, changes.Count, all));
+        if (folded.Contains(id))
+        {
+            return;
+        }
 
-        ListBox list = new() { SelectionMode = SelectionMode.Multiple, Background = Brushes.Transparent, Classes = { "changes" } };
+        ListBox list = new() { SelectionMode = SelectionMode.Multiple, Background = Brushes.Transparent, Classes = { "scm" } };
         ScrollViewer.SetVerticalScrollBarVisibility(list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
         ScrollViewer.SetHorizontalScrollBarVisibility(list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
         foreach (GitChange change in changes)
@@ -287,7 +277,8 @@ internal sealed class GitPanel : DockPanel
         lists.Children.Add(list);
     }
 
-    /// <summary>A change's status letter, its name and, set back, its folder: in a row that has docked its buttons first.</summary>
+    /// <summary>A change's icon, its name, its folder set back, and its status letter at the end: in a row that has docked its
+    /// buttons first.</summary>
     private static void Cells(DockPanel row, GitChange change)
     {
         int slash = change.Path.LastIndexOf('/');
@@ -296,13 +287,18 @@ internal sealed class GitPanel : DockPanel
             Text = change.Letter.ToString(),
             Foreground = GitLook.Of(change.Letter),
             FontWeight = FontWeight.Bold,
-            Width = Sizes.Icon,
-            Margin = new Thickness(0, 0, Gaps.Small, 0),
-            TextAlignment = TextAlignment.Center,
+            MinWidth = Sizes.Icon,
+            Margin = new Thickness(Gaps.Small, 0, 0, 0),
+            TextAlignment = TextAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        SetDock(letter, Dock.Left);
+        SetDock(letter, Dock.Right);
         row.Children.Add(letter);
+
+        (Geometry glyph, IBrush tint) = FileLook.File(change.Path);
+        PathIcon icon = new() { Data = glyph, Foreground = tint, Width = Sizes.IconSmall, Height = Sizes.IconSmall, Margin = new Thickness(0, 0, Gaps.Small, 0) };
+        SetDock(icon, Dock.Left);
+        row.Children.Add(icon);
 
         // The name keeps its room; the folder, set back, takes what is left and is cut first.
         TextBlock name = new() { Text = change.Path[(slash + 1)..], VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -312,9 +308,9 @@ internal sealed class GitPanel : DockPanel
         {
             TextBlock folder = new()
             {
-                Text = change.Path[..slash],
-                FontSize = TextSizes.Small,
-                Margin = new Thickness(Gaps.Small, 0, Gaps.Tight, 0),
+                Text = change.Path[..slash].Replace('/', System.IO.Path.DirectorySeparatorChar),
+                FontSize = TextSizes.Caption,
+                Margin = new Thickness(Gaps.Small, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.PrefixCharacterEllipsis,
             };
@@ -335,6 +331,7 @@ internal sealed class GitPanel : DockPanel
                 : [change];
             Do(null, repository => staged ? repository.UnstageAsync(chosen) : repository.StageAsync(chosen));
         });
+        move.Classes.Add("rowAction");
         // Pressing the button must not first narrow the selection to this row.
         move.AddHandler(PointerPressedEvent, (_, e) => e.Handled = true, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
         SetDock(move, Dock.Right);
@@ -352,13 +349,11 @@ internal sealed class GitPanel : DockPanel
         return item;
     }
 
-    private void ShowStashes()
+    private void StashSection()
     {
-        if (stashes.Count == 0)
+        lists.Children.Add(Header(StashesSection, "Stashes", stashes.Count, null));
+        if (folded.Contains(StashesSection))
         {
-            EmptyState none = new();
-            none.Say("No stashes. A stash puts your changes aside, so you can switch to other work and bring them back later.");
-            lists.Children.Add(none);
             return;
         }
         foreach (GitStash saved in stashes)
@@ -371,7 +366,7 @@ internal sealed class GitPanel : DockPanel
     private StackPanel StashEntry(GitStash saved)
     {
         bool opened = open.Contains(saved.Commit);
-        StackPanel entry = new() { Spacing = Gaps.Hair };
+        StackPanel entry = new();
 
         PathIcon chevron = new()
         {
@@ -382,7 +377,7 @@ internal sealed class GitPanel : DockPanel
             RenderTransform = opened ? null : new RotateTransform(ClosedAngle),
         };
         TextBlock title = new() { Text = saved.Title, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-        TextBlock when = new() { Text = saved.When, FontSize = TextSizes.Small, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        TextBlock when = new() { Text = saved.When, FontSize = TextSizes.Caption, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         when.Bind(TextBlock.ForegroundProperty, when.GetResourceObservable("MutedBrush"));
         DockPanel line = new();
         SetDock(chevron, Dock.Left);
@@ -390,16 +385,7 @@ internal sealed class GitPanel : DockPanel
         line.Children.Add(chevron);
         line.Children.Add(when);
         line.Children.Add(title);
-        Button head = new()
-        {
-            Classes = { "flat" },
-            Content = line,
-            MinHeight = Sizes.Row,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            Padding = Insets.Row,
-            Margin = new Thickness(Gaps.Tight, 0),
-        };
+        Button head = new() { Classes = { "flat", "scmRow" }, Content = line };
         ToolTip.SetTip(head, $"{saved.Name}: {saved.Message}");
         head.Click += (_, _) =>
         {
@@ -425,12 +411,9 @@ internal sealed class GitPanel : DockPanel
 
         if (held.TryGetValue(saved.Commit, out IReadOnlyList<GitChange>? files))
         {
-            TextBlock count = new() { Text = files.Count == 1 ? "1 file" : $"{files.Count} files", FontSize = TextSizes.Small };
-            count.Bind(TextBlock.ForegroundProperty, count.GetResourceObservable("MutedBrush"));
-            inside.Children.Add(count);
             foreach (GitChange change in files)
             {
-                DockPanel row = new() { Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand), MinHeight = Sizes.Row };
+                DockPanel row = new() { Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand), MinHeight = Sizes.ScmRow };
                 Cells(row, change);
                 ToolTip.SetTip(row, change.OldPath is null ? change.Path : $"{change.OldPath} → {change.Path}");
                 row.PointerEntered += (_, _) => row.Background = Theming.Brush(this, "HoverBrush");
@@ -472,7 +455,7 @@ internal sealed class GitPanel : DockPanel
             report.Text = failed.Message;
             report.IsVisible = true;
         }
-        if (pane == GitPane.Stashes && open.Contains(saved.Commit))
+        if (open.Contains(saved.Commit))
         {
             Show();
         }
@@ -487,12 +470,34 @@ internal sealed class GitPanel : DockPanel
         }
     }
 
+    /// <summary>The menu of what Commit and Refresh leave: Pull, Push and Fetch, and a stash of the changes.</summary>
+    private void ShowMore()
+    {
+        if (status is null)
+        {
+            return;
+        }
+        MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedRight };
+        void Add(string words, Action action, bool enabled = true)
+        {
+            MenuItem item = new() { Header = words, IsEnabled = enabled };
+            item.Click += (_, _) => action();
+            menu.Items.Add(item);
+        }
+        Add(status.Behind > 0 ? $"Pull  ({status.Behind} behind)" : "Pull", () => Do("Pulling…", repository => repository.PullAsync(), changesFiles: true), !busy);
+        Add(status.Ahead > 0 ? $"Push  ({status.Ahead} ahead)" : "Push", () => Do("Pushing…", repository => repository.PushAsync(status!)), !busy);
+        Add("Fetch", () => Do("Fetching…", repository => repository.FetchAsync()), !busy);
+        menu.Items.Add(new Separator());
+        Add("Stash Changes…", Stash, !busy && Changed() > 0);
+        menu.ShowAt(more);
+    }
+
     private async void Stash()
     {
-        string text = stashMessage.Text?.Trim() ?? string.Empty;
-        if (stashAll.IsEnabled && await Run("Stashing…", repository => repository.StashAsync(text), changesFiles: true))
+        string? text = await Ask("Stash changes", string.Empty);
+        if (text is not null)
         {
-            stashMessage.Text = string.Empty;
+            await Run("Stashing…", repository => repository.StashAsync(text.Trim()), changesFiles: true);
         }
     }
 
@@ -517,15 +522,6 @@ internal sealed class GitPanel : DockPanel
         ToolTip.SetTip(button, tip);
         button.Click += (_, _) => action();
         return button;
-    }
-
-    /// <summary>A list's heading: its title, and how many it holds, set back.</summary>
-    private static TextBlock Heading(string title, int count)
-    {
-        TextBlock heading = new() { VerticalAlignment = VerticalAlignment.Center };
-        heading.Inlines!.Add(new Avalonia.Controls.Documents.Run(title) { FontWeight = FontWeight.SemiBold });
-        heading.Inlines.Add(new Avalonia.Controls.Documents.Run($"  {count}") { FontSize = TextSizes.Small });
-        return heading;
     }
 
     private static EmptyState Note(string text)
@@ -570,10 +566,8 @@ internal sealed class GitPanel : DockPanel
 
     private void Enable()
     {
-        commit.IsEnabled = !busy && status?.Staged.Count > 0 && !string.IsNullOrWhiteSpace(message.Text);
-        stashAll.IsEnabled = !busy && Changed() > 0;
-        fetch.IsEnabled = pull.IsEnabled = push.IsEnabled = !busy;
-        pull.Count = status?.Behind ?? 0;
-        push.Count = status?.Ahead ?? 0;
+        bool ready = !busy && status?.Staged.Count > 0 && !string.IsNullOrWhiteSpace(message.Text);
+        commit.IsEnabled = commitAction.IsEnabled = ready;
+        refresh.IsEnabled = more.IsEnabled = !busy;
     }
 }

@@ -129,6 +129,7 @@ Read this, then `CLAUDE.md` (the project rules), `REQUIREMENTS.md` (what it shou
 - **Quality over breadth.** The owner has said, with reason, that the product feels rushed and unfinished next to Passenger.
   Do not add features before the *Next* list above is done. The owner's best feedback is an annotated screenshot (arrows on the
   image); ask for reference screenshots at 100% scale instead of guessing colours from memory.
+- **Git panels follow VS Code's Source Control view** (no-nonsense, the owner's words), not Passenger's; the owner sent screenshots of it. Everything else follows Passenger exactly (`docs/passenger-diff.md` lists each component, what is done and what is not).
 - **The look:** Passenger's Dark is the default and the reference; Dracula is the second theme. The IntelliJ/Rider "Darcula"
   look was tried and removed at the owner's request. Keys follow VS Code.
 - **No release until told.** Version 0.1.0 is set in `Directory.Build.props`; do not tag, publish or bump until the owner

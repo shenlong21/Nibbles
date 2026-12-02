@@ -17,7 +17,7 @@ internal sealed partial class MainWindow
         Tips.Set(CloseButton, "Close");
         Tips.Set(ExplorerStrip, "Explorer", Shortcuts.Explorer);
         Tips.Set(SearchStrip, "Search", Shortcuts.FindInFiles);
-        Tips.Set(GitStrip, "Git", Shortcuts.Git);
+        Tips.Set(GitStrip, "Source Control", Shortcuts.Git);
         Tips.Set(TerminalStrip, "Terminal", Shortcuts.Terminal);
         Tips.Set(ConnectionsStrip, "Connections");
         Tips.Set(AllTabs, "All open tabs");

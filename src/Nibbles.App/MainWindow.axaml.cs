@@ -686,7 +686,6 @@ internal sealed partial class MainWindow : Window
         }
         FileSearch.IsVisible = button == SearchStrip;
         PanelTitle.Text = AutomationProperties.GetName(button);
-        ShowPanelHeader();
         if (button == SearchStrip)
         {
             FileSearch.Start(null);

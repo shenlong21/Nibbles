@@ -384,31 +384,50 @@
     <Style Selector="Button.status.passive:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
     </Style>
-    <!-- A list's row, as a tree's: a rounded wash with the chosen mark down its start. -->
-    <Style Selector="ListBox.changes">
-      <Setter Property="Padding" Value="{StaticResource Inset.Tree}" />
+    <!-- The source control view, as VS Code's: square rows the whole width, a section's header that folds with its count in a
+         round badge, and the buttons of a row or a header that show under the pointer. -->
+    <Style Selector="ListBox.scm">
+      <Setter Property="Padding" Value="{StaticResource Inset.None}" />
     </Style>
-    <Style Selector="ListBox.changes ListBoxItem">
-      <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
-      <Setter Property="Padding" Value="{StaticResource Inset.TreeRow}" />
-      <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
-      <Setter Property="Template">
-        <ControlTemplate>
-          <Panel>
-            <ContentPresenter Name="PART_ContentPresenter" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                              BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
-                              ContentTemplate="{TemplateBinding ContentTemplate}" Content="{TemplateBinding Content}"
-                              Padding="{TemplateBinding Padding}" HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
-            <Border Classes="chosenMark side" Margin="{StaticResource Inset.RowMark}" />
-          </Panel>
-        </ControlTemplate>
-      </Setter>
+    <Style Selector="ListBox.scm ListBoxItem">
+      <Setter Property="MinHeight" Value="{StaticResource Size.ScmRow}" />
+      <Setter Property="Padding" Value="{StaticResource Inset.ScmRow}" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.None}" />
     </Style>
-    <Style Selector="ListBox.changes ListBoxItem:pointerover /template/ ContentPresenter">
+    <Style Selector="Button.scmRow">
+      <Setter Property="MinHeight" Value="{StaticResource Size.ScmRow}" />
+      <Setter Property="Padding" Value="{StaticResource Inset.ScmHeader}" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.None}" />
+    </Style>
+    <Style Selector="Border.scmHeader">
+      <Setter Property="Height" Value="{StaticResource Size.ScmRow}" />
+      <Setter Property="Padding" Value="{StaticResource Inset.ScmHeader}" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.scmHeader:pointerover">
       <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
     </Style>
-    <Style Selector="ListBox.changes ListBoxItem:selected /template/ ContentPresenter">
+    <Style Selector="Border.countBadge">
+      <Setter Property="MinWidth" Value="{StaticResource Size.Count}" />
+      <Setter Property="Height" Value="{StaticResource Size.Count}" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.Count}" />
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.flat:disabled /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.rowAction">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="ListBoxItem:pointerover Button.rowAction, ListBoxItem:selected Button.rowAction, Border.scmHeader:pointerover Button.rowAction">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="ListBox.scm ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+    <Style Selector="ListBox.scm ListBoxItem:selected /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
     </Style>
     <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
