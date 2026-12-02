@@ -168,4 +168,7 @@ Each ends with something to try, then a commit.
     empty states, splitter, copy button).
 11. Word wrap; very long lines; the measured targets.
 12. Git polish; the Git and Stash panes.
-13. The Darcula theme (IntelliJ-like dark); language servers (PowerShell, Bash, YAML, JSON).
+13. Language servers (PowerShell, Bash, YAML, JSON); editing in the Git diff.
+14. Themes made from palettes (Passenger, Dracula, and the user's own).
+
+What is done, what is known to be wrong, and what is planned is kept in [docs/STATUS.md](docs/STATUS.md).

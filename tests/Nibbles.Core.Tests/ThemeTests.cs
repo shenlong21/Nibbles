@@ -86,7 +86,6 @@ public partial class ThemeTests
         string[] names = [.. BuiltIn().Select(p => p.ThemePalette.Name)];
         Assert.Contains("Passenger", names);
         Assert.Contains("Dracula", names);
-        Assert.Contains("Darcula", names);
         Assert.NotNull(BuiltIn().Single(p => p.ThemePalette.Name == "Passenger").ThemePalette.Light);
     }
 

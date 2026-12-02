@@ -5,8 +5,7 @@ worked out from them when the theme is chosen, and each is moved in lightness un
 (words at 4.5:1, marks and edges at 3:1, WCAG's), so a palette never has to be tuned colour by colour. The method is that
 of [Passenger](https://github.com/Zaneris/passenger)'s theme generator (MIT), ported to `src/Nibbles.Core/Theming`.
 
-Nibbles carries three: **Passenger** (the default), **Dracula** and **Darcula** (in the manner of IntelliJ's and Rider's
-dark theme), in `src/Nibbles.App/Themes/palettes`. Your own go in `%APPDATA%\Nibbles\themes`, one `.json` file each
+Nibbles carries two: **Passenger** (the default) and **Dracula**, in `src/Nibbles.App/Themes/palettes`. Your own go in `%APPDATA%\Nibbles\themes`, one `.json` file each
 (Settings | Open themes folder), and appear in Settings and the command palette the next time Nibbles starts. A file that
 is wrong is named, with why, in Settings.
 
@@ -35,7 +34,7 @@ is wrong is named, with why, in Settings.
   ANSI colours and file icons.
 - `code` says which hue each kind of code takes (`keyword`, `string`, `escape`, `number`, `type`, `struct`, `method`,
   `member`, `event`, `tag`, `attribute`, `heading`); `"text"` is the plain text colour.
-- `tabs` is `"rounded"` (a pill on the strip) or `"flat"` (square, with an underline).
+- `tabs` is `"rounded"` (a pill on the strip, as Passenger's and Dracula's) or `"flat"` (square, with an underline).
 - `override` fixes colours instead of working them out: `frame`, `panel`, `field`, `list`, `button`, `popup`,
   `popupBorder`, `fieldBorder`, `divider`, and `titleBar` (a colour, or two for a sweep).
 - A palette with no `light` leaves its light mode to Passenger's.

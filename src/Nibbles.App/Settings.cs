@@ -32,10 +32,7 @@ internal sealed class Settings
                 settings.Appearance = settings.Theme;
                 settings.Theme = Themes.Default;
             }
-            else if (settings.Theme == "Darcula" && settings.Appearance == "System")
-            {
-                settings.Appearance = "Dark";
-            }
+
             return settings;
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or JsonException)
