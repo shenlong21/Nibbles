@@ -118,3 +118,73 @@ tool, blame, a branch graph, WSL, Explorer right-click, auto-update.
 | 14 | themes made from palettes (Passenger, Dracula, the user's own) |
 
 `git log` has each step.
+
+## Handover: for the next agent
+
+Read this, then `CLAUDE.md` (the project rules), `REQUIREMENTS.md` (what it should do) and `docs/themes.md` (how a look is made).
+
+### What the owner wants, and how
+- **Ask when in doubt; do not assume.** This is a standing instruction. Use the question tool for choices that are the owner's
+  (what to build, which look, where something goes). Give a recommendation with the question, not a survey.
+- **Quality over breadth.** The owner has said, with reason, that the product feels rushed and unfinished next to Passenger.
+  Do not add features before the *Next* list above is done. The owner's best feedback is an annotated screenshot (arrows on the
+  image); ask for reference screenshots at 100% scale instead of guessing colours from memory.
+- **The look:** Passenger's Dark is the default and the reference; Dracula is the second theme. The IntelliJ/Rider "Darcula"
+  look was tried and removed at the owner's request. Keys follow VS Code.
+- **No release until told.** Version 0.1.0 is set in `Directory.Build.props`; do not tag, publish or bump until the owner
+  announces the release.
+- **Public repository.** No private or work names, paths or screenshots in anything committed. `reference/` is local only.
+- **Do not take actions the owner did not ask for** in their environment (e.g. killing processes by name); installed language
+  servers live in `%LOCALAPPDATA%\Nibbles\servers` and are the user's.
+- Commit at the end of each small milestone; end commit messages with the attribution line the harness gives.
+
+### Build, run, test
+- .NET 10 SDK. `dotnet build src/Nibbles.App`, `dotnet run --project src/Nibbles.App -- <folder|file>`,
+  `dotnet test tests/Nibbles.Core.Tests`.
+- **A running copy of Nibbles locks the Debug build** (`MSB3027` on `nibbles.exe`). Use `-c Release` for tests and builds
+  meanwhile, and Release when driving the app for screenshots.
+- The design-rule tests (`DesignRulesTests`) fail on a number written where a token belongs and on a colour written outside the
+  themes; `ThemeTests` fail if a brush the window uses is not made by `ThemeBuilder` or a built-in theme does not read.
+  Escape hatch for a line that draws by pixels: `// design-rule: drawn`.
+
+### Looking at the app (what worked)
+- A UI-driving tool (Passenger's MCP, `run` with a file argument, then screenshots, clicks and keys by control or by
+  coordinates) is how changes have been looked at. Coordinates are in the window's units, not the screenshot's pixels when the
+  window is scaled (the screenshot's note gives the ratio).
+- **Back up `%APPDATA%\Nibbles\settings.json` and `session.json` before every run, and restore them after;** a test run
+  rewrites them (theme, open tabs).
+- A dialog opened by the app is a separate window: list windows, then click or type into it by its id. A combo box's popup is
+  not in the tree; move through it with the arrow keys and Enter.
+- The tool cannot move a real pointer, so **hover by pointer cannot be tested** this way (Ctrl+Q shows the same card at the caret).
+  The tool's permission prompt for IDE actions can time out unless the owner answers it.
+- Test material: a scratch folder with a `.ps1`, a `.sh` and a small Git repo with one modified file in the temp directory.
+
+### Where things are
+- `src/Nibbles.Core`: no UI. `Theming/` (`Colour`, `ThemePalette`, `ThemeBuilder`: palette to every colour), `Lsp/` (JSON-RPC
+  connection, session, server registry and install, readers of server answers), `Git.cs`, `Json.cs`, `LargeText.cs`,
+  `Diagnostics.cs`, `HoverMarkdown.cs`, `TextFile.cs`, `Workspace.cs`.
+- `src/Nibbles.App`: the window. `Ui/Themes.cs` (loads palettes, builds each variant's resources, TextMate colours),
+  `Design/` (tokens, mirrored by `Design/Tokens.axaml`), `Ui/` (shared components), `Lsp/` (the hub, a file's sync, typing,
+  hover, the window's side), `EditorTab*.cs`, `DiffTab.cs`, `GitPanel.cs`, `MainWindow*.cs`, `Themes/palettes/*.json`.
+- `src/Nibbles.Terminal`: the terminal (from Passenger's).
+- Brushes are looked up by key (`PanelBrush`, `TextBrush`, ...). To add a colour: make it in `ThemeBuilder.Build`, use it by key.
+  To add a theme: a palette JSON (`docs/themes.md`); built-ins go in `Themes/palettes` (embedded by a glob in the csproj).
+
+### Things learned the hard way
+- **PowerShell Editor Services does not answer over its standard streams** when started as here; it works over a **named pipe**
+  (`-LanguageServicePipeName`, the pipe named in the session file). The others (Bash, YAML, JSON) use stdio. Servers may declare
+  capabilities late or not at all: ask only for what `Has(...)` says.
+- A `JsonNode` taken from a response has a parent: copy it before putting it in another array (`ReadLocations` once crashed the app
+  on this). Failures from a server must be told in the status bar, never allowed to end the window (`IsServerFault`).
+- Avalonia: style selectors match the exact type (a subclass needs `StyleKeyOverride`); a popup is outside the styled tree; a
+  custom `ThemeVariant` cannot key a `FluentTheme` palette; theme dictionaries are replaced in code to switch themes live.
+- AvaloniaEdit lays out whole lines (about 1 s and 80 MB per million characters of one line); that is why `LargeText` exists.
+- When generating source with a script, a backslash or `
+` inside a replacement is turned into a real character: build strings
+  with placeholders or `chr(92)`, and check the file compiles. (The repository's shell here has no `python3`; use `py`.)
+
+### The first thing to do
+1. Ask the owner for **reference screenshots** (Passenger, and whatever else the look should match) at 100% scale in the same
+   states as Nibbles: explorer with a selected file, editor with tabs, Git panel, a hover card, a completion list, a menu, a dialog.
+2. Build the **theme gallery** (one window showing every control and state in the chosen theme) and use it to compare.
+3. Work the *Next* list above in order; mark each item checked only when it has been run and looked at.

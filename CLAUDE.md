@@ -2,6 +2,7 @@
 
 A lightweight IDE for scripts and text files (C#, .NET 10, Avalonia).
 Scope and milestones are in `REQUIREMENTS.md`.
+What is done, what is wrong and what is planned, and how to pick the work up, is in `docs/STATUS.md` (read its Handover section first).
 
 The visual reference is `reference/passenger-look.png` (local only, ignored by Git).
 
