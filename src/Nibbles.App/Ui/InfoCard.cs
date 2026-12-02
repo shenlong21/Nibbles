@@ -18,6 +18,7 @@ internal sealed class InfoCard : Border
 
     public InfoCard()
     {
+        Classes.Add("popup");
         Classes.Add("card");
         Child = parts;
     }

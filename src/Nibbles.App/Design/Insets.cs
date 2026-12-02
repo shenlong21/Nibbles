@@ -55,6 +55,12 @@ public static class Insets
     /// <summary>A tree's edges.</summary>
     public static readonly Thickness Tree = new(Gaps.Tight, 0);
 
+    /// <summary>A menu's item: in from the menu's frame, none above or below.</summary>
+    public static readonly Thickness MenuRow = new(Gaps.Tight, 0);
+
+    /// <summary>The room round a menu's frame that its shadow is drawn in: its reach, more below than above.</summary>
+    public static readonly Thickness MenuRoom = new(Gaps.Wide, Gaps.Wide, Gaps.Wide, Gaps.Wide + Gaps.Normal);
+
     /// <summary>A tree row's chevron: the row's own inset before it, and room to make its slot as wide as an icon.</summary>
     public static readonly Thickness TreeChevron = new(Gaps.Small + (Sizes.Icon - Sizes.IconTiny) / 2, 0, (Sizes.Icon - Sizes.IconTiny) / 2, 0);
 

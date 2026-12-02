@@ -43,6 +43,8 @@
   <x:Double x:Key="Size.Control">28</x:Double>
   <x:Double x:Key="Size.Header">38</x:Double>
   <x:Double x:Key="Size.Breadcrumb">32</x:Double>
+  <x:Double x:Key="Size.SubmenuRaise">-5</x:Double>
+  <x:Double x:Key="Size.MenuMost">456</x:Double>
   <x:Double x:Key="Size.FilterRow">32</x:Double>
   <x:Double x:Key="Size.TreeIndent">16</x:Double>
   <x:Double x:Key="Size.StatusBar">26</x:Double>
@@ -120,6 +122,8 @@
   <Thickness x:Key="Inset.TabTool">0,0,6,0</Thickness>
   <Thickness x:Key="Inset.Filter">6,0,4,0</Thickness>
   <Thickness x:Key="Inset.Tree">4,0</Thickness>
+  <Thickness x:Key="Inset.MenuRow">4,0</Thickness>
+  <Thickness x:Key="Inset.MenuRoom">12,12,12,20</Thickness>
   <Thickness x:Key="Inset.TreeChevron">9,0,3,0</Thickness>
   <Thickness x:Key="Inset.RowMark">0,6</Thickness>
   <Thickness x:Key="Inset.TreeIcon">2,0,0,0</Thickness>
@@ -137,11 +141,6 @@
   <Thickness x:Key="Inset.Under">0,4,0,0</Thickness>
   <Thickness x:Key="Inset.Sides">8,0</Thickness>
   <Thickness x:Key="Inset.Stacked">0,4</Thickness>
-
-  <!-- Shadows: what lifts a card or a menu off the window. -->
-  <BoxShadows x:Key="Shadow.Card">0 8 24 0 #59000000</BoxShadows>
-  <BoxShadows x:Key="Shadow.Popup">0 6 20 0 #80000000</BoxShadows>
-  <BoxShadows x:Key="Shadow.Tab">0 1 2 0 #1F000000</BoxShadows>
 
   <!-- Popups -->
   <x:Double x:Key="Popup.Narrow">400</x:Double>

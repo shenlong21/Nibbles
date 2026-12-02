@@ -35,8 +35,8 @@ Nothing here is fixed yet. A row is closed when the same state has been looked a
 | Status bar | 26 high, 12 in from the sides, items 22 high, padding 6, radius 6, text 12, 16 between groups, the right items reach 6 into their neighbours | 28 high, 8 in, items radius 4 | all of it |
 | Button | min 28, padding 12,0, radius 6, 1 border | min 30 | height |
 | Text field | min 28, padding 8,4,6,4, radius 6 | min 30 | height |
-| Menu item | row 24, margin 4,0, radius 6, padding 12,2,12,4; a menu has 12 of room for its shadow | radius 6; no shadow (known wrong) | shadow room; padding |
-| Popup, card | radius 10; border 1,3,1,1 with a blue-to-teal crown along the top; shadow `0 6 20` | radius 10; plain border; card shadow | crown and shadow |
+| Menu item | row 24, margin 4,0, radius 6, padding 12,2,12,4; a menu has 12 of room for its shadow | radius 6; no shadow (known wrong) | done 2026-12-02: row 24, margin 4,0, radius 6, padding 12,2,12,4, frame with 12,12,12,20 of room, list padding 0,4, separators in the edge colour. Not seen: the shadow on a real desktop, and a submenu opening beside its item (Passenger moves it with MenuShadow) |
+| Popup, card | radius 10; border 1,3,1,1 with a blue-to-teal crown along the top; shadow `0 6 20` | radius 10; plain border; card shadow | done 2026-12-02: edge 1,3,1,1 in the theme's blue-to-teal crown (Passenger theme only; others a plain edge), shadow `0 6 20` from the palette, radius 10, on the palette and the hover cards |
 | Dialog footer | padding 16,10; buttons 8 apart, at least 80 wide | edges 20 | footer |
 | Welcome screen | page 920 wide, margin 32,32,32,20; mark 64; title 28; action tiles 76 high, radius 10, padding 12 | monogram 72, a list, not tiles | tiles |
 | Markdown | text 14, line 21; headings 20, 17, 14 | scale in `TextSizes` | compare when the preview is shown in both |

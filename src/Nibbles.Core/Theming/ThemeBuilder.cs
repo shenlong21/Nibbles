@@ -97,6 +97,10 @@ public static class ThemeBuilder
         b["ButtonPressedBrush"] = buttonPressed;
         b["PopupBrush"] = popup;
         b["PopupBorderBrush"] = popupBorder;
+        // The line along a popup's top and round it: the palette's sweep of two colours, or the popup's own edge.
+        b["PopupCrownBrush"] = v.Overrides.TryGetValue("popupCrown", out Fill crown) ? crown : new Fill(popupBorder);
+        b["PopupShadowBrush"] = Solid("popupShadow", dark ? Colour.Parse("#80000000") : Colour.Parse("#2E000000"));
+        b["TabShadowBrush"] = Colour.Parse("#1F000000");
         b["BorderLineBrush"] = divider;
         b["TextBrush"] = textOn;
         b["MutedBrush"] = mutedOn;

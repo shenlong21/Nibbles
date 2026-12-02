@@ -19,6 +19,12 @@ public static class Sizes
     /// <summary>What a level of a tree is in from the one above.</summary>
     public const double TreeIndent = 16;
 
+    /// <summary>A submenu's lift, so its first item stands level with the item that opened it: its frame's edge and its list's top inset.</summary>
+    public const double SubmenuRaise = -(Gaps.Tight + Hairlines.Width);
+
+    /// <summary>The widest a menu is.</summary>
+    public const double MenuMost = 456;
+
     /// <summary>The row a filter field stands in, under a tool window's header.</summary>
     public const double FilterRow = 32;
 

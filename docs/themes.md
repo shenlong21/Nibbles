@@ -36,7 +36,7 @@ is wrong is named, with why, in Settings.
   `member`, `event`, `tag`, `attribute`, `heading`); `"text"` is the plain text colour.
 - `tabs` is `"rounded"` (a pill on the strip, as Passenger's and Dracula's) or `"flat"` (square, with an underline).
 - `override` fixes colours instead of working them out: `frame`, `panel`, `field`, `list`, `button`, `popup`,
-  `popupBorder`, `fieldBorder`, `divider`, and `titleBar` (a colour, or two for a sweep).
+  `popupBorder`, `fieldBorder`, `divider`, `titleBar` and `popupCrown` (a colour, or two for a sweep), and `popupShadow` (a colour with its alpha).
 - A palette with no `light` leaves its light mode to Passenger's.
 
 The code takes what it needs by brush name (`PanelBrush`, `TextBrush`, ...) and never writes a colour: a new brush is

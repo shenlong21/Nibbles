@@ -134,6 +134,8 @@ internal static class Themes
         {
             resources[key] = Brush(fill);
         }
+        resources["PopupShadow"] = Shadows.Popup(Avalonia(colours.Brushes["PopupShadowBrush"].First));
+        resources["TabShadow"] = Shadows.Tab(Avalonia(colours.Brushes["TabShadowBrush"].First));
         resources["TabCorner"] = flatTabs ? Radii.None : Radii.Tab;
         resources["TabInset"] = flatTabs ? Insets.None : Insets.Tab;
         return resources;

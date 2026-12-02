@@ -23,6 +23,8 @@ internal sealed class Palette : Border
     private IReadOnlyList<Choice> choices = [];
     private bool matchNote;
 
+    protected override Type StyleKeyOverride => typeof(Border);
+
     public Palette()
     {
         IsVisible = false;
@@ -30,11 +32,7 @@ internal sealed class Palette : Border
         HorizontalAlignment = HorizontalAlignment.Center;
         VerticalAlignment = VerticalAlignment.Top;
         Padding = Insets.Small;
-        CornerRadius = Radii.Card;
-        BorderThickness = Hairlines.Round;
-        BoxShadow = BoxShadows.Parse("0 8 24 0 #66000000");
-        this[!BackgroundProperty] = this.GetResourceObservable("PopupBrush").ToBinding();
-        this[!BorderBrushProperty] = this.GetResourceObservable("PopupBorderBrush").ToBinding();
+        Classes.Add("popup");
         Child = new StackPanel { Spacing = Gaps.Tight, Children = { typed, list } };
 
         list.ItemTemplate = new FuncDataTemplate<Choice>((choice, _) =>
