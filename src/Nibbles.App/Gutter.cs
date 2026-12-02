@@ -31,6 +31,8 @@ internal sealed class Gutter : AbstractMargin
         area.Caret.PositionChanged += (_, _) => InvalidateVisual();
         area.SelectionChanged += (_, _) => InvalidateVisual();
         ActualThemeVariantChanged += (_, _) => InvalidateVisual();
+        AttachedToVisualTree += (_, _) => Themes.Changed += InvalidateVisual;
+        DetachedFromVisualTree += (_, _) => Themes.Changed -= InvalidateVisual;
     }
 
     /// <summary>Whether the file is a script, which has a Run button.</summary>

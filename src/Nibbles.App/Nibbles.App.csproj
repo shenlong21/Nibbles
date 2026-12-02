@@ -15,7 +15,7 @@
     <PublishReadyToRunComposite>true</PublishReadyToRunComposite>
   </PropertyGroup>
   <ItemGroup>
-    <AvaloniaResource Include="Themes/*.json" />
+    <AvaloniaResource Include="Themes/palettes/*.json" />
     <AvaloniaResource Include="Assets/Icon.png" />
     <AvaloniaResource Include="Assets/Fonts/*.ttf" />
   </ItemGroup>

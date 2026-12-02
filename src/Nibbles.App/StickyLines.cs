@@ -34,11 +34,15 @@ internal sealed class StickyLines : Border
         Child = lines;
         editor.TextArea.TextView.ScrollOffsetChanged += (_, _) => Update();
         editor.TextArea.TextView.VisualLinesChanged += (_, _) => Update();
-        ActualThemeVariantChanged += (_, _) =>
-        {
-            shown = string.Empty;
-            Update();
-        };
+        ActualThemeVariantChanged += (_, _) => Recolour();
+        AttachedToVisualTree += (_, _) => Themes.Changed += Recolour;
+        DetachedFromVisualTree += (_, _) => Themes.Changed -= Recolour;
+    }
+
+    private void Recolour()
+    {
+        shown = string.Empty;
+        Update();
     }
 
     public void SetFolds(IReadOnlyList<Fold> now)

@@ -144,11 +144,18 @@ internal sealed partial class MainWindow
         return item;
     }
 
-    private void ShowSettings() => _ = new SettingsWindow(settings, SetTheme, SetFontSize).ShowDialog(this);
+    private void ShowSettings() => _ = new SettingsWindow(settings, SetTheme, SetAppearance, SetFontSize).ShowDialog(this);
 
     private void SetTheme(string theme)
     {
         settings.Theme = theme;
+        settings.ApplyTheme(Avalonia.Application.Current!);
+        settings.Save();
+    }
+
+    private void SetAppearance(string appearance)
+    {
+        settings.Appearance = appearance;
         settings.ApplyTheme(Avalonia.Application.Current!);
         settings.Save();
     }

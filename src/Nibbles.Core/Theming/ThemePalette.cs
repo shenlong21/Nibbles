@@ -1,0 +1,152 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Nibbles.Core.Theming;
+
+/// <summary>A palette that is not right: a colour that is not one, or a part that is missing. The message says which.</summary>
+public sealed class PaletteException(string message) : Exception(message);
+
+/// <summary>The few colours a theme is made from, for one of its two variants. Every colour the window paints is worked out
+/// from them (<see cref="ThemeBuilder"/>), so a palette is a handful of colours and not a hundred.</summary>
+public sealed record PaletteVariant(
+    Colour Ground, Colour Text, Colour Muted, Colour Accent, Colour Glance,
+    IReadOnlyDictionary<string, Colour> Hues,
+    IReadOnlyDictionary<string, Fill> Overrides)
+{
+    /// <summary>The hue names a palette gives (the last four are optional).</summary>
+    public static readonly string[] HueNames = ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink", "comment", "member", "string"];
+
+    /// <summary>The colours a palette may fix instead of having them worked out.</summary>
+    public static readonly string[] OverridableRoles =
+        ["frame", "panel", "field", "list", "button", "popup", "popupBorder", "fieldBorder", "divider", "titleBar"];
+
+    /// <summary>A hue by name; one a palette leaves out is borrowed from a neighbour (string from green, member from blue).</summary>
+    public Colour Hue(string name) =>
+        Hues.TryGetValue(name, out Colour found) ? found
+        : name == "string" ? Hues["green"]
+        : name == "member" ? Hues["blue"]
+        : throw new PaletteException($"The palette has no hue \"{name}\".");
+}
+
+/// <summary>One colour, or a sweep from one to another (the title bar's).</summary>
+public readonly record struct Fill(Colour First, Colour? Second = null)
+{
+    public static implicit operator Fill(Colour colour) => new(colour);
+
+    public bool IsGradient => Second is not null;
+}
+
+/// <summary>A theme: a name and a palette for each of its variants, and which hue the code's kinds take. A palette with no
+/// light variant leaves its light mode to the default palette.</summary>
+public sealed record ThemePalette(
+    string Name, string Description, PaletteVariant Dark, PaletteVariant? Light, IReadOnlyDictionary<string, string> Code, bool ItalicComments,
+    bool FlatTabs)
+{
+    public static readonly string[] CodeRoles =
+        ["keyword", "string", "escape", "number", "type", "struct", "method", "member", "event", "tag", "attribute", "heading"];
+
+    private static readonly Dictionary<string, string> DefaultCode = new()
+    {
+        ["keyword"] = "blue", ["string"] = "orange", ["escape"] = "yellow", ["number"] = "purple", ["type"] = "cyan",
+        ["struct"] = "cyan", ["method"] = "yellow", ["member"] = "member", ["event"] = "pink", ["tag"] = "blue",
+        ["attribute"] = "cyan", ["heading"] = "yellow",
+    };
+
+    /// <summary>Reads a palette from its JSON.</summary>
+    /// <exception cref="PaletteException">The JSON is not a palette; the message says why.</exception>
+    public static ThemePalette Parse(string json)
+    {
+        JsonNode? root;
+        try
+        {
+            root = JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        }
+        catch (JsonException failed)
+        {
+            throw new PaletteException($"Not JSON: {failed.Message}");
+        }
+        if (root is not JsonObject obj)
+        {
+            throw new PaletteException("A palette is a JSON object.");
+        }
+        string name = Text(obj, "name") ?? throw new PaletteException("A palette needs a \"name\".");
+        if (name.Length is 0 or > 64)
+        {
+            throw new PaletteException("A palette's name is 1 to 64 characters.");
+        }
+        PaletteVariant dark = Variant(obj["dark"] as JsonObject ?? throw new PaletteException("A palette needs a \"dark\" part."), "dark");
+        PaletteVariant? light = obj["light"] is JsonObject lightPart ? Variant(lightPart, "light") : null;
+        Dictionary<string, string> code = new(DefaultCode);
+        if (obj["code"] is JsonObject roles)
+        {
+            foreach ((string role, JsonNode? hue) in roles)
+            {
+                if (!CodeRoles.Contains(role))
+                {
+                    throw new PaletteException($"\"code\" has no role \"{role}\" (the roles are {string.Join(", ", CodeRoles)}).");
+                }
+                string chosen = hue?.GetValue<string>() ?? string.Empty;
+                if (chosen != "text" && !PaletteVariant.HueNames.Contains(chosen))
+                {
+                    throw new PaletteException($"\"code\".\"{role}\" names a hue \"{chosen}\" the palette does not have.");
+                }
+                code[role] = chosen;
+            }
+        }
+        string tabs = Text(obj, "tabs") ?? "rounded";
+        if (tabs is not ("rounded" or "flat"))
+        {
+            throw new PaletteException("\"tabs\" is \"rounded\" or \"flat\".");
+        }
+        return new ThemePalette(name, Text(obj, "description") ?? string.Empty, dark, light, code, obj["italicComments"]?.GetValue<bool>() ?? false,
+            tabs == "flat");
+    }
+
+    private static string? Text(JsonObject obj, string key) => obj[key] is JsonValue value && value.TryGetValue(out string? text) ? text : null;
+
+    private static Colour ReadColour(JsonObject part, string key, string where)
+    {
+        string? text = Text(part, key) ?? throw new PaletteException($"\"{where}\" needs a \"{key}\" colour.");
+        return Theming.Colour.TryParse(text, out Colour colour)
+            ? colour
+            : throw new PaletteException($"\"{where}\".\"{key}\" is \"{text}\", which is not a colour (#RRGGBB).");
+    }
+
+    private static PaletteVariant Variant(JsonObject part, string where)
+    {
+        Dictionary<string, Colour> hues = [];
+        foreach (string hue in PaletteVariant.HueNames)
+        {
+            bool optional = hue is "member" or "string";
+            if (part.ContainsKey(hue))
+            {
+                hues[hue] = ReadColour(part, hue, where);
+            }
+            else if (!optional)
+            {
+                throw new PaletteException($"\"{where}\" needs a \"{hue}\" colour.");
+            }
+        }
+        Dictionary<string, Fill> overrides = [];
+        if (part["override"] is JsonObject fixedOnes)
+        {
+            foreach ((string role, JsonNode? value) in fixedOnes)
+            {
+                if (!PaletteVariant.OverridableRoles.Contains(role))
+                {
+                    throw new PaletteException($"\"{where}\".\"override\" has no role \"{role}\" (the roles are {string.Join(", ", PaletteVariant.OverridableRoles)}).");
+                }
+                overrides[role] = value switch
+                {
+                    JsonValue single when single.TryGetValue(out string? one) && Theming.Colour.TryParse(one, out Colour c) => new Fill(c),
+                    JsonArray { Count: 2 } pair when Theming.Colour.TryParse(pair[0]?.GetValue<string>(), out Colour a)
+                        && Theming.Colour.TryParse(pair[1]?.GetValue<string>(), out Colour b) => new Fill(a, b),
+                    _ => throw new PaletteException($"\"{where}\".\"override\".\"{role}\" is a colour, or two colours for a sweep."),
+                };
+            }
+        }
+        return new PaletteVariant(
+            ReadColour(part, "ground", where), ReadColour(part, "text", where), ReadColour(part, "muted", where), ReadColour(part, "accent", where),
+            ReadColour(part, "glance", where), hues, overrides);
+    }
+}

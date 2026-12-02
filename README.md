@@ -68,6 +68,7 @@ If a copy of Nibbles is running it locks the Debug build; test with `-c Release`
 | `src/Nibbles.Core` | what does not need a window: files, Git, JSON, search, connections |
 | `src/Nibbles.Terminal` | the terminal |
 | `tests` | the tests, including the rules that keep the look alike |
+| `docs/themes.md` | how a theme is made from a palette, and how to add your own |
 | `REQUIREMENTS.md` | what it should do, what is measured and what is planned |
 
 ## Licence

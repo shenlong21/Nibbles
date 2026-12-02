@@ -280,9 +280,6 @@ internal sealed class DiffTab : ITab
 
     private sealed class Tints(DiffTab tab) : IBackgroundRenderer
     {
-        private static readonly IBrush Added = Brush.Parse("#332BA676");
-        private static readonly IBrush Removed = Brush.Parse("#33E0566A");
-
         public KnownLayer Layer => KnownLayer.Background;
 
         public void Draw(TextView textView, DrawingContext drawingContext)
@@ -295,7 +292,7 @@ internal sealed class DiffTab : ITab
             {
                 if (tab.Line(visual.FirstDocumentLine.LineNumber) is { Kind: not DiffKind.Same } line)
                 {
-                    drawingContext.FillRectangle(line.Kind == DiffKind.Added ? Added : Removed,
+                    drawingContext.FillRectangle(Theming.Brush(textView, line.Kind == DiffKind.Added ? "DiffAddedBrush" : "DiffRemovedBrush"),
                         new Rect(0, visual.VisualTop - textView.VerticalOffset, textView.Bounds.Width, visual.Height));
                 }
             }

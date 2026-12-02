@@ -19,7 +19,8 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
   opacity is a token from `src/Nibbles.App/Design` (`Gaps`, `Sizes`, `Radii`, `TextSizes`, `Fades`, `Hairlines`, `Insets`,
   `PopupFrame`). XAML takes the same from `Design/Tokens.axaml` (`{StaticResource Gap.Normal}`). A new step is added to both.
   A line that draws by pixels may say `// design-rule: drawn`.
-- Colours are named in App.axaml's Dark and Light dictionaries, never written in a style or a window.
+- Colours come from a theme's palette (`Themes/palettes`, worked out in `Nibbles.Core/Theming`, see `docs/themes.md`) and are
+  used by brush name, never written in a style, a window or code. A new brush is made in `ThemeBuilder`.
 - Shortcuts are named once in `Ui/Shortcuts.cs`; the menu, the tips and the welcome screen take them from there.
 - Use what exists before making another: `Tips.Set` for a button's tip, `EmptyState` for an empty panel, `Banner` for a
   notice over an editor, `InfoCard` and `HoverHost` for hover, `DiagnosticMarks` for problems, `CopyButton`,

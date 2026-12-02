@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "name": "Dracula",
+  "description": "A violet night of hot pink keywords, lemon strings and mint calls. The colours of Dracula Theme by the Dracula Theme team (MIT).",
+  "tabs": "rounded",
+  "italicComments": true,
+  "dark": {
+    "ground": "#282A36", "text": "#F8F8F2", "muted": "#B9BCD0", "accent": "#BD93F9", "glance": "#FFB86C",
+    "red": "#FF5555", "orange": "#FFB86C", "yellow": "#F1FA8C", "green": "#50FA7B", "cyan": "#8BE9FD",
+    "blue": "#8EA0E6", "purple": "#BD93F9", "pink": "#FF79C6", "comment": "#6272A4", "member": "#F8F8F2"
+  },
+  "code": {
+    "keyword": "pink", "string": "yellow", "escape": "cyan", "number": "purple", "type": "cyan", "struct": "cyan",
+    "method": "green", "member": "text", "event": "pink", "tag": "pink", "attribute": "green", "heading": "purple"
+  }
+}

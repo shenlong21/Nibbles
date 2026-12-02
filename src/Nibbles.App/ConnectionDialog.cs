@@ -19,13 +19,13 @@ internal sealed class ConnectionDialog : DialogWindow
     private readonly TextBox keyFile = new() { IsReadOnly = true, PlaceholderText = "No file chosen" };
     private readonly TextBox secret = new() { PasswordChar = '●' };
     private readonly CheckBox forget = new() { Content = "Remove the saved passphrase" };
-    private readonly TextBlock problem = new() { Foreground = Brush.Parse("#FF6B7A"), TextWrapping = TextWrapping.Wrap, IsVisible = false };
+    private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false };
     private readonly Connection? before;
 
     public ConnectionDialog(Connection? connection) : base(connection is null ? "New Connection" : "Edit Connection", PopupFrame.Medium)
     {
         before = connection;
-        before = connection;
+        problem[!TextBlock.ForegroundProperty] = problem.GetResourceObservable("DiagnosticErrorBrush").ToBinding();
         if (connection is not null)
         {
             name.Text = connection.Name;

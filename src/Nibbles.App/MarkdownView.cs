@@ -43,6 +43,8 @@ internal sealed class MarkdownView : ScrollViewer
         this[!BackgroundProperty] = this.GetResourceObservable("EditorBrush").ToBinding();
         // Code colours are made for one theme, so the other draws again.
         ActualThemeVariantChanged += (_, _) => Draw();
+        AttachedToVisualTree += (_, _) => Themes.Changed += Draw;
+        DetachedFromVisualTree += (_, _) => Themes.Changed -= Draw;
     }
 
     protected override Type StyleKeyOverride => typeof(ScrollViewer);

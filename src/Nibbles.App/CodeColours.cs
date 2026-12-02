@@ -24,7 +24,7 @@ internal static class CodeColours
         }
 
         Registry registry = new(Options);
-        registry.SetTheme(EditorLook.RawTheme(variant));
+        registry.SetTheme(Themes.Syntax(variant));
         var theme = registry.GetTheme();
         var grammar = registry.LoadGrammar(Options.GetScopeByLanguageId(found.Id));
         if (grammar is null)

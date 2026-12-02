@@ -323,6 +323,12 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+## Passenger's theme method, and Dracula
+
+The way Nibbles works every colour of a theme out from a short palette, and moves each until it reads (`Nibbles.Core/Theming`), is
+ported from the theme generator of Passenger (MIT), and its default theme is Passenger's look. The Dracula theme's colours are those of
+Dracula Theme by the Dracula Theme team (MIT, https://draculatheme.com).
+
 ## Language servers (not distributed with Nibbles)
 
 Nibbles can download these on the user's request and talks to them over the Language Server Protocol. They are not part of

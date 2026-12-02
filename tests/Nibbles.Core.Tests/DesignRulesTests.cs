@@ -264,7 +264,7 @@ public sealed partial class DesignRulesTests
             }
         }
         Assert.True(found.Count == 0,
-            "Give the colour a name in App.axaml's Dark and Light dictionaries and use it as {DynamicResource ...}"
+            "Make the colour in ThemeBuilder (from the palette) and use it as {DynamicResource ...}"
             + Environment.NewLine + string.Join(Environment.NewLine, found));
     }
 }

@@ -9,8 +9,11 @@ internal sealed class Settings
     private static readonly string Location = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nibbles", "settings.json");
 
-    /// <summary>"System", "Dark", "Darcula" or "Light".</summary>
-    public string Theme { get; set; } = "System";
+    /// <summary>The name of the theme (a palette): one the app carries, or a file in the themes folder.</summary>
+    public string Theme { get; set; } = Themes.Default;
+
+    /// <summary>"System" (as Windows is set), "Dark" or "Light".</summary>
+    public string Appearance { get; set; } = "System";
 
     public double FontSize { get; set; } = TextSizes.EditorFirst;
 
@@ -23,6 +26,16 @@ internal sealed class Settings
         {
             Settings settings = JsonSerializer.Deserialize<Settings>(File.ReadAllText(Location)) ?? new();
             settings.FontSize = Math.Clamp(settings.FontSize, TextSizes.EditorLeast, TextSizes.EditorMost);
+            // A file from before themes and appearance were told apart: it named either.
+            if (settings.Theme is "System" or "Dark" or "Light")
+            {
+                settings.Appearance = settings.Theme;
+                settings.Theme = Themes.Default;
+            }
+            else if (settings.Theme == "Darcula" && settings.Appearance == "System")
+            {
+                settings.Appearance = "Dark";
+            }
             return settings;
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or JsonException)
@@ -44,5 +57,5 @@ internal sealed class Settings
         }
     }
 
-    public void ApplyTheme(Application app) => app.RequestedThemeVariant = Theming.Variant(Theme);
+    public void ApplyTheme(Application app) => Themes.Apply(app, Theme, Appearance);
 }

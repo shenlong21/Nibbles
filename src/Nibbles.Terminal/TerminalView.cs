@@ -92,6 +92,8 @@ public sealed partial class TerminalView : Control
         ClipToBounds = true;
         Cursor = new Cursor(StandardCursorType.Ibeam);
         ActualThemeVariantChanged += (_, _) => Refresh();
+        // Another theme in the same variant changes the resources and not the variant.
+        ResourcesChanged += (_, _) => Refresh();
         AttachedToVisualTree += (_, _) =>
         {
             attached = true;

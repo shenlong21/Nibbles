@@ -15,7 +15,6 @@ namespace Nibbles.App;
 internal static class EditorLook
 {
     private static readonly RegistryOptions Grammars = new(ThemeName.DarkPlus);
-    private static readonly Dictionary<string, IRawTheme> Raw = [];
 
     public static void Apply(TextEditor editor)
     {
@@ -31,8 +30,7 @@ internal static class EditorLook
         if (!colour)
         {
             // Too large to read through for its colours: the text is plain, with the editor's own colours.
-            editor.AttachedToVisualTree += (_, _) => Theme(editor, null);
-            editor.ActualThemeVariantChanged += (_, _) => Theme(editor, null);
+            Follow(editor, () => Theme(editor, null));
             return "Plain text (large file)";
         }
         TextMate.Installation textMate = editor.InstallTextMate(Grammars);
@@ -41,33 +39,34 @@ internal static class EditorLook
         {
             textMate.SetGrammar(Grammars.GetScopeByLanguageId(language.Id));
         }
-        editor.AttachedToVisualTree += (_, _) => Theme(editor, textMate);
-        editor.ActualThemeVariantChanged += (_, _) => Theme(editor, textMate);
+        Follow(editor, () => Theme(editor, textMate));
         return language?.Aliases?.FirstOrDefault() ?? "Plain text";
+    }
+
+    /// <summary>Calls <paramref name="update"/> now that the editor is shown, when its variant changes, and when another theme is put
+    /// in place while it is shown.</summary>
+    public static void Follow(Control control, Action update)
+    {
+        control.AttachedToVisualTree += (_, _) =>
+        {
+            Themes.Changed += update;
+            update();
+        };
+        control.DetachedFromVisualTree += (_, _) => Themes.Changed -= update;
+        control.ActualThemeVariantChanged += (_, _) => update();
     }
 
     private static void Theme(TextEditor editor, TextMate.Installation? textMate)
     {
-        textMate?.SetTheme(RawTheme(editor.ActualThemeVariant));
+        textMate?.SetTheme(Themes.Syntax(editor.ActualThemeVariant));
         editor.TextArea.TextView.CurrentLineBackground = Find(editor, "LineBrush");
         editor.TextArea.TextView.CurrentLineBorder = new Pen(Brushes.Transparent);
         editor.TextArea.SelectionBrush = Find(editor, "EditorSelectionBrush");
         editor.TextArea.SelectionForeground = null;
         editor.TextArea.Caret.CaretBrush = Find(editor, "CaretBrush");
+        editor.TextArea.TextView.Redraw();
     }
 
     private static IBrush? Find(Control control, string key) =>
         control.TryFindResource(key, control.ActualThemeVariant, out object? found) ? found as IBrush : null;
-
-    public static IRawTheme RawTheme(ThemeVariant variant)
-    {
-        string name = variant == ThemeVariant.Light ? "light" : variant == Theming.Darcula ? "darcula" : "dark";
-        return Raw.TryGetValue(name, out IRawTheme? known) ? known : Raw[name] = Read(name);
-    }
-
-    private static IRawTheme Read(string name)
-    {
-        using StreamReader reader = new(AssetLoader.Open(new Uri($"avares://nibbles/Themes/{name}.json")));
-        return ThemeReader.ReadThemeSync(reader);
-    }
 }

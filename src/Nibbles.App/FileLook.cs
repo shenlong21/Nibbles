@@ -1,19 +1,28 @@
 using Avalonia;
 using Avalonia.Media;
+using Nibbles.Core.Theming;
 
 namespace Nibbles.App;
 
 /// <summary>The icon and colour a file or folder is shown with.</summary>
 internal static class FileLook
 {
-    private static readonly IBrush Blue = Brush.Parse("#4C8DFF");
-    private static readonly IBrush Cyan = Brush.Parse("#2BB3C0");
-    private static readonly IBrush Green = Brush.Parse("#4CAF6A");
-    private static readonly IBrush Yellow = Brush.Parse("#C9A227");
-    private static readonly IBrush Red = Brush.Parse("#E0646E");
-    private static readonly IBrush Purple = Brush.Parse("#A878E0");
-    private static readonly IBrush Grey = Brush.Parse("#8A94A3");
-    private static readonly IBrush FolderTint = Brush.Parse("#9AA5BA");
+    // Brushes that are kept and recoloured when the theme changes, so that every tab and row that holds one follows.
+    private static readonly SolidColorBrush Blue = new(), Cyan = new(), Green = new(), Yellow = new(), Red = new(), Purple = new(),
+        Grey = new(), FolderTint = new();
+
+    /// <summary>Takes the colours of the theme in place.</summary>
+    public static void Use(ThemeColours theme)
+    {
+        Blue.Color = Themes.Avalonia(theme.Solid("File.blue"));
+        Cyan.Color = Themes.Avalonia(theme.Solid("File.cyan"));
+        Green.Color = Themes.Avalonia(theme.Solid("File.green"));
+        Yellow.Color = Themes.Avalonia(theme.Solid("File.yellow"));
+        Red.Color = Themes.Avalonia(theme.Solid("File.red"));
+        Purple.Color = Themes.Avalonia(theme.Solid("File.purple"));
+        Grey.Color = Themes.Avalonia(theme.Solid("File.grey"));
+        FolderTint.Color = Themes.Avalonia(theme.Solid("File.folder"));
+    }
 
     public static Geometry Icon(string key) =>
         Application.Current!.TryGetResource(key, null, out object? found) && found is Geometry glyph

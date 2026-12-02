@@ -1,0 +1,179 @@
+using System.Text.RegularExpressions;
+using Nibbles.Core.Theming;
+using Xunit;
+
+namespace Nibbles.Core.Tests;
+
+public partial class ThemeTests
+{
+    private static string Repo()
+    {
+        string? folder = AppContext.BaseDirectory;
+        while (folder is not null && !File.Exists(Path.Combine(folder, "Nibbles.slnx")))
+        {
+            folder = Path.GetDirectoryName(folder);
+        }
+        return folder ?? throw new InvalidOperationException("The repository was not found.");
+    }
+
+    private static IEnumerable<(string File, ThemePalette ThemePalette)> BuiltIn() =>
+        Directory.GetFiles(Path.Combine(Repo(), "src", "Nibbles.App", "Themes", "palettes"), "*.json")
+            .Select(file => (file, ThemePalette.Parse(File.ReadAllText(file))));
+
+    public static IEnumerable<object[]> Variants() =>
+        BuiltIn().SelectMany(p => new[] { true, false }.Select(dark => new object[] { p.ThemePalette.Name, dark }));
+
+    private static ThemeColours Colours(string name, bool dark)
+    {
+        ThemePalette palette = BuiltIn().Single(p => p.ThemePalette.Name == name).ThemePalette;
+        PaletteVariant? variant = dark ? palette.Dark : palette.Light;
+        // A palette with no light variant leaves it to the default.
+        if (variant is null)
+        {
+            palette = BuiltIn().Single(p => p.ThemePalette.Name == "Passenger").ThemePalette;
+            variant = palette.Light!;
+        }
+        return ThemeBuilder.Build(variant, palette, dark);
+    }
+
+    [Fact]
+    public void Colours_are_read_and_written_as_hex()
+    {
+        Assert.Equal(new Colour(255, 0x2F, 0x6B, 0xF2), Colour.Parse("#2F6BF2"));
+        Assert.Equal("#802F6BF2", Colour.Parse("#802F6BF2").ToString());
+        Assert.False(Colour.TryParse("blue", out _));
+        Assert.False(Colour.TryParse("#12345", out _));
+        Assert.Throws<FormatException>(() => Colour.Parse("#GGGGGG"));
+    }
+
+    [Fact]
+    public void Contrast_follows_wcag()
+    {
+        Assert.Equal(21, Colour.Parse("#000000").Contrast(Colour.Parse("#FFFFFF")), 1);
+        Assert.Equal(1, Colour.Parse("#777777").Contrast(Colour.Parse("#777777")), 3);
+        // A grey on a dark ground, moved until it reads.
+        Colour ground = Colour.Parse("#1E1F22");
+        Colour read = Colour.Parse("#4B5059").Legible([ground], 4.6, dark: true);
+        Assert.True(read.Contrast(ground) >= 4.6);
+        Assert.True(read.Lightness > Colour.Parse("#4B5059").Lightness);
+    }
+
+    [Fact]
+    public void Lightness_moves_with_hue_kept()
+    {
+        Colour blue = Colour.Parse("#2F6BF2");
+        Assert.True(blue.Shift(0.1).Lightness > blue.Lightness);
+        Assert.True(blue.Shift(-0.1).Lightness < blue.Lightness);
+        Colour mixed = Colour.Parse("#000000").Mix(Colour.Parse("#FFFFFF"), 0.5);
+        Assert.InRange(mixed.R, 80, 130);
+    }
+
+    [Fact]
+    public void A_palette_that_is_wrong_says_what_is_wrong()
+    {
+        Assert.Contains("name", Assert.Throws<PaletteException>(() => ThemePalette.Parse("{}")).Message);
+        Assert.Contains("dark", Assert.Throws<PaletteException>(() => ThemePalette.Parse("""{"name":"X"}""")).Message);
+        Assert.Contains("not JSON", Assert.Throws<PaletteException>(() => ThemePalette.Parse("{")).Message, StringComparison.OrdinalIgnoreCase);
+        string text = File.ReadAllText(Path.Combine(Repo(), "src", "Nibbles.App", "Themes", "palettes", "dracula.json"));
+        Assert.Contains("\"ground\"", Assert.Throws<PaletteException>(() => ThemePalette.Parse(text.Replace("\"ground\": \"#282A36\",", string.Empty))).Message);
+        Assert.Contains("not a colour", Assert.Throws<PaletteException>(() => ThemePalette.Parse(text.Replace("#282A36", "grey"))).Message);
+        Assert.Contains("hue", Assert.Throws<PaletteException>(() => ThemePalette.Parse(text.Replace("\"keyword\": \"pink\"", "\"keyword\": \"mauve\""))).Message);
+    }
+
+    [Fact]
+    public void The_built_in_palettes_are_there()
+    {
+        string[] names = [.. BuiltIn().Select(p => p.ThemePalette.Name)];
+        Assert.Contains("Passenger", names);
+        Assert.Contains("Dracula", names);
+        Assert.Contains("Darcula", names);
+        Assert.NotNull(BuiltIn().Single(p => p.ThemePalette.Name == "Passenger").ThemePalette.Light);
+    }
+
+    [Theory]
+    [MemberData(nameof(Variants))]
+    public void Words_read_on_every_ground_they_sit_on(string name, bool dark)
+    {
+        ThemeColours t = Colours(name, dark);
+        string[] grounds = ["PanelBrush", "FrameBrush", "EditorBrush", "FieldBrush", "PopupBrush", "ButtonBrush", "NoticeBrush"];
+        foreach (string ground in grounds)
+        {
+            Assert.True(t.Solid("TextBrush").Contrast(t.Solid(ground)) >= 4.5, $"{name} {(dark ? "dark" : "light")}: text on {ground}");
+            Assert.True(t.Solid("MutedBrush").Contrast(t.Solid(ground)) >= 4.5, $"{name} {(dark ? "dark" : "light")}: muted on {ground}");
+        }
+        Colour accent = t.Solid("AccentBrush");
+        Assert.True(t.Solid("AccentTextBrush").Contrast(accent) >= 4.5, $"{name}: words on the accent");
+        Assert.True(accent.Contrast(t.Solid("PanelBrush")) >= 3, $"{name}: the accent on the panel");
+        Colour bar = t.Brushes["TitleBrush"].First;
+        Assert.True(t.Solid("TitleTextBrush").Contrast(bar) >= 4.5, $"{name}: the title");
+    }
+
+    [Theory]
+    [MemberData(nameof(Variants))]
+    public void Code_reads_on_the_editor(string name, bool dark)
+    {
+        ThemeColours t = Colours(name, dark);
+        Colour editor = t.Solid("EditorBrush");
+        foreach ((string kind, Colour colour) in t.Syntax)
+        {
+            Assert.True(colour.Contrast(editor) >= 4.5, $"{name} {(dark ? "dark" : "light")}: {kind} on the editor is {colour.Contrast(editor):0.0}:1");
+        }
+        foreach (string key in new[] { "LineNumberBrush", "LineNumberCurrentBrush", "DiagnosticErrorBrush", "DiagnosticWarningBrush", "Syntax.Link" })
+        {
+            Assert.True(t.Solid(key).Contrast(editor) >= 4.5, $"{name}: {key} on the editor");
+        }
+        Assert.True(t.Solid("EditorTextBrush").Contrast(t.Solid("EditorSelectionBrush")) >= 4.5, $"{name}: text on a selection");
+        Assert.True(t.Solid("EditorTextBrush").Contrast(t.Solid("LineBrush")) >= 4.5, $"{name}: text on the current line");
+    }
+
+    [Theory]
+    [MemberData(nameof(Variants))]
+    public void The_areas_of_the_window_are_told_apart(string name, bool dark)
+    {
+        ThemeColours t = Colours(name, dark);
+        Colour editor = t.Solid("EditorBrush"), panel = t.Solid("PanelBrush"), title = t.Brushes["TitleBrush"].First;
+        // The title bar is not the side panel's colour, and the side panel is not the editor's.
+        Assert.True(Math.Abs(title.Cielab - panel.Cielab) >= 2.5 || title != panel, $"{name}: title bar and side panel");
+        Assert.True(Math.Abs(panel.Cielab - editor.Cielab) >= 2.5, $"{name}: side panel and editor");
+        Assert.NotEqual(title, panel);
+    }
+
+    [Fact]
+    public void Every_brush_the_window_uses_is_made_from_a_palette()
+    {
+        HashSet<string> made = [.. Colours("Passenger", true).Brushes.Keys];
+        string source = Path.Combine(Repo(), "src", "Nibbles.App");
+        HashSet<string> used = [];
+        foreach (string file in Directory.GetFiles(source, "*.*", SearchOption.AllDirectories)
+            .Where(f => f.EndsWith(".axaml") || f.EndsWith(".cs"))
+            .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar)))
+        {
+            string text = File.ReadAllText(file);
+            foreach (Match m in DynamicResource().Matches(text))
+            {
+                used.Add(m.Groups[1].Value);
+            }
+            if (file.EndsWith(".cs"))
+            {
+                foreach (Match m in BrushName().Matches(text))
+                {
+                    used.Add(m.Groups[1].Value);
+                }
+            }
+        }
+        // Resources that are not brushes of a palette.
+        string[] others = ["CodeFont", "TabCorner", "TabInset"];
+        string[] missing = [.. used.Where(key => !made.Contains(key) && !others.Contains(key)
+            && !key.StartsWith("Radius.") && !key.StartsWith("Gap.") && !key.StartsWith("Size.") && !key.StartsWith("Inset.")
+            && !key.StartsWith("Text.") && !key.StartsWith("Fade.") && !key.StartsWith("Hairline.") && !key.StartsWith("Popup.")
+            && !key.StartsWith("Shadow.") && !key.StartsWith("Icon.") && !key.StartsWith("Glyph.") && !key.StartsWith("FileIcon"))
+            .Order()];
+        Assert.True(missing.Length == 0, "Used but made from no palette: " + string.Join(", ", missing));
+    }
+
+    [GeneratedRegex(@"DynamicResource\s+([A-Za-z][\w.]*)")]
+    private static partial Regex DynamicResource();
+
+    [GeneratedRegex("\"([A-Za-z][A-Za-z.]*(?:Brush))\"")]
+    private static partial Regex BrushName();
+}

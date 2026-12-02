@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "name": "Darcula",
+  "description": "In the manner of IntelliJ's and Rider's dark theme: grey panels, a darker editor, orange keywords and green strings, flat tabs with an underline.",
+  "tabs": "flat",
+  "dark": {
+    "ground": "#1E1F22", "text": "#DFE1E5", "muted": "#9DA0A8", "accent": "#3574F0", "glance": "#CED0D6",
+    "red": "#FF6B68", "orange": "#CC7832", "yellow": "#FFC66D", "green": "#6A8759", "cyan": "#299999",
+    "blue": "#6897BB", "purple": "#9876AA", "pink": "#E8BF6A", "comment": "#808080", "member": "#9876AA",
+    "override": {
+      "frame": "#2B2D30", "panel": "#2B2D30", "button": "#393B40", "popup": "#2B2D30", "popupBorder": "#43454A",
+      "fieldBorder": "#4E5157", "divider": "#1E1F22", "titleBar": "#17181B"
+    }
+  },
+  "code": {
+    "keyword": "orange", "string": "green", "escape": "orange", "number": "blue", "type": "text", "struct": "text",
+    "method": "yellow", "member": "purple", "event": "purple", "tag": "pink", "attribute": "text", "heading": "yellow"
+  }
+}

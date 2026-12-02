@@ -1,0 +1,240 @@
+using System.Text;
+using System.Text.Json;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Platform;
+using Avalonia.Styling;
+using Nibbles.Core.Theming;
+using TextMateSharp.Internal.Themes.Reader;
+using TextMateSharp.Themes;
+
+namespace Nibbles.App;
+
+/// <summary>The themes: palettes (the few colours a theme is made from), the built-in ones carried with the app and the user's,
+/// found as files in the themes folder. Choosing one works every colour out (<see cref="ThemeBuilder"/>) and puts them
+/// where the window reads them, as the resources of the dark and the light variants.</summary>
+internal static class Themes
+{
+    /// <summary>The theme a new install has, and the one whose light variant a palette without its own borrows.</summary>
+    public const string Default = "Passenger";
+
+    private static readonly List<ThemePalette> All = [];
+    private static readonly List<string> Failed = [];
+    private static readonly Dictionary<bool, IRawTheme> Syntaxes = [];
+    private static ThemeColours dark = null!, light = null!;
+    private static ThemePalette current = null!;
+
+    /// <summary>Raised when another theme has been put in place: what is drawn from colours it read once draws again.</summary>
+    public static event Action? Changed;
+
+    public static IReadOnlyList<ThemePalette> Palettes => All;
+
+    /// <summary>Why a theme file of the user's was not used, one line each.</summary>
+    public static IReadOnlyList<string> Problems => Failed;
+
+    public static ThemePalette Current => current;
+
+    /// <summary>Where the user's own themes are: a palette per JSON file.</summary>
+    public static string UserFolder { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nibbles", "themes");
+
+    /// <summary>Reads the palettes: those the app carries, then the user's (a user's palette of a built-in's name replaces it).</summary>
+    public static void Load()
+    {
+        All.Clear();
+        Failed.Clear();
+        foreach (Uri asset in AssetLoader.GetAssets(new Uri("avares://nibbles/Themes/palettes/"), null).Where(u => u.AbsolutePath.EndsWith(".json")))
+        {
+            using StreamReader reader = new(AssetLoader.Open(asset));
+            Add(reader.ReadToEnd(), asset.Segments[^1]);
+        }
+        if (Directory.Exists(UserFolder))
+        {
+            foreach (string file in Directory.GetFiles(UserFolder, "*.json").Order())
+            {
+                try
+                {
+                    Add(File.ReadAllText(file), Path.GetFileName(file));
+                }
+                catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
+                {
+                    Failed.Add($"{Path.GetFileName(file)}: {failed.Message}");
+                }
+            }
+        }
+        All.Sort((a, b) => a.Name == Default ? -1 : b.Name == Default ? 1 : string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static void Add(string json, string file)
+    {
+        try
+        {
+            ThemePalette palette = ThemePalette.Parse(json);
+            All.RemoveAll(existing => string.Equals(existing.Name, palette.Name, StringComparison.OrdinalIgnoreCase));
+            All.Add(palette);
+        }
+        catch (PaletteException failed)
+        {
+            Failed.Add($"{file}: {failed.Message}");
+        }
+    }
+
+    public static ThemePalette Find(string? name) =>
+        All.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)) ?? All.First(p => p.Name == Default);
+
+    /// <summary>Puts a theme in place: its colours as the resources of the dark and light variants, and the variant as asked
+    /// ("System", "Dark" or "Light").</summary>
+    public static void Apply(Application app, string theme, string appearance)
+    {
+        current = Find(theme);
+        ThemePalette fallback = Find(Default);
+        PaletteVariant lightVariant = current.Light ?? fallback.Light!;
+        ThemePalette lightOwner = current.Light is null ? fallback : current;
+        dark = ThemeBuilder.Build(current.Dark, current, dark: true);
+        light = ThemeBuilder.Build(lightVariant, lightOwner, dark: false);
+        Syntaxes.Clear();
+
+        app.Resources.ThemeDictionaries[ThemeVariant.Dark] = Resources(dark, current.FlatTabs);
+        app.Resources.ThemeDictionaries[ThemeVariant.Light] = Resources(light, lightOwner.FlatTabs);
+        app.RequestedThemeVariant = appearance switch
+        {
+            "Dark" => ThemeVariant.Dark,
+            "Light" => ThemeVariant.Light,
+            _ => ThemeVariant.Default,
+        };
+        UseLive(app);
+        if (!followingSystem)
+        {
+            followingSystem = true;
+            app.ActualThemeVariantChanged += (_, _) =>
+            {
+                UseLive(app);
+                Changed?.Invoke();
+            };
+        }
+        Changed?.Invoke();
+    }
+
+    private static bool followingSystem;
+
+    /// <summary>Recolours what is drawn from brushes kept for good (file icons, Git marks) with the variant in force.</summary>
+    private static void UseLive(Application app)
+    {
+        ThemeColours theme = app.ActualThemeVariant == ThemeVariant.Light ? light : dark;
+        FileLook.Use(theme);
+        GitLook.Use(theme);
+    }
+
+    /// <summary>Colours as a variant's resources, and the shape of a tab, which a theme chooses.</summary>
+    private static ResourceDictionary Resources(ThemeColours colours, bool flatTabs)
+    {
+        ResourceDictionary resources = [];
+        foreach ((string key, Fill fill) in colours.Brushes)
+        {
+            resources[key] = Brush(fill);
+        }
+        resources["TabCorner"] = flatTabs ? Radii.None : Radii.Tab;
+        resources["TabInset"] = flatTabs ? Insets.None : Insets.Tab;
+        return resources;
+    }
+
+    public static Color Avalonia(Colour colour) => Color.FromArgb(colour.A, colour.R, colour.G, colour.B);
+
+    private static IBrush Brush(Fill fill)
+    {
+        if (fill.Second is not { } second)
+        {
+            return new SolidColorBrush(Avalonia(fill.First));
+        }
+        return new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+            GradientStops = [new GradientStop(Avalonia(fill.First), 0), new GradientStop(Avalonia(second), 1)],
+        };
+    }
+
+    /// <summary>The TextMate colour scheme of a variant: the palette's code colours under the scopes the grammars name.</summary>
+    public static IRawTheme Syntax(ThemeVariant variant)
+    {
+        bool isDark = variant != ThemeVariant.Light;
+        if (!Syntaxes.TryGetValue(isDark, out IRawTheme? known))
+        {
+            ThemeColours colours = isDark ? dark : light;
+            bool italic = (isDark || current.Light is not null ? current : Find(Default)).ItalicComments;
+            using StreamReader reader = new(new MemoryStream(Encoding.UTF8.GetBytes(TextMateJson(colours.Syntax, italic))));
+            Syntaxes[isDark] = known = ThemeReader.ReadThemeSync(reader);
+        }
+        return known;
+    }
+
+    private static string TextMateJson(IReadOnlyDictionary<string, Colour> s, bool italicComments)
+    {
+        using MemoryStream stream = new();
+        using (Utf8JsonWriter json = new(stream))
+        {
+            json.WriteStartObject();
+            json.WriteString("name", "Nibbles");
+            json.WriteStartObject("colors");
+            json.WriteString("editor.foreground", s["text"].ToString());
+            json.WriteEndObject();
+            json.WriteStartArray("tokenColors");
+            void Rule(string[] scopes, string kind, string? style = null)
+            {
+                json.WriteStartObject();
+                if (scopes.Length > 0)
+                {
+                    json.WriteStartArray("scope");
+                    foreach (string scope in scopes)
+                    {
+                        json.WriteStringValue(scope);
+                    }
+                    json.WriteEndArray();
+                }
+                json.WriteStartObject("settings");
+                if (kind.Length > 0)
+                {
+                    json.WriteString("foreground", s[kind].ToString());
+                }
+                if (style is not null)
+                {
+                    json.WriteString("fontStyle", style);
+                }
+                json.WriteEndObject();
+                json.WriteEndObject();
+            }
+            string comments = italicComments ? "italic" : "";
+            Rule([], "text");
+            Rule(["keyword", "storage", "constant.language", "keyword.control"], "keyword");
+            Rule(["keyword.operator", "punctuation"], "text");
+            Rule(["comment", "punctuation.definition.comment"], "comment", comments);
+            Rule(["comment.documentation", "comment.block.documentation"], "docComment", comments);
+            Rule(["string", "punctuation.definition.string"], "string");
+            Rule(["constant.character.escape"], "escape");
+            Rule(["constant.numeric"], "number");
+            Rule(["meta.preprocessor", "keyword.control.directive"], "preprocessor");
+            Rule(["entity.name.type", "support.class", "support.type"], "type");
+            Rule(["entity.name.function", "support.function", "entity.name.command", "support.function.builtin.shell"], "method");
+            Rule(["variable", "variable.other", "punctuation.definition.variable", "support.variable"], "variable");
+            Rule(["constant.other", "support.constant"], "constant");
+            Rule(["entity.name.tag", "punctuation.definition.tag"], "tag");
+            Rule(["entity.other.attribute-name"], "attribute");
+            Rule(["support.type.property-name.json", "support.type.property-name.json punctuation"], "jsonKey");
+            Rule(["entity.name.tag.yaml"], "yamlKey");
+            Rule(["markup.heading", "markup.heading entity.name", "punctuation.definition.heading"], "heading");
+            Rule(["markup.inline.raw", "markup.fenced_code"], "code");
+            Rule(["markup.quote"], "quote");
+            Rule(["markup.underline.link"], "link");
+            Rule(["markup.bold"], string.Empty, "bold");
+            Rule(["markup.italic"], string.Empty, "italic");
+            json.WriteEndArray();
+            json.WriteEndObject();
+        }
+        return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    /// <summary>The brush of a key, of the theme in place, as it is in a variant.</summary>
+    public static IBrush? Brush(string key, ThemeVariant variant) =>
+        (variant == ThemeVariant.Light ? light : dark).Brushes.TryGetValue(key, out Fill fill) ? Brush(fill) : null;
+}

@@ -13,6 +13,7 @@ internal sealed class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            Themes.Load();
             Settings settings = Settings.Load();
             settings.ApplyTheme(this);
 
