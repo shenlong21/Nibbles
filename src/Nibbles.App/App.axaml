@@ -1,6 +1,7 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Nibbles.App"
+             xmlns:converters="using:Avalonia.Controls.Converters"
              x:Class="Nibbles.App.App">
   <Application.Resources>
     <ResourceDictionary>
@@ -10,6 +11,7 @@
       </ResourceDictionary.MergedDictionaries>
       <StaticResource x:Key="ControlCornerRadius" ResourceKey="Radius.Control" />
       <StaticResource x:Key="OverlayCornerRadius" ResourceKey="Radius.Card" />
+      <converters:MarginMultiplierConverter x:Key="TreeIndent" Indent="{StaticResource Size.TreeIndent}" Left="True" />
       <FontFamily x:Key="CodeFont">avares://nibbles/Assets/Fonts#JetBrains Mono, Cascadia Mono, Consolas</FontFamily>
       <!-- The colours of the Dark and Light variants are made from the theme's palette when it is chosen (Ui/Themes.cs).
            A control names a brush by its key, and never a colour. -->
@@ -176,13 +178,53 @@
       <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
       <Setter Property="FontSize" Value="{StaticResource Text.Body}" />
     </Style>
+    <!-- A tree row: the chevron in a slot as wide as an icon after the row's own inset, the row's rounded wash, and the chosen
+         mark down its start. Fluent sets its row's margins on the template itself, which a style cannot change. -->
+    <Style Selector="TreeViewItem">
+      <Setter Property="BorderThickness" Value="{StaticResource Inset.None}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <StackPanel>
+            <Border Name="PART_LayoutRoot" Classes="TreeViewItemLayoutRoot" Focusable="True" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{TemplateBinding CornerRadius}" MinHeight="{TemplateBinding MinHeight}" TemplatedControl.IsTemplateFocusTarget="True">
+              <Panel>
+                <Grid Name="PART_Header" ColumnDefinitions="Auto,*" Margin="{TemplateBinding Level, Mode=OneWay, Converter={StaticResource TreeIndent}}">
+                  <Panel Name="PART_ExpandCollapseChevronContainer" Margin="{StaticResource Inset.TreeChevron}">
+                    <ToggleButton Name="PART_ExpandCollapseChevron" Classes="treeChevron" Focusable="False" IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}" />
+                  </Panel>
+                  <ContentPresenter Name="PART_HeaderPresenter" Grid.Column="1" Focusable="False" Background="Transparent" Content="{TemplateBinding Header}"
+                                    ContentTemplate="{TemplateBinding HeaderTemplate}" HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
+                                    VerticalAlignment="{TemplateBinding VerticalAlignment}" Margin="{TemplateBinding Padding}" />
+                </Grid>
+                <Border Classes="chosenMark side" Margin="{StaticResource Inset.RowMark}" />
+              </Panel>
+            </Border>
+            <ItemsPresenter Name="PART_ItemsPresenter" IsVisible="{TemplateBinding IsExpanded}" ItemsPanel="{TemplateBinding ItemsPanel}" />
+          </StackPanel>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ToggleButton.treeChevron">
+      <Setter Property="Width" Value="{StaticResource Size.IconTiny}" />
+      <Setter Property="Height" Value="{StaticResource Size.IconTiny}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="Transparent" Width="{TemplateBinding Width}" Height="{TemplateBinding Height}">
+            <Path Name="ChevronPath" Data="{StaticResource Icon.TreeCollapsed}" Fill="{DynamicResource IconBrush}" Stretch="Uniform"
+                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ToggleButton.treeChevron:checked /template/ Path#ChevronPath">
+      <Setter Property="Data" Value="{StaticResource Icon.TreeExpanded}" />
+    </Style>
     <Style Selector="TreeViewItem /template/ Border#PART_LayoutRoot">
       <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
-      <Setter Property="BorderThickness" Value="{StaticResource Hairline.Bar}" />
-      <Setter Property="BorderBrush" Value="Transparent" />
-    </Style>
-    <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
-      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
     </Style>
 
     <!-- Tabs: a close button that shows when wanted, and a dot for what is not yet saved. -->
@@ -259,12 +301,18 @@
     </Style>
     <Style Selector="Border.chosenMark">
       <Setter Property="Background" Value="{DynamicResource ChosenMarkBrush}" />
-      <Setter Property="Height" Value="{StaticResource Hairline.Marker}" />
-      <Setter Property="VerticalAlignment" Value="Bottom" />
       <Setter Property="IsVisible" Value="False" />
       <Setter Property="IsHitTestVisible" Value="False" />
     </Style>
-    <Style Selector="ListBoxItem:selected Border.chosenMark">
+    <Style Selector="Border.chosenMark.foot">
+      <Setter Property="Height" Value="{StaticResource Hairline.Marker}" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+    <Style Selector="Border.chosenMark.side">
+      <Setter Property="Width" Value="{StaticResource Hairline.Marker}" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="ListBoxItem:selected Border.chosenMark, TreeViewItem:selected /template/ Border#PART_LayoutRoot Border.chosenMark">
       <Setter Property="IsVisible" Value="True" />
     </Style>
   </Application.Styles>

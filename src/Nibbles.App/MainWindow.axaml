@@ -86,19 +86,21 @@
           <DockPanel DockPanel.Dock="Top" Height="{StaticResource Size.Header}">
             <ContentControl x:Name="PanelActions" DockPanel.Dock="Right" Margin="{StaticResource Inset.Tight}" VerticalAlignment="Center" IsVisible="False" />
             <ContentControl x:Name="PanelSwitch" DockPanel.Dock="Left" Margin="{StaticResource Inset.Tight}" VerticalAlignment="Center" IsVisible="False" />
-            <TextBlock x:Name="PanelTitle" Text="Explorer" FontWeight="SemiBold" Margin="{StaticResource Inset.Sides}" VerticalAlignment="Center"
+            <TextBlock x:Name="PanelTitle" Text="Explorer" FontWeight="SemiBold" FontSize="{StaticResource Text.Title}" Margin="{StaticResource Inset.ToolTitle}" VerticalAlignment="Center"
                        TextTrimming="CharacterEllipsis" />
           </DockPanel>
           <Panel>
             <DockPanel x:Name="ExplorerView">
-              <TextBox x:Name="FilterBox" DockPanel.Dock="Top" Margin="{StaticResource Inset.Small}" PlaceholderText="Filter files" CornerRadius="{StaticResource Radius.Control}">
-                <TextBox.InnerLeftContent>
-                  <PathIcon Data="{StaticResource Icon.Search}" Width="{StaticResource Size.IconSmall}" Height="{StaticResource Size.IconSmall}" Margin="{StaticResource Inset.Lead}"
-                            Foreground="{DynamicResource MutedBrush}" />
-                </TextBox.InnerLeftContent>
-              </TextBox>
+              <Border DockPanel.Dock="Top" Height="{StaticResource Size.FilterRow}" BorderThickness="{StaticResource Hairline.Below}" BorderBrush="{DynamicResource BorderLineBrush}">
+                <TextBox x:Name="FilterBox" Margin="{StaticResource Inset.Filter}" VerticalAlignment="Center" PlaceholderText="Filter files" CornerRadius="{StaticResource Radius.Control}">
+                  <TextBox.InnerLeftContent>
+                    <PathIcon Data="{StaticResource Icon.Search}" Width="{StaticResource Size.IconSmall}" Height="{StaticResource Size.IconSmall}" Margin="{StaticResource Inset.Lead}"
+                              Foreground="{DynamicResource MutedBrush}" />
+                  </TextBox.InnerLeftContent>
+                </TextBox>
+              </Border>
               <Panel>
-                <TreeView x:Name="Tree" Background="Transparent">
+                <TreeView x:Name="Tree" Background="Transparent" Padding="{StaticResource Inset.Tree}">
                   <TreeView.Styles>
                     <Style Selector="TreeViewItem" x:DataType="app:ExplorerNode">
                       <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
@@ -106,8 +108,8 @@
                   </TreeView.Styles>
                   <TreeView.ItemTemplate>
                     <TreeDataTemplate x:DataType="app:ExplorerNode" ItemsSource="{Binding Children}">
-                      <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Small}" Background="Transparent">
-                        <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" />
+                      <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Tight}" Background="Transparent">
+                        <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" Margin="{StaticResource Inset.TreeIcon}" />
                         <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Classes.changed="{Binding IsChanged}">
                           <TextBlock.Styles>
                             <Style Selector="TextBlock.changed" x:DataType="app:ExplorerNode">
@@ -171,7 +173,7 @@
                   </Grid>
                 </Button>
               </StackPanel>
-              <Border Classes="chosenMark" Margin="{StaticResource Inset.TabMark}" />
+              <Border Classes="chosenMark foot" Margin="{StaticResource Inset.TabMark}" />
               </Grid>
             </DataTemplate>
           </ListBox.ItemTemplate>

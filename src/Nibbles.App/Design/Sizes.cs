@@ -16,6 +16,12 @@ public static class Sizes
     /// <summary>The breadcrumb bar over an editor.</summary>
     public const double Breadcrumb = 32;
 
+    /// <summary>What a level of a tree is in from the one above.</summary>
+    public const double TreeIndent = 16;
+
+    /// <summary>The row a filter field stands in, under a tool window's header.</summary>
+    public const double FilterRow = 32;
+
     /// <summary>The status bar.</summary>
     public const double StatusBar = 26;
 
