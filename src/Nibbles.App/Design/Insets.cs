@@ -49,8 +49,17 @@ public static class Insets
     /// <summary>A tool button at the end of the tab strip.</summary>
     public static readonly Thickness TabTool = new(0, 0, Gaps.Small, 0);
 
+    /// <summary>The status bar: the room at its ends.</summary>
+    public static readonly Thickness StatusBar = new(Gaps.Wide, 0);
+
     /// <summary>An item of the status bar.</summary>
     public static readonly Thickness StatusItem = new(Gaps.Small, 0);
+
+    /// <summary>The last item of the status bar: its words reach the bar's end, its padding left over it.</summary>
+    public static readonly Thickness StatusEnd = new(0, 0, -Gaps.Small, 0);
+
+    /// <summary>The room after an item that stands apart from the ones beside it (the branch, the changes).</summary>
+    public static readonly Thickness StatusGroup = new(0, 0, Gaps.Wide, 0);
 
     /// <summary>A button of the stripe: a little room above and below, centred between the sides.</summary>
     public static readonly Thickness Stripe = new(0, Gaps.Hair);
