@@ -264,6 +264,7 @@ internal sealed partial class EditorTab : ITab
             {
                 Dirty = false;
                 Problem = null;
+                language?.Saved();
             }
             else
             {
@@ -359,6 +360,7 @@ internal sealed partial class EditorTab : ITab
     public void Abandon()
     {
         autosave.Stop();
+        language?.Dispose();
         Dirty = false;
     }
 

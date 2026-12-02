@@ -49,6 +49,7 @@ internal sealed partial class MainWindow : Window
         StartMoving();
         StartStatus();
         StartTips();
+        ConnectServerQuestions();
         Tabs.SelectionChanged += (_, _) => ShowActive();
         FilterBox.TextChanged += (_, _) => Filter();
         FilterBox.KeyDown += (_, e) =>
@@ -127,6 +128,7 @@ internal sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             watcher?.Dispose();
+            languageServers.Dispose();
             Terminals.Shutdown(tabs.OfType<TerminalTab>().Select(tab => tab.Handle));
             DeleteRunFolder();
         };
@@ -158,6 +160,7 @@ internal sealed partial class MainWindow : Window
             tab.FileRequested += OpenFile;
             tab.ProblemChanged += (_, _) => ShowCaret();
             tabs.Add(tab);
+            tab.AttachLanguage(languageServers, root.Path);
         }
         Tabs.SelectedItem = tab;
     }
@@ -383,6 +386,10 @@ internal sealed partial class MainWindow : Window
         {
             Notice.Show(tab.Notice, BannerKind.Notice, action);
         }
+        else if (tab?.Notice is null && ShowServerNotice(tab))
+        {
+            // A language server's notice is shown where nothing more pressing is to be said.
+        }
         else
         {
             Notice.Show(tab?.Notice, BannerKind.Notice);
@@ -447,6 +454,15 @@ internal sealed partial class MainWindow : Window
             }
             return;
         }
+        if (e.Source is not TerminalView)
+        {
+            OnServerKey(e, out bool served);
+            if (served)
+            {
+                e.Handled = true;
+                return;
+            }
+        }
         if (e.Key == Key.Z && e.KeyModifiers == KeyModifiers.Alt && e.Source is not TerminalView)
         {
             e.Handled = true;
@@ -456,7 +472,7 @@ internal sealed partial class MainWindow : Window
         if (e.Key == Key.F && e.KeyModifiers == (KeyModifiers.Shift | KeyModifiers.Alt) && e.Source is not TerminalView)
         {
             e.Handled = true;
-            Active?.FormatJson();
+            FormatDocument();
             return;
         }
         if (e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift) && e.Source is not TerminalView)

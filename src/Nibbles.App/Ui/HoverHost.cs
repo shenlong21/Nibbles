@@ -166,14 +166,12 @@ internal sealed class HoverHost
         CancellationToken cancel = asking.Token;
         try
         {
+            // Every source is heard: the problems of one and the documentation of another make one card.
             HoverInfo? info = null;
             foreach (IHoverSource source in Sources)
             {
-                info = await source.HoverAsync(offset, cancel);
-                if (info is not null)
-                {
-                    break;
-                }
+                HoverInfo? said = await source.HoverAsync(offset, cancel);
+                info = Combine(info, said);
             }
             if (info is null || cancel.IsCancellationRequested)
             {
@@ -186,6 +184,21 @@ internal sealed class HoverHost
             // The pointer moved on.
         }
     }
+
+    private static HoverInfo? Combine(HoverInfo? first, HoverInfo? second)
+    {
+        if (first is null || second is null)
+        {
+            return first ?? second;
+        }
+        // The words' range is the documentation's where there is some: it is the word, where a problem's may be the line's end.
+        HoverInfo ranged = second.Markdown is not null && first.Markdown is null ? second : first;
+        return new HoverInfo(ranged.Start, ranged.Length, [.. first.Problems, .. second.Problems],
+            first.Markdown ?? second.Markdown, first.Markdown is not null ? first.Plain : second.Plain);
+    }
+
+    /// <summary>Shows a card now for a place in the text (a signature as it is typed).</summary>
+    public void ShowInfo(HoverInfo info) => Show(info, atCaret: true);
 
     private void Show(HoverInfo info, bool atCaret)
     {

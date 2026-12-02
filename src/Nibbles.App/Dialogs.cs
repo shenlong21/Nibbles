@@ -36,6 +36,30 @@ internal static class Dialogs
         return dialog.ShowDialog<bool>(owner);
     }
 
+    /// <summary>Puts a message with answers to choose from; null when cancelled.</summary>
+    public static Task<string?> ChooseAsync(Window owner, string title, string message, IReadOnlyList<string> choices)
+    {
+        DialogWindow dialog = Make(title);
+        StackPanel buttons = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = Gaps.Normal };
+        foreach (string choice in choices)
+        {
+            Button button = new() { Content = choice, IsDefault = buttons.Children.Count == 0 };
+            button.Classes.Set("accent", buttons.Children.Count == 0);
+            button.Click += (_, _) => dialog.Close(choice);
+            buttons.Children.Add(button);
+        }
+        Button cancel = new() { Content = "Cancel" };
+        cancel.Click += (_, _) => dialog.Close();
+        buttons.Children.Add(cancel);
+        dialog.Content = new StackPanel
+        {
+            Margin = Insets.Group,
+            Spacing = Gaps.Group,
+            Children = { new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, buttons },
+        };
+        return dialog.ShowDialog<string?>(owner);
+    }
+
     /// <summary>Asks for something that is not shown as it is typed; null when cancelled.</summary>
     public static Task<string?> AskSecretAsync(Window owner, string title, string question)
     {

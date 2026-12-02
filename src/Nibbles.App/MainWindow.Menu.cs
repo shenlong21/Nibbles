@@ -71,7 +71,10 @@ internal sealed partial class MainWindow
             Item("Previous Tab", () => MoveTab(-1), Shortcuts.PreviousTab, tabs.Count > 1)));
         menu.Items.Add(Sub("Code",
             Item("Quick Information", () => editor?.Hover.ShowAtCaret(), Shortcuts.QuickInfo, source),
-            Item("Format JSON", () => editor?.FormatJson(), Shortcuts.FormatJson, editor?.IsJson == true && source),
+            Item("Trigger Completion", () => editor?.Complete(), Shortcuts.Complete, source && editor?.Language?.State == LspState.Ready),
+            Item("Go to Definition", GoToDefinition, Shortcuts.GoToDefinition, source && editor?.Language?.State == LspState.Ready),
+            Item("Rename Symbol…", RenameSymbol, Shortcuts.RenameSymbol, source && editor?.Language?.State == LspState.Ready),
+            Item("Format Document", FormatDocument, Shortcuts.FormatDocument, source && (editor?.IsJson == true || editor?.Language?.State == LspState.Ready)),
             null,
             Item("Fold All", () => editor?.FoldAll(true), enabled: source),
             Item("Unfold All", () => editor?.FoldAll(false), enabled: source)));

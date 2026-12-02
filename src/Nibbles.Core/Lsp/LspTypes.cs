@@ -200,9 +200,10 @@ public static class LspText
     /// <summary>The places a definition answer names: a location, a list of them, or links with a target.</summary>
     public static IReadOnlyList<LspLocation> ReadLocations(JsonNode? result)
     {
-        IEnumerable<JsonNode?> items = result switch
+        // A list of its own: a node taken from the answer has a parent, and cannot be put into another array.
+        List<JsonNode?> items = result switch
         {
-            JsonArray array => array,
+            JsonArray array => [.. array],
             null => [],
             _ => [result],
         };

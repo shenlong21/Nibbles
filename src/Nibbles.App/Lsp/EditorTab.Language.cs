@@ -1,0 +1,142 @@
+using Avalonia.Threading;
+using Nibbles.Core;
+using Nibbles.Core.Lsp;
+
+namespace Nibbles.App;
+
+/// <summary>An open file's language server: its diagnostics, its hover, its completion, and the notice when it is missing.</summary>
+internal sealed partial class EditorTab
+{
+    /// <summary>Servers the user said "not now" to for this run: their notice stays away.</summary>
+    private static readonly HashSet<string> Declined = [];
+
+    private LspDocument? language;
+    private LspTyping? typing;
+    private IReadOnlyList<Diagnostic> serverDiagnostics = [];
+    private IReadOnlyList<Diagnostic> jsonDiagnostics = [];
+
+    public LspDocument? Language => language;
+
+    /// <summary>Starts this file's language server, if there is one for its kind and the text is one to send.</summary>
+    public void AttachLanguage(LspHub hub, string folder)
+    {
+        if (language is not null || large != LargeMode.None || Editor.Document.TextLength > Limits.HighlightedText
+            || LspServers.For(file.Path) is not { } kind)
+        {
+            return;
+        }
+        language = new LspDocument(Editor, file.Path, kind, folder, hub);
+        language.StateChanged += () => PropertyChanged?.Invoke(this, new(nameof(ServerNotice)));
+        language.DiagnosticsChanged += found =>
+        {
+            serverDiagnostics = found;
+            ShowMarks();
+        };
+        Hover.Sources.Add(new LspHover(language, WordAt));
+        typing = new LspTyping(Editor, language, Hover);
+        _ = language.StartAsync();
+    }
+
+    /// <summary>Starts the language server again, for a server that has just been installed.</summary>
+    public void RestartLanguage(LspHub hub, string folder)
+    {
+        if (language is not null && language.State is LspState.Missing or LspState.Failed)
+        {
+            Hover.Sources.RemoveAll(source => source is LspHover);
+            language.Dispose();
+            language = null;
+            typing = null;
+            AttachLanguage(hub, folder);
+        }
+    }
+
+    /// <summary>The server this file's kind has that is not installed, or null.</summary>
+    public LspServerKind? MissingServer => language is { State: LspState.Missing } && !Declined.Contains(language.Kind.Id) ? language.Kind : null;
+
+    public void DeclineServer()
+    {
+        if (language is not null)
+        {
+            Declined.Add(language.Kind.Id);
+            PropertyChanged?.Invoke(this, new(nameof(ServerNotice)));
+        }
+    }
+
+    /// <summary>What to say of a language server that is missing or would not start, or null.</summary>
+    public string? ServerNotice => language switch
+    {
+        { State: LspState.Missing } when MissingServer is { } kind =>
+            $"{kind.Name} would add problems, hover, completion and rename to {System.IO.Path.GetExtension(file.Path)} files. It is not installed.",
+        { State: LspState.Failed } failed => $"{failed.Kind.Name} is installed but did not start.",
+        _ => null,
+    };
+
+    /// <summary>Asks for the list of completions now.</summary>
+    public void Complete() => typing?.Invoke();
+
+    private void ShowMarks() =>
+        Marks.Set(serverDiagnostics.Count > 0 ? serverDiagnostics : jsonDiagnostics);
+
+    private (int Start, int Length) WordAt(int offset)
+    {
+        var document = Editor.Document;
+        int start = offset;
+        while (start > 0 && IsWord(document.GetCharAt(start - 1)))
+        {
+            start--;
+        }
+        int end = offset;
+        while (end < document.TextLength && IsWord(document.GetCharAt(end)))
+        {
+            end++;
+        }
+        return (start, Math.Max(1, end - start));
+    }
+
+    private static bool IsWord(char c) => char.IsLetterOrDigit(c) || c is '_' or '-' or '$';
+
+    /// <summary>The places the server says a symbol is defined, from the caret.</summary>
+    public async Task<IReadOnlyList<LspLocation>> DefinitionsAsync() =>
+        language is null ? [] : await language.DefinitionAsync(Editor.CaretOffset, CancellationToken.None);
+
+    /// <summary>The server's edits for renaming the symbol at the caret, by file.</summary>
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<LspTextEdit>>> RenameEditsAsync(string newName) =>
+        language is null
+            ? new Dictionary<string, IReadOnlyList<LspTextEdit>>()
+            : await language.RenameAsync(Editor.CaretOffset, newName, CancellationToken.None);
+
+    /// <summary>The word at the caret, which a rename starts from.</summary>
+    public string WordAtCaret()
+    {
+        (int start, int length) = WordAt(Editor.CaretOffset);
+        return Editor.Document.GetText(start, Math.Min(length, Editor.Document.TextLength - start)).Trim();
+    }
+
+    /// <summary>Lays the text out by the language server; false where it has no formatter.</summary>
+    public async Task<bool> FormatByServerAsync()
+    {
+        if (language is null || Editor.IsReadOnly)
+        {
+            return false;
+        }
+        (bool tabs, int size) = IndentOverride ?? Workspace.Indentation(Editor.Text);
+        using CancellationTokenSource limit = new(TimeSpan.FromSeconds(15));
+        try
+        {
+            return await language.FormatAsync(size, !tabs, limit.Token);
+        }
+        catch (Exception failed) when (failed is OperationCanceledException or LspException or IOException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Puts the caret on an offset, as a jump from a definition does.</summary>
+    public void GoToOffset(int offset)
+    {
+        Previewing = false;
+        Editor.CaretOffset = Math.Clamp(offset, 0, Editor.Document.TextLength);
+        Editor.TextArea.Caret.BringCaretToView();
+        Dispatcher.UIThread.Post(() => Editor.TextArea.Focus());
+    }
+}

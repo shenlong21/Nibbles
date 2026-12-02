@@ -32,7 +32,10 @@ internal static class Shortcuts
     public const string NextTab = "Ctrl+PageDown";
     public const string PreviousTab = "Ctrl+PageUp";
     public const string WordWrap = "Alt+Z";
-    public const string FormatJson = "Shift+Alt+F";
+    public const string FormatDocument = "Shift+Alt+F";
+    public const string GoToDefinition = "F12";
+    public const string RenameSymbol = "F2";
+    public const string Complete = "Ctrl+Space";
     public const string QuickInfo = "Ctrl+Q";
     public const string Rename = "F2";
     public const string Delete = "Delete";

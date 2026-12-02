@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO.Pipes;
 using System.Text.Json.Nodes;
 
 namespace Nibbles.Core.Lsp;
@@ -28,7 +29,22 @@ public sealed class LspSession : IDisposable
             }
         };
         connection.Closed += () => Ended?.Invoke();
+        connection.ServerRequested = async (_, parameters) =>
+        {
+            if (MessageAsked is not { } ask)
+            {
+                return null;
+            }
+            string[] actions = parameters?["actions"] is JsonArray list
+                ? [.. list.Select(a => a?["title"]?.GetValue<string>()).OfType<string>()]
+                : [];
+            string? chosen = await ask(parameters?["message"]?.GetValue<string>() ?? string.Empty, actions);
+            return chosen is null ? null : new JsonObject { ["title"] = chosen };
+        };
     }
+
+    /// <summary>Put a question of the server's to the user: its message and the answers it offers; returns the one chosen, or null.</summary>
+    public Func<string, IReadOnlyList<string>, Task<string?>>? MessageAsked { get; set; }
 
     /// <summary>A file's diagnostics as the server last published them: the path and the raw list (see <see cref="LspText.ReadDiagnostics"/>).</summary>
     public event Action<string, JsonNode?>? Diagnosed;
@@ -38,9 +54,10 @@ public sealed class LspSession : IDisposable
 
     public bool IsAlive => !connection.IsClosed;
 
-    /// <summary>Starts a server's process and speaks to it over its standard streams.</summary>
-    public static LspSession Start(ProcessStartInfo start)
+    /// <summary>Starts a server's process and speaks to it: over its standard streams, or over the named pipe it opens.</summary>
+    public static async Task<LspSession> StartAsync(LspLaunch launch, string workingFolder)
     {
+        ProcessStartInfo start = launch.ToStart(workingFolder);
         start.RedirectStandardInput = true;
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
@@ -59,7 +76,62 @@ public sealed class LspSession : IDisposable
                 // The process has ended.
             }
         });
-        return new LspSession(new LspConnection(process.StandardOutput.BaseStream, process.StandardInput.BaseStream), process);
+        if (launch.SessionFile is null)
+        {
+            return new LspSession(new LspConnection(process.StandardOutput.BaseStream, process.StandardInput.BaseStream), process);
+        }
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await process.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
+            }
+            catch (IOException)
+            {
+                // The process has ended.
+            }
+        });
+        try
+        {
+            string pipe = await ReadPipeNameAsync(launch.SessionFile, process, TimeSpan.FromSeconds(60));
+            NamedPipeClientStream client = new(".", pipe, PipeDirection.InOut, PipeOptions.Asynchronous);
+            await client.ConnectAsync((int)TimeSpan.FromSeconds(30).TotalMilliseconds);
+            return new LspSession(new LspConnection(client, client), process);
+        }
+        catch
+        {
+            process.Kill(entireProcessTree: true);
+            process.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>The name of the pipe a server wrote into its session file, once it has.</summary>
+    private static async Task<string> ReadPipeNameAsync(string sessionFile, Process process, TimeSpan limit)
+    {
+        using CancellationTokenSource timeout = new(limit);
+        while (!timeout.IsCancellationRequested)
+        {
+            if (process.HasExited)
+            {
+                throw new IOException("The language server ended before it opened its pipe.");
+            }
+            try
+            {
+                if (File.Exists(sessionFile)
+                    && JsonNode.Parse(File.ReadAllText(sessionFile))?["languageServicePipeName"]?.GetValue<string>() is { Length: > 0 } name)
+                {
+                    // The file names the pipe in full (\\.\pipe\name); the client wants its name alone.
+                    return name[(name.LastIndexOf('\\') + 1)..];
+                }
+            }
+            catch (Exception failed) when (failed is IOException or System.Text.Json.JsonException)
+            {
+                // Still being written.
+            }
+            await Task.Delay(100, timeout.Token);
+        }
+        throw new IOException("The language server did not say where its pipe is.");
     }
 
     /// <summary>Introduces the client and the folder; false if the server did not answer in time.</summary>

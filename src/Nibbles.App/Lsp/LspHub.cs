@@ -1,0 +1,98 @@
+using System.ComponentModel;
+using Nibbles.Core.Lsp;
+
+namespace Nibbles.App;
+
+/// <summary>The language servers that are running, one for each kind of server and folder, shared by all the files of that
+/// kind that are open. A server starts when the first file of its kind opens, and ends with the window.</summary>
+internal sealed class LspHub : IDisposable
+{
+    /// <summary>How long a server may take to answer its introduction: PowerShell's loads modules, and is the slow one.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(90);
+
+    private readonly Dictionary<string, Task<LspSession?>> sessions = new(StringComparer.OrdinalIgnoreCase);
+    private readonly object gate = new();
+
+    /// <summary>What a server asks of the user (a message with answers to choose from) is put here.</summary>
+    public Func<string, IReadOnlyList<string>, Task<string?>>? Asked { get; set; }
+
+    public Task<LspSession?> SessionAsync(LspServerKind kind, string folder)
+    {
+        string key = $"{kind.Id}|{folder}";
+        lock (gate)
+        {
+            if (!sessions.TryGetValue(key, out Task<LspSession?>? started))
+            {
+                started = Task.Run(() => StartAsync(kind, folder, key));
+                sessions[key] = started;
+            }
+            return started;
+        }
+    }
+
+    /// <summary>Lets go of what is remembered of a server, so that the next file starts it afresh (after an install).</summary>
+    public void Forget(LspServerKind kind)
+    {
+        lock (gate)
+        {
+            foreach (string key in sessions.Keys.Where(key => key.StartsWith(kind.Id + "|", StringComparison.Ordinal)).ToList())
+            {
+                sessions.Remove(key);
+            }
+        }
+    }
+
+    private async Task<LspSession?> StartAsync(LspServerKind kind, string folder, string key)
+    {
+        LspSession? session = null;
+        try
+        {
+            if (kind.Find() is not { } launch)
+            {
+                Remove(key);
+                return null;
+            }
+            session = await LspSession.StartAsync(launch, folder);
+            if (!await session.InitializeAsync(folder, Patience))
+            {
+                session.Dispose();
+                Remove(key);
+                return null;
+            }
+            session.Ended += () => Remove(key);
+            session.MessageAsked = (message, actions) => Asked?.Invoke(message, actions) ?? Task.FromResult<string?>(null);
+            return session;
+        }
+        catch (Exception failed) when (failed is Win32Exception or IOException or InvalidOperationException)
+        {
+            session?.Dispose();
+            Remove(key);
+            return null;
+        }
+    }
+
+    private void Remove(string key)
+    {
+        lock (gate)
+        {
+            sessions.Remove(key);
+        }
+    }
+
+    public void Dispose()
+    {
+        List<Task<LspSession?>> running;
+        lock (gate)
+        {
+            running = [.. sessions.Values];
+            sessions.Clear();
+        }
+        foreach (Task<LspSession?> task in running)
+        {
+            if (task.IsCompletedSuccessfully)
+            {
+                task.Result?.Dispose();
+            }
+        }
+    }
+}

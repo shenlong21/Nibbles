@@ -80,6 +80,9 @@ public class LspTests
         Assert.Equal(3, LspText.ReadLocations(one)[0].Range.Start.Line);
         Assert.Equal(7, LspText.ReadLocations(link)[0].Range.Start.Line);
         Assert.Empty(LspText.ReadLocations(null));
+        // As a server answers: the location is a child of the response, so it already has a parent.
+        JsonNode response = JsonNode.Parse("""{"result":{"uri":"URI","range":{"start":{"line":2,"character":0},"end":{"line":2,"character":1} } } }""".Replace("URI", uri))!;
+        Assert.Equal(2, LspText.ReadLocations(response["result"])[0].Range.Start.Line);
     }
 
     [Fact]

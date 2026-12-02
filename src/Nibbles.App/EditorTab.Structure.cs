@@ -127,7 +127,8 @@ internal sealed partial class EditorTab
             if (problem != jsonProblem)
             {
                 jsonProblem = problem;
-                Marks.Set(Diagnostics.FromJson(problem, document.Text));
+                jsonDiagnostics = Diagnostics.FromJson(problem, document.Text);
+                ShowMarks();
                 ProblemChanged?.Invoke(this, EventArgs.Empty);
             }
         }

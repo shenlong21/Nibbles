@@ -14,6 +14,9 @@ public static class Limits
     /// <summary>How much of the start of a text is read to tell its line endings and indentation.</summary>
     public const int Sample = 64 * 1024;
 
+    /// <summary>The most characters of a language server's note on a completion that are shown beside the list.</summary>
+    public const int Hint = 600;
+
     /// <summary>Whether a text is small enough to be coloured.</summary>
     public static bool Highlights(string text)
     {

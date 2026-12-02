@@ -30,6 +30,10 @@ public sealed class LspConnection : IDisposable
     /// <summary>Raised once, when the server's output ends.</summary>
     public event Action? Closed;
 
+    /// <summary>Answers a request the server makes that is not one of the plain kinds answered here (a question for the user):
+    /// given its method and parameters, it returns the result. Without it, such a request is answered with null.</summary>
+    public Func<string, JsonNode?, Task<JsonNode?>>? ServerRequested { get; set; }
+
     public bool IsClosed { get; private set; }
 
     /// <summary>Asks the server something and waits for its answer (null where it answers null). A server's error is thrown.</summary>
@@ -192,7 +196,14 @@ public sealed class LspConnection : IDisposable
             Notified?.Invoke(method, parameters);
             return;
         }
-        // A request of the client: answered at once, with what a client with no such feature answers.
+        // A request of the client: answered at once, with what a client with no such feature answers; a question for the user
+        // (window/showMessageRequest) is put to whoever listens.
+        if (method == "window/showMessageRequest" && ServerRequested is { } ask)
+        {
+            JsonNode? kept = parameters?.DeepClone();
+            _ = AnswerLaterAsync(id.DeepClone(), ask(method, kept));
+            return;
+        }
         JsonNode? result = method switch
         {
             "workspace/configuration" => new JsonArray([.. (parameters?["items"] as JsonArray ?? []).Select(_ => (JsonNode?)null)]),
@@ -200,6 +211,20 @@ public sealed class LspConnection : IDisposable
             _ => null,
         };
         _ = SendAsync(new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id.DeepClone(), ["result"] = result });
+    }
+
+    private async Task AnswerLaterAsync(JsonNode id, Task<JsonNode?> answer)
+    {
+        JsonNode? result = null;
+        try
+        {
+            result = await answer;
+        }
+        catch (Exception failed) when (failed is OperationCanceledException or InvalidOperationException)
+        {
+            // Unanswered is answered with null.
+        }
+        await SendAsync(new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id, ["result"] = result });
     }
 
     private bool TryTake(int id, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out TaskCompletionSource<JsonNode?>? answer)
