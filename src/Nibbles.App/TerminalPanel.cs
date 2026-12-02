@@ -15,7 +15,7 @@ internal sealed class TerminalPanel : DockPanel
     private readonly StackPanel headers = new() { Orientation = Orientation.Horizontal };
     private readonly Panel views = new();
     private Tab? active;
-    private readonly Button copy = new() { Classes = { "flat" }, FontSize = 12, Margin = new Thickness(2, 3), IsVisible = false };
+    private readonly Button copy = new() { Classes = { "flat" }, FontSize = TextSizes.Caption, Margin = new Thickness(Gaps.Hair, Gaps.Tight), IsVisible = false };
     private double fontSize = 14;
 
     public TerminalPanel()
@@ -25,7 +25,7 @@ internal sealed class TerminalPanel : DockPanel
         Button add = Flat("＋", "New terminal (Ctrl+Shift+`)");
         add.Click += (_, _) => Open(ShellType.PowerShell);
         Button choose = Flat(null, "New terminal of another shell");
-        choose.Content = new PathIcon { Data = FileLook.Icon("Icon.ChevronDown"), Width = 9, Height = 9 };
+        choose.Content = new PathIcon { Data = FileLook.Icon("Icon.ChevronDown"), Width = Sizes.IconTiny, Height = Sizes.IconTiny };
         MenuFlyout menu = new();
         foreach (ShellType type in Enum.GetValues<ShellType>())
         {
@@ -35,7 +35,7 @@ internal sealed class TerminalPanel : DockPanel
         }
         choose.Flyout = menu;
         Button hide = Flat(null, "Hide (Ctrl+`)");
-        hide.Content = new PathIcon { Data = FileLook.Icon("Icon.Minimize"), Width = 11, Height = 11 };
+        hide.Content = new PathIcon { Data = FileLook.Icon("Icon.Minimize"), Width = Sizes.IconTiny, Height = Sizes.IconTiny };
         hide.Click += (_, _) => HideRequested?.Invoke();
 
         copy.Click += (_, _) =>
@@ -45,7 +45,7 @@ internal sealed class TerminalPanel : DockPanel
                 CopyRequested?.Invoke(server);
             }
         };
-        DockPanel bar = new() { Height = 32 };
+        DockPanel bar = new() { Height = Sizes.Bar };
         SetDock(hide, Dock.Right);
         bar.Children.Add(hide);
         SetDock(copy, Dock.Right);
@@ -151,7 +151,7 @@ internal sealed class TerminalPanel : DockPanel
 
     private static Button Flat(string? text, string tip)
     {
-        Button button = new() { Classes = { "flat" }, Content = text, Margin = new Thickness(2, 3) };
+        Button button = new() { Classes = { "flat" }, Content = text, Margin = new Thickness(Gaps.Hair, Gaps.Tight) };
         ToolTip.SetTip(button, tip);
         return button;
     }
@@ -160,12 +160,12 @@ internal sealed class TerminalPanel : DockPanel
     {
         Button select = new() { Classes = { "flat", "terminalTab" }, Content = handle.Title };
         Button close = Flat(null, "Close terminal");
-        close.Content = new PathIcon { Data = FileLook.Icon("Icon.Close"), Width = 8, Height = 8 };
-        close.Padding = new Thickness(6, 2);
+        close.Content = new PathIcon { Data = FileLook.Icon("Icon.Close"), Width = Sizes.IconTiny, Height = Sizes.IconTiny };
+        close.Padding = Insets.Chip;
         Border header = new()
         {
-            Margin = new Thickness(4, 2, 0, 0),
-            BorderThickness = new Thickness(0, 0, 0, 2),
+            Margin = new Thickness(Gaps.Tight, Gaps.Hair, 0, 0),
+            BorderThickness = Hairlines.Underline,
             Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { select, close } },
         };
         ToolTip.SetTip(header, "Drag into the editor area to show it as a tab there");

@@ -29,7 +29,7 @@ internal sealed partial class EditorTab : ITab
         };
         gutter = new Gutter(Editor.TextArea);
         Editor.TextArea.LeftMargins.Insert(0, gutter);
-        Editor.TextArea.TextView.Margin = new Thickness(6, 0, 0, 0);
+        Editor.TextArea.TextView.Margin = new Thickness(Gaps.Small, 0, 0, 0);
         EditorLook.Apply(Editor);
         Editor.Options.HighlightCurrentLine = true;
         Editor.Options.AllowScrollBelowDocument = true;

@@ -113,10 +113,10 @@ internal sealed partial class MainWindow
     private static MenuItem Item(string header, Action pick, string? keys = null, bool enabled = true)
     {
         // The keys are shown only: the window hears them itself.
-        DockPanel row = new() { MinWidth = 220 };
+        DockPanel row = new() { MinWidth = Sizes.MenuItem };
         if (keys is not null)
         {
-            TextBlock shown = new() { Text = keys, Opacity = 0.55, FontSize = 12, Margin = new Avalonia.Thickness(24, 0, 0, 0) };
+            TextBlock shown = new() { Text = keys, Opacity = Fades.Dim, FontSize = TextSizes.Caption, Margin = new Avalonia.Thickness(Gaps.Page, 0, 0, 0) };
             DockPanel.SetDock(shown, Dock.Right);
             row.Children.Add(shown);
         }

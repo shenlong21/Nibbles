@@ -18,15 +18,15 @@ internal sealed partial class MainWindow
     {
         session = from;
         WindowLayout layout = from.Layout;
-        Width = Math.Clamp(layout.Width, MinWidth, 10000);
-        Height = Math.Clamp(layout.Height, MinHeight, 10000);
+        Width = Math.Clamp(layout.Width, MinWidth, Sizes.WindowMost);
+        Height = Math.Clamp(layout.Height, MinHeight, Sizes.WindowMost);
         if (layout.Maximized)
         {
             WindowState = WindowState.Maximized;
         }
-        sideWidth = new GridLength(Math.Clamp(layout.SideWidth, 160, 800));
+        sideWidth = new GridLength(Math.Clamp(layout.SideWidth, Sizes.SideLeast, Sizes.SideMost));
         Body.ColumnDefinitions[1].Width = sideWidth;
-        terminalHeight = new GridLength(Math.Clamp(layout.TerminalHeight, 80, 1200));
+        terminalHeight = new GridLength(Math.Clamp(layout.TerminalHeight, Sizes.PanelLeast, Sizes.PanelMost));
         if (!layout.SideShown)
         {
             ShowSidePanel(false);

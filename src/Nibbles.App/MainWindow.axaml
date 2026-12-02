@@ -3,51 +3,52 @@
         xmlns:app="using:Nibbles.App"
         x:Class="Nibbles.App.MainWindow"
         Icon="avares://nibbles/Assets/Icon.png"
-        Title="Nibbles" Width="1200" Height="760" MinWidth="640" MinHeight="400"
+        Title="Nibbles" Width="{StaticResource Size.WindowWidth}" Height="{StaticResource Size.WindowHeight}"
+        MinWidth="{StaticResource Size.WindowLeastWidth}" MinHeight="{StaticResource Size.WindowLeastHeight}"
         Background="{DynamicResource EditorBrush}"
         ExtendClientAreaToDecorationsHint="True"
-        ExtendClientAreaTitleBarHeightHint="40"
+        ExtendClientAreaTitleBarHeightHint="{StaticResource Size.TitleBar}"
         WindowDecorations="BorderOnly">
-  <Grid RowDefinitions="40,*,26">
+  <Grid RowDefinitions="Auto,*,Auto">
 
     <!-- Title bar -->
-    <Border x:Name="TitleBar" Classes="titleBar" Background="{DynamicResource TitleBrush}">
+    <Border x:Name="TitleBar" Classes="titleBar" Background="{DynamicResource TitleBrush}" Height="{StaticResource Size.TitleBar}">
       <DockPanel>
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-          <Button x:Name="MenuButton" Classes="flat" ToolTip.Tip="Menu" Margin="4">
+          <Button x:Name="MenuButton" Classes="flat" ToolTip.Tip="Menu" Margin="{StaticResource Inset.Tight}">
             <PathIcon Data="{StaticResource Icon.Menu}" />
           </Button>
           <Button x:Name="ProjectButton" Classes="flat" Click="OnOpenFolder" ToolTip.Tip="Open another folder"
-                  FontWeight="SemiBold" Margin="4">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <Border Width="20" Height="20" CornerRadius="6" Background="#FFB547">
-                <TextBlock x:Name="ProjectInitials" Foreground="#1A1305" FontSize="10" FontWeight="Bold"
+                  FontWeight="SemiBold" Margin="{StaticResource Inset.Tight}">
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Small}">
+              <Border Width="{StaticResource Size.Badge}" Height="{StaticResource Size.Badge}" CornerRadius="{StaticResource Radius.Control}" Background="{DynamicResource BadgeBrush}">
+                <TextBlock x:Name="ProjectInitials" Foreground="{DynamicResource BadgeTextBrush}" FontSize="{StaticResource Text.Small}" FontWeight="Bold"
                            HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <TextBlock x:Name="ProjectName" VerticalAlignment="Center" />
-              <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="10" Height="10" />
+              <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="{StaticResource Size.IconTiny}" Height="{StaticResource Size.IconTiny}" />
             </StackPanel>
           </Button>
-          <Button x:Name="BranchButton" Classes="flat" Margin="4" ToolTip.Tip="Switch or create a branch">
-            <StackPanel Orientation="Horizontal" Spacing="6">
+          <Button x:Name="BranchButton" Classes="flat" Margin="{StaticResource Inset.Tight}" ToolTip.Tip="Switch or create a branch">
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Small}">
               <PathIcon Data="{StaticResource Icon.Branch}" />
               <TextBlock x:Name="BranchName" VerticalAlignment="Center" />
-              <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="10" Height="10" />
+              <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="{StaticResource Size.IconTiny}" Height="{StaticResource Size.IconTiny}" />
             </StackPanel>
           </Button>
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-          <Button x:Name="SettingsButton" Classes="flat" ToolTip.Tip="Settings (Ctrl+,)" Margin="4">
+          <Button x:Name="SettingsButton" Classes="flat" ToolTip.Tip="Settings (Ctrl+,)" Margin="{StaticResource Inset.Tight}">
             <PathIcon Data="{StaticResource Icon.Settings}" />
           </Button>
-          <Button Classes="flat caption" Width="46" CornerRadius="0" Click="OnMinimize" ToolTip.Tip="Minimize">
+          <Button Classes="flat caption" Width="{StaticResource Size.CaptionButton}" CornerRadius="0" Click="OnMinimize" ToolTip.Tip="Minimize">
             <PathIcon Data="M0,5 H10 V6 H0 Z" />
           </Button>
-          <Button Classes="flat caption" Width="46" CornerRadius="0" Click="OnMaximize" ToolTip.Tip="Maximize">
+          <Button Classes="flat caption" Width="{StaticResource Size.CaptionButton}" CornerRadius="0" Click="OnMaximize" ToolTip.Tip="Maximize">
             <PathIcon Data="F0 M0,0 H10 V10 H0 Z M1,1 V9 H9 V1 Z" />
           </Button>
-          <Button Classes="flat caption close" Width="46" CornerRadius="0" Click="OnClose" ToolTip.Tip="Close">
+          <Button Classes="flat caption close" Width="{StaticResource Size.CaptionButton}" CornerRadius="0" Click="OnClose" ToolTip.Tip="Close">
             <PathIcon Data="{StaticResource Icon.Close}" />
           </Button>
         </StackPanel>
@@ -55,7 +56,7 @@
       </DockPanel>
     </Border>
 
-    <Grid Grid.Row="1" x:Name="Body" ColumnDefinitions="Auto,280,4,*">
+    <Grid Grid.Row="1" x:Name="Body" ColumnDefinitions="Auto,Auto,Auto,*">
       <!-- Left strip -->
       <Border Background="{DynamicResource FrameBrush}">
         <StackPanel>
@@ -80,16 +81,16 @@
       <!-- Side panel -->
       <Border Grid.Column="1" x:Name="SidePanel" Background="{DynamicResource PanelBrush}">
         <DockPanel>
-          <DockPanel DockPanel.Dock="Top" Height="32">
-            <ContentControl x:Name="PanelActions" DockPanel.Dock="Right" Margin="0,0,4,0" VerticalAlignment="Center" IsVisible="False" />
-            <TextBlock x:Name="PanelTitle" Text="Explorer" FontWeight="SemiBold" Margin="10,0" VerticalAlignment="Center"
+          <DockPanel DockPanel.Dock="Top" Height="{StaticResource Size.Bar}">
+            <ContentControl x:Name="PanelActions" DockPanel.Dock="Right" Margin="{StaticResource Inset.Tight}" VerticalAlignment="Center" IsVisible="False" />
+            <TextBlock x:Name="PanelTitle" Text="Explorer" FontWeight="SemiBold" Margin="{StaticResource Inset.Sides}" VerticalAlignment="Center"
                        TextTrimming="CharacterEllipsis" />
           </DockPanel>
           <Panel>
             <DockPanel x:Name="ExplorerView">
-              <TextBox x:Name="FilterBox" DockPanel.Dock="Top" Margin="6,0,6,6" PlaceholderText="Filter files" CornerRadius="6">
+              <TextBox x:Name="FilterBox" DockPanel.Dock="Top" Margin="{StaticResource Inset.Small}" PlaceholderText="Filter files" CornerRadius="{StaticResource Radius.Control}">
                 <TextBox.InnerLeftContent>
-                  <PathIcon Data="{StaticResource Icon.Search}" Width="13" Height="13" Margin="8,0,0,0"
+                  <PathIcon Data="{StaticResource Icon.Search}" Width="{StaticResource Size.IconSmall}" Height="{StaticResource Size.IconSmall}" Margin="{StaticResource Inset.Lead}"
                             Foreground="{DynamicResource MutedBrush}" />
                 </TextBox.InnerLeftContent>
               </TextBox>
@@ -102,7 +103,7 @@
                   </TreeView.Styles>
                   <TreeView.ItemTemplate>
                     <TreeDataTemplate x:DataType="app:ExplorerNode" ItemsSource="{Binding Children}">
-                      <StackPanel Orientation="Horizontal" Spacing="7" Background="Transparent">
+                      <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Small}" Background="Transparent">
                         <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" />
                         <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Classes.changed="{Binding IsChanged}">
                           <TextBlock.Styles>
@@ -111,7 +112,7 @@
                             </Style>
                           </TextBlock.Styles>
                         </TextBlock>
-                        <TextBlock Text="{Binding Letter}" Foreground="{Binding NameBrush}" FontWeight="Bold" FontSize="12"
+                        <TextBlock Text="{Binding Letter}" Foreground="{Binding NameBrush}" FontWeight="Bold" FontSize="{StaticResource Text.Caption}"
                                    VerticalAlignment="Center" />
                       </StackPanel>
                     </TreeDataTemplate>
@@ -143,10 +144,10 @@
       <DockPanel x:Name="EditorArea">
         <Border DockPanel.Dock="Top" Background="{DynamicResource FrameBrush}">
         <DockPanel>
-        <Button x:Name="AllTabs" DockPanel.Dock="Right" Classes="flat" Margin="4" ToolTip.Tip="All open tabs" IsVisible="False">
-          <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="10" Height="10" />
+        <Button x:Name="AllTabs" DockPanel.Dock="Right" Classes="flat" Margin="{StaticResource Inset.Tight}" ToolTip.Tip="All open tabs" IsVisible="False">
+          <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="{StaticResource Size.IconTiny}" Height="{StaticResource Size.IconTiny}" />
         </Button>
-        <ListBox x:Name="Tabs" Classes="tabs" Height="38" Background="Transparent"
+        <ListBox x:Name="Tabs" Classes="tabs" Height="{StaticResource Size.TabStrip}" Background="Transparent"
                  ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollBarVisibility="Disabled">
           <ListBox.ItemsPanel>
             <ItemsPanelTemplate>
@@ -155,15 +156,15 @@
           </ListBox.ItemsPanel>
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="app:ITab">
-              <StackPanel Orientation="Horizontal" Background="Transparent" Height="32" ToolTip.Tip="{Binding Path}"
+              <StackPanel Orientation="Horizontal" Background="Transparent" Height="{StaticResource Size.Bar}" ToolTip.Tip="{Binding Path}"
                           PointerPressed="OnTabPressed">
-                <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" Width="14" Height="14" Margin="10,0,0,0" />
-                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" Margin="7,0,4,0" />
-                <Button Classes="flat tabClose" Padding="0" Margin="0,5,5,5" Width="22" Height="22" Click="OnCloseTab"
+                <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" Width="{StaticResource Size.IconSmall}" Height="{StaticResource Size.IconSmall}" Margin="{StaticResource Inset.Lead}" />
+                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" Margin="{StaticResource Inset.Row}" />
+                <Button Classes="flat tabClose" Padding="0" Margin="{StaticResource Inset.Tight}" Width="{StaticResource Size.Row}" Height="{StaticResource Size.Row}" Click="OnCloseTab"
                         ToolTip.Tip="Close">
                   <Grid Classes.dirty="{Binding IsDirty}">
-                    <Ellipse Classes="dot" Width="8" Height="8" Fill="#FFB547" IsVisible="{Binding IsDirty}" />
-                    <PathIcon Classes="closeGlyph" Data="{StaticResource Icon.Close}" Width="9" Height="9" />
+                    <Ellipse Classes="dot" Width="{StaticResource Size.Dot}" Height="{StaticResource Size.Dot}" Fill="{DynamicResource BadgeBrush}" IsVisible="{Binding IsDirty}" />
+                    <PathIcon Classes="closeGlyph" Data="{StaticResource Icon.Close}" Width="{StaticResource Size.IconTiny}" Height="{StaticResource Size.IconTiny}" />
                   </Grid>
                 </Button>
               </StackPanel>
@@ -173,16 +174,16 @@
         </DockPanel>
         </Border>
 
-        <DockPanel DockPanel.Dock="Top" Height="28" Margin="8,0">
-          <Button x:Name="PreviewButton" DockPanel.Dock="Right" Classes="flat" Content="Preview" FontSize="12" Padding="8,2"
+        <DockPanel DockPanel.Dock="Top" Height="{StaticResource Size.Slim}" Margin="{StaticResource Inset.Sides}">
+          <Button x:Name="PreviewButton" DockPanel.Dock="Right" Classes="flat" Content="Preview" FontSize="{StaticResource Text.Caption}" Padding="{StaticResource Inset.Chip}"
                   IsVisible="False" Click="OnTogglePreview" ToolTip.Tip="Switch between source and preview (Ctrl+Shift+V)" />
           <StackPanel x:Name="Breadcrumbs" Orientation="Horizontal" />
         </DockPanel>
 
         <Border x:Name="ProblemBar" DockPanel.Dock="Top" Background="{DynamicResource WarningBrush}"
-                Padding="10,4" IsVisible="False">
+                Padding="{StaticResource Inset.Flat}" IsVisible="False">
           <DockPanel>
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{StaticResource Gap.Small}">
               <!-- Not focusable: taking the editor's focus would save the edits before they are dropped. -->
               <Button Content="Reload from disk" Click="OnReload" Focusable="False" />
               <Button Content="Overwrite" Click="OnOverwrite" Focusable="False" />
@@ -201,27 +202,27 @@
       <app:TerminalPanel Grid.Row="2" x:Name="Terminals" IsVisible="False" />
       <!-- Where a dragged terminal would land. -->
       <Border x:Name="DropHint" Grid.RowSpan="3" IsVisible="False" IsHitTestVisible="False" HorizontalAlignment="Left"
-              VerticalAlignment="Top" BorderThickness="2" CornerRadius="6" BorderBrush="{DynamicResource AccentBrush}"
-              Background="#262F6BF2" />
+              VerticalAlignment="Top" BorderThickness="{StaticResource Hairline.Ring}" CornerRadius="{StaticResource Radius.Control}" BorderBrush="{DynamicResource AccentBrush}"
+              Background="{DynamicResource DropHintBrush}" />
       </Grid>
     </Grid>
 
-    <app:Palette Grid.Row="1" x:Name="CommandBox" Margin="0,4,0,0" />
+    <app:Palette Grid.Row="1" x:Name="CommandBox" Margin="{StaticResource Inset.Under}" />
 
     <!-- Status bar -->
-    <Border Grid.Row="2" Background="{DynamicResource FrameBrush}">
-      <DockPanel Margin="10,0">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+    <Border Grid.Row="2" Background="{DynamicResource FrameBrush}" Height="{StaticResource Size.Slim}">
+      <DockPanel Margin="{StaticResource Inset.Sides}">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{StaticResource Gap.Hair}" VerticalAlignment="Center">
           <StackPanel.Styles>
             <Style Selector="TextBlock">
-              <Setter Property="FontSize" Value="12" />
+              <Setter Property="FontSize" Value="{StaticResource Text.Caption}" />
               <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
             </Style>
           </StackPanel.Styles>
           <Button x:Name="BranchStatusPanel" Classes="flat status" IsVisible="False" Focusable="False"
                   ToolTip.Tip="Switch or create a branch">
-            <StackPanel Orientation="Horizontal" Spacing="5">
-              <PathIcon Data="{StaticResource Icon.Branch}" Width="12" Height="12" />
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Small}">
+              <PathIcon Data="{StaticResource Icon.Branch}" Width="{StaticResource Size.IconSmall}" Height="{StaticResource Size.IconSmall}" />
               <TextBlock x:Name="BranchStatus" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
@@ -232,7 +233,7 @@
           <app:StatusItem x:Name="IndentStatus" Changes="True" ToolTip.Tip="Indentation: click to change" />
           <app:StatusItem x:Name="LanguageStatus" Changes="False" ToolTip.Tip="Language" />
         </StackPanel>
-        <TextBlock x:Name="PathStatus" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+        <TextBlock x:Name="PathStatus" FontSize="{StaticResource Text.Caption}" Foreground="{DynamicResource MutedBrush}"
                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
       </DockPanel>
     </Border>

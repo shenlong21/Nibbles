@@ -27,7 +27,7 @@ internal sealed class StickyLines : Border
         language = Path.GetExtension(path).TrimStart('.');
         IsVisible = false;
         VerticalAlignment = VerticalAlignment.Top;
-        BorderThickness = new Thickness(0, 0, 0, 1);
+        BorderThickness = Hairlines.Below;
         ClipToBounds = true;
         this[!BackgroundProperty] = this.GetResourceObservable("EditorBrush").ToBinding();
         this[!BorderBrushProperty] = this.GetResourceObservable("PopupBorderBrush").ToBinding();
@@ -98,7 +98,7 @@ internal sealed class StickyLines : Border
             FontFamily = editor.FontFamily,
             FontSize = editor.FontSize,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(6 - scrolled, 0, 0, 0),
+            Margin = new Thickness(Gaps.Small - scrolled, 0, 0, 0),
         };
         string tabbed = text.Replace("\t", new string(' ', editor.Options.IndentationSize));
         foreach (var run in CodeColours.Runs(tabbed.Length > 500 ? tabbed[..500] : tabbed, language,
@@ -112,7 +112,7 @@ internal sealed class StickyLines : Border
             FontFamily = editor.FontFamily,
             FontSize = editor.FontSize,
             Width = gutter.Bounds.Width,
-            Padding = new Thickness(0, 0, 22, 0),
+            Padding = new Thickness(0, 0, Gaps.Page, 0),
             TextAlignment = TextAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
         };

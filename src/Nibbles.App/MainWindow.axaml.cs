@@ -23,11 +23,11 @@ internal sealed partial class MainWindow : Window
     private ExplorerNode root = null!;
     private FileSystemWatcher? watcher;
     private CancellationTokenSource? filtering;
-    private GridLength sideWidth = new(280);
+    private GridLength sideWidth = new(Sizes.SidePanel);
 
     /// <summary>The strip button of the view the side panel holds.</summary>
     private Button sideButton = null!;
-    private GridLength terminalHeight = new(260);
+    private GridLength terminalHeight = new(Sizes.PanelFirst);
     private readonly string runFolder = Path.Combine(Path.GetTempPath(), "nibbles-run", Guid.NewGuid().ToString("N"));
 
     public MainWindow(Settings settings, string folder)
@@ -35,6 +35,8 @@ internal sealed partial class MainWindow : Window
         this.settings = settings;
         InitializeComponent();
         sideButton = ExplorerStrip;
+        Body.ColumnDefinitions[1].Width = sideWidth;
+        Body.ColumnDefinitions[2].Width = new GridLength(Gaps.Tight);
 
         Tabs.ItemsSource = tabs;
         tabs.CollectionChanged += (_, _) => AllTabs.IsVisible = tabs.Count > 1;
@@ -291,7 +293,7 @@ internal sealed partial class MainWindow : Window
         }
         foreach ((string part, string parent) in crumbs)
         {
-            Button crumb = new() { Content = part, Classes = { "flat" }, Padding = new Thickness(6, 2), FontSize = 12 };
+            Button crumb = new() { Content = part, Classes = { "flat" }, Padding = Insets.Chip, FontSize = TextSizes.Caption };
             // Filled before it is shown: a menu filled as it opens stays an empty popup that takes the next click.
             crumb.Click += (_, _) =>
             {
@@ -302,7 +304,7 @@ internal sealed partial class MainWindow : Window
             };
             if (Breadcrumbs.Children.Count > 0)
             {
-                Breadcrumbs.Children.Add(new TextBlock { Text = "›", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Opacity = 0.6 });
+                Breadcrumbs.Children.Add(new TextBlock { Text = "›", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Opacity = Fades.Dim });
             }
             Breadcrumbs.Children.Add(crumb);
         }
@@ -693,8 +695,8 @@ internal sealed partial class MainWindow : Window
         if (shown != Terminals.IsVisible)
         {
             row.Height = shown ? terminalHeight : new GridLength(0);
-            row.MinHeight = shown ? 80 : 0;
-            Work.RowDefinitions[1].Height = new GridLength(shown ? 4 : 0);
+            row.MinHeight = shown ? Sizes.PanelLeast : 0;
+            Work.RowDefinitions[1].Height = new GridLength(shown ? Gaps.Tight : 0);
         }
         Terminals.IsVisible = shown;
         TerminalSplitter.IsVisible = shown;

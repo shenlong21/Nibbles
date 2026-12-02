@@ -14,8 +14,8 @@ internal sealed class TerminalTab : ITab
     private readonly Button copy = new()
     {
         Classes = { "flat" },
-        FontSize = 12,
-        Margin = new Thickness(0, 8, 22, 0),
+        FontSize = TextSizes.Caption,
+        Margin = new Thickness(0, Gaps.Normal, Gaps.Page, 0),
         HorizontalAlignment = HorizontalAlignment.Right,
         VerticalAlignment = VerticalAlignment.Top,
     };

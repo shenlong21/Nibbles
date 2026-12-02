@@ -22,7 +22,7 @@ internal sealed class ConnectionDialog : DialogWindow
     private readonly TextBlock problem = new() { Foreground = Brush.Parse("#FF6B7A"), TextWrapping = TextWrapping.Wrap, IsVisible = false };
     private readonly Connection? before;
 
-    public ConnectionDialog(Connection? connection) : base(connection is null ? "New Connection" : "Edit Connection", 460)
+    public ConnectionDialog(Connection? connection) : base(connection is null ? "New Connection" : "Edit Connection", PopupFrame.Medium)
     {
         before = connection;
         before = connection;
@@ -52,7 +52,7 @@ internal sealed class ConnectionDialog : DialogWindow
         };
         DockPanel keyRow = new();
         DockPanel.SetDock(browse, Dock.Right);
-        browse.Margin = new Thickness(6, 0, 0, 0);
+        browse.Margin = new Thickness(Gaps.Small, 0, 0, 0);
         keyRow.Children.Add(browse);
         keyRow.Children.Add(keyFile);
 
@@ -79,13 +79,13 @@ internal sealed class ConnectionDialog : DialogWindow
 
         Content = new StackPanel
         {
-            Margin = new Thickness(18),
-            Spacing = 10,
+            Margin = Insets.Page,
+            Spacing = Gaps.Wide,
             Children =
             {
                 Field("Name", name), Field("Host", host), Field("Port", port), Field("Username", user),
                 Field("Log in with", method), key, password, forget, problem,
-                new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8, Children = { save, cancel } },
+                new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = Gaps.Normal, Children = { save, cancel } },
             },
         };
         Opened += (_, _) => name.Focus();
@@ -93,8 +93,8 @@ internal sealed class ConnectionDialog : DialogWindow
 
     private static StackPanel Field(string title, Control control) => new()
     {
-        Spacing = 3,
-        Children = { new TextBlock { Text = title, FontSize = 12 }, control },
+        Spacing = Gaps.Tight,
+        Children = { new TextBlock { Text = title, FontSize = TextSizes.Caption }, control },
     };
 
     private void Accept()

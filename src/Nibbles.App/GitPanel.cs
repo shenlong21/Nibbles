@@ -11,18 +11,18 @@ namespace Nibbles.App;
 /// <summary>An icon button with a tip, and a count beside the icon where there is one.</summary>
 internal sealed class ToolButton : Button
 {
-    private readonly TextBlock count = new() { FontSize = 11, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+    private readonly TextBlock count = new() { FontSize = TextSizes.Small, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
 
     public ToolButton(string icon, string tip)
     {
         Classes.Add("flat");
-        Padding = new Thickness(5, 3);
+        Padding = Insets.Chip;
         MinHeight = 0;
         Content = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 3,
-            Children = { new PathIcon { Data = FileLook.Icon(icon), Width = 14, Height = 14 }, count },
+            Spacing = Gaps.Tight,
+            Children = { new PathIcon { Data = FileLook.Icon(icon), Width = Sizes.IconSmall, Height = Sizes.IconSmall }, count },
         };
         ToolTip.SetTip(this, tip);
         // The tip is the button's only words, for a screen reader too.
@@ -49,8 +49,8 @@ internal sealed class GitPanel : DockPanel
         PlaceholderText = "Message (Ctrl+Enter to commit)",
         AcceptsReturn = true,
         TextWrapping = TextWrapping.Wrap,
-        MinHeight = 54,
-        MaxHeight = 140,
+        MinHeight = Sizes.TextAreaLeast,
+        MaxHeight = Sizes.TextAreaMost,
     };
 
     private readonly Button commit = new() { Content = "Commit", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
@@ -59,10 +59,10 @@ internal sealed class GitPanel : DockPanel
     private readonly ToolButton push = new("Icon.ArrowUp", "Push");
     private readonly ToolButton stash = new("Icon.Package", "Stash all changes (the message below names it)");
     private readonly ToolButton pop = new("Icon.Rollback", "Pop the latest stash");
-    private readonly SelectableTextBlock report = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12, IsVisible = false };
-    private readonly StackPanel lists = new() { Spacing = 2 };
-    private readonly StackPanel top = new() { Spacing = 6, Margin = new Thickness(6, 0, 6, 6) };
-    private readonly StackPanel bottom = new() { Spacing = 6, Margin = new Thickness(6) };
+    private readonly SelectableTextBlock report = new() { TextWrapping = TextWrapping.Wrap, FontSize = TextSizes.Caption, IsVisible = false };
+    private readonly StackPanel lists = new() { Spacing = Gaps.Hair };
+    private readonly StackPanel top = new() { Spacing = Gaps.Small, Margin = new Thickness(Gaps.Small, 0, Gaps.Small, Gaps.Small) };
+    private readonly StackPanel bottom = new() { Spacing = Gaps.Small, Margin = Insets.Small };
     private IReadOnlyList<GitStash> stashes = [];
     private Git? git;
     private GitStatus? status;
@@ -145,7 +145,7 @@ internal sealed class GitPanel : DockPanel
         {
             return;
         }
-        DockPanel header = new() { Margin = new Thickness(8, 4, 6, 2) };
+        DockPanel header = new() { Margin = new Thickness(Gaps.Normal, Gaps.Tight, Gaps.Small, Gaps.Hair) };
         Button all = staged
             ? Small("－", "Unstage all", () => Do(null, repository => repository.UnstageAllAsync()))
             : Small("＋", "Stage all", () => Do(null, repository => repository.StageAllAsync()));
@@ -183,8 +183,8 @@ internal sealed class GitPanel : DockPanel
             Text = change.Letter.ToString(),
             Foreground = GitLook.Of(change.Letter),
             FontWeight = FontWeight.Bold,
-            Width = 16,
-            Margin = new Thickness(0, 0, 6, 0),
+            Width = Sizes.Icon,
+            Margin = new Thickness(0, 0, Gaps.Small, 0),
             TextAlignment = TextAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
@@ -208,7 +208,7 @@ internal sealed class GitPanel : DockPanel
         name.Inlines!.Add(new Avalonia.Controls.Documents.Run(change.Path[(slash + 1)..]));
         if (slash > 0)
         {
-            name.Inlines.Add(new Avalonia.Controls.Documents.Run($"  {change.Path[..slash]}") { Foreground = Brushes.Gray, FontSize = 11 });
+            name.Inlines.Add(new Avalonia.Controls.Documents.Run($"  {change.Path[..slash]}") { Foreground = Brushes.Gray, FontSize = TextSizes.Small });
         }
         row.Children.Add(name);
         ToolTip.SetTip(item, change.OldPath is null ? change.Path : $"{change.OldPath} → {change.Path}");
@@ -229,7 +229,7 @@ internal sealed class GitPanel : DockPanel
         {
             return;
         }
-        lists.Children.Add(new TextBlock { Text = $"Stashes  {stashes.Count}", FontWeight = FontWeight.SemiBold, Margin = new Thickness(8, 8, 6, 2) });
+        lists.Children.Add(new TextBlock { Text = $"Stashes  {stashes.Count}", FontWeight = FontWeight.SemiBold, Margin = new Thickness(Gaps.Normal, Gaps.Normal, Gaps.Small, Gaps.Hair) });
         foreach (GitStash saved in stashes)
         {
             DockPanel row = new();
@@ -239,7 +239,7 @@ internal sealed class GitPanel : DockPanel
             SetDock(take, Dock.Right);
             row.Children.Add(drop);
             row.Children.Add(take);
-            TextBlock name = new() { Text = saved.Message, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 3) };
+            TextBlock name = new() { Text = saved.Message, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, Gaps.Tight) };
             ToolTip.SetTip(name, $"{saved.Name}: {saved.Message}");
             row.Children.Add(name);
             lists.Children.Add(row);
@@ -265,14 +265,14 @@ internal sealed class GitPanel : DockPanel
 
     private static Button Small(string text, string tip, Action action)
     {
-        Button button = new() { Classes = { "flat" }, Content = text, Padding = new Thickness(7, 1), Margin = new Thickness(0, 1, 6, 1) };
+        Button button = new() { Classes = { "flat" }, Content = text, Padding = Insets.Chip, Margin = new Thickness(0, Gaps.Hair, Gaps.Small, Gaps.Hair) };
         ToolTip.SetTip(button, tip);
         button.Click += (_, _) => action();
         return button;
     }
 
     private static TextBlock Note(string text) =>
-        new() { Text = text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10), Foreground = Brushes.Gray };
+        new() { Text = text, TextWrapping = TextWrapping.Wrap, Margin = Insets.Wide, Foreground = Brushes.Gray };
 
     private async void Commit()
     {

@@ -18,24 +18,24 @@ internal sealed class Palette : Border
 {
     private const int Most = 100;
 
-    private readonly TextBox typed = new() { CornerRadius = new CornerRadius(6) };
-    private readonly ListBox list = new() { MaxHeight = 360, Background = Brushes.Transparent };
+    private readonly TextBox typed = new() { CornerRadius = Radii.Control };
+    private readonly ListBox list = new() { MaxHeight = Sizes.ListMost, Background = Brushes.Transparent };
     private IReadOnlyList<Choice> choices = [];
     private bool matchNote;
 
     public Palette()
     {
         IsVisible = false;
-        Width = 620;
+        Width = PopupFrame.Wide;
         HorizontalAlignment = HorizontalAlignment.Center;
         VerticalAlignment = VerticalAlignment.Top;
-        Padding = new Thickness(6);
-        CornerRadius = new CornerRadius(10);
-        BorderThickness = new Thickness(1);
+        Padding = Insets.Small;
+        CornerRadius = Radii.Card;
+        BorderThickness = Hairlines.Round;
         BoxShadow = BoxShadows.Parse("0 8 24 0 #66000000");
         this[!BackgroundProperty] = this.GetResourceObservable("PopupBrush").ToBinding();
         this[!BorderBrushProperty] = this.GetResourceObservable("PopupBorderBrush").ToBinding();
-        Child = new StackPanel { Spacing = 4, Children = { typed, list } };
+        Child = new StackPanel { Spacing = Gaps.Tight, Children = { typed, list } };
 
         list.ItemTemplate = new FuncDataTemplate<Choice>((choice, _) =>
         {
@@ -44,7 +44,7 @@ internal sealed class Palette : Border
             {
                 return row;
             }
-            TextBlock note = new() { Text = choice.Note, Foreground = Brushes.Gray, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+            TextBlock note = new() { Text = choice.Note, Foreground = Brushes.Gray, FontSize = TextSizes.Caption, VerticalAlignment = VerticalAlignment.Center };
             DockPanel.SetDock(note, Dock.Right);
             row.Children.Add(note);
             row.Children.Add(new TextBlock { Text = choice.Name, TextTrimming = TextTrimming.CharacterEllipsis });

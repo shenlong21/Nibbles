@@ -43,7 +43,7 @@ internal static class Dialogs
         DialogWindow dialog = Make(title);
         Button ok = new() { Content = "OK", IsDefault = true, Classes = { "accent" } };
         ok.Click += (_, _) => dialog.Close(box.Text ?? string.Empty);
-        StackPanel body = new() { Spacing = 8, Children = { new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap }, box } };
+        StackPanel body = new() { Spacing = Gaps.Normal, Children = { new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap }, box } };
         dialog.Content = Layout(dialog, body, ok);
         dialog.Opened += (_, _) => box.Focus();
         return dialog.ShowDialog<string?>(owner);
@@ -59,7 +59,7 @@ internal static class Dialogs
         return dialog.ShowDialog(owner);
     }
 
-    private static DialogWindow Make(string title) => new(title, 400);
+    private static DialogWindow Make(string title) => new(title, PopupFrame.Narrow);
 
     private static Control Layout(DialogWindow dialog, Control body, Button ok, bool cancellable = true)
     {
@@ -68,8 +68,8 @@ internal static class Dialogs
         cancel.IsVisible = cancellable;
         return new StackPanel
         {
-            Margin = new Thickness(16),
-            Spacing = 14,
+            Margin = Insets.Group,
+            Spacing = Gaps.Group,
             Children =
             {
                 body,
@@ -77,7 +77,7 @@ internal static class Dialogs
                 {
                     Orientation = Orientation.Horizontal,
                     HorizontalAlignment = HorizontalAlignment.Right,
-                    Spacing = 8,
+                    Spacing = Gaps.Normal,
                     Children = { ok, cancel },
                 },
             },

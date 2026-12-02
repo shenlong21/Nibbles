@@ -1,0 +1,96 @@
+namespace Nibbles.App;
+
+/// <summary>The fixed sizes of the window's parts: bars and rows, icons, fields and the room a list or a page may take.
+/// A Width, Height, MinHeight or MaxWidth is one of these, never a number of its own.</summary>
+public static class Sizes
+{
+    /// <summary>A list's or a tree's row.</summary>
+    public const double Row = 24;
+
+    /// <summary>A button's or a field's least height.</summary>
+    public const double Control = 30;
+
+    /// <summary>A panel's header, a terminal's bar, a tab, a strip button, a form row.</summary>
+    public const double Bar = 32;
+
+    /// <summary>The breadcrumb bar and the status bar.</summary>
+    public const double Slim = 28;
+
+    /// <summary>The window's title bar and a dialog's.</summary>
+    public const double TitleBar = 40;
+
+    /// <summary>The strip the tabs stand in.</summary>
+    public const double TabStrip = 40;
+
+    /// <summary>A caption button (minimise, maximise, close).</summary>
+    public const double CaptionButton = 46;
+
+    /// <summary>An icon beside words.</summary>
+    public const double Icon = 16;
+
+    /// <summary>The icon of a strip button.</summary>
+    public const double IconLarge = 18;
+
+    /// <summary>An icon in a dense row (a changed file, a tab, a status item).</summary>
+    public const double IconSmall = 14;
+
+    /// <summary>A chevron or a close mark.</summary>
+    public const double IconTiny = 10;
+
+    /// <summary>The unsaved dot on a tab.</summary>
+    public const double Dot = 8;
+
+    /// <summary>The project initials beside the folder's name.</summary>
+    public const double Badge = 20;
+
+    /// <summary>The first height of the bottom panel.</summary>
+    public const double PanelFirst = 260;
+
+    /// <summary>The monogram on the welcome screen.</summary>
+    public const double Logo = 72;
+
+    /// <summary>A form's field beside its label (a choice, a number).</summary>
+    public const double Field = 160;
+
+    /// <summary>The side panel.</summary>
+    public const double SidePanel = 280;
+
+    /// <summary>The least the bottom panel is kept at when shown.</summary>
+    public const double PanelLeast = 80;
+
+    /// <summary>The least and most a box for several lines of text (a commit message) is.</summary>
+    public const double TextAreaLeast = 56;
+
+    public const double TextAreaMost = 140;
+
+    /// <summary>The most a list under a search box shows before it scrolls.</summary>
+    public const double ListMost = 360;
+
+    /// <summary>The widest a page of reading is.</summary>
+    public const double Reading = 880;
+
+    /// <summary>The widest a cell of a table in a document is.</summary>
+    public const double Cell = 400;
+
+    /// <summary>The first size of the main window, and the least it is shrunk to.</summary>
+    public const double WindowWidth = 1200;
+
+    public const double WindowHeight = 760;
+
+    public const double WindowLeastWidth = 640;
+
+    public const double WindowLeastHeight = 400;
+
+    /// <summary>The least and most the side panel and the bottom panel are kept to when a saved size is read.</summary>
+    public const double SideLeast = 160;
+
+    public const double SideMost = 800;
+
+    public const double PanelMost = 1200;
+
+    /// <summary>A menu row: the room for its words and its keys.</summary>
+    public const double MenuItem = 220;
+
+    /// <summary>The most a window the person has made may be (a bound for a saved size).</summary>
+    public const double WindowMost = 10000;
+}

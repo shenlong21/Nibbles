@@ -1,0 +1,115 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    The design tokens, as XAML takes them. Each repeats a name of Design/*.cs (Gap.Normal is Gaps.Normal, Size.Row is
+    Sizes.Row, Inset.Button is Insets.Button): DesignRulesTests fails when the two differ, and when a style or a window
+    writes a number of its own where a token stands.
+  -->
+
+  <!-- Gaps -->
+  <x:Double x:Key="Gap.Hair">2</x:Double>
+  <x:Double x:Key="Gap.Tight">4</x:Double>
+  <x:Double x:Key="Gap.Small">6</x:Double>
+  <x:Double x:Key="Gap.Normal">8</x:Double>
+  <x:Double x:Key="Gap.Wide">12</x:Double>
+  <x:Double x:Key="Gap.Group">16</x:Double>
+  <x:Double x:Key="Gap.Page">20</x:Double>
+  <x:Double x:Key="Gap.Screen">32</x:Double>
+
+  <!-- Hairlines -->
+  <x:Double x:Key="Hairline.Width">1</x:Double>
+  <x:Double x:Key="Hairline.Thick">2</x:Double>
+  <x:Double x:Key="Hairline.Marker">3</x:Double>
+  <Thickness x:Key="Hairline.Below">0,0,0,1</Thickness>
+  <Thickness x:Key="Hairline.Above">0,1,0,0</Thickness>
+  <Thickness x:Key="Hairline.Before">1,0,0,0</Thickness>
+  <Thickness x:Key="Hairline.After">0,0,1,0</Thickness>
+  <Thickness x:Key="Hairline.Round">1</Thickness>
+  <Thickness x:Key="Hairline.Underline">0,0,0,2</Thickness>
+  <Thickness x:Key="Hairline.Bar">3,0,0,0</Thickness>
+  <Thickness x:Key="Hairline.Ring">2</Thickness>
+
+  <!-- Radii -->
+  <CornerRadius x:Key="Radius.Small">4</CornerRadius>
+  <CornerRadius x:Key="Radius.Control">6</CornerRadius>
+  <CornerRadius x:Key="Radius.Card">10</CornerRadius>
+  <CornerRadius x:Key="Radius.Tab">6,6,0,0</CornerRadius>
+  <CornerRadius x:Key="Radius.None">0</CornerRadius>
+
+  <!-- Sizes -->
+  <x:Double x:Key="Size.Row">24</x:Double>
+  <x:Double x:Key="Size.Control">30</x:Double>
+  <x:Double x:Key="Size.Bar">32</x:Double>
+  <x:Double x:Key="Size.Slim">28</x:Double>
+  <x:Double x:Key="Size.TitleBar">40</x:Double>
+  <x:Double x:Key="Size.TabStrip">40</x:Double>
+  <x:Double x:Key="Size.CaptionButton">46</x:Double>
+  <x:Double x:Key="Size.Icon">16</x:Double>
+  <x:Double x:Key="Size.IconLarge">18</x:Double>
+  <x:Double x:Key="Size.IconSmall">14</x:Double>
+  <x:Double x:Key="Size.IconTiny">10</x:Double>
+  <x:Double x:Key="Size.Dot">8</x:Double>
+  <x:Double x:Key="Size.Badge">20</x:Double>
+  <x:Double x:Key="Size.PanelFirst">260</x:Double>
+  <x:Double x:Key="Size.Logo">72</x:Double>
+  <x:Double x:Key="Size.Field">160</x:Double>
+  <x:Double x:Key="Size.SidePanel">280</x:Double>
+  <x:Double x:Key="Size.PanelLeast">80</x:Double>
+  <x:Double x:Key="Size.TextAreaLeast">56</x:Double>
+  <x:Double x:Key="Size.TextAreaMost">140</x:Double>
+  <x:Double x:Key="Size.ListMost">360</x:Double>
+  <x:Double x:Key="Size.Reading">880</x:Double>
+  <x:Double x:Key="Size.Cell">400</x:Double>
+  <x:Double x:Key="Size.WindowWidth">1200</x:Double>
+  <x:Double x:Key="Size.WindowHeight">760</x:Double>
+  <x:Double x:Key="Size.WindowLeastWidth">640</x:Double>
+  <x:Double x:Key="Size.WindowLeastHeight">400</x:Double>
+  <x:Double x:Key="Size.SideLeast">160</x:Double>
+  <x:Double x:Key="Size.SideMost">800</x:Double>
+  <x:Double x:Key="Size.PanelMost">1200</x:Double>
+  <x:Double x:Key="Size.MenuItem">220</x:Double>
+  <x:Double x:Key="Size.WindowMost">10000</x:Double>
+
+  <!-- Type -->
+  <x:Double x:Key="Text.Small">11</x:Double>
+  <x:Double x:Key="Text.Caption">12</x:Double>
+  <x:Double x:Key="Text.Body">13</x:Double>
+  <x:Double x:Key="Text.Display">28</x:Double>
+  <x:Double x:Key="Text.EditorLeast">8</x:Double>
+  <x:Double x:Key="Text.EditorMost">32</x:Double>
+  <x:Double x:Key="Text.EditorFirst">14</x:Double>
+  <x:Double x:Key="Text.ProseLeading">1.55</x:Double>
+  <x:Double x:Key="Text.CodeLeading">1.45</x:Double>
+  <x:Double x:Key="Text.CodeScale">0.95</x:Double>
+
+  <!-- Fades -->
+  <x:Double x:Key="Fade.Dim">0.6</x:Double>
+  <x:Double x:Key="Fade.Soft">0.8</x:Double>
+
+  <!-- Insets -->
+  <Thickness x:Key="Inset.Hair">2</Thickness>
+  <Thickness x:Key="Inset.Tight">4</Thickness>
+  <Thickness x:Key="Inset.Small">6</Thickness>
+  <Thickness x:Key="Inset.Normal">8</Thickness>
+  <Thickness x:Key="Inset.Wide">12</Thickness>
+  <Thickness x:Key="Inset.Group">16</Thickness>
+  <Thickness x:Key="Inset.Page">20</Thickness>
+  <Thickness x:Key="Inset.Screen">32</Thickness>
+  <Thickness x:Key="Inset.Button">12,6</Thickness>
+  <Thickness x:Key="Inset.Flat">8,4</Thickness>
+  <Thickness x:Key="Inset.Field">8,6</Thickness>
+  <Thickness x:Key="Inset.MenuItem">8,6</Thickness>
+  <Thickness x:Key="Inset.Row">8,0,4,0</Thickness>
+  <Thickness x:Key="Inset.Chip">6,2</Thickness>
+  <Thickness x:Key="Inset.Tab">2,4,2,0</Thickness>
+  <Thickness x:Key="Inset.Lead">8,0,0,0</Thickness>
+  <Thickness x:Key="Inset.Under">0,4,0,0</Thickness>
+  <Thickness x:Key="Inset.Sides">8,0</Thickness>
+  <Thickness x:Key="Inset.Stacked">0,4</Thickness>
+
+  <!-- Popups -->
+  <x:Double x:Key="Popup.Narrow">400</x:Double>
+  <x:Double x:Key="Popup.Medium">480</x:Double>
+  <x:Double x:Key="Popup.Wide">640</x:Double>
+  <x:Double x:Key="Popup.Widest">860</x:Double>
+</ResourceDictionary>

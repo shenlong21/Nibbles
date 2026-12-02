@@ -24,7 +24,7 @@ internal sealed class DiffTab : ITab
         editor = new TextEditor { IsReadOnly = true, FontSize = fontSize };
         EditorLook.Apply(editor);
         editor.TextArea.LeftMargins.Insert(0, new Numbers(this));
-        editor.TextArea.TextView.Margin = new Thickness(6, 0, 0, 0);
+        editor.TextArea.TextView.Margin = new Thickness(Gaps.Small, 0, 0, 0);
         editor.TextArea.TextView.BackgroundRenderers.Add(new Tints(this));
         EditorLook.Highlight(editor, path);
     }

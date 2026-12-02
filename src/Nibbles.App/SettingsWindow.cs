@@ -12,11 +12,11 @@ internal sealed class SettingsWindow : DialogWindow
     public static string Version { get; } = typeof(SettingsWindow).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
 
-    public SettingsWindow(Settings settings, Action<string> theme, Action<double> fontSize) : base("Settings", 400)
+    public SettingsWindow(Settings settings, Action<string> theme, Action<double> fontSize) : base("Settings", PopupFrame.Narrow)
     {
-        ComboBox themes = new() { ItemsSource = new[] { "System", "Dark", "Light" }, SelectedItem = settings.Theme, Width = 160 };
+        ComboBox themes = new() { ItemsSource = new[] { "System", "Dark", "Light" }, SelectedItem = settings.Theme, Width = Sizes.Field };
         themes.SelectionChanged += (_, _) => theme((string)themes.SelectedItem!);
-        NumericUpDown size = new() { Minimum = 8, Maximum = 32, Increment = 1, FormatString = "0", Value = (decimal)settings.FontSize, Width = 160 };
+        NumericUpDown size = new() { Minimum = (decimal)TextSizes.EditorLeast, Maximum = (decimal)TextSizes.EditorMost, Increment = 1, FormatString = "0", Value = (decimal)settings.FontSize, Width = Sizes.Field };
         size.ValueChanged += (_, e) =>
         {
             if (e.NewValue is { } value)
@@ -29,15 +29,15 @@ internal sealed class SettingsWindow : DialogWindow
 
         Content = new StackPanel
         {
-            Margin = new Thickness(20),
-            Spacing = 14,
+            Margin = Insets.Page,
+            Spacing = Gaps.Group,
             Children = { Row("Theme", themes), Row("Font size", size), Row("Version", new TextBlock { Text = Version }), close },
         };
     }
 
     private static DockPanel Row(string name, Control control)
     {
-        DockPanel row = new() { Height = 34 };
+        DockPanel row = new() { Height = Sizes.Bar };
         DockPanel.SetDock(control, Dock.Right);
         control.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
         row.Children.Add(control);

@@ -30,7 +30,7 @@ internal sealed class MarkdownView : ScrollViewer
         .DisableHtml()
         .Build();
 
-    private readonly StackPanel body = new() { Spacing = 12, Margin = new Thickness(32, 20), MaxWidth = 900 };
+    private readonly StackPanel body = new() { Spacing = Gaps.Wide, Margin = new Thickness(Gaps.Screen, Gaps.Page), MaxWidth = Sizes.Reading };
     private string folder = string.Empty;
     private string markdown = string.Empty;
     private double size = 14;
@@ -108,7 +108,7 @@ internal sealed class MarkdownView : ScrollViewer
 
     private SelectableTextBlock Text(ContainerInline? inlines, double fontSize)
     {
-        SelectableTextBlock text = new() { FontSize = fontSize, TextWrapping = TextWrapping.Wrap, LineHeight = fontSize * 1.55 };
+        SelectableTextBlock text = new() { FontSize = fontSize, TextWrapping = TextWrapping.Wrap, LineHeight = fontSize * TextSizes.ProseLeading };
         Writing writing = new();
         if (inlines is not null)
         {
@@ -299,7 +299,7 @@ internal sealed class MarkdownView : ScrollViewer
                     Source = bitmap,
                     Stretch = Stretch.Uniform,
                     StretchDirection = StretchDirection.DownOnly,
-                    MaxWidth = Math.Min(836, bitmap.Size.Width),
+                    MaxWidth = Math.Min(Sizes.Reading, bitmap.Size.Width),
                 };
                 ToolTip.SetTip(picture, words.Length > 0 ? words : null);
                 Avalonia.Automation.AutomationProperties.SetName(picture, words);
@@ -317,7 +317,7 @@ internal sealed class MarkdownView : ScrollViewer
     private Control Code(CodeBlock code)
     {
         string text = code.Lines.ToString().TrimEnd('\n', '\r').Replace("\r", string.Empty);
-        SelectableTextBlock block = new() { FontFamily = Font(), FontSize = size * 0.95, LineHeight = size * 1.45 };
+        SelectableTextBlock block = new() { FontFamily = Font(), FontSize = size * TextSizes.CodeScale, LineHeight = size * TextSizes.CodeLeading };
         foreach (Run run in CodeColours.Runs(text, (code as FencedCodeBlock)?.Info, ActualThemeVariant == ThemeVariant.Light))
         {
             block.Inlines!.Add(run);
@@ -325,8 +325,8 @@ internal sealed class MarkdownView : ScrollViewer
         return new Border
         {
             Background = Resource("PanelBrush"),
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(14, 10),
+            CornerRadius = Radii.Control,
+            Padding = new Thickness(Gaps.Group, Gaps.Normal),
             Child = new ScrollViewer
             {
                 HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
@@ -338,7 +338,7 @@ internal sealed class MarkdownView : ScrollViewer
 
     private Control Quote(QuoteBlock quote, int depth)
     {
-        StackPanel inside = new() { Spacing = 8, Opacity = 0.8 };
+        StackPanel inside = new() { Spacing = Gaps.Normal, Opacity = Fades.Soft };
         foreach (Block child in quote)
         {
             Add(inside.Children, child, depth + 1);
@@ -346,15 +346,15 @@ internal sealed class MarkdownView : ScrollViewer
         return new Border
         {
             BorderBrush = Resource("AccentBrush"),
-            BorderThickness = new Thickness(3, 0, 0, 0),
-            Padding = new Thickness(14, 2),
+            BorderThickness = Hairlines.Bar,
+            Padding = new Thickness(Gaps.Group, Gaps.Hair),
             Child = inside,
         };
     }
 
     private Control List(ListBlock list, int depth)
     {
-        StackPanel items = new() { Spacing = 4 };
+        StackPanel items = new() { Spacing = Gaps.Tight };
         int number = int.TryParse(list.OrderedStart, out int start) ? start : 1;
         foreach (Block item in list)
         {
@@ -367,16 +367,16 @@ internal sealed class MarkdownView : ScrollViewer
             Control mark = task is not null ? Box(task.Checked) : new TextBlock
             {
                 Text = list.IsOrdered ? $"{number++}." : "•",
-                Width = 28,
+                Width = Sizes.Slim,
                 FontSize = size,
-                LineHeight = size * 1.55,
+                LineHeight = size * TextSizes.ProseLeading,
                 TextAlignment = TextAlignment.Right,
-                Padding = new Thickness(0, 0, 8, 0),
+                Padding = new Thickness(0, 0, Gaps.Normal, 0),
                 VerticalAlignment = VerticalAlignment.Top,
             };
             DockPanel.SetDock(mark, Dock.Left);
             row.Children.Add(mark);
-            StackPanel content = new() { Spacing = 4 };
+            StackPanel content = new() { Spacing = Gaps.Tight };
             foreach (Block child in entry)
             {
                 Add(content.Children, child, depth + 1);
@@ -391,16 +391,16 @@ internal sealed class MarkdownView : ScrollViewer
     {
         Border box = new()
         {
-            Width = 14,
-            Height = 14,
-            CornerRadius = new CornerRadius(3),
-            BorderThickness = new Thickness(1),
+            Width = Sizes.IconSmall,
+            Height = Sizes.IconSmall,
+            CornerRadius = Radii.Small,
+            BorderThickness = Hairlines.Round,
             BorderBrush = Resource(done ? "AccentBrush" : "MutedBrush"),
             Background = done ? Resource("AccentBrush") : null,
-            Margin = new Thickness(6, (size * 1.55 - 14) / 2, 8, 0),
+            Margin = new Thickness(Gaps.Small, (size * TextSizes.ProseLeading - Sizes.IconSmall) / 2, Gaps.Normal, 0), // design-rule: drawn (centres the box on the first line)
             VerticalAlignment = VerticalAlignment.Top,
             Child = done
-                ? new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M2.5,6 L5,8.5 L9.5,3.5"), Stroke = Brushes.White, StrokeThickness = 1.6 }
+                ? new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M2.5,6 L5,8.5 L9.5,3.5"), Stroke = Brushes.White, StrokeThickness = Hairlines.Thick }
                 : null,
         };
         Avalonia.Automation.AutomationProperties.SetName(box, done ? "Done" : "Not done");
@@ -421,7 +421,7 @@ internal sealed class MarkdownView : ScrollViewer
             grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             for (int c = 0; c < rows[r].Count; c++)
             {
-                StackPanel content = new() { MaxWidth = 420 };
+                StackPanel content = new() { MaxWidth = Sizes.Cell };
                 foreach (Block child in (TableCell)rows[r][c])
                 {
                     Add(content.Children, child, depth + 1);
@@ -436,8 +436,8 @@ internal sealed class MarkdownView : ScrollViewer
                 Border cell = new()
                 {
                     BorderBrush = Resource("PopupBorderBrush"),
-                    BorderThickness = new Thickness(c == 0 ? 1 : 0, r == 0 ? 1 : 0, 1, 1),
-                    Padding = new Thickness(10, 5),
+                    BorderThickness = new Thickness(c == 0 ? Hairlines.Width : 0, r == 0 ? Hairlines.Width : 0, Hairlines.Width, Hairlines.Width),
+                    Padding = new Thickness(Gaps.Normal, Gaps.Small),
                     Background = rows[r].IsHeader ? Resource("PanelBrush") : null,
                     Child = content,
                 };
@@ -454,7 +454,7 @@ internal sealed class MarkdownView : ScrollViewer
         };
     }
 
-    private Control Ruled(Control heading) => new StackPanel { Spacing = 6, Children = { heading, Line(1) } };
+    private Control Ruled(Control heading) => new StackPanel { Spacing = Gaps.Small, Children = { heading, Line(Hairlines.Width) } };
 
     private Border Line(double thickness) => new() { Height = thickness, Background = Resource("PopupBorderBrush") };
 

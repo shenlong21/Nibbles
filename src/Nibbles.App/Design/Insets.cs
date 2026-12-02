@@ -1,0 +1,51 @@
+using Avalonia;
+
+namespace Nibbles.App;
+
+/// <summary>The room round what a control holds. Each step of <see cref="Gaps"/> on all four sides, then the few shapes
+/// the styles give a control (named for what takes them). A Margin or a Padding is one of these, or a Thickness made of
+/// <see cref="Gaps"/> steps, never a number of its own.</summary>
+public static class Insets
+{
+    public static readonly Thickness Hair = new(Gaps.Hair);
+    public static readonly Thickness Tight = new(Gaps.Tight);
+    public static readonly Thickness Small = new(Gaps.Small);
+    public static readonly Thickness Normal = new(Gaps.Normal);
+    public static readonly Thickness Wide = new(Gaps.Wide);
+    public static readonly Thickness Group = new(Gaps.Group);
+    public static readonly Thickness Page = new(Gaps.Page);
+    public static readonly Thickness Screen = new(Gaps.Screen);
+
+    /// <summary>A button with words.</summary>
+    public static readonly Thickness Button = new(Gaps.Wide, Gaps.Small);
+
+    /// <summary>A flat button: a title bar's, a crumb, a status item.</summary>
+    public static readonly Thickness Flat = new(Gaps.Normal, Gaps.Tight);
+
+    /// <summary>A text field.</summary>
+    public static readonly Thickness Field = new(Gaps.Normal, Gaps.Small);
+
+    /// <summary>A menu item.</summary>
+    public static readonly Thickness MenuItem = new(Gaps.Normal, Gaps.Small);
+
+    /// <summary>A row of a list: its words' inset from its edges.</summary>
+    public static readonly Thickness Row = new(Gaps.Normal, 0, Gaps.Tight, 0);
+
+    /// <summary>A key chip or a small tag.</summary>
+    public static readonly Thickness Chip = new(Gaps.Small, Gaps.Hair);
+
+    /// <summary>A tab: a little room round it, none under it where its underline stands.</summary>
+    public static readonly Thickness Tab = new(Gaps.Hair, Gaps.Tight, Gaps.Hair, 0);
+
+    /// <summary>Room to the left only (an icon inside a field, a tab's glyph).</summary>
+    public static readonly Thickness Lead = new(Gaps.Normal, 0, 0, 0);
+
+    /// <summary>Room above only (a popup under a bar).</summary>
+    public static readonly Thickness Under = new(0, Gaps.Tight, 0, 0);
+
+    /// <summary>The same step either side and none above or below (a heading's, a bar's).</summary>
+    public static readonly Thickness Sides = new(Gaps.Normal, 0);
+
+    /// <summary>The same step above and below and none to the sides.</summary>
+    public static readonly Thickness Stacked = new(0, Gaps.Tight);
+}

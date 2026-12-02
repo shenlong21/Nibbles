@@ -5,9 +5,10 @@
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://nibbles/Icons.axaml" />
+        <ResourceInclude Source="avares://nibbles/Design/Tokens.axaml" />
       </ResourceDictionary.MergedDictionaries>
-      <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
-      <CornerRadius x:Key="OverlayCornerRadius">10</CornerRadius>
+      <StaticResource x:Key="ControlCornerRadius" ResourceKey="Radius.Control" />
+      <StaticResource x:Key="OverlayCornerRadius" ResourceKey="Radius.Card" />
       <FontFamily x:Key="CodeFont">avares://nibbles/Assets/Fonts#JetBrains Mono, Cascadia Mono, Consolas</FontFamily>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Dark">
@@ -30,6 +31,12 @@
           <SolidColorBrush x:Key="LineBrush" Color="#161B27" />
           <SolidColorBrush x:Key="BorderLineBrush" Color="#080B11" />
           <SolidColorBrush x:Key="WarningBrush" Color="#4A3A12" />
+          <SolidColorBrush x:Key="CloseHoverBrush" Color="#E81123" />
+          <SolidColorBrush x:Key="ClosePressedBrush" Color="#C50F1F" />
+          <SolidColorBrush x:Key="TabCloseHoverBrush" Color="#33FFFFFF" />
+          <SolidColorBrush x:Key="BadgeBrush" Color="#FFB547" />
+          <SolidColorBrush x:Key="BadgeTextBrush" Color="#1A1305" />
+          <SolidColorBrush x:Key="DropHintBrush" Color="#262F6BF2" />
           <SolidColorBrush x:Key="Terminal.Ansi0" Color="#3F4148" />
           <SolidColorBrush x:Key="Terminal.Ansi1" Color="#F0524F" />
           <SolidColorBrush x:Key="Terminal.Ansi2" Color="#5C962C" />
@@ -150,6 +157,12 @@
           <SolidColorBrush x:Key="LineBrush" Color="#F4F7FE" />
           <SolidColorBrush x:Key="BorderLineBrush" Color="#D3DAE6" />
           <SolidColorBrush x:Key="WarningBrush" Color="#FFF0C2" />
+          <SolidColorBrush x:Key="CloseHoverBrush" Color="#E81123" />
+          <SolidColorBrush x:Key="ClosePressedBrush" Color="#C50F1F" />
+          <SolidColorBrush x:Key="TabCloseHoverBrush" Color="#1A000000" />
+          <SolidColorBrush x:Key="BadgeBrush" Color="#FFB547" />
+          <SolidColorBrush x:Key="BadgeTextBrush" Color="#1A1305" />
+          <SolidColorBrush x:Key="DropHintBrush" Color="#262F6BF2" />
           <SolidColorBrush x:Key="Terminal.Ansi0" Color="#000000" />
           <SolidColorBrush x:Key="Terminal.Ansi1" Color="#C42B1C" />
           <SolidColorBrush x:Key="Terminal.Ansi2" Color="#26812A" />
@@ -264,16 +277,16 @@
     <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
 
     <Style Selector="Window">
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{StaticResource Text.Body}" />
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
 
     <Style Selector="Button.caption.close:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#E81123" />
+      <Setter Property="Background" Value="{DynamicResource CloseHoverBrush}" />
       <Setter Property="Foreground" Value="White" />
     </Style>
     <Style Selector="Button.caption.close:pressed /template/ ContentPresenter">
-      <Setter Property="Background" Value="#C50F1F" />
+      <Setter Property="Background" Value="{DynamicResource ClosePressedBrush}" />
     </Style>
     <Style Selector="DockPanel.dialogStrip">
       <Setter Property="Background" Value="{DynamicResource FrameBrush}" />
@@ -293,19 +306,19 @@
       <Setter Property="Foreground" Value="White" />
     </Style>
     <Style Selector="Button">
-      <Setter Property="Padding" Value="14,6" />
-      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Padding" Value="{StaticResource Inset.Button}" />
+      <Setter Property="MinHeight" Value="{StaticResource Size.Control}" />
     </Style>
     <Style Selector="TextBox">
-      <Setter Property="MinHeight" Value="30" />
-      <Setter Property="Padding" Value="9,5" />
+      <Setter Property="MinHeight" Value="{StaticResource Size.Control}" />
+      <Setter Property="Padding" Value="{StaticResource Inset.Field}" />
     </Style>
     <Style Selector="MenuItem">
-      <Setter Property="Padding" Value="10,6" />
-      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="{StaticResource Inset.MenuItem}" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
     </Style>
     <Style Selector="MenuFlyoutPresenter, ContextMenu">
-      <Setter Property="Padding" Value="4" />
+      <Setter Property="Padding" Value="{StaticResource Inset.Tight}" />
     </Style>
 
     <!-- The title bar's gradient takes its own text and hover colours. -->
@@ -321,42 +334,42 @@
     <Style Selector="Button.flat">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="Padding" Value="{StaticResource Inset.Flat}" />
       <Setter Property="VerticalAlignment" Value="Stretch" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.Small}" />
       <Setter Property="Focusable" Value="False" />
     </Style>
     <Style Selector="Button.flat:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
     </Style>
     <Style Selector="PathIcon">
-      <Setter Property="Width" Value="16" />
-      <Setter Property="Height" Value="16" />
+      <Setter Property="Width" Value="{StaticResource Size.Icon}" />
+      <Setter Property="Height" Value="{StaticResource Size.Icon}" />
     </Style>
     <Style Selector="Button.strip PathIcon">
-      <Setter Property="Width" Value="18" />
-      <Setter Property="Height" Value="18" />
+      <Setter Property="Width" Value="{StaticResource Size.IconLarge}" />
+      <Setter Property="Height" Value="{StaticResource Size.IconLarge}" />
     </Style>
     <Style Selector="Button.caption PathIcon">
-      <Setter Property="Width" Value="11" />
-      <Setter Property="Height" Value="11" />
+      <Setter Property="Width" Value="{StaticResource Size.IconTiny}" />
+      <Setter Property="Height" Value="{StaticResource Size.IconTiny}" />
     </Style>
     <Style Selector="Button.terminalTab">
-      <Setter Property="Padding" Value="10,2,4,2" />
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Padding" Value="{StaticResource Inset.Flat}" />
+      <Setter Property="FontSize" Value="{StaticResource Text.Caption}" />
     </Style>
     <Style Selector="Button.strip">
-      <Setter Property="Width" Value="32" />
-      <Setter Property="Height" Value="32" />
+      <Setter Property="Width" Value="{StaticResource Size.Bar}" />
+      <Setter Property="Height" Value="{StaticResource Size.Bar}" />
       <Setter Property="Padding" Value="0" />
-      <Setter Property="Margin" Value="4,2" />
+      <Setter Property="Margin" Value="{StaticResource Inset.Tight}" />
       <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
     <Style Selector="Button.strip">
       <Setter Property="Foreground" Value="{DynamicResource IconBrush}" />
-      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
     </Style>
     <Style Selector="Button.strip.active /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource StripeSelectedBrush}" />
@@ -365,12 +378,12 @@
 
     <!-- Passenger's rows in the file lists. -->
     <Style Selector="TreeViewItem">
-      <Setter Property="MinHeight" Value="24" />
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
+      <Setter Property="FontSize" Value="{StaticResource Text.Body}" />
     </Style>
     <Style Selector="TreeViewItem /template/ Border#PART_LayoutRoot">
-      <Setter Property="MinHeight" Value="24" />
-      <Setter Property="BorderThickness" Value="3,0,0,0" />
+      <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
+      <Setter Property="BorderThickness" Value="{StaticResource Hairline.Bar}" />
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
     <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
@@ -382,31 +395,31 @@
       <Setter Property="Opacity" Value="0" />
     </Style>
     <Style Selector="ListBoxItem:selected PathIcon.closeGlyph, ListBoxItem:pointerover PathIcon.closeGlyph">
-      <Setter Property="Opacity" Value="0.8" />
+      <Setter Property="Opacity" Value="{StaticResource Fade.Soft}" />
     </Style>
     <Style Selector="Grid.dirty PathIcon.closeGlyph">
       <Setter Property="Opacity" Value="0" />
     </Style>
     <Style Selector="ListBoxItem:pointerover Grid.dirty PathIcon.closeGlyph">
-      <Setter Property="Opacity" Value="0.8" />
+      <Setter Property="Opacity" Value="{StaticResource Fade.Soft}" />
     </Style>
     <Style Selector="ListBoxItem:pointerover Ellipse.dot">
       <Setter Property="Opacity" Value="0" />
     </Style>
     <Style Selector="Button.tabClose">
-      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.Small}" />
     </Style>
     <Style Selector="Button.tabClose:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#33FFFFFF" />
+      <Setter Property="Background" Value="{DynamicResource TabCloseHoverBrush}" />
     </Style>
 
     <!-- The status bar's items. -->
     <Style Selector="Button.status">
-      <Setter Property="Padding" Value="8,3" />
+      <Setter Property="Padding" Value="{StaticResource Inset.Flat}" />
       <Setter Property="MinHeight" Value="0" />
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontSize" Value="{StaticResource Text.Caption}" />
       <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
-      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.Small}" />
     </Style>
     <Style Selector="Button.status:pointerover /template/ ContentPresenter">
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
@@ -415,8 +428,8 @@
       <Setter Property="Background" Value="Transparent" />
     </Style>
     <Style Selector="ListBox.changes ListBoxItem">
-      <Setter Property="MinHeight" Value="24" />
-      <Setter Property="Padding" Value="8,0,4,0" />
+      <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
+      <Setter Property="Padding" Value="{StaticResource Inset.Row}" />
     </Style>
     <Style Selector="ListBox.changes ListBoxItem:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
@@ -431,11 +444,11 @@
     <!-- The tab bar: an accent underline marks the active tab. -->
     <Style Selector="ListBox.tabs ListBoxItem">
       <Setter Property="Padding" Value="0" />
-      <Setter Property="Margin" Value="2,4,2,0" />
-      <Setter Property="CornerRadius" Value="6,6,0,0" />
+      <Setter Property="Margin" Value="{StaticResource Inset.Tab}" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.Tab}" />
     </Style>
     <Style Selector="ListBox.tabs ListBoxItem /template/ ContentPresenter">
-      <Setter Property="BorderThickness" Value="0,0,0,2" />
+      <Setter Property="BorderThickness" Value="{StaticResource Hairline.Underline}" />
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
     <Style Selector="ListBox.tabs ListBoxItem:selected /template/ ContentPresenter">

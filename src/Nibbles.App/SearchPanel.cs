@@ -12,16 +12,16 @@ namespace Nibbles.App;
 /// <summary>Find in Files: the query, and the matching lines under their files.</summary>
 internal sealed class SearchPanel : DockPanel
 {
-    private readonly TextBox query = new() { PlaceholderText = "Search in files", CornerRadius = new CornerRadius(6) };
-    private readonly CheckBox matchCase = new() { Content = "Match case", FontSize = 12, MinHeight = 0 };
-    private readonly TextBlock count = new() { FontSize = 12, Foreground = Brushes.Gray, Margin = new Thickness(8, 0, 8, 4) };
+    private readonly TextBox query = new() { PlaceholderText = "Search in files", CornerRadius = Radii.Control };
+    private readonly CheckBox matchCase = new() { Content = "Match case", FontSize = TextSizes.Caption, MinHeight = 0 };
+    private readonly TextBlock count = new() { FontSize = TextSizes.Caption, Foreground = Brushes.Gray, Margin = new Thickness(Gaps.Normal, 0, Gaps.Normal, Gaps.Tight) };
     private readonly ListBox results = new() { Background = Brushes.Transparent };
     private readonly DispatcherTimer pause = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private CancellationTokenSource? searching;
 
     public SearchPanel()
     {
-        StackPanel top = new() { Margin = new Thickness(6, 0, 6, 4), Spacing = 2, Children = { query, matchCase } };
+        StackPanel top = new() { Margin = new Thickness(Gaps.Small, 0, Gaps.Small, Gaps.Tight), Spacing = Gaps.Hair, Children = { query, matchCase } };
         SetDock(top, Dock.Top);
         SetDock(count, Dock.Top);
         Children.Add(top);
@@ -138,14 +138,14 @@ internal sealed class SearchPanel : DockPanel
                 Content = new TextBlock { Text = Path.GetRelativePath(folder, file.Key), FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis },
                 Focusable = false,
                 MinHeight = 0,
-                Padding = new Thickness(8, 4, 8, 2),
+                Padding = new Thickness(Gaps.Normal, Gaps.Tight, Gaps.Normal, Gaps.Hair),
             });
             foreach (TextMatch match in file)
             {
-                TextBlock line = new() { TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 12, Background = Brushes.Transparent, DataContext = match };
+                TextBlock line = new() { TextTrimming = TextTrimming.CharacterEllipsis, FontSize = TextSizes.Caption, Background = Brushes.Transparent, DataContext = match };
                 line.Inlines!.Add(new Run($"{match.Line}  ") { Foreground = Brushes.Gray });
                 line.Inlines.Add(new Run(match.Preview));
-                results.Items.Add(new ListBoxItem { Content = line, Tag = match, DataContext = match, MinHeight = 0, Padding = new Thickness(18, 2, 8, 2) });
+                results.Items.Add(new ListBoxItem { Content = line, Tag = match, DataContext = match, MinHeight = 0, Padding = new Thickness(Gaps.Page, Gaps.Hair, Gaps.Normal, Gaps.Hair) });
             }
         }
         count.Text = found.Count == 0 ? "No results."

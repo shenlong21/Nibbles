@@ -26,14 +26,14 @@ internal class DialogWindow : Window
         WindowDecorations = WindowDecorations.BorderOnly;
         this[!BackgroundProperty] = this.GetResourceObservable("PanelBrush").ToBinding();
 
-        TextBlock name = new() { Text = title, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0) };
+        TextBlock name = new() { Text = title, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Wide, 0) };
         name.Classes.Add("dialogTitle");
-        Button close = new() { Classes = { "flat", "caption", "close" }, Width = 46, CornerRadius = new CornerRadius(0) };
+        Button close = new() { Classes = { "flat", "caption", "close" }, Width = Sizes.CaptionButton, CornerRadius = Radii.None };
         close.Content = new PathIcon { Data = FileLook.Icon("Icon.Close") };
         ToolTip.SetTip(close, "Close");
         close.Click += (_, _) => Close();
         DockPanel.SetDock(close, Dock.Right);
-        DockPanel strip = new() { Height = 36, Children = { close, name } };
+        DockPanel strip = new() { Height = Sizes.TitleBar, Children = { close, name } };
         strip.Classes.Add("dialogStrip");
         strip.PointerPressed += (_, e) =>
         {

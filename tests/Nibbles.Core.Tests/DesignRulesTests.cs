@@ -1,0 +1,270 @@
+using System.Globalization;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using Avalonia;
+using Xunit;
+using Nibbles.App;
+
+namespace Nibbles.Core.Tests;
+
+/// <summary>The rules that keep the look from drifting: every spacing, size, radius, type size, fade and popup width is a
+/// named token (src/Nibbles.App/Design), the XAML tokens say what the C# ones do, and nothing else writes a number of its
+/// own where a token stands. A rule that fails says which file and line, and what to take instead.</summary>
+public sealed partial class DesignRulesTests
+{
+    private static readonly string Root = FindRoot();
+
+    private static readonly (Type Class, string Prefix)[] Tokens =
+    [
+        (typeof(Gaps), "Gap"),
+        (typeof(Hairlines), "Hairline"),
+        (typeof(Radii), "Radius"),
+        (typeof(Sizes), "Size"),
+        (typeof(TextSizes), "Text"),
+        (typeof(Fades), "Fade"),
+        (typeof(Insets), "Inset"),
+        (typeof(PopupFrame), "Popup"),
+    ];
+
+    private static string FindRoot()
+    {
+        string? at = AppContext.BaseDirectory;
+        while (at is not null && !Directory.Exists(Path.Combine(at, "src", "Nibbles.App")))
+        {
+            at = Path.GetDirectoryName(at);
+        }
+        return at ?? throw new InvalidOperationException("The repository was not found above the tests.");
+    }
+
+    private static string AppFolder => Path.Combine(Root, "src", "Nibbles.App");
+
+    private static IEnumerable<string> Files(string pattern) =>
+        Directory.EnumerateFiles(AppFolder, pattern, SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+                && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
+
+    private static string Short(string file) => Path.GetRelativePath(Root, file);
+
+    /// <summary>Every token of the C# classes, by the name XAML knows it as, with its value as text.</summary>
+    private static Dictionary<string, string> CodeTokens()
+    {
+        Dictionary<string, string> found = [];
+        foreach ((Type type, string prefix) in Tokens)
+        {
+            foreach (FieldInfo field in type.GetFields(BindingFlags.Public | BindingFlags.Static))
+            {
+                object? value = field.GetValue(null);
+                string? text = value switch
+                {
+                    double number => number.ToString("R", CultureInfo.InvariantCulture),
+                    Thickness thickness => thickness.ToString(),
+                    CornerRadius radius => radius.ToString(),
+                    _ => null,
+                };
+                if (text is not null)
+                {
+                    found[$"{prefix}.{field.Name}"] = Normal(text);
+                }
+            }
+        }
+        return found;
+    }
+
+    private static Dictionary<string, string> XamlTokens()
+    {
+        XDocument tokens = XDocument.Load(Path.Combine(AppFolder, "Design", "Tokens.axaml"));
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        return tokens.Root!.Elements().Where(e => e.Attribute(x + "Key") is not null)
+            .ToDictionary(e => e.Attribute(x + "Key")!.Value, e => Normal(e.Value));
+    }
+
+    /// <summary>A value as numbers only, so "12,6", "12, 6" and Avalonia's own "12,6" agree; one number for a uniform one.</summary>
+    private static string Normal(string value)
+    {
+        double[] numbers = [.. value.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => double.Parse(part, CultureInfo.InvariantCulture))];
+        if (numbers.Length == 2)
+        {
+            numbers = [numbers[0], numbers[1], numbers[0], numbers[1]];
+        }
+        if (numbers.Length > 1 && numbers.All(n => n == numbers[0]))
+        {
+            numbers = [numbers[0]];
+        }
+        return string.Join(",", numbers.Select(n => n.ToString("R", CultureInfo.InvariantCulture)));
+    }
+
+    [Fact]
+    public void XamlAndCodeTokensAreTheSame()
+    {
+        Dictionary<string, string> code = CodeTokens();
+        Dictionary<string, string> xaml = XamlTokens();
+        List<string> wrong = [];
+        wrong.AddRange(code.Keys.Except(xaml.Keys).Select(key => $"{key} is in code, not in Tokens.axaml"));
+        wrong.AddRange(xaml.Keys.Except(code.Keys).Select(key => $"{key} is in Tokens.axaml, not in code"));
+        wrong.AddRange(code.Where(pair => xaml.TryGetValue(pair.Key, out string? other) && other != pair.Value)
+            .Select(pair => $"{pair.Key} is {pair.Value} in code and {xaml[pair.Key]} in Tokens.axaml"));
+        Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
+    }
+
+    [Fact]
+    public void EveryGapIsOneOfTheScale()
+    {
+        double[] steps = [.. typeof(Gaps).GetFields().Select(field => (double)field.GetValue(null)!)];
+        Assert.Equal(steps.OrderBy(step => step), steps);
+        Assert.Equal(steps.Length, steps.Distinct().Count());
+    }
+
+    [Fact]
+    public void ThePopupWidthsAreInTheScaleAndOneOrderOfWidth()
+    {
+        Assert.Equal(PopupFrame.Widths.OrderBy(width => width), PopupFrame.Widths);
+        Assert.Equal(PopupFrame.Narrow, PopupFrame.Fitting(1));
+        Assert.Equal(PopupFrame.Wide, PopupFrame.Fitting(PopupFrame.Widest * 2));
+    }
+
+    // ---- C# --------------------------------------------------------------------------------------------------------
+
+    private static readonly Regex Sizing = SizingPattern();
+    private static readonly Regex Shaped = ShapedPattern();
+    private static readonly Regex Number = NumberPattern();
+    private static readonly Regex Quoted = QuotedPattern();
+
+    [GeneratedRegex(@"\b(Spacing|FontSize|Width|Height|MinWidth|MinHeight|MaxWidth|MaxHeight|LineHeight|StrokeThickness|Opacity)\s*=(?!=)\s*(?<value>[^;,}]*)")]
+    private static partial Regex SizingPattern();
+
+    [GeneratedRegex(@"(?:\bnew\s+(?:Avalonia\.)?(?:Thickness|CornerRadius|GridLength)|\bGridLength\s+\w+\s*=\s*new)\s*\((?<value>.*)")]
+    private static partial Regex ShapedPattern();
+
+    [GeneratedRegex(@"(?<![\w.#])\d+(?:\.\d+)?(?![\w])")]
+    private static partial Regex NumberPattern();
+
+    [GeneratedRegex("\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)'")]
+    private static partial Regex QuotedPattern();
+
+    /// <summary>A line of code without its comment and its strings, which hold no layout.</summary>
+    private static string Code(string line)
+    {
+        string bare = Quoted.Replace(line, "\"\"");
+        int comment = bare.IndexOf("//", StringComparison.Ordinal);
+        return comment >= 0 ? bare[..comment] : bare;
+    }
+
+    private static IEnumerable<string> Hardcoded(string file)
+    {
+        string[] lines = File.ReadAllLines(file);
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string code = Code(lines[i]);
+            if (lines[i].Contains("design-rule: drawn", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            foreach (Match match in Sizing.Matches(code))
+            {
+                bool fade = match.Groups[1].Value == "Opacity";
+                string value = match.Groups["value"].Value;
+                if (Number.Matches(value).Any(n => n.Value != "0" && !(fade && n.Value == "1")))
+                {
+                    yield return $"{Short(file)}:{i + 1}: {match.Value.Trim()}";
+                }
+            }
+            foreach (Match match in Shaped.Matches(code))
+            {
+                if (Number.Matches(match.Groups["value"].Value).Any(n => n.Value != "0"))
+                {
+                    yield return $"{Short(file)}:{i + 1}: {match.Value.Trim()}";
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void CodeWritesNoNumberOfItsOwnWhereATokenStands()
+    {
+        string design = Path.Combine(AppFolder, "Design") + Path.DirectorySeparatorChar;
+        List<string> found = [.. Files("*.cs").Where(file => !file.StartsWith(design, StringComparison.Ordinal)).SelectMany(Hardcoded)];
+        Assert.True(found.Count == 0,
+            "Take a step of Gaps, Sizes, Radii, TextSizes, Fades, Hairlines, Insets or PopupFrame (src/Nibbles.App/Design), "
+            + "or mark a line that draws by pixels with // design-rule: drawn" + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    // ---- XAML ------------------------------------------------------------------------------------------------------
+
+    private static readonly Regex Attribute = AttributePattern();
+    private static readonly Regex Setter = SetterPattern();
+    private static readonly Regex Colour = ColourPattern();
+
+    private const string Measures = "Padding|Margin|Spacing|FontSize|Width|Height|MinWidth|MinHeight|MaxWidth|MaxHeight|CornerRadius|BorderThickness|Opacity|LineHeight|RowDefinitions|ColumnDefinitions";
+
+    [GeneratedRegex($"\\b(?<name>{Measures})=\"(?<value>[^\"]*)\"")]
+    private static partial Regex AttributePattern();
+
+    [GeneratedRegex($"Property=\"(?<name>{Measures})\"\\s+Value=\"(?<value>[^\"]*)\"")]
+    private static partial Regex SetterPattern();
+
+    [GeneratedRegex("#[0-9A-Fa-f]{6,8}\\b")]
+    private static partial Regex ColourPattern();
+
+    private static bool IsToken(string name, string value)
+    {
+        if (value.StartsWith('{'))
+        {
+            return true;
+        }
+        if (name == "Opacity")
+        {
+            return value is "0" or "1";
+        }
+        return value.Split(',', StringSplitOptions.TrimEntries).All(part => part is "0" or "*" or "Auto" or "NaN");
+    }
+
+    [Fact]
+    public void XamlTakesItsMeasuresFromTheTokens()
+    {
+        List<string> found = [];
+        foreach (string file in Files("*.axaml").Where(file => Path.GetFileName(file) is not ("Tokens.axaml" or "Icons.axaml")))
+        {
+            string[] lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                foreach (Match match in Attribute.Matches(lines[i]).Concat(Setter.Matches(lines[i])))
+                {
+                    if (!IsToken(match.Groups["name"].Value, match.Groups["value"].Value))
+                    {
+                        found.Add($"{Short(file)}:{i + 1}: {match.Value}");
+                    }
+                }
+            }
+        }
+        Assert.True(found.Count == 0,
+            "Take {StaticResource Gap.*}, Size.*, Radius.*, Text.*, Fade.*, Hairline.*, Inset.* or Popup.* (Design/Tokens.axaml)"
+            + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    [Fact]
+    public void ColoursAreWrittenOnlyInTheThemes()
+    {
+        List<string> found = [];
+        foreach (string file in Files("*.axaml").Where(file => Path.GetFileName(file) is not ("Tokens.axaml" or "Icons.axaml")))
+        {
+            string[] lines = File.ReadAllLines(file);
+            bool themes = Path.GetFileName(file) == "App.axaml";
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Contains("</ResourceDictionary.ThemeDictionaries>", StringComparison.Ordinal))
+                {
+                    themes = false;
+                }
+                if (!themes && Colour.IsMatch(lines[i]) && !lines[i].Contains("ColorPaletteResources", StringComparison.Ordinal))
+                {
+                    found.Add($"{Short(file)}:{i + 1}: {lines[i].Trim()}");
+                }
+            }
+        }
+        Assert.True(found.Count == 0,
+            "Give the colour a name in App.axaml's Dark and Light dictionaries and use it as {DynamicResource ...}"
+            + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+}

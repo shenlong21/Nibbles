@@ -10,8 +10,8 @@ namespace Nibbles.App;
 /// <summary>What shows where the editor is while nothing is open: who this is, how to begin, and where you were.</summary>
 internal sealed class Welcome : ScrollViewer
 {
-    private readonly StackPanel recent = new() { Spacing = 2 };
-    private readonly TextBlock recentTitle = new() { Text = "Recent", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 26, 0, 6) };
+    private readonly StackPanel recent = new() { Spacing = Gaps.Hair };
+    private readonly TextBlock recentTitle = new() { Text = "Recent", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, Gaps.Page, 0, Gaps.Small) };
 
     public Welcome()
     {
@@ -21,16 +21,16 @@ internal sealed class Welcome : ScrollViewer
         Image logo = new()
         {
             Source = new Bitmap(AssetLoader.Open(new Uri("avares://nibbles/Assets/Icon.png"))),
-            Width = 72,
-            Height = 72,
+            Width = Sizes.Logo,
+            Height = Sizes.Logo,
             HorizontalAlignment = HorizontalAlignment.Left,
         };
-        TextBlock name = new() { Text = "Nibbles", FontSize = 28, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 14, 0, 0) };
+        TextBlock name = new() { Text = "Nibbles", FontSize = TextSizes.Display, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, Gaps.Group, 0, 0) };
         TextBlock about = new() { Text = $"A lightweight IDE for scripts and text files  ·  {SettingsWindow.Version}" };
         about.Classes.Add("muted");
         about[!TextBlock.ForegroundProperty] = about.GetResourceObservable("MutedBrush").ToBinding();
 
-        StackPanel actions = new() { Spacing = 2, Margin = new Thickness(0, 26, 0, 0) };
+        StackPanel actions = new() { Spacing = Gaps.Hair, Margin = new Thickness(0, Gaps.Page, 0, 0) };
         actions.Children.Add(Row("Open Folder", "Ctrl+K", "folder"));
         actions.Children.Add(Row("Go to File", "Ctrl+P", "file"));
         actions.Children.Add(Row("Command Palette", "Ctrl+Shift+P", "commands"));
@@ -39,10 +39,10 @@ internal sealed class Welcome : ScrollViewer
 
         Content = new Border
         {
-            Padding = new Thickness(40),
+            Padding = Insets.Screen,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new StackPanel { Width = 420, Children = { logo, name, about, actions, recentTitle, recent } },
+            Child = new StackPanel { Width = PopupFrame.Narrow, Children = { logo, name, about, actions, recentTitle, recent } },
         };
     }
 
@@ -55,8 +55,8 @@ internal sealed class Welcome : ScrollViewer
         recentTitle.IsVisible = folders.Count > 0;
         foreach (string folder in folders)
         {
-            Button row = new() { Classes = { "flat" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(8, 6) };
-            TextBlock where = new() { Text = folder, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis };
+            Button row = new() { Classes = { "flat" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Padding = Insets.Field };
+            TextBlock where = new() { Text = folder, FontSize = TextSizes.Small, TextTrimming = TextTrimming.CharacterEllipsis };
             where[!TextBlock.ForegroundProperty] = where.GetResourceObservable("MutedBrush").ToBinding();
             row.Content = new StackPanel
             {
@@ -75,10 +75,10 @@ internal sealed class Welcome : ScrollViewer
         {
             Border chip = new()
             {
-                CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(6, 1),
-                BorderThickness = new Thickness(1),
-                Child = new TextBlock { Text = keys, FontSize = 11 },
+                CornerRadius = Radii.Small,
+                Padding = Insets.Chip,
+                BorderThickness = Hairlines.Round,
+                Child = new TextBlock { Text = keys, FontSize = TextSizes.Small },
             };
             chip[!Border.BorderBrushProperty] = chip.GetResourceObservable("PopupBorderBrush").ToBinding();
             ((TextBlock)chip.Child)[!TextBlock.ForegroundProperty] = chip.GetResourceObservable("MutedBrush").ToBinding();
@@ -92,7 +92,7 @@ internal sealed class Welcome : ScrollViewer
             Content = row,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            Padding = new Thickness(8, 7),
+            Padding = Insets.Field,
         };
         button.Click += (_, _) => Chosen?.Invoke(id);
         return button;

@@ -16,7 +16,7 @@ internal sealed class ConnectionsPanel : DockPanel
         Text = "No connections saved for this folder. Add one with ＋.",
         TextWrapping = TextWrapping.Wrap,
         Foreground = Brushes.Gray,
-        Margin = new Thickness(10),
+        Margin = Insets.Wide,
     };
 
     public ConnectionsPanel()
@@ -60,7 +60,7 @@ internal sealed class ConnectionsPanel : DockPanel
 
     private ListBoxItem Row(Connection connection)
     {
-        DockPanel row = new() { Background = Brushes.Transparent, Margin = new Thickness(0, 3) };
+        DockPanel row = new() { Background = Brushes.Transparent, Margin = Insets.Stacked };
         ToolButton delete = new("Icon.Clear", "Delete");
         delete.Click += (_, _) => DeleteRequested?.Invoke(connection);
         ToolButton edit = new("Icon.Edit", "Edit");
@@ -74,7 +74,7 @@ internal sealed class ConnectionsPanel : DockPanel
             Children =
             {
                 new TextBlock { Text = connection.Name, TextTrimming = TextTrimming.CharacterEllipsis },
-                new TextBlock { Text = connection.Address, Foreground = Brushes.Gray, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis },
+                new TextBlock { Text = connection.Address, Foreground = Brushes.Gray, FontSize = TextSizes.Small, TextTrimming = TextTrimming.CharacterEllipsis },
             },
         });
 

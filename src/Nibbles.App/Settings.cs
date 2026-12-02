@@ -13,14 +13,14 @@ internal sealed class Settings
     /// <summary>"System", "Dark" or "Light".</summary>
     public string Theme { get; set; } = "System";
 
-    public double FontSize { get; set; } = 14;
+    public double FontSize { get; set; } = TextSizes.EditorFirst;
 
     public static Settings Load()
     {
         try
         {
             Settings settings = JsonSerializer.Deserialize<Settings>(File.ReadAllText(Location)) ?? new();
-            settings.FontSize = Math.Clamp(settings.FontSize, 8, 32);
+            settings.FontSize = Math.Clamp(settings.FontSize, TextSizes.EditorLeast, TextSizes.EditorMost);
             return settings;
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or JsonException)
