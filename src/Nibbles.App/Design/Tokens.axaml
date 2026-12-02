@@ -113,6 +113,9 @@
   <Thickness x:Key="Inset.Chip">6,2</Thickness>
   <Thickness x:Key="Inset.Tab">2,5</Thickness>
   <Thickness x:Key="Inset.TabLabel">10,0,6,0</Thickness>
+  <Thickness x:Key="Inset.TabMark">7,0</Thickness>
+  <Thickness x:Key="Inset.TabStrip">6,0,0,0</Thickness>
+  <Thickness x:Key="Inset.TabTool">0,0,6,0</Thickness>
   <Thickness x:Key="Inset.StatusItem">6,0</Thickness>
   <Thickness x:Key="Inset.Stripe">0,2</Thickness>
   <Thickness x:Key="Inset.ToolTitle">14,0,0,0</Thickness>

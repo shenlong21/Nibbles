@@ -23,7 +23,7 @@ Nothing here is fixed yet. A row is closed when the same state has been looked a
 
 | Component | Passenger | Nibbles | Change |
 |---|---|---|---|
-| Title bar | 40; its buttons are 28 high, centred, radius 8, 2 apart; a widget (project, branch) has 8 side padding, 10 chevron 6 away | 40; flat buttons stretch the whole bar, radius 4 | draw buttons 28 high, centred, radius 8 |
+| Title bar | 40; its buttons are 28 high, centred, radius 8, 2 apart; a widget (project, branch) has 8 side padding, 10 chevron 6 away | 40; flat buttons stretch the whole bar, radius 4 | done 2026-12-02: measured equal to Passenger (positions and sizes of every button) |
 | Window buttons | 46 wide, no radius, 10 glyph | 46 wide, 10 glyph | same |
 | Left icon strip | 40 wide; button 30x30, radius 8, 4 apart, 5 in from the edge; a rule between groups, 12 margin | 40 wide; button 32 with a 4 margin, radius 6 | button 30, radius 8 |
 | Tool window header | 38 high; title 14 text, 14 in from the left; buttons 28, 2 apart, 6 from the edge | 32 high; title 13 | height, title, buttons |
@@ -31,7 +31,7 @@ Nothing here is fixed yet. A row is closed when the same state has been looked a
 | Filter field | 28 high, radius 6, padding 8,4,6,4, 6 in from the edges, search icon 14 | 30 high | control height 28 |
 | Tree row | 24, padding 6, radius 6, list padding 4,0, indent 16, selected is a whole-row wash | 24; a transparent border that turns accent on selection | drop the accent border, use the wash |
 | Editor tab strip | 38 high, 6 padding at the start | 40 | height |
-| Editor tab | a pill: margin 2,5; padding 10,0,6,0; radius 7; a faint shadow; no underline | rounded above, square below, an accent underline | the largest visible difference: tabs become pills |
+| Editor tab | a pill: margin 2,5; padding 10,0,6,0; radius 7; a faint shadow; a 3 high chosen mark along the open tab's foot, in from the corners by the radius | rounded above, square below, an accent underline | done 2026-12-02: pill, shadow, inset mark (the first reading of this row said "no underline", which was wrong) |
 | Status bar | 26 high, 12 in from the sides, items 22 high, padding 6, radius 6, text 12, 16 between groups, the right items reach 6 into their neighbours | 28 high, 8 in, items radius 4 | all of it |
 | Button | min 28, padding 12,0, radius 6, 1 border | min 30 | height |
 | Text field | min 28, padding 8,4,6,4, radius 6 | min 30 | height |

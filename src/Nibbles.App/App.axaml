@@ -125,6 +125,19 @@
     <Style Selector="Button.flat:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
     </Style>
+    <!-- A button of the title bar: an icon alone (tool) or with words (widget), 28 high, in the middle of the bar. -->
+    <Style Selector="Button.flat.tool, Button.flat.widget">
+      <Setter Property="Height" Value="{StaticResource Size.Control}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.Tool}" />
+    </Style>
+    <Style Selector="Button.flat.tool">
+      <Setter Property="Width" Value="{StaticResource Size.Control}" />
+      <Setter Property="Padding" Value="{StaticResource Inset.None}" />
+    </Style>
+    <Style Selector="Button.flat.widget">
+      <Setter Property="Padding" Value="{StaticResource Inset.Sides}" />
+    </Style>
     <Style Selector="PathIcon">
       <Setter Property="Width" Value="{StaticResource Size.Icon}" />
       <Setter Property="Height" Value="{StaticResource Size.Icon}" />
@@ -151,7 +164,7 @@
     </Style>
     <Style Selector="Button.strip">
       <Setter Property="Foreground" Value="{DynamicResource IconBrush}" />
-      <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.Tool}" />
     </Style>
     <Style Selector="Button.strip.active /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource StripeSelectedBrush}" />
@@ -223,19 +236,34 @@
       <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
     </Style>
 
-    <!-- The tab bar: an accent underline marks the active tab. -->
+    <!-- The tab bar: a pill for the open tab, with the chosen mark along its foot. -->
     <Style Selector="ListBox.tabs ListBoxItem">
-      <Setter Property="Padding" Value="0" />
+      <Setter Property="Padding" Value="{StaticResource Inset.TabLabel}" />
       <Setter Property="Margin" Value="{DynamicResource TabInset}" />
       <Setter Property="CornerRadius" Value="{DynamicResource TabCorner}" />
     </Style>
-    <Style Selector="ListBox.tabs ListBoxItem /template/ ContentPresenter">
-      <Setter Property="BorderThickness" Value="{StaticResource Hairline.Underline}" />
-      <Setter Property="BorderBrush" Value="Transparent" />
+    <Style Selector="ListBox.tabs ListBoxItem TextBlock.tabName">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+    </Style>
+    <Style Selector="ListBox.tabs ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
     </Style>
     <Style Selector="ListBox.tabs ListBoxItem:selected /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource TabActiveBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BoxShadow" Value="{StaticResource Shadow.Tab}" />
+    </Style>
+    <Style Selector="ListBox.tabs ListBoxItem:selected TextBlock.tabName">
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="Border.chosenMark">
+      <Setter Property="Background" Value="{DynamicResource ChosenMarkBrush}" />
+      <Setter Property="Height" Value="{StaticResource Hairline.Marker}" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="IsVisible" Value="False" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="ListBoxItem:selected Border.chosenMark">
+      <Setter Property="IsVisible" Value="True" />
     </Style>
   </Application.Styles>
 </Application>

@@ -14,12 +14,12 @@
     <!-- Title bar -->
     <Border x:Name="TitleBar" Classes="titleBar" Background="{DynamicResource TitleBrush}" Height="{StaticResource Size.TitleBar}">
       <DockPanel>
-        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-          <Button x:Name="MenuButton" Classes="flat" Margin="{StaticResource Inset.Tight}">
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="{StaticResource Gap.Hair}" Margin="{StaticResource Inset.Lead}">
+          <Button x:Name="MenuButton" Classes="flat tool">
             <PathIcon Data="{StaticResource Icon.Menu}" />
           </Button>
-          <Button x:Name="ProjectButton" Classes="flat" Click="OnOpenFolder"
-                  FontWeight="SemiBold" Margin="{StaticResource Inset.Tight}">
+          <Button x:Name="ProjectButton" Classes="flat widget" Click="OnOpenFolder"
+                  FontWeight="SemiBold">
             <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Small}">
               <Border Width="{StaticResource Size.Badge}" Height="{StaticResource Size.Badge}" CornerRadius="{StaticResource Radius.Control}" Background="{DynamicResource BadgeBrush}">
                 <TextBlock x:Name="ProjectInitials" Foreground="{DynamicResource BadgeTextBrush}" FontSize="{StaticResource Text.Small}" FontWeight="Bold"
@@ -29,7 +29,7 @@
               <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="{StaticResource Size.IconTiny}" Height="{StaticResource Size.IconTiny}" />
             </StackPanel>
           </Button>
-          <Button x:Name="BranchButton" Classes="flat" Margin="{StaticResource Inset.Tight}">
+          <Button x:Name="BranchButton" Classes="flat widget">
             <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Small}">
               <PathIcon Data="{StaticResource Icon.Branch}" />
               <TextBlock x:Name="BranchName" VerticalAlignment="Center" />
@@ -39,9 +39,10 @@
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-          <Button x:Name="SettingsButton" Classes="flat" Margin="{StaticResource Inset.Tight}">
+          <Button x:Name="SettingsButton" Classes="flat tool">
             <PathIcon Data="{StaticResource Icon.Settings}" />
           </Button>
+          <StackPanel Orientation="Horizontal" Margin="{StaticResource Inset.Lead}">
           <Button Classes="flat caption" Width="{StaticResource Size.CaptionButton}" CornerRadius="0" Click="OnMinimize" x:Name="MinimizeButton">
             <PathIcon Data="M0,5 H10 V6 H0 Z" />
           </Button>
@@ -51,6 +52,7 @@
           <Button Classes="flat caption close" Width="{StaticResource Size.CaptionButton}" CornerRadius="0" Click="OnClose" x:Name="CloseButton">
             <PathIcon Data="{StaticResource Icon.Close}" />
           </Button>
+          </StackPanel>
         </StackPanel>
         <Panel />
       </DockPanel>
@@ -143,9 +145,9 @@
       <!-- Tabs, breadcrumbs and editor, with the terminal under them -->
       <Grid Grid.Column="3" x:Name="Work" RowDefinitions="*,0,0">
       <DockPanel x:Name="EditorArea">
-        <Border DockPanel.Dock="Top" Background="{DynamicResource FrameBrush}">
+        <Border DockPanel.Dock="Top" Background="{DynamicResource FrameBrush}" Padding="{StaticResource Inset.TabStrip}">
         <DockPanel>
-        <Button x:Name="AllTabs" DockPanel.Dock="Right" Classes="flat" Margin="{StaticResource Inset.Tight}" IsVisible="False">
+        <Button x:Name="AllTabs" DockPanel.Dock="Right" Classes="flat tool" Margin="{StaticResource Inset.TabTool}" IsVisible="False">
           <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="{StaticResource Size.IconTiny}" Height="{StaticResource Size.IconTiny}" />
         </Button>
         <ListBox x:Name="Tabs" Classes="tabs" Height="{StaticResource Size.TabStrip}" Background="Transparent"
@@ -157,11 +159,11 @@
           </ListBox.ItemsPanel>
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="app:ITab">
-              <StackPanel Orientation="Horizontal" Background="Transparent" Height="{StaticResource Size.Control}" ToolTip.Tip="{Binding Path}"
-                          PointerPressed="OnTabPressed">
-                <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" Width="{StaticResource Size.IconSmall}" Height="{StaticResource Size.IconSmall}" Margin="{StaticResource Inset.Lead}" />
-                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" Margin="{StaticResource Inset.Row}" />
-                <Button Classes="flat tabClose" Padding="0" Margin="{StaticResource Inset.Tight}" Width="{StaticResource Size.Row}" Height="{StaticResource Size.Row}" Click="OnCloseTab"
+              <Grid Background="Transparent" Height="{StaticResource Size.Control}" ToolTip.Tip="{Binding Path}" PointerPressed="OnTabPressed">
+              <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Small}">
+                <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" Width="{StaticResource Size.IconSmall}" Height="{StaticResource Size.IconSmall}" />
+                <TextBlock Classes="tabName" Text="{Binding Title}" VerticalAlignment="Center" />
+                <Button Classes="flat tabClose" Padding="0" Width="{StaticResource Size.Icon}" Height="{StaticResource Size.Icon}" VerticalAlignment="Center" Click="OnCloseTab"
                         ToolTip.Tip="Close">
                   <Grid Classes.dirty="{Binding IsDirty}">
                     <Ellipse Classes="dot" Width="{StaticResource Size.Dot}" Height="{StaticResource Size.Dot}" Fill="{DynamicResource BadgeBrush}" IsVisible="{Binding IsDirty}" />
@@ -169,6 +171,8 @@
                   </Grid>
                 </Button>
               </StackPanel>
+              <Border Classes="chosenMark" Margin="{StaticResource Inset.TabMark}" />
+              </Grid>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>

@@ -144,6 +144,7 @@ public static class ThemeBuilder
         b["StripeSelectedIconBrush"] = text.Mix(accent, 0.55).Legible([stripe, row], Marks, dark);
         Colour tab = palette.FlatTabs || !dark ? editor : panel.Mix(accent, 0.14);
         b["TabActiveBrush"] = tab;
+        b["ChosenMarkBrush"] = Solid("chosenMark", accent.Legible([panel, frame, tab], Marks, dark));
 
         // ---- Fluent's own keys, which the controls read ----
         void Set(Fill fill, params string[] keys)

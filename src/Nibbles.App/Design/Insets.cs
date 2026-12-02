@@ -40,6 +40,15 @@ public static class Insets
     /// <summary>What a tab holds: its words, its close mark nearer its edge.</summary>
     public static readonly Thickness TabLabel = new(Gaps.Normal + Gaps.Hair, 0, Gaps.Small, 0);
 
+    /// <summary>The mark under the open tab: in from the tab's corners.</summary>
+    public static readonly Thickness TabMark = new(Radii.Tab.TopLeft, 0);
+
+    /// <summary>The strip the tabs stand on: a little room before the first.</summary>
+    public static readonly Thickness TabStrip = new(Gaps.Small, 0, 0, 0);
+
+    /// <summary>A tool button at the end of the tab strip.</summary>
+    public static readonly Thickness TabTool = new(0, 0, Gaps.Small, 0);
+
     /// <summary>An item of the status bar.</summary>
     public static readonly Thickness StatusItem = new(Gaps.Small, 0);
 
