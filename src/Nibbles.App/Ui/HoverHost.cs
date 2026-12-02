@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Primitives.PopupPositioning;
 using Avalonia.Input;
 using Avalonia.Threading;
 using AvaloniaEdit;
@@ -61,7 +62,9 @@ internal sealed class HoverHost
         card.Margin = Insets.Page;
         popup.Child = card;
         popup.PlacementTarget = view;
-        popup.Placement = PlacementMode.Bottom;
+        popup.Placement = PlacementMode.AnchorAndGravity;
+        popup.PlacementAnchor = PopupAnchor.BottomLeft;
+        popup.PlacementGravity = PopupGravity.BottomRight;
         popup.IsLightDismissEnabled = false;
         layer.Children.Add(popup);
 

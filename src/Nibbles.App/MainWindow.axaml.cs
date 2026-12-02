@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -642,7 +643,7 @@ internal sealed partial class MainWindow : Window
             ShowConnections();
         }
         FileSearch.IsVisible = button == SearchStrip;
-        PanelTitle.Text = ToolTip.GetTip(button) as string;
+        PanelTitle.Text = AutomationProperties.GetName(button);
         if (button == SearchStrip)
         {
             FileSearch.Start(null);

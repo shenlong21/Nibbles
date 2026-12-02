@@ -353,7 +353,7 @@
     <Style Selector="Border.keyChip">
       <Setter Property="BorderBrush" Value="{DynamicResource PopupBorderBrush}" />
     </Style>
-    <Style Selector="Button.link">
+    <Style Selector="Button.flat.link">
       <Setter Property="Foreground" Value="{DynamicResource Syntax.Link}" />
     </Style>
 

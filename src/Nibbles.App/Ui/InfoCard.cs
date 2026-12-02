@@ -22,6 +22,8 @@ internal sealed class InfoCard : Border
         Child = parts;
     }
 
+    protected override Type StyleKeyOverride => typeof(Border);
+
     public bool HasContent => parts.Children.Count > 0;
 
     public void Clear() => parts.Children.Clear();
