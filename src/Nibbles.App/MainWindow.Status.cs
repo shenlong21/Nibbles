@@ -54,7 +54,7 @@ internal sealed partial class MainWindow
         {
             return;
         }
-        string now = Workspace.LineEndings(tab.Editor.Text);
+        string now = Workspace.LineEndings(tab.Sample);
         MenuFlyout menu = new() { Placement = PlacementMode.TopEdgeAlignedRight };
         foreach ((string name, string text) in new[] { ("LF", "\n"), ("CRLF", "\r\n") })
         {

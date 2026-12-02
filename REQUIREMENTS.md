@@ -125,10 +125,12 @@ auto-update.
 - Under 200 MB of memory with a typical folder open, including child processes except
   those started by the user in a terminal: **met** by the private working set (115 MB, which is what Task
   Manager shows); the full working set, shared pages included, is 190 to 215 MB.
-- Opens a 10 MB file without freezing: **met for ordinary text** (a 10 MB, 88,000-line log shows in about
-  1 s and uses 350 MB). **Not met for one enormous line**: a 5.6 MB single-line JSON takes about 7 s and
-  1.1 GB. Files over 1 MB, or with a line over 10,000 characters, are shown without syntax colours
-  (`Limits.cs`), which halved that file's memory; the layout of the line itself is what remains.
+- Opens a 10 MB file without freezing: **met**. A 10 MB, 88,000-line log shows in about 1 s (350 MB). A line
+  over a million characters (the editor takes about a second and 80 MB for every million of one line) is dealt
+  with: JSON is laid out in lines (editable; a banner says so and offers the raw text), anything else is shown
+  in pieces of 10,000 characters, read only and never saved (`LargeText.cs`). A 5.6 MB one-line JSON opens in
+  about 1.4 s (was 7 s), a 7.5 MB one-line text file in about 1.2 s (about 560 MB for either). Files over
+  1 MB, or with a line over 10,000 characters, are shown without syntax colours (`Limits.cs`).
 
 ## Milestones
 

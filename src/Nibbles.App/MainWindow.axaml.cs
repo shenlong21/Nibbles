@@ -343,7 +343,8 @@ internal sealed partial class MainWindow : Window
     {
         EditorTab? tab = Active;
         PathStatus.Text = Crumbs((Tabs.SelectedItem as ITab)?.Path);
-        string? text = tab?.Editor.Text;
+        // What the status bar says of the text is read from its start: a large file is not copied for it.
+        string? text = tab?.Sample;
         EolStatus.Text = text is null ? string.Empty : Workspace.LineEndings(text);
         EncodingStatus.Text = tab?.EncodingName;
         (bool tabsUsed, int size) = Workspace.Indentation(text ?? string.Empty);
@@ -371,9 +372,21 @@ internal sealed partial class MainWindow : Window
 
     private void ShowProblem()
     {
-        Notice.Show(Active?.Problem, BannerKind.Warning,
-            ("Reload from disk", () => OnReload(this, new RoutedEventArgs())),
-            ("Overwrite", () => OnOverwrite(this, new RoutedEventArgs())));
+        EditorTab? tab = Active;
+        if (tab?.Problem is not null)
+        {
+            Notice.Show(tab.Problem, BannerKind.Warning,
+                ("Reload from disk", () => OnReload(this, new RoutedEventArgs())),
+                ("Overwrite", () => OnOverwrite(this, new RoutedEventArgs())));
+        }
+        else if (tab?.NoticeAction is { } action)
+        {
+            Notice.Show(tab.Notice, BannerKind.Notice, action);
+        }
+        else
+        {
+            Notice.Show(tab?.Notice, BannerKind.Notice);
+        }
     }
 
     private async void Filter()

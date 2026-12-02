@@ -11,6 +11,9 @@ public static class Limits
     /// <summary>The longest line a text may have to be coloured: a grammar reads a line whole.</summary>
     public const int HighlightedLine = 10_000;
 
+    /// <summary>How much of the start of a text is read to tell its line endings and indentation.</summary>
+    public const int Sample = 64 * 1024;
+
     /// <summary>Whether a text is small enough to be coloured.</summary>
     public static bool Highlights(string text)
     {

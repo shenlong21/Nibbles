@@ -95,10 +95,23 @@ public static class Workspace
         };
     }
 
+    private static IEnumerable<string> FirstLines(string text, int count)
+    {
+        int start = 0;
+        for (int i = 0; i < count && start <= text.Length; i++)
+        {
+            int end = text.IndexOf((char)10, start);
+            end = end < 0 ? text.Length : end;
+            yield return text[start..end];
+            start = end + 1;
+        }
+    }
+
     /// <summary>A file's indentation as its first indented line has it: a tab, or a number of spaces.</summary>
     public static (bool Tabs, int Size) Indentation(string text)
     {
-        foreach (string line in text.Split('\n').Take(500))
+        // Only the first lines say how a file is indented; the rest of a large text is not split into lines for it.
+        foreach (string line in FirstLines(text, 500))
         {
             if (line.StartsWith('\t'))
             {

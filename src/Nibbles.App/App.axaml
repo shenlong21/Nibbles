@@ -37,6 +37,7 @@
           <SolidColorBrush x:Key="BadgeBrush" Color="#FFB547" />
           <SolidColorBrush x:Key="BadgeTextBrush" Color="#1A1305" />
           <SolidColorBrush x:Key="DropHintBrush" Color="#262F6BF2" />
+          <SolidColorBrush x:Key="NoticeBrush" Color="#1B2A4A" />
           <SolidColorBrush x:Key="FocusRingBrush" Color="#802F6BF2" />
           <SolidColorBrush x:Key="DiagnosticErrorBrush" Color="#FF6B7A" />
           <SolidColorBrush x:Key="DiagnosticWarningBrush" Color="#E0B040" />
@@ -167,6 +168,7 @@
           <SolidColorBrush x:Key="BadgeBrush" Color="#FFB547" />
           <SolidColorBrush x:Key="BadgeTextBrush" Color="#1A1305" />
           <SolidColorBrush x:Key="DropHintBrush" Color="#262F6BF2" />
+          <SolidColorBrush x:Key="NoticeBrush" Color="#E3ECFF" />
           <SolidColorBrush x:Key="FocusRingBrush" Color="#802F6BF2" />
           <SolidColorBrush x:Key="DiagnosticErrorBrush" Color="#C42B3A" />
           <SolidColorBrush x:Key="DiagnosticWarningBrush" Color="#8A6400" />

@@ -26,7 +26,6 @@ internal sealed class Banner : Border
         DockPanel.SetDock(this, Dock.Top);
         DockPanel.SetDock(actions, Dock.Right);
         Child = new DockPanel { Children = { actions, words } };
-        this.Bind(BackgroundProperty, this.GetResourceObservable("WarningBrush"));
     }
 
     /// <summary>Says <paramref name="text"/> with the actions given (each a label and what it does), or goes away when the
@@ -34,6 +33,7 @@ internal sealed class Banner : Border
     public void Show(string? text, BannerKind kind = BannerKind.Warning, params (string Label, Action Do)[] choices)
     {
         IsVisible = text is not null;
+        this.Bind(BackgroundProperty, this.GetResourceObservable(kind == BannerKind.Warning ? "WarningBrush" : "NoticeBrush"));
         words.Text = text;
         words.Classes.Set("warning", kind == BannerKind.Warning);
         actions.Children.Clear();

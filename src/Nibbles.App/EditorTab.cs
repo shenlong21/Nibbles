@@ -19,6 +19,9 @@ internal sealed partial class EditorTab : ITab
     private TextFile file;
     private bool loading;
     private string? problem;
+    private LargeMode large;
+    private int longestLine;
+    private bool showInPieces;
 
     private EditorTab(TextFile file, string text, double fontSize)
     {
@@ -40,9 +43,11 @@ internal sealed partial class EditorTab : ITab
         gutter.RunRequested += () => RunRequested?.Invoke(
             Editor.SelectionLength > 0 ? Editor.SelectedText : null);
 
-        LanguageName = EditorLook.Highlight(Editor, file.Path, Limits.Highlights(text));
+        // A line too long to lay out is shown laid out in lines (JSON) or in pieces, so that the window does not freeze.
+        LargeShape shaped = LargeText.Shape(text, IsJson, AllowsComments);
+        LanguageName = EditorLook.Highlight(Editor, file.Path, Limits.Highlights(shaped.Text));
 
-        SetText(text);
+        Show(shaped);
         host.Children.Add(Editor);
         Marks = new DiagnosticMarks(Editor);
         host.Children.Add(new ErrorStripe(Editor, Marks));
@@ -136,6 +141,9 @@ internal sealed partial class EditorTab : ITab
         }
         Editor.AttachedToVisualTree += Scroll;
     }
+
+    /// <summary>The start of the text, as much as tells its line endings and indentation.</summary>
+    public string Sample => Editor.Document.GetText(0, Math.Min(Editor.Document.TextLength, Limits.Sample));
 
     public string? Selection => Editor.SelectionLength > 0 ? Editor.SelectedText : null;
 
@@ -241,6 +249,11 @@ internal sealed partial class EditorTab : ITab
     public void Save()
     {
         autosave.Stop();
+        if (large == LargeMode.InPieces)
+        {
+            // What is shown is the file cut into pieces: it is never written back.
+            return;
+        }
         if (!Dirty)
         {
             return;
@@ -303,8 +316,9 @@ internal sealed partial class EditorTab : ITab
         {
             (file, string text) = TextFile.Load(file.Path);
             int caret = Editor.CaretOffset;
-            SetText(text);
-            Editor.CaretOffset = Math.Min(caret, text.Length);
+            LargeShape shaped = LargeText.Shape(text, IsJson, AllowsComments, showInPieces);
+            Show(shaped);
+            Editor.CaretOffset = Math.Min(caret, shaped.Text.Length);
             Dirty = false;
             Problem = null;
             if (Previewing)
@@ -346,6 +360,31 @@ internal sealed partial class EditorTab : ITab
     {
         autosave.Stop();
         Dirty = false;
+    }
+
+    /// <summary>Why the text is shown otherwise than it is in the file, or null.</summary>
+    public string? Notice => large switch
+    {
+        LargeMode.Formatted => $"This file is a line of {longestLine:N0} characters, so it is shown laid out in lines. Editing and saving keep this layout.",
+        LargeMode.InPieces => $"This file has a line of {longestLine:N0} characters, so it is shown in pieces of {LargeText.Piece:N0} and cannot be edited.",
+        _ => null,
+    };
+
+    /// <summary>What can be done about <see cref="Notice"/>, if anything: a formatted file can be shown as it is, in pieces.</summary>
+    public (string Label, Action Do)? NoticeAction =>
+        large == LargeMode.Formatted && !Dirty ? ("Show it as it is, in pieces", () =>
+        {
+            showInPieces = true;
+            Reload();
+        }) : null;
+
+    private void Show(LargeShape shaped)
+    {
+        SetText(shaped.Text);
+        large = shaped.Mode;
+        longestLine = shaped.LongestLine;
+        Editor.IsReadOnly = large == LargeMode.InPieces;
+        PropertyChanged?.Invoke(this, new(nameof(Notice)));
     }
 
     private void SetText(string text)
