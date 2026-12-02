@@ -12,7 +12,11 @@ C# on .NET 10 and Avalonia. Windows first; macOS and Linux later.
 - **JSON:** format (Shift+Alt+F) and an error underlined as you type. A one-line file of millions of characters opens
   laid out in lines instead of freezing.
 - **Problems:** underlined in the text, marked down the scrollbar, and told in a card when the pointer rests on them
-  (Ctrl+Q for the caret). A language server will plug into the same places.
+  (Ctrl+Q for the caret).
+- **Language servers:** PowerShell (PowerShell Editor Services), Bash, YAML and JSON files get problems, hover,
+  completion (as you type, or Ctrl+Space), signature help, Go to Definition (F12), Rename (F2) and Format Document.
+  Nothing is bundled: a banner offers to install a server, says what it will download or run, and installs it into
+  `%LOCALAPPDATA%\Nibbles\servers` only when you agree. A server you installed yourself and that is on your path is used as it is.
 - **Markdown:** a full-width rendered preview with tables, task lists and images (Ctrl+Shift+V).
 - **Terminal:** PowerShell and Git Bash tabs, in a panel or among the editor tabs. Run a script, or the selected lines,
   from the gutter.
@@ -49,7 +53,9 @@ If a copy of Nibbles is running it locks the Debug build; test with `-c Release`
 | Terminal / new PowerShell terminal | Ctrl+` / Ctrl+Shift+` |
 | Markdown preview | Ctrl+Shift+V |
 | Word wrap | Alt+Z |
-| Format JSON | Shift+Alt+F |
+| Format document | Shift+Alt+F |
+| Go to definition / rename symbol | F12 / F2 |
+| Completion | Ctrl+Space |
 | Quick information | Ctrl+Q |
 | Settings | Ctrl+, |
 
@@ -67,4 +73,4 @@ If a copy of Nibbles is running it locks the Debug build; test with `-c Release`
 ## Licence
 
 MIT. See `LICENSE`, and `THIRD_PARTY_NOTICES.md` for what it builds on: Passenger's terminal and colours, the Fluent UI
-icons, JetBrains Mono and Inter.
+icons, JetBrains Mono and Inter. The language servers are not part of Nibbles: they are downloaded on request, each under its own licence.

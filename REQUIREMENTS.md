@@ -51,8 +51,16 @@ place, so the look stays alike from one window to the next.
 - JSON format (Shift+Alt+F) and validation as you type. Comments only in `.jsonc`.
 - Word wrap (Alt+Z), kept in the settings.
 - Problems are underlined (a wave for errors, dashes for warnings, dots for hints), marked down the scrollbar, and told
-  in a card when the pointer rests on them or on Ctrl+Q. A language server's diagnostics and hover text will use the
+  in a card when the pointer rests on them or on Ctrl+Q. A language server's diagnostics and hover text use the
   same card and marks.
+- Language servers (LSP): PowerShell Editor Services (`.ps1 .psm1 .psd1`, over a named pipe, as VS Code does; its
+  standard streams do not carry the protocol), bash-language-server (`.sh .bash .zsh`), yaml-language-server and
+  the JSON server of vscode-langservers-extracted (`.json .jsonc`). Each gives diagnostics, hover, completion (typed or
+  Ctrl+Space), signature help, Go to Definition (F12), Rename (F2) and Format Document (Shift+Alt+F; JSON keeps its own
+  formatter). Servers are found on the path or in `%LOCALAPPDATA%\Nibbles\servers`; if missing, a banner offers to install
+  (PowerShell: the release zip from GitHub; the others: `npm install --prefix`) after saying what it will run. Nothing is
+  bundled. A server's questions (the PowerShell rename disclaimer) are put to the user in a dialog. Texts over 1 MB, and
+  large-line views, are not sent to a server.
 - A line over a million characters (a minified JSON, say) does not freeze the window: JSON is laid out in lines, anything
   else is shown in pieces, read only.
 
@@ -122,9 +130,8 @@ auto-update.
 
 ## Later
 
-1. After version 1: completion and error checking (PowerShell Editor Services, Bash language server,
-   ShellCheck). This comes soon after version 1, so version 1 leaves a clean place for
-   language servers.
+1. More of the language server protocol: code actions and quick fixes, find usages, workspace symbols, semantic
+   colours, ShellCheck as the Bash server's linter (needs `shellcheck` installed), TOML and other servers.
 2. TOML and `.env` highlighting (they open as plain text until then).
 3. Python.
 4. macOS and Linux.
@@ -160,3 +167,4 @@ Each ends with something to try, then a commit.
     empty states, splitter, copy button).
 11. Word wrap; very long lines; the measured targets.
 12. Git polish; the Git and Stash panes.
+13. The Darcula theme (IntelliJ-like dark); language servers (PowerShell, Bash, YAML, JSON).

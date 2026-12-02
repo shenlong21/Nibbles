@@ -322,3 +322,15 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## Language servers (not distributed with Nibbles)
+
+Nibbles can download these on the user's request and talks to them over the Language Server Protocol. They are not part of
+this repository or of a Nibbles release; each is under its own licence.
+
+| Server | Licence | From |
+|---|---|---|
+| PowerShell Editor Services | MIT | github.com/PowerShell/PowerShellEditorServices (release zip) |
+| bash-language-server | MIT | npm |
+| yaml-language-server | MIT | npm |
+| vscode-langservers-extracted (JSON) | MIT | npm |
