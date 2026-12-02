@@ -9,6 +9,9 @@ public static class Timing
     /// <summary>The pointer leaves a card, or the word it is of, this long before the card goes: time to reach it.</summary>
     public static readonly TimeSpan HoverLeave = TimeSpan.FromMilliseconds(300);
 
+    /// <summary>How long after the last key an edited file is written.</summary>
+    public static readonly TimeSpan Autosave = TimeSpan.FromMilliseconds(800);
+
     /// <summary>How long a button says what it did ("Copied") before it says what it does again.</summary>
     public static readonly TimeSpan Confirmed = TimeSpan.FromMilliseconds(1500);
 }

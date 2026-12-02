@@ -280,8 +280,8 @@
         </ResourceDictionary>
         <ResourceDictionary x:Key="{x:Static local:Theming.Darcula}">
           <LinearGradientBrush x:Key="TitleBrush" StartPoint="0%,0%" EndPoint="100%,0%">
-            <GradientStop Offset="0" Color="#2B2D30" />
-            <GradientStop Offset="1" Color="#2B2D30" />
+            <GradientStop Offset="0" Color="#17181B" />
+            <GradientStop Offset="1" Color="#17181B" />
           </LinearGradientBrush>
           <SolidColorBrush x:Key="PanelBrush" Color="#2B2D30" />
           <SolidColorBrush x:Key="EditorBrush" Color="#1E1F22" />
@@ -326,8 +326,8 @@
           <SolidColorBrush x:Key="Terminal.Foreground" Color="#BCBEC4" />
           <SolidColorBrush x:Key="Terminal.Cursor" Color="#CED0D6" />
           <SolidColorBrush x:Key="Terminal.Selection" Color="#214283" />
-          <SolidColorBrush x:Key="Syntax.Link" Color="#589DF6" />
-          <SolidColorBrush x:Key="Editor.LinkUnderline" Color="#589DF6" />
+          <SolidColorBrush x:Key="Syntax.Link" Color="#86A1C4" />
+          <SolidColorBrush x:Key="Editor.LinkUnderline" Color="#86A1C4" />
           <SolidColorBrush x:Key="RunBrush" Color="#59A869" />
           <SolidColorBrush x:Key="MarkdownCodeBrush" Color="#A5C261" />
           <SolidColorBrush x:Key="FrameBrush" Color="#2B2D30" />

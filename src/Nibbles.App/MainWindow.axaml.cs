@@ -573,6 +573,10 @@ internal sealed partial class MainWindow : Window
         {
             tab.Save();
         }
+        foreach (DiffTab diff in tabs.OfType<DiffTab>())
+        {
+            diff.Save();
+        }
     }
 
     /// <summary>Saves everything; false when edits could not be saved.</summary>
@@ -613,6 +617,8 @@ internal sealed partial class MainWindow : Window
                 CloseTerminalTab(terminal);
                 return;
             case DiffTab diff:
+                diff.Save();
+                diff.Abandon();
                 RemoveTab(diff);
                 return;
             case not EditorTab:

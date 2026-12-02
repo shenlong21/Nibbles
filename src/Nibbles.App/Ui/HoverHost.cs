@@ -51,6 +51,11 @@ internal sealed class HoverHost
     private readonly DispatcherTimer leave = new() { Interval = Timing.HoverLeave };
     private CancellationTokenSource? asking;
     private int pending = -1;
+
+    /// <summary>The offset whose card was dismissed by the pointer leaving, so that a pointer that comes to rest there again
+    /// (a card that opens under a resting pointer takes it from the text, and gives it back when it closes) does not open
+    /// the card afresh, round and round.</summary>
+    private int dismissed = -1;
     private (int Start, int End)? shown;
 
     public HoverHost(TextEditor editor, Panel layer)
@@ -83,6 +88,11 @@ internal sealed class HoverHost
         leave.Tick += (_, _) =>
         {
             leave.Stop();
+            if (card.IsPointerOver)
+            {
+                return;
+            }
+            dismissed = lastOffset;
             Hide();
         };
     }
@@ -91,7 +101,11 @@ internal sealed class HoverHost
     public List<IHoverSource> Sources { get; } = [];
 
     /// <summary>Shows the card for the caret now (Quick Information).</summary>
-    public void ShowAtCaret() => _ = Ask(editor.CaretOffset, atCaret: true);
+    public void ShowAtCaret()
+    {
+        dismissed = -1;
+        _ = Ask(editor.CaretOffset, atCaret: true);
+    }
 
     public void Hide()
     {
@@ -114,9 +128,20 @@ internal sealed class HoverHost
         }
     }
 
+    private int lastOffset = -1;
+
     private void Moved(Point at)
     {
         int offset = OffsetAt(at);
+        if (offset != dismissed)
+        {
+            dismissed = -1;
+        }
+        else if (!popup.IsOpen)
+        {
+            return;
+        }
+        lastOffset = offset;
         if (offset >= 0 && shown is var (start, end) && offset >= start && offset <= end)
         {
             leave.Stop();

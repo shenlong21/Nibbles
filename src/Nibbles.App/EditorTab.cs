@@ -12,7 +12,7 @@ namespace Nibbles.App;
 /// <summary>An open file: its editor, and the autosave that writes it.</summary>
 internal sealed partial class EditorTab : ITab
 {
-    private readonly DispatcherTimer autosave = new() { Interval = TimeSpan.FromMilliseconds(800) };
+    private readonly DispatcherTimer autosave = new() { Interval = Timing.Autosave };
     private readonly Gutter gutter;
     private readonly Panel host = new();
     private MarkdownView? preview;

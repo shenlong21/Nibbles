@@ -121,6 +121,16 @@ internal sealed partial class MainWindow
         }
     }
 
+    /// <summary>Opens a file in an editor tab, on a line.</summary>
+    private void OpenFileAt(string path, int line)
+    {
+        OpenFile(path);
+        if (Active is { } tab && string.Equals(tab.Path, path, StringComparison.OrdinalIgnoreCase))
+        {
+            tab.Go(line, 1, 0);
+        }
+    }
+
     private async void OpenDiff(GitChange change, bool staged)
     {
         if (git is null)
@@ -133,6 +143,7 @@ internal sealed partial class MainWindow
         if (tab is null)
         {
             tab = new DiffTab(path, change, staged, settings.FontSize);
+            tab.OpenFileRequested += OpenFileAt;
             tabs.Add(tab);
         }
         Tabs.SelectedItem = tab;
@@ -159,6 +170,7 @@ internal sealed partial class MainWindow
         if (tab is null)
         {
             tab = new DiffTab(path, change, staged: false, settings.FontSize, stash);
+            tab.OpenFileRequested += OpenFileAt;
             tabs.Add(tab);
         }
         Tabs.SelectedItem = tab;

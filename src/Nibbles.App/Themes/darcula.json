@@ -25,7 +25,7 @@
     { "scope": ["markup.heading", "markup.heading entity.name", "punctuation.definition.heading"], "settings": { "foreground": "#FFC66D" } },
     { "scope": ["markup.inline.raw", "markup.fenced_code"], "settings": { "foreground": "#A5C261" } },
     { "scope": ["markup.quote"], "settings": { "foreground": "#808080" } },
-    { "scope": ["markup.underline.link"], "settings": { "foreground": "#589DF6" } },
+    { "scope": ["markup.underline.link"], "settings": { "foreground": "#86A1C4" } },
     { "scope": ["markup.bold"], "settings": { "fontStyle": "bold" } },
     { "scope": ["markup.italic"], "settings": { "fontStyle": "italic" } }
   ]

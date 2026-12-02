@@ -49,6 +49,7 @@ place, so the look stays alike from one window to the next.
 - File tree: create, rename, delete.
 - UTF-8 and other common encodings. Line endings (LF/CRLF) are preserved.
 - JSON format (Shift+Alt+F) and validation as you type. Comments only in `.jsonc`.
+- A change in the Git view opens as an inline diff. The working tree's changes can be edited there (the removed lines are locked) and are saved to the file as you type; staged and stash diffs are read only. A banner on every diff has an Open file button.
 - Word wrap (Alt+Z), kept in the settings.
 - Problems are underlined (a wave for errors, dashes for warnings, dots for hints), marked down the scrollbar, and told
   in a card when the pointer rests on them or on Ctrl+Q. A language server's diagnostics and hover text use the
