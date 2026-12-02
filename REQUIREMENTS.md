@@ -19,7 +19,9 @@ with a JetBrains-like feel
 ## Version 1
 
 ### Look
-Modelled on Passenger's dark UI.
+Modelled on Passenger's dark UI. Every spacing, size, radius, type size and popup width is a named token
+(`src/Nibbles.App/Design`, repeated for XAML in `Tokens.axaml`), and `DesignRulesTests` fails on a number written in its
+place, so the look stays alike from one window to the next.
 - **Title bar:** menu, project (folder) switcher, Git branch switcher, settings button,
   window controls. Nothing else.
 - **Menu:** opens from the title bar's menu button, laid out as Passenger's: File, Edit,
@@ -47,6 +49,12 @@ Modelled on Passenger's dark UI.
 - File tree: create, rename, delete.
 - UTF-8 and other common encodings. Line endings (LF/CRLF) are preserved.
 - JSON format (Shift+Alt+F) and validation as you type. Comments only in `.jsonc`.
+- Word wrap (Alt+Z), kept in the settings.
+- Problems are underlined (a wave for errors, dashes for warnings, dots for hints), marked down the scrollbar, and told
+  in a card when the pointer rests on them or on Ctrl+Q. A language server's diagnostics and hover text will use the
+  same card and marks.
+- A line over a million characters (a minified JSON, say) does not freeze the window: JSON is laid out in lines, anything
+  else is shown in pieces, read only.
 
 ### Markdown
 - Full-width rendered preview or full-width source, with a toggle between them.
@@ -65,9 +73,11 @@ Modelled on Passenger's dark UI.
   selection (first selected line). Saves first, runs in a terminal tab.
 
 ### Git
-- Minimal panel, like VS Code's source control view.
+- Minimal panel, like VS Code's source control view, in two panes kept apart: **Git** (changes, commit) and **Stash**,
+  chosen from a dropdown in the panel's header.
 - Status, diff, stage, commit, fetch, pull, push; switch and create branches.
-- Stash (new files included), list stashes, pop and delete them.
+- Stash (new files included, with an optional name). A stash opens to the files it holds, each shown as a diff, and is
+  applied (kept), popped or dropped.
 - Diffs are inline by default. Side-by-side is optional.
 - Change marks in the editor margin.
 - In the panel, the status letter comes first on each row, rows highlight on hover, there
@@ -145,3 +155,8 @@ Each ends with something to try, then a commit.
 6. Git panel rows and spacing, JSON, folding and sticky lines.
 7. Menus, settings window, version.
 8. Connections.
+9. Restyle: bundled fonts, own dialog chrome, welcome screen, shared control styles, icon.
+10. Design tokens and the rules that enforce them; shared components (hover card, diagnostics, error stripe, banner, tips,
+    empty states, splitter, copy button).
+11. Word wrap; very long lines; the measured targets.
+12. Git polish; the Git and Stash panes.

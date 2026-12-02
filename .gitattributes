@@ -1,0 +1,7 @@
+# Text is stored with LF and checked out as each machine's Git is set to.
+* text=auto
+
+*.ttf binary
+*.ico binary
+*.png binary
+*.zip binary

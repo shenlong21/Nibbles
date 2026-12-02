@@ -1,0 +1,70 @@
+# Nibbles
+
+A lightweight, good-looking IDE for scripts and text files, made for system administrators.
+C# on .NET 10 and Avalonia. Windows first; macOS and Linux later.
+
+> Version 0.1.0, not yet released. The look follows [Passenger](https://github.com/Zaneris/passenger); the keys follow VS Code.
+
+## What it does
+
+- **Editor:** syntax colours (Bash, PowerShell, Markdown, YAML, JSON and more), folding, sticky lines, find and replace,
+  breadcrumbs, word wrap, autosave, and your tabs, cursors and layout back as you left them.
+- **JSON:** format (Shift+Alt+F) and an error underlined as you type. A one-line file of millions of characters opens
+  laid out in lines instead of freezing.
+- **Problems:** underlined in the text, marked down the scrollbar, and told in a card when the pointer rests on them
+  (Ctrl+Q for the caret). A language server will plug into the same places.
+- **Markdown:** a full-width rendered preview with tables, task lists and images (Ctrl+Shift+V).
+- **Terminal:** PowerShell and Git Bash tabs, in a panel or among the editor tabs. Run a script, or the selected lines,
+  from the gutter.
+- **Git:** changes, diffs inline, stage, commit, fetch, pull, push, branches, change marks in the margin. A separate Stash pane
+  opens each stash to its files, and applies, pops or drops it.
+- **Connections:** saved SSH servers for each folder. One click opens a terminal logged in, with the password supplied for
+  you (kept encrypted by Windows, never in the project folder) and a Copy password button.
+- **Navigation:** Go to File (Ctrl+P), Find in Files (Ctrl+Shift+F), the command palette (Ctrl+Shift+P).
+
+## Build and run
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), and `git` and `ssh` on your path for the parts that use them.
+
+```
+dotnet run --project src/Nibbles.App                 # run
+dotnet run --project src/Nibbles.App -- <folder|file>   # open a folder, or a file and its folder
+dotnet test tests/Nibbles.Core.Tests                 # the tests
+dotnet publish src/Nibbles.App -c Release -r win-x64 # a self-contained, ahead-of-time compiled build
+```
+
+If a copy of Nibbles is running it locks the Debug build; test with `-c Release` meanwhile.
+
+## Shortcuts
+
+| | |
+|---|---|
+| Open folder / file | Ctrl+K / Ctrl+O |
+| Go to file / line | Ctrl+P / Ctrl+G |
+| Command palette | Ctrl+Shift+P |
+| Find / replace / in files | Ctrl+F / Ctrl+H / Ctrl+Shift+F |
+| Save | Ctrl+S (files also save as you type) |
+| Close tab / reopen | Ctrl+W / Ctrl+Shift+T |
+| Explorer / Git / side panel | Ctrl+Shift+E / Ctrl+Shift+G / Ctrl+B |
+| Terminal / new PowerShell terminal | Ctrl+` / Ctrl+Shift+` |
+| Markdown preview | Ctrl+Shift+V |
+| Word wrap | Alt+Z |
+| Format JSON | Shift+Alt+F |
+| Quick information | Ctrl+Q |
+| Settings | Ctrl+, |
+
+## Where things are
+
+| | |
+|---|---|
+| `src/Nibbles.App` | the window and everything you see |
+| `src/Nibbles.App/Design` | the sizes, spacing and other tokens every part of the look is made from |
+| `src/Nibbles.Core` | what does not need a window: files, Git, JSON, search, connections |
+| `src/Nibbles.Terminal` | the terminal |
+| `tests` | the tests, including the rules that keep the look alike |
+| `REQUIREMENTS.md` | what it should do, what is measured and what is planned |
+
+## Licence
+
+MIT. See `LICENSE`, and `THIRD_PARTY_NOTICES.md` for what it builds on: Passenger's terminal and colours, the Fluent UI
+icons, JetBrains Mono and Inter.

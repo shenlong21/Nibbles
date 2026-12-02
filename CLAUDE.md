@@ -12,3 +12,17 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
 - Commit at the end of each small milestone.
 - This is meant to be public open source: no private or work code, names or screenshots
   in the repository.
+
+## Keeping the look alike
+
+- No number of its own where a size stands: a margin, padding, spacing, width, height, radius, font size or
+  opacity is a token from `src/Nibbles.App/Design` (`Gaps`, `Sizes`, `Radii`, `TextSizes`, `Fades`, `Hairlines`, `Insets`,
+  `PopupFrame`). XAML takes the same from `Design/Tokens.axaml` (`{StaticResource Gap.Normal}`). A new step is added to both.
+  A line that draws by pixels may say `// design-rule: drawn`.
+- Colours are named in App.axaml's Dark and Light dictionaries, never written in a style or a window.
+- Shortcuts are named once in `Ui/Shortcuts.cs`; the menu, the tips and the welcome screen take them from there.
+- Use what exists before making another: `Tips.Set` for a button's tip, `EmptyState` for an empty panel, `Banner` for a
+  notice over an editor, `InfoCard` and `HoverHost` for hover, `DiagnosticMarks` for problems, `CopyButton`,
+  `HairlineSplitter`, `PopupFrame` widths for popups and dialogs.
+- `dotnet test tests/Nibbles.Core.Tests` runs them all (the design rules too). Use `-c Release` when a copy of the app is
+  running, which locks the Debug build.
