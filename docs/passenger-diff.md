@@ -41,6 +41,8 @@ Nothing here is fixed yet. A row is closed when the same state has been looked a
 | Welcome screen | page 920 wide, margin 32,32,32,20; mark 64; title 28; action tiles 76 high, radius 10, padding 12 | monogram 72, a list, not tiles | tiles |
 | Markdown | text 14, line 21; headings 20, 17, 14 | scale in `TextSizes` | compare when the preview is shown in both |
 
+Git and Connections panels (2026-12-02): the header's buttons are tool buttons (28 high, radius 8, 16 icon, 2 apart, 8 and 6 in from the ends) and its view switch is a widget; the changes list takes the tree's row (24, padding 6, radius 6, 4 at the edges, the chosen mark down the start); a row's stage and unstage buttons are 16 square icon buttons. Passenger's own Commit window is laid out differently (its commit message, its tree of changes and its log), so only these parts are matched; the commit message box, the Stash pane and the Search and Connections lists are not yet looked at.
+
 ## How they differ in structure
 
 1. **Passenger has its own controls; Nibbles patches Fluent.** Passenger keeps its own control themes (`ControlThemes.axaml`) and

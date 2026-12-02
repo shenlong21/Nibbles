@@ -124,6 +124,8 @@
   <Thickness x:Key="Inset.Tree">4,0</Thickness>
   <Thickness x:Key="Inset.MenuRow">4,0</Thickness>
   <Thickness x:Key="Inset.MenuRoom">12,12,12,20</Thickness>
+  <Thickness x:Key="Inset.PanelActions">8,0,6,0</Thickness>
+  <Thickness x:Key="Inset.TreeRow">6,0</Thickness>
   <Thickness x:Key="Inset.TreeChevron">9,0,3,0</Thickness>
   <Thickness x:Key="Inset.RowMark">0,6</Thickness>
   <Thickness x:Key="Inset.TreeIcon">2,0,0,0</Thickness>

@@ -16,13 +16,16 @@ internal sealed class ToolButton : Button
     public ToolButton(string icon, string tip)
     {
         Classes.Add("flat");
-        Padding = Insets.Chip;
-        MinHeight = 0;
+        Classes.Add("tool");
+        // As wide as the icon's square, wider where a count stands beside the icon.
+        Width = double.NaN;
+        MinWidth = Sizes.Control;
+        Padding = new Thickness(Gaps.Small, 0);
         Content = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = Gaps.Tight,
-            Children = { new PathIcon { Data = FileLook.Icon(icon), Width = Sizes.IconSmall, Height = Sizes.IconSmall }, count },
+            Children = { new PathIcon { Data = FileLook.Icon(icon), Width = Sizes.Icon, Height = Sizes.Icon }, count },
         };
         ToolTip.SetTip(this, tip);
         // The tip is the button's only words, for a screen reader too.
@@ -93,11 +96,11 @@ internal sealed class GitPanel : DockPanel
     public Control Actions { get; }
 
     /// <summary>The dropdown in that header that chooses what the panel shows.</summary>
-    public Button Switcher { get; } = new() { Classes = { "flat" }, VerticalAlignment = VerticalAlignment.Center };
+    public Button Switcher { get; } = new() { Classes = { "flat", "widget" } };
 
     public GitPanel()
     {
-        Actions = new StackPanel { Orientation = Orientation.Horizontal, Children = { fetch, pull, push } };
+        Actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Children = { fetch, pull, push } };
         Switcher.Content = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -259,8 +262,8 @@ internal sealed class GitPanel : DockPanel
         }
         DockPanel header = new() { Margin = new Thickness(Gaps.Normal, Gaps.Tight, Gaps.Small, Gaps.Hair) };
         Button all = staged
-            ? Small("－", "Unstage all", () => Do(null, repository => repository.UnstageAllAsync()))
-            : Small("＋", "Stage all", () => Do(null, repository => repository.StageAllAsync()));
+            ? Small("Icon.Remove", "Unstage all", () => Do(null, repository => repository.UnstageAllAsync()))
+            : Small("Icon.Add", "Stage all", () => Do(null, repository => repository.StageAllAsync()));
         SetDock(all, Dock.Right);
         header.Children.Add(all);
         header.Children.Add(Heading(title, changes.Count));
@@ -325,7 +328,7 @@ internal sealed class GitPanel : DockPanel
     {
         DockPanel row = new() { Background = Brushes.Transparent };
         ListBoxItem item = new() { Content = row, Tag = change };
-        Button move = Small(staged ? "－" : "＋", staged ? "Unstage" : "Stage", () =>
+        Button move = Small(staged ? "Icon.Remove" : "Icon.Add", staged ? "Unstage" : "Stage", () =>
         {
             IReadOnlyList<GitChange> chosen = item.IsSelected
                 ? [.. list.SelectedItems!.OfType<ListBoxItem>().Select(selected => (GitChange)selected.Tag!)]
@@ -493,9 +496,15 @@ internal sealed class GitPanel : DockPanel
         }
     }
 
-    private static Button Small(string text, string tip, Action action)
+    /// <summary>A small square button with an icon, at the end of a row.</summary>
+    private static Button Small(string icon, string tip, Action action)
     {
-        Button button = new() { Classes = { "flat" }, Content = text, Padding = Insets.Chip, MinHeight = 0, Margin = new Thickness(0, Gaps.Hair, Gaps.Small, Gaps.Hair) };
+        Button button = new()
+        {
+            Classes = { "flat", "small" },
+            Content = new PathIcon { Data = FileLook.Icon(icon), Width = Sizes.IconTiny, Height = Sizes.IconTiny },
+        };
+        Avalonia.Automation.AutomationProperties.SetName(button, tip);
         ToolTip.SetTip(button, tip);
         button.Click += (_, _) => action();
         return button;

@@ -164,6 +164,15 @@
     <Style Selector="Button.flat.widget">
       <Setter Property="Padding" Value="{StaticResource Inset.Sides}" />
     </Style>
+    <!-- A small square button at the end of a row. -->
+    <Style Selector="Button.flat.small">
+      <Setter Property="Width" Value="{StaticResource Size.Icon}" />
+      <Setter Property="Height" Value="{StaticResource Size.Icon}" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="{StaticResource Inset.None}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    </Style>
     <Style Selector="PathIcon">
       <Setter Property="Width" Value="{StaticResource Size.Icon}" />
       <Setter Property="Height" Value="{StaticResource Size.Icon}" />
@@ -290,9 +299,26 @@
     <Style Selector="Button.status.passive:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
     </Style>
+    <!-- A list's row, as a tree's: a rounded wash with the chosen mark down its start. -->
+    <Style Selector="ListBox.changes">
+      <Setter Property="Padding" Value="{StaticResource Inset.Tree}" />
+    </Style>
     <Style Selector="ListBox.changes ListBoxItem">
       <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
-      <Setter Property="Padding" Value="{StaticResource Inset.Row}" />
+      <Setter Property="Padding" Value="{StaticResource Inset.TreeRow}" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Panel>
+            <ContentPresenter Name="PART_ContentPresenter" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                              BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}" Content="{TemplateBinding Content}"
+                              Padding="{TemplateBinding Padding}" HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+            <Border Classes="chosenMark side" Margin="{StaticResource Inset.RowMark}" />
+          </Panel>
+        </ControlTemplate>
+      </Setter>
     </Style>
     <Style Selector="ListBox.changes ListBoxItem:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
