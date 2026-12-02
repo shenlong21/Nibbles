@@ -33,6 +33,8 @@ internal sealed partial class EditorTab : ITab
         EditorLook.Apply(Editor);
         Editor.Options.HighlightCurrentLine = true;
         Editor.Options.AllowScrollBelowDocument = true;
+        // A wrapped line carries its indentation on, so the code under it reads as one block.
+        Editor.Options.InheritWordWrapIndentation = true;
 
         gutter.Runnable = Shells.ForScript(file.Path) is not null;
         gutter.RunRequested += () => RunRequested?.Invoke(

@@ -151,6 +151,7 @@ internal sealed partial class MainWindow : Window
                 PathStatus.Text = $"Could not open {Path.GetFileName(path)}: {failed.Message}";
                 return;
             }
+            tab.Editor.WordWrap = settings.WordWrap;
             tab.Editor.TextArea.Caret.PositionChanged += (_, _) => ShowCaret();
             tab.PropertyChanged += (_, _) => ShowProblem();
             tab.RunRequested += selection => Run(tab, selection);
@@ -431,6 +432,12 @@ internal sealed partial class MainWindow : Window
             {
                 OnToggleTerminal(this, new RoutedEventArgs());
             }
+            return;
+        }
+        if (e.Key == Key.Z && e.KeyModifiers == KeyModifiers.Alt && e.Source is not TerminalView)
+        {
+            e.Handled = true;
+            ToggleWordWrap();
             return;
         }
         if (e.Key == Key.F && e.KeyModifiers == (KeyModifiers.Shift | KeyModifiers.Alt) && e.Source is not TerminalView)

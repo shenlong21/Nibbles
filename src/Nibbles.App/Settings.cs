@@ -4,7 +4,7 @@ using Avalonia.Styling;
 
 namespace Nibbles.App;
 
-/// <summary>The theme and font size, kept in the user's application data.</summary>
+/// <summary>The theme, font size and wrapping, kept in the user's application data.</summary>
 internal sealed class Settings
 {
     private static readonly string Location = Path.Combine(
@@ -14,6 +14,9 @@ internal sealed class Settings
     public string Theme { get; set; } = "System";
 
     public double FontSize { get; set; } = TextSizes.EditorFirst;
+
+    /// <summary>Whether long lines wrap at the editor's edge instead of running off it.</summary>
+    public bool WordWrap { get; set; }
 
     public static Settings Load()
     {

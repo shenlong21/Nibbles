@@ -31,6 +31,7 @@ internal static class Shortcuts
     public const string GoToLine = "Ctrl+G";
     public const string NextTab = "Ctrl+PageDown";
     public const string PreviousTab = "Ctrl+PageUp";
+    public const string WordWrap = "Alt+Z";
     public const string FormatJson = "Shift+Alt+F";
     public const string QuickInfo = "Ctrl+Q";
     public const string Rename = "F2";

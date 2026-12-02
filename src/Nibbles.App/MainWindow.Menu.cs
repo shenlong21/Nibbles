@@ -59,6 +59,7 @@ internal sealed partial class MainWindow
             Item("Connections", () => ShowView(ConnectionsStrip)),
             Item("Terminal", () => OnToggleTerminal(this, none), Shortcuts.Terminal),
             Item("Side Panel", () => ShowSidePanel(!SidePanel.IsVisible), Shortcuts.SidePanel),
+            Item(settings.WordWrap ? "✓ Word Wrap" : "Word Wrap", ToggleWordWrap, Shortcuts.WordWrap),
             null,
             Item("Command Palette…", ShowCommands, Shortcuts.Commands),
             Item("Markdown Preview", TogglePreview, Shortcuts.Preview, editor?.IsMarkdown == true)));
@@ -99,6 +100,18 @@ internal sealed partial class MainWindow
             Item("About Nibbles", async () => await Dialogs.TellAsync(this, "About Nibbles",
                 $"Nibbles {SettingsWindow.Version}\nA lightweight IDE for scripts and text files.\nMIT licence."))));
         return menu;
+    }
+
+    /// <summary>Wraps long lines at the editor's edge, or lets them run on; every open file follows, and the choice is kept.</summary>
+    private void ToggleWordWrap()
+    {
+        settings.WordWrap = !settings.WordWrap;
+        settings.Save();
+        foreach (EditorTab tab in tabs.OfType<EditorTab>())
+        {
+            tab.Editor.WordWrap = settings.WordWrap;
+        }
+        PathStatus.Text = settings.WordWrap ? "Word wrap on" : "Word wrap off";
     }
 
     private static MenuItem Sub(string header, params MenuItem?[] items)
