@@ -14,7 +14,7 @@ internal sealed class SettingsWindow : DialogWindow
 
     public SettingsWindow(Settings settings, Action<string> theme, Action<double> fontSize) : base("Settings", PopupFrame.Narrow)
     {
-        ComboBox themes = new() { ItemsSource = new[] { "System", "Dark", "Light" }, SelectedItem = settings.Theme, Width = Sizes.Field };
+        ComboBox themes = new() { ItemsSource = new[] { "System", "Dark", "Darcula", "Light" }, SelectedItem = settings.Theme, Width = Sizes.Field };
         themes.SelectionChanged += (_, _) => theme((string)themes.SelectedItem!);
         NumericUpDown size = new() { Minimum = (decimal)TextSizes.EditorLeast, Maximum = (decimal)TextSizes.EditorMost, Increment = 1, FormatString = "0", Value = (decimal)settings.FontSize, Width = Sizes.Field };
         size.ValueChanged += (_, e) =>

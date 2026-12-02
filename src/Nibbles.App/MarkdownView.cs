@@ -318,7 +318,7 @@ internal sealed class MarkdownView : ScrollViewer
     {
         string text = code.Lines.ToString().TrimEnd('\n', '\r').Replace("\r", string.Empty);
         SelectableTextBlock block = new() { FontFamily = Font(), FontSize = size * TextSizes.CodeScale, LineHeight = size * TextSizes.CodeLeading };
-        foreach (Run run in CodeColours.Runs(text, (code as FencedCodeBlock)?.Info, ActualThemeVariant == ThemeVariant.Light))
+        foreach (Run run in CodeColours.Runs(text, (code as FencedCodeBlock)?.Info, ActualThemeVariant))
         {
             block.Inlines!.Add(run);
         }

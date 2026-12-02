@@ -15,7 +15,7 @@ namespace Nibbles.App;
 internal static class EditorLook
 {
     private static readonly RegistryOptions Grammars = new(ThemeName.DarkPlus);
-    private static IRawTheme? dark, light;
+    private static readonly Dictionary<string, IRawTheme> Raw = [];
 
     public static void Apply(TextEditor editor)
     {
@@ -48,8 +48,7 @@ internal static class EditorLook
 
     private static void Theme(TextEditor editor, TextMate.Installation? textMate)
     {
-        bool isLight = editor.ActualThemeVariant == ThemeVariant.Light;
-        textMate?.SetTheme(RawTheme(isLight));
+        textMate?.SetTheme(RawTheme(editor.ActualThemeVariant));
         editor.TextArea.TextView.CurrentLineBackground = Find(editor, "LineBrush");
         editor.TextArea.TextView.CurrentLineBorder = new Pen(Brushes.Transparent);
         editor.TextArea.SelectionBrush = Find(editor, "EditorSelectionBrush");
@@ -60,7 +59,11 @@ internal static class EditorLook
     private static IBrush? Find(Control control, string key) =>
         control.TryFindResource(key, control.ActualThemeVariant, out object? found) ? found as IBrush : null;
 
-    public static IRawTheme RawTheme(bool isLight) => isLight ? light ??= Read("light") : dark ??= Read("dark");
+    public static IRawTheme RawTheme(ThemeVariant variant)
+    {
+        string name = variant == ThemeVariant.Light ? "light" : variant == Theming.Darcula ? "darcula" : "dark";
+        return Raw.TryGetValue(name, out IRawTheme? known) ? known : Raw[name] = Read(name);
+    }
 
     private static IRawTheme Read(string name)
     {

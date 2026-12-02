@@ -1,5 +1,6 @@
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
+using Avalonia.Styling;
 using TextMateSharp.Grammars;
 using TextMateSharp.Registry;
 
@@ -10,7 +11,7 @@ internal static class CodeColours
 {
     private static readonly RegistryOptions Options = new(ThemeName.DarkPlus);
 
-    public static IReadOnlyList<Run> Runs(string code, string? language, bool light)
+    public static IReadOnlyList<Run> Runs(string code, string? language, ThemeVariant variant)
     {
         string name = (language ?? string.Empty).Trim().ToLowerInvariant();
         Language? found = name.Length == 0 ? null : Options.GetAvailableLanguages().FirstOrDefault(candidate =>
@@ -23,7 +24,7 @@ internal static class CodeColours
         }
 
         Registry registry = new(Options);
-        registry.SetTheme(EditorLook.RawTheme(light));
+        registry.SetTheme(EditorLook.RawTheme(variant));
         var theme = registry.GetTheme();
         var grammar = registry.LoadGrammar(Options.GetScopeByLanguageId(found.Id));
         if (grammar is null)

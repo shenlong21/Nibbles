@@ -102,7 +102,7 @@ internal sealed class StickyLines : Border
         };
         string tabbed = text.Replace("\t", new string(' ', editor.Options.IndentationSize));
         foreach (var run in CodeColours.Runs(tabbed.Length > 500 ? tabbed[..500] : tabbed, language,
-            ActualThemeVariant == ThemeVariant.Light))
+            ActualThemeVariant))
         {
             code.Inlines!.Add(run);
         }

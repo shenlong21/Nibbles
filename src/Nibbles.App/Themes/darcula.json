@@ -1,0 +1,32 @@
+{
+  "name": "Nibbles Darcula",
+  "colors": {
+    "editor.foreground": "#A9B7C6",
+    "editor.background": "#2B2B2B"
+  },
+  "tokenColors": [
+    { "settings": { "foreground": "#A9B7C6", "background": "#2B2B2B" } },
+    { "scope": ["keyword", "storage", "constant.language", "keyword.control"], "settings": { "foreground": "#CC7832" } },
+    { "scope": ["keyword.operator", "punctuation"], "settings": { "foreground": "#A9B7C6" } },
+    { "scope": ["comment", "punctuation.definition.comment"], "settings": { "foreground": "#808080", "fontStyle": "italic" } },
+    { "scope": ["comment.documentation", "comment.block.documentation"], "settings": { "foreground": "#629755", "fontStyle": "italic" } },
+    { "scope": ["string", "punctuation.definition.string"], "settings": { "foreground": "#6A8759" } },
+    { "scope": ["constant.character.escape"], "settings": { "foreground": "#CC7832" } },
+    { "scope": ["constant.numeric"], "settings": { "foreground": "#6897BB" } },
+    { "scope": ["meta.preprocessor", "keyword.control.directive"], "settings": { "foreground": "#BBB529" } },
+    { "scope": ["entity.name.type", "support.class", "support.type"], "settings": { "foreground": "#A9B7C6" } },
+    { "scope": ["entity.name.function", "support.function", "entity.name.command", "support.function.builtin.shell"], "settings": { "foreground": "#FFC66D" } },
+    { "scope": ["variable", "variable.other", "punctuation.definition.variable", "support.variable"], "settings": { "foreground": "#9876AA" } },
+    { "scope": ["constant.other", "support.constant"], "settings": { "foreground": "#9876AA" } },
+    { "scope": ["entity.name.tag", "punctuation.definition.tag"], "settings": { "foreground": "#E8BF6A" } },
+    { "scope": ["entity.other.attribute-name"], "settings": { "foreground": "#BABABA" } },
+    { "scope": ["support.type.property-name.json", "support.type.property-name.json punctuation"], "settings": { "foreground": "#9876AA" } },
+    { "scope": ["entity.name.tag.yaml"], "settings": { "foreground": "#CC7832" } },
+    { "scope": ["markup.heading", "markup.heading entity.name", "punctuation.definition.heading"], "settings": { "foreground": "#FFC66D" } },
+    { "scope": ["markup.inline.raw", "markup.fenced_code"], "settings": { "foreground": "#A5C261" } },
+    { "scope": ["markup.quote"], "settings": { "foreground": "#808080" } },
+    { "scope": ["markup.underline.link"], "settings": { "foreground": "#589DF6" } },
+    { "scope": ["markup.bold"], "settings": { "fontStyle": "bold" } },
+    { "scope": ["markup.italic"], "settings": { "fontStyle": "italic" } }
+  ]
+}

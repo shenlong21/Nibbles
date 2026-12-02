@@ -80,6 +80,7 @@ internal sealed partial class MainWindow
             new("Show Git", "Ctrl+Shift+G", () => ShowView(GitStrip)),
             new("Theme: Follow Windows", string.Empty, () => SetTheme("System")),
             new("Theme: Dark", string.Empty, () => SetTheme("Dark")),
+            new("Theme: Darcula (IntelliJ-like)", string.Empty, () => SetTheme("Darcula")),
             new("Theme: Light", string.Empty, () => SetTheme("Light")),
             new("Settings…", "Ctrl+,", ShowSettings),
             new("Go to Line…", "Ctrl+G", GoToLine),

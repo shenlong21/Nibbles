@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Avalonia;
-using Avalonia.Styling;
 
 namespace Nibbles.App;
 
@@ -10,7 +9,7 @@ internal sealed class Settings
     private static readonly string Location = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nibbles", "settings.json");
 
-    /// <summary>"System", "Dark" or "Light".</summary>
+    /// <summary>"System", "Dark", "Darcula" or "Light".</summary>
     public string Theme { get; set; } = "System";
 
     public double FontSize { get; set; } = TextSizes.EditorFirst;
@@ -45,10 +44,5 @@ internal sealed class Settings
         }
     }
 
-    public void ApplyTheme(Application app) => app.RequestedThemeVariant = Theme switch
-    {
-        "Dark" => ThemeVariant.Dark,
-        "Light" => ThemeVariant.Light,
-        _ => ThemeVariant.Default,
-    };
+    public void ApplyTheme(Application app) => app.RequestedThemeVariant = Theming.Variant(Theme);
 }
