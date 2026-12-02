@@ -16,8 +16,9 @@ internal sealed class DiffTab : ITab
     private readonly TextEditor editor;
     private IReadOnlyList<DiffLine> lines = [];
 
-    public DiffTab(string path, GitChange change, bool staged, double fontSize)
+    public DiffTab(string path, GitChange change, bool staged, double fontSize, GitStash? stash = null)
     {
+        Stash = stash;
         Path = path;
         Change = change;
         Staged = staged;
@@ -41,9 +42,12 @@ internal sealed class DiffTab : ITab
 
     public bool Staged { get; }
 
+    /// <summary>The stash this shows a file of, or null for a change in the working tree.</summary>
+    public GitStash? Stash { get; }
+
     public bool IsDirty => false;
 
-    public string Title => $"{System.IO.Path.GetFileName(Path)} ({(Staged ? "staged" : "changes")})";
+    public string Title => $"{System.IO.Path.GetFileName(Path)} ({(Stash is { } stash ? stash.Name : Staged ? "staged" : "changes")})";
 
     public Geometry Glyph => FileLook.File(Path).Glyph;
 

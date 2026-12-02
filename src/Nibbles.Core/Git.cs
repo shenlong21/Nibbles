@@ -5,8 +5,8 @@ using System.Text;
 
 namespace Nibbles.Core;
 
-/// <summary>A stash: its place in the list, the commit it is, and what it was saved from.</summary>
-public sealed record GitStash(string Name, string Commit, string Message)
+/// <summary>A stash: its place in the list, the commit it is, what it was saved from, and how long ago.</summary>
+public sealed record GitStash(string Name, string Commit, string Message, string When = "")
 {
     /// <summary>What the stash is called when listed: Git's "On main: " or "WIP on main: 1a2b3c4 " in front of the
     /// words is dropped, so the list says what was saved and not where.</summary>
@@ -125,9 +125,71 @@ public sealed class Git
         ? RunAsync("stash", "push", "--include-untracked")
         : RunAsync("stash", "push", "--include-untracked", "--message", message);
 
-    public async Task<IReadOnlyList<GitStash>> StashesAsync() => [.. Lines(await RunAsync("stash", "list", "--format=%gd%x09%H%x09%gs"))
-        .Select(line => line.Split('\t', 3))
-        .Select(parts => new GitStash(parts[0], parts[1], parts.Length > 2 ? parts[2] : string.Empty))];
+    public async Task<IReadOnlyList<GitStash>> StashesAsync() => [.. Lines(await RunAsync("stash", "list", "--format=%gd%x09%H%x09%cr%x09%gs"))
+        .Select(line => line.Split('\t', 4))
+        .Select(parts => new GitStash(parts[0], parts[1], parts.Length > 3 ? parts[3] : string.Empty, parts.Length > 2 ? parts[2] : string.Empty))];
+
+    /// <summary>Brings a stash's changes back and keeps the stash; one that conflicts is left as it is.</summary>
+    public async Task ApplyAsync(GitStash stash)
+    {
+        await CheckAsync(stash);
+        await RunAsync("stash", "apply", stash.Name);
+    }
+
+    /// <summary>The files a stash holds: what it changed in tracked files, and the new files it took with it (U). A
+    /// stash is a commit, so it is read by its commit, which another stash made or dropped meanwhile does not move.</summary>
+    public async Task<IReadOnlyList<GitChange>> StashFilesAsync(GitStash stash)
+    {
+        List<GitChange> files = [.. ParseNameStatus(await RunAsync(
+            "diff", "--name-status", "-z", "--no-color", "--find-renames", $"{stash.Commit}^1", stash.Commit))];
+        // A stash made with --include-untracked keeps the new files in its third parent.
+        try
+        {
+            files.AddRange(Lines(await RunAsync("ls-tree", "-r", "--name-only", $"{stash.Commit}^3"))
+                .Select(path => new GitChange(path, 'U')));
+        }
+        catch (GitException)
+        {
+            // Saved without new files.
+        }
+        return files;
+    }
+
+    /// <summary>One file of a stash, the whole of it with what the stash changed in place.</summary>
+    public async Task<IReadOnlyList<DiffLine>> StashDiffAsync(GitStash stash, GitChange change)
+    {
+        if (change.Letter == 'U')
+        {
+            string[] text = (await RunAsync("show", $"{stash.Commit}^3:{change.Path}")).Split('\n');
+            // The text's last line break does not start another line.
+            int count = text.Length > 0 && text[^1].Length == 0 ? text.Length - 1 : text.Length;
+            return [.. text.Take(count).Select((line, i) => new DiffLine(DiffKind.Added, line.TrimEnd('\r'), null, i + 1))];
+        }
+        return ParseDiff(await RunAsync([
+            "diff", "--no-ext-diff", "--no-textconv", "--no-color", "--unified=1000000", "--find-renames",
+            $"{stash.Commit}^1", stash.Commit, "--", .. Paths(change)]));
+    }
+
+    /// <summary>What <c>git diff --name-status -z</c> says: a letter, then the path, or for a rename or copy the old path and the new.</summary>
+    public static IReadOnlyList<GitChange> ParseNameStatus(string output)
+    {
+        string[] parts = output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        List<GitChange> changes = [];
+        for (int i = 0; i < parts.Length; i++)
+        {
+            char letter = parts[i][0];
+            if (letter is 'R' or 'C' && i + 2 < parts.Length)
+            {
+                changes.Add(new GitChange(parts[i + 2], letter, parts[i + 1]));
+                i += 2;
+            }
+            else if (i + 1 < parts.Length)
+            {
+                changes.Add(new GitChange(parts[++i], letter));
+            }
+        }
+        return changes;
+    }
 
     /// <summary>Brings a stash's changes back and forgets it; one that conflicts is kept.</summary>
     public async Task PopAsync(GitStash stash)

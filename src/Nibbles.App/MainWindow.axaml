@@ -83,6 +83,7 @@
         <DockPanel>
           <DockPanel DockPanel.Dock="Top" Height="{StaticResource Size.Bar}">
             <ContentControl x:Name="PanelActions" DockPanel.Dock="Right" Margin="{StaticResource Inset.Tight}" VerticalAlignment="Center" IsVisible="False" />
+            <ContentControl x:Name="PanelSwitch" DockPanel.Dock="Left" Margin="{StaticResource Inset.Tight}" VerticalAlignment="Center" IsVisible="False" />
             <TextBlock x:Name="PanelTitle" Text="Explorer" FontWeight="SemiBold" Margin="{StaticResource Inset.Sides}" VerticalAlignment="Center"
                        TextTrimming="CharacterEllipsis" />
           </DockPanel>

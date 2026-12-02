@@ -17,6 +17,8 @@ internal sealed partial class MainWindow
     private void StartGit()
     {
         GitChanges.DiffRequested += (change, staged) => OpenDiff(change, staged);
+        GitChanges.StashDiffRequested += OpenStashDiff;
+        GitChanges.PaneChanged += ShowPanelHeader;
         PanelActions.Content = GitChanges.Actions;
         GitChanges.Operate = OperateAsync;
         GitChanges.Confirm = message => Dialogs.ConfirmAsync(this, "Git", message, "Delete");
@@ -73,6 +75,7 @@ internal sealed partial class MainWindow
     private void ShowGit()
     {
         GitChanges.Update(git, gitStatus, gitStashes);
+        ShowPanelHeader();
         BranchButton.IsVisible = gitStatus is not null;
         BranchName.Text = gitStatus?.Branch;
         BranchStatusPanel.IsVisible = gitStatus is not null;
@@ -136,8 +139,47 @@ internal sealed partial class MainWindow
         await ReadDiffAsync(tab);
     }
 
+    /// <summary>The Git view's header: the dropdown that chooses changes or stashes, and the buttons that go with the choice.</summary>
+    private void ShowPanelHeader()
+    {
+        bool gitView = sideButton == GitStrip;
+        PanelSwitch.Content = GitChanges.Switcher;
+        PanelSwitch.IsVisible = gitView && GitChanges.Switcher.IsVisible;
+        PanelTitle.IsVisible = !PanelSwitch.IsVisible;
+    }
+
+    private async void OpenStashDiff(GitStash stash, GitChange change)
+    {
+        if (git is null)
+        {
+            return;
+        }
+        string path = Path.GetFullPath(Path.Combine(git.Root, change.Path));
+        DiffTab? tab = tabs.OfType<DiffTab>().FirstOrDefault(open => open.Stash?.Commit == stash.Commit && open.Change.Path == change.Path);
+        if (tab is null)
+        {
+            tab = new DiffTab(path, change, staged: false, settings.FontSize, stash);
+            tabs.Add(tab);
+        }
+        Tabs.SelectedItem = tab;
+        await ReadDiffAsync(tab);
+    }
+
     private async Task ReadDiffAsync(DiffTab tab)
     {
+        if (git is not null && tab.Stash is { } stash)
+        {
+            // A stash does not change: what it holds of the file is read as it was saved.
+            try
+            {
+                tab.Show(await git.StashDiffAsync(stash, tab.Change), "No text to compare: a binary or empty file.");
+            }
+            catch (Exception failed) when (failed is GitException or IOException)
+            {
+                tab.Show([], failed.Message);
+            }
+            return;
+        }
         if (git is null || gitStatus is null)
         {
             return;

@@ -226,4 +226,49 @@ public sealed class GitTests : IAsyncLifetime
     [InlineData("a plain message", "a plain message")]
     public void AStashIsListedByWhatWasSaved(string message, string title) =>
         Assert.Equal(title, new GitStash("stash@{0}", "abc", message).Title);
+
+    [Fact]
+    public void ANameStatusListIsReadWithItsRenames()
+    {
+        IReadOnlyList<GitChange> changes = Git.ParseNameStatus("M\0a.txt\0D\0b.txt\0R100\0old.txt\0new.txt\0");
+        Assert.Equal([new GitChange("a.txt", 'M'), new GitChange("b.txt", 'D'), new GitChange("new.txt", 'R', "old.txt")], changes);
+    }
+
+    [Fact]
+    public async Task AStashSaysWhatItHoldsAndShowsEachFile()
+    {
+        Write("a file.txt", "one\n2\nthree\n");
+        File.Delete(Path.Combine(Work, "old.txt"));
+        Write("brand new.txt", "fresh\nlines\n");
+        await git.StashAsync("both kinds");
+        GitStash stash = Assert.Single(await git.StashesAsync());
+
+        IReadOnlyList<GitChange> files = await git.StashFilesAsync(stash);
+
+        Assert.Contains(new GitChange("a file.txt", 'M'), files);
+        Assert.Contains(new GitChange("old.txt", 'D'), files);
+        Assert.Contains(new GitChange("brand new.txt", 'U'), files);
+
+        IReadOnlyList<DiffLine> changed = await git.StashDiffAsync(stash, new GitChange("a file.txt", 'M'));
+        Assert.Contains(changed, line => line.Kind == DiffKind.Removed && line.Text == "two");
+        Assert.Contains(changed, line => line.Kind == DiffKind.Added && line.Text == "2");
+
+        IReadOnlyList<DiffLine> added = await git.StashDiffAsync(stash, new GitChange("brand new.txt", 'U'));
+        Assert.Equal(["fresh", "lines"], added.Select(line => line.Text));
+        Assert.All(added, line => Assert.Equal(DiffKind.Added, line.Kind));
+    }
+
+    [Fact]
+    public async Task ApplyingAStashBringsItBackAndKeepsIt()
+    {
+        Write("a file.txt", "one\n2\nthree\n");
+        await git.StashAsync("keep me");
+        GitStash stash = Assert.Single(await git.StashesAsync());
+        Assert.NotEmpty(stash.When);
+
+        await git.ApplyAsync(stash);
+
+        Assert.Equal("one\n2\nthree\n", File.ReadAllText(Path.Combine(Work, "a file.txt")).ReplaceLineEndings("\n"));
+        Assert.Single(await git.StashesAsync());
+    }
 }
