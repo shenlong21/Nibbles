@@ -26,8 +26,15 @@ internal static class EditorLook
     }
 
     /// <summary>Highlights by the file's extension, following the theme; returns the language's name.</summary>
-    public static string Highlight(TextEditor editor, string path)
+    public static string Highlight(TextEditor editor, string path, bool colour = true)
     {
+        if (!colour)
+        {
+            // Too large to read through for its colours: the text is plain, with the editor's own colours.
+            editor.AttachedToVisualTree += (_, _) => Theme(editor, null);
+            editor.ActualThemeVariantChanged += (_, _) => Theme(editor, null);
+            return "Plain text (large file)";
+        }
         TextMate.Installation textMate = editor.InstallTextMate(Grammars);
         Language? language = Grammars.GetLanguageByExtension(Path.GetExtension(path).ToLowerInvariant());
         if (language is not null)
@@ -39,10 +46,10 @@ internal static class EditorLook
         return language?.Aliases?.FirstOrDefault() ?? "Plain text";
     }
 
-    private static void Theme(TextEditor editor, TextMate.Installation textMate)
+    private static void Theme(TextEditor editor, TextMate.Installation? textMate)
     {
         bool isLight = editor.ActualThemeVariant == ThemeVariant.Light;
-        textMate.SetTheme(RawTheme(isLight));
+        textMate?.SetTheme(RawTheme(isLight));
         editor.TextArea.TextView.CurrentLineBackground = Find(editor, "LineBrush");
         editor.TextArea.TextView.CurrentLineBorder = new Pen(Brushes.Transparent);
         editor.TextArea.SelectionBrush = Find(editor, "EditorSelectionBrush");

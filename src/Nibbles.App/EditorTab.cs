@@ -40,7 +40,7 @@ internal sealed partial class EditorTab : ITab
         gutter.RunRequested += () => RunRequested?.Invoke(
             Editor.SelectionLength > 0 ? Editor.SelectedText : null);
 
-        LanguageName = EditorLook.Highlight(Editor, file.Path);
+        LanguageName = EditorLook.Highlight(Editor, file.Path, Limits.Highlights(text));
 
         SetText(text);
         host.Children.Add(Editor);

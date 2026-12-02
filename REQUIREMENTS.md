@@ -119,12 +119,16 @@ auto-update.
 3. Python.
 4. macOS and Linux.
 
-## Targets (to be measured, not yet verified)
+## Targets (measured 2026-12-02, Release, ReadyToRun publish, Windows 11)
 
-- Starts in under 1 second.
+- Starts in under 1 second: **met**. The window shows in 0.56 to 0.89 s (the first run after a build is slower).
 - Under 200 MB of memory with a typical folder open, including child processes except
-  those started by the user in a terminal.
-- Opens a 10 MB file without freezing.
+  those started by the user in a terminal: **met** by the private working set (115 MB, which is what Task
+  Manager shows); the full working set, shared pages included, is 190 to 215 MB.
+- Opens a 10 MB file without freezing: **met for ordinary text** (a 10 MB, 88,000-line log shows in about
+  1 s and uses 350 MB). **Not met for one enormous line**: a 5.6 MB single-line JSON takes about 7 s and
+  1.1 GB. Files over 1 MB, or with a line over 10,000 characters, are shown without syntax colours
+  (`Limits.cs`), which halved that file's memory; the layout of the line itself is what remains.
 
 ## Milestones
 
