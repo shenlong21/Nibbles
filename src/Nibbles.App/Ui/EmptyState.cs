@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 
@@ -28,7 +29,7 @@ internal sealed class EmptyState : StackPanel
         Children.Add(words);
         Children.Add(link);
         words.Bind(TextBlock.ForegroundProperty, words.GetResourceObservable("MutedBrush"));
-        link.Bind(ForegroundProperty, link.GetResourceObservable("Syntax.Link"));
+        link.Bind(TemplatedControl.ForegroundProperty, link.GetResourceObservable("Syntax.Link"));
         link.Click += (_, _) => offered?.Invoke();
     }
 
