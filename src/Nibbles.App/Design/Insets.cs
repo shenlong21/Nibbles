@@ -55,6 +55,24 @@ public static class Insets
     /// <summary>A tree's edges.</summary>
     public static readonly Thickness Tree = new(Gaps.Tight, 0);
 
+    /// <summary>Room below only, a page's section from the next.</summary>
+    public static readonly Thickness Bottom = new(0, 0, 0, Gaps.Screen);
+
+    /// <summary>Room after a mark, before the words beside it.</summary>
+    public static readonly Thickness Mark = new(0, 0, Gaps.Page, 0);
+
+    /// <summary>Room under a title, over its line of words.</summary>
+    public static readonly Thickness Title = new(0, 0, 0, Gaps.Tight);
+
+    /// <summary>Room after a chip or a badge, before its words.</summary>
+    public static readonly Thickness Chipped = new(0, 0, Gaps.Wide, 0);
+
+    /// <summary>A little room above only, a hint under its title.</summary>
+    public static readonly Thickness Above = new(0, Gaps.Hair, 0, 0);
+
+    /// <summary>The welcome page: in from the window's edges, less below.</summary>
+    public static readonly Thickness Welcome = new(Gaps.Screen, Gaps.Screen, Gaps.Screen, Gaps.Page);
+
     /// <summary>A menu's item: in from the menu's frame, none above or below.</summary>
     public static readonly Thickness MenuRow = new(Gaps.Tight, 0);
 

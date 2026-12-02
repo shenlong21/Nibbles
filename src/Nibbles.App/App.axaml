@@ -107,6 +107,91 @@
       <Setter Property="Background" Value="{DynamicResource PopupBorderBrush}" />
     </Style>
 
+    <!-- The welcome page: the mark and the name, the actions as tiles (an icon on a chip, the words at its left), the recent list. -->
+    <Style Selector="StackPanel.welcomePage">
+      <Setter Property="MaxWidth" Value="{StaticResource Size.WelcomePage}" />
+      <Setter Property="Margin" Value="{StaticResource Inset.Welcome}" />
+    </Style>
+    <Style Selector="Grid.welcomeHero">
+      <Setter Property="Margin" Value="{StaticResource Inset.Bottom}" />
+    </Style>
+    <Style Selector="Image.welcomeMark">
+      <Setter Property="Width" Value="{StaticResource Size.WelcomeMark}" />
+      <Setter Property="Height" Value="{StaticResource Size.WelcomeMark}" />
+      <Setter Property="Margin" Value="{StaticResource Inset.Mark}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.welcomeTitle">
+      <Setter Property="FontSize" Value="{StaticResource Text.Display}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="{StaticResource Inset.Title}" />
+    </Style>
+    <Style Selector="TextBlock.welcomeSection">
+      <Setter Property="FontSize" Value="{StaticResource Text.Section}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="WrapPanel.welcomeActions">
+      <Setter Property="ItemSpacing" Value="{StaticResource Gap.Wide}" />
+      <Setter Property="LineSpacing" Value="{StaticResource Gap.Wide}" />
+      <Setter Property="Margin" Value="{StaticResource Inset.Bottom}" />
+    </Style>
+    <Style Selector="Button.welcomeAction">
+      <Setter Property="MinHeight" Value="{StaticResource Size.Tile}" />
+      <Setter Property="Padding" Value="{StaticResource Inset.Wide}" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.Card}" />
+      <Setter Property="Background" Value="{DynamicResource WelcomeTileBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource WelcomeTileBorderBrush}" />
+    </Style>
+    <Style Selector="Button.welcomeAction:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource WelcomeTileBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.welcomeAction:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource WelcomeTileBrush}" />
+    </Style>
+    <Style Selector="Border.welcomeActionChip">
+      <Setter Property="Width" Value="{StaticResource Size.TileChip}" />
+      <Setter Property="Height" Value="{StaticResource Size.TileChip}" />
+      <Setter Property="Margin" Value="{StaticResource Inset.Chipped}" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.Card}" />
+      <Setter Property="Background" Value="{DynamicResource WelcomeChipBrush}" />
+    </Style>
+    <Style Selector="PathIcon.welcomeActionIcon">
+      <Setter Property="Width" Value="{StaticResource Size.TileIcon}" />
+      <Setter Property="Height" Value="{StaticResource Size.TileIcon}" />
+      <Setter Property="Foreground" Value="{DynamicResource WelcomeChipIconBrush}" />
+    </Style>
+    <Style Selector="TextBlock.welcomeActionHint">
+      <Setter Property="FontSize" Value="{StaticResource Text.Caption}" />
+      <Setter Property="Margin" Value="{StaticResource Inset.Above}" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+    </Style>
+    <Style Selector="Button.recentRow">
+      <Setter Property="Padding" Value="{StaticResource Inset.TreeRow}" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    </Style>
+    <Style Selector="Border.initials">
+      <Setter Property="Width" Value="{StaticResource Size.Initials}" />
+      <Setter Property="Height" Value="{StaticResource Size.Initials}" />
+      <Setter Property="Margin" Value="{StaticResource Inset.Chipped}" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    </Style>
+
+    <!-- A dialog's foot: a bar across the window on the frame's ground, its buttons at the right. -->
+    <Style Selector="Border.footerBar">
+      <Setter Property="Background" Value="{DynamicResource FrameBrush}" />
+      <Setter Property="Padding" Value="{StaticResource Inset.Footer}" />
+    </Style>
+    <Style Selector="StackPanel.footer > Button">
+      <Setter Property="MinWidth" Value="{StaticResource Size.ButtonLeast}" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+
     <!-- A popup over the window (the palette, a hover): the popup's ground, its edge crowned with the theme's line along the
          top, its shadow. -->
     <Style Selector="Border.popup">

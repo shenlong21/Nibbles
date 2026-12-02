@@ -77,17 +77,15 @@ internal sealed class ConnectionDialog : DialogWindow
         Button cancel = new() { Content = "Cancel" };
         cancel.Click += (_, _) => Close();
 
-        Content = new StackPanel
+        Content = Dialogs.WithFooter(new StackPanel
         {
-            Margin = Insets.Page,
             Spacing = Gaps.Wide,
             Children =
             {
                 Field("Name", name), Field("Host", host), Field("Port", port), Field("Username", user),
                 Field("Log in with", method), key, password, forget, problem,
-                new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = Gaps.Normal, Children = { save, cancel } },
             },
-        };
+        }, save, cancel);
         Opened += (_, _) => name.Focus();
     }
 

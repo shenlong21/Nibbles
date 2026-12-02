@@ -25,6 +25,30 @@ public static class Sizes
     /// <summary>The widest a menu is.</summary>
     public const double MenuMost = 456;
 
+    /// <summary>A tile of the welcome page: its least height, its least width, its chip and the icon on it.</summary>
+    public const double Tile = 76;
+
+    public const double TileLeast = 200;
+
+    public const double TileChip = 40;
+
+    public const double TileIcon = 20;
+
+    /// <summary>A row of the recent list on the welcome page.</summary>
+    public const double RecentRow = 44;
+
+    /// <summary>The project's initials in a recent row.</summary>
+    public const double Initials = 28;
+
+    /// <summary>The widest the welcome page is.</summary>
+    public const double WelcomePage = 920;
+
+    /// <summary>The mark on the welcome page.</summary>
+    public const double WelcomeMark = 64;
+
+    /// <summary>The least a button at a dialog's foot is wide.</summary>
+    public const double ButtonLeast = 80;
+
     /// <summary>The row a filter field stands in, under a tool window's header.</summary>
     public const double FilterRow = 32;
 

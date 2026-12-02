@@ -18,7 +18,7 @@ public sealed record PaletteVariant(
 
     /// <summary>The colours a palette may fix instead of having them worked out.</summary>
     public static readonly string[] OverridableRoles =
-        ["frame", "panel", "field", "list", "button", "popup", "popupBorder", "fieldBorder", "divider", "titleBar", "popupCrown", "popupShadow"];
+        ["frame", "panel", "field", "list", "button", "popup", "popupBorder", "fieldBorder", "divider", "titleBar", "popupCrown", "popupShadow", "tile", "tileBorder", "chip", "chipIcon"];
 
     /// <summary>A hue by name; one a palette leaves out is borrowed from a neighbour (string from green, member from blue).</summary>
     public Colour Hue(string name) =>

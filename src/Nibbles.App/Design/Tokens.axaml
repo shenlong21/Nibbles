@@ -45,6 +45,15 @@
   <x:Double x:Key="Size.Breadcrumb">32</x:Double>
   <x:Double x:Key="Size.SubmenuRaise">-5</x:Double>
   <x:Double x:Key="Size.MenuMost">456</x:Double>
+  <x:Double x:Key="Size.Tile">76</x:Double>
+  <x:Double x:Key="Size.TileLeast">200</x:Double>
+  <x:Double x:Key="Size.TileChip">40</x:Double>
+  <x:Double x:Key="Size.TileIcon">20</x:Double>
+  <x:Double x:Key="Size.RecentRow">44</x:Double>
+  <x:Double x:Key="Size.Initials">28</x:Double>
+  <x:Double x:Key="Size.WelcomePage">920</x:Double>
+  <x:Double x:Key="Size.WelcomeMark">64</x:Double>
+  <x:Double x:Key="Size.ButtonLeast">80</x:Double>
   <x:Double x:Key="Size.FilterRow">32</x:Double>
   <x:Double x:Key="Size.TreeIndent">16</x:Double>
   <x:Double x:Key="Size.StatusBar">26</x:Double>
@@ -86,6 +95,7 @@
   <x:Double x:Key="Text.Small">11</x:Double>
   <x:Double x:Key="Text.Caption">12</x:Double>
   <x:Double x:Key="Text.Body">13</x:Double>
+  <x:Double x:Key="Text.Section">16</x:Double>
   <x:Double x:Key="Text.Title">14</x:Double>
   <x:Double x:Key="Text.Display">28</x:Double>
   <x:Double x:Key="Text.EditorLeast">8</x:Double>
@@ -122,6 +132,12 @@
   <Thickness x:Key="Inset.TabTool">0,0,6,0</Thickness>
   <Thickness x:Key="Inset.Filter">6,0,4,0</Thickness>
   <Thickness x:Key="Inset.Tree">4,0</Thickness>
+  <Thickness x:Key="Inset.Bottom">0,0,0,32</Thickness>
+  <Thickness x:Key="Inset.Mark">0,0,20,0</Thickness>
+  <Thickness x:Key="Inset.Title">0,0,0,4</Thickness>
+  <Thickness x:Key="Inset.Chipped">0,0,12,0</Thickness>
+  <Thickness x:Key="Inset.Above">0,2,0,0</Thickness>
+  <Thickness x:Key="Inset.Welcome">32,32,32,20</Thickness>
   <Thickness x:Key="Inset.MenuRow">4,0</Thickness>
   <Thickness x:Key="Inset.MenuRoom">12,12,12,20</Thickness>
   <Thickness x:Key="Inset.PanelActions">8,0,6,0</Thickness>

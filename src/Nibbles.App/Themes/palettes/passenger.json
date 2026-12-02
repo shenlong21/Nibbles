@@ -11,7 +11,8 @@
     "override": {
       "frame": "#080B11", "panel": "#171C28", "field": "#0F131C", "list": "#10141E", "button": "#1F2638",
       "popup": "#1D2434", "popupBorder": "#2F384B", "fieldBorder": "#656E81", "divider": "#080B11",
-      "titleBar": ["#1B3270", "#0E4552"], "popupCrown": ["#3D78F5", "#1FB5A5"]
+      "titleBar": ["#1B3270", "#0E4552"], "popupCrown": ["#3D78F5", "#1FB5A5"],
+      "tile": "#161C29", "tileBorder": "#262F42", "chip": "#1B3366", "chipIcon": "#9CBBFF"
     }
   },
   "light": {
@@ -21,7 +22,8 @@
     "override": {
       "frame": "#E2E7F0", "panel": "#F2F5FA", "field": "#FFFFFF", "list": "#FFFFFF", "button": "#FFFFFF",
       "popup": "#FFFFFF", "popupBorder": "#D6DDE9", "fieldBorder": "#858E9E", "divider": "#D3DAE6",
-      "titleBar": ["#2C62E6", "#0E7F86"], "popupCrown": ["#2C62E6", "#0E9A8C"], "popupShadow": "#2E0B1E4A"
+      "titleBar": ["#2C62E6", "#0E7F86"], "popupCrown": ["#2C62E6", "#0E9A8C"], "popupShadow": "#2E0B1E4A",
+      "tile": "#F5F8FD", "tileBorder": "#DCE2EE", "chip": "#E3ECFF", "chipIcon": "#2F6BF2"
     }
   },
   "code": {

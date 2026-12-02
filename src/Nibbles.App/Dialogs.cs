@@ -40,23 +40,18 @@ internal static class Dialogs
     public static Task<string?> ChooseAsync(Window owner, string title, string message, IReadOnlyList<string> choices)
     {
         DialogWindow dialog = Make(title);
-        StackPanel buttons = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = Gaps.Normal };
+        List<Button> buttons = [];
         foreach (string choice in choices)
         {
-            Button button = new() { Content = choice, IsDefault = buttons.Children.Count == 0 };
-            button.Classes.Set("accent", buttons.Children.Count == 0);
+            Button button = new() { Content = choice, IsDefault = buttons.Count == 0 };
+            button.Classes.Set("accent", buttons.Count == 0);
             button.Click += (_, _) => dialog.Close(choice);
-            buttons.Children.Add(button);
+            buttons.Add(button);
         }
         Button cancel = new() { Content = "Cancel" };
         cancel.Click += (_, _) => dialog.Close();
-        buttons.Children.Add(cancel);
-        dialog.Content = new StackPanel
-        {
-            Margin = Insets.Group,
-            Spacing = Gaps.Group,
-            Children = { new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, buttons },
-        };
+        buttons.Add(cancel);
+        dialog.Content = WithFooter(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, [.. buttons]);
         return dialog.ShowDialog<string?>(owner);
     }
 
@@ -89,22 +84,18 @@ internal static class Dialogs
     {
         Button cancel = new() { Content = "Cancel" };
         cancel.Click += (_, _) => dialog.Close();
-        cancel.IsVisible = cancellable;
-        return new StackPanel
-        {
-            Margin = Insets.Group,
-            Spacing = Gaps.Group,
-            Children =
-            {
-                body,
-                new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    Spacing = Gaps.Normal,
-                    Children = { ok, cancel },
-                },
-            },
-        };
+        return cancellable ? WithFooter(body, ok, cancel) : WithFooter(body, ok);
+    }
+
+    /// <summary>A dialog's whole content: its page, in from the window's edges as far as the buttons stand, and under it the
+    /// bar across the window the buttons stand in, at its right, each at least as wide as the buttons' least.</summary>
+    internal static Control WithFooter(Control page, params Button[] buttons)
+    {
+        StackPanel row = new() { Classes = { "footer" }, Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = Gaps.Normal };
+        row.Children.AddRange(buttons);
+        Border bar = new() { Classes = { "footerBar" }, Child = row };
+        DockPanel.SetDock(bar, Dock.Bottom);
+        page.Margin = Insets.Group;
+        return new DockPanel { Children = { bar, page } };
     }
 }

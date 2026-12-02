@@ -66,7 +66,7 @@ public static class ThemeBuilder
         Colour buttonHover = hover.Over(button), buttonPressed = selected.Over(button);
         Colour row = panel.Mix(accent, dark ? 0.24 : 0.16);
         Colour banner = editor.Mix(accent, 0.12);
-        Colour tile = editor.Mix(panel, 0.5);
+        Colour tile = Solid("tile", editor.Mix(panel, 0.5));
         Colour[] textGrounds =
             [panel, frame, field, popup, list, hover.Over(panel), hover.Over(frame), selected.Over(panel), row, editor, button, banner, tile,
              buttonHover, buttonPressed];
@@ -101,6 +101,12 @@ public static class ThemeBuilder
         b["PopupCrownBrush"] = v.Overrides.TryGetValue("popupCrown", out Fill crown) ? crown : new Fill(popupBorder);
         b["PopupShadowBrush"] = Solid("popupShadow", dark ? Colour.Parse("#80000000") : Colour.Parse("#2E000000"));
         b["TabShadowBrush"] = Colour.Parse("#1F000000");
+        // The welcome page's action tiles: the tile, its edge, and the chip its icon stands on.
+        Colour chip = Solid("chip", row);
+        b["WelcomeTileBrush"] = tile;
+        b["WelcomeTileBorderBrush"] = Solid("tileBorder", tile.Mix(text, 0.12));
+        b["WelcomeChipBrush"] = chip;
+        b["WelcomeChipIconBrush"] = Solid("chipIcon", link.Legible([chip], Marks, dark));
         b["BorderLineBrush"] = divider;
         b["TextBrush"] = textOn;
         b["MutedBrush"] = mutedOn;

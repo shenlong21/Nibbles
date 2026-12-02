@@ -13,6 +13,9 @@ public static class TextSizes
     /// <summary>Everything else.</summary>
     public const double Body = 13;
 
+    /// <summary>A page's section heading.</summary>
+    public const double Section = 16;
+
     /// <summary>A tool window's title.</summary>
     public const double Title = 14;
 

@@ -35,9 +35,8 @@ internal sealed class SettingsWindow : DialogWindow
         Button close = new() { Content = "Close", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right };
         close.Click += (_, _) => Close();
 
-        Content = new StackPanel
+        Content = Dialogs.WithFooter(new StackPanel
         {
-            Margin = Insets.Page,
             Spacing = Gaps.Group,
             Children =
             {
@@ -49,9 +48,9 @@ internal sealed class SettingsWindow : DialogWindow
                     TextWrapping = Avalonia.Media.TextWrapping.Wrap,
                     Opacity = Fades.Dim,
                 },
-                Row("Font size", size), Row("Version", new TextBlock { Text = Version }), close,
+                Row("Font size", size), Row("Version", new TextBlock { Text = Version }),
             },
-        };
+        }, close);
     }
 
     private static DockPanel Row(string name, Control control)
