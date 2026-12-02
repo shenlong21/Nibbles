@@ -58,7 +58,7 @@
 
     <Grid Grid.Row="1" x:Name="Body" ColumnDefinitions="Auto,Auto,Auto,*">
       <!-- Left strip -->
-      <Border Background="{DynamicResource FrameBrush}">
+      <Border Background="{DynamicResource FrameBrush}" Width="{StaticResource Size.StripeBar}">
         <StackPanel>
           <Button x:Name="ExplorerStrip" Classes="flat strip active" Click="OnStrip">
             <PathIcon Data="{StaticResource Icon.Explorer}" />
@@ -81,7 +81,7 @@
       <!-- Side panel -->
       <Border Grid.Column="1" x:Name="SidePanel" Background="{DynamicResource PanelBrush}">
         <DockPanel>
-          <DockPanel DockPanel.Dock="Top" Height="{StaticResource Size.Bar}">
+          <DockPanel DockPanel.Dock="Top" Height="{StaticResource Size.Header}">
             <ContentControl x:Name="PanelActions" DockPanel.Dock="Right" Margin="{StaticResource Inset.Tight}" VerticalAlignment="Center" IsVisible="False" />
             <ContentControl x:Name="PanelSwitch" DockPanel.Dock="Left" Margin="{StaticResource Inset.Tight}" VerticalAlignment="Center" IsVisible="False" />
             <TextBlock x:Name="PanelTitle" Text="Explorer" FontWeight="SemiBold" Margin="{StaticResource Inset.Sides}" VerticalAlignment="Center"
@@ -157,7 +157,7 @@
           </ListBox.ItemsPanel>
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="app:ITab">
-              <StackPanel Orientation="Horizontal" Background="Transparent" Height="{StaticResource Size.Bar}" ToolTip.Tip="{Binding Path}"
+              <StackPanel Orientation="Horizontal" Background="Transparent" Height="{StaticResource Size.Control}" ToolTip.Tip="{Binding Path}"
                           PointerPressed="OnTabPressed">
                 <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" Width="{StaticResource Size.IconSmall}" Height="{StaticResource Size.IconSmall}" Margin="{StaticResource Inset.Lead}" />
                 <TextBlock Text="{Binding Title}" VerticalAlignment="Center" Margin="{StaticResource Inset.Row}" />
@@ -175,7 +175,7 @@
         </DockPanel>
         </Border>
 
-        <DockPanel DockPanel.Dock="Top" Height="{StaticResource Size.Slim}" Margin="{StaticResource Inset.Sides}">
+        <DockPanel DockPanel.Dock="Top" Height="{StaticResource Size.Breadcrumb}" Margin="{StaticResource Inset.Sides}">
           <Button x:Name="PreviewButton" DockPanel.Dock="Right" Classes="flat" Content="Preview" FontSize="{StaticResource Text.Caption}" Padding="{StaticResource Inset.Chip}"
                   IsVisible="False" Click="OnTogglePreview" />
           <StackPanel x:Name="Breadcrumbs" Orientation="Horizontal" />
@@ -201,7 +201,7 @@
     <app:Palette Grid.Row="1" x:Name="CommandBox" Margin="{StaticResource Inset.Under}" />
 
     <!-- Status bar -->
-    <Border Grid.Row="2" Background="{DynamicResource FrameBrush}" Height="{StaticResource Size.Slim}">
+    <Border Grid.Row="2" Background="{DynamicResource FrameBrush}" Height="{StaticResource Size.StatusBar}">
       <DockPanel Margin="{StaticResource Inset.Sides}">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{StaticResource Gap.Hair}" VerticalAlignment="Center">
           <StackPanel.Styles>

@@ -1,0 +1,70 @@
+# Nibbles against Passenger: component by component
+
+Passenger's values are read from its source (`src/Passenger.App/Theme/Tokens.axaml`, `Shell.axaml`, `ListRow.cs`, `RowIcon.cs`,
+`FieldInsets.cs`, MIT) and checked against its running window. Nibbles' are from `src/Nibbles.App/Design` and `App.axaml`.
+Nothing here is fixed yet. A row is closed when the same state has been looked at in both windows.
+
+## The base numbers
+
+| | Passenger | Nibbles |
+|---|---|---|
+| Control height (button, field) | 28 | 30 |
+| Control radius | 6 | 6 |
+| Tool radius (toolbar, stripe, widget, segment) | 8 | none (a flat button is 4) |
+| Popup and card radius | 10 | 10 |
+| Panel header, tab strip | 38, 38 | 32, 40 |
+| Status bar, its items | 26, 22 | 28, text height |
+| List row | 24 | 24 |
+| Icons | 16 beside words, 14 in a row, 12 in the status bar, 10 chevron | 16, 14, 14, 10 |
+| Text | 13 body, 12 caption and status, 14 panel title, 11 badge | 13, 12, 12, 13 |
+| Gap scale | Hair, Tight, Small, Normal, Wide, Group... | the same names and steps |
+
+## Component by component
+
+| Component | Passenger | Nibbles | Change |
+|---|---|---|---|
+| Title bar | 40; its buttons are 28 high, centred, radius 8, 2 apart; a widget (project, branch) has 8 side padding, 10 chevron 6 away | 40; flat buttons stretch the whole bar, radius 4 | draw buttons 28 high, centred, radius 8 |
+| Window buttons | 46 wide, no radius, 10 glyph | 46 wide, 10 glyph | same |
+| Left icon strip | 40 wide; button 30x30, radius 8, 4 apart, 5 in from the edge; a rule between groups, 12 margin | 40 wide; button 32 with a 4 margin, radius 6 | button 30, radius 8 |
+| Tool window header | 38 high; title 14 text, 14 in from the left; buttons 28, 2 apart, 6 from the edge | 32 high; title 13 | height, title, buttons |
+| View switch ("Solution") | a 28 high widget beside the title, 8 away | none | add where Nibbles has a choice there |
+| Filter field | 28 high, radius 6, padding 8,4,6,4, 6 in from the edges, search icon 14 | 30 high | control height 28 |
+| Tree row | 24, padding 6, radius 6, list padding 4,0, indent 16, selected is a whole-row wash | 24; a transparent border that turns accent on selection | drop the accent border, use the wash |
+| Editor tab strip | 38 high, 6 padding at the start | 40 | height |
+| Editor tab | a pill: margin 2,5; padding 10,0,6,0; radius 7; a faint shadow; no underline | rounded above, square below, an accent underline | the largest visible difference: tabs become pills |
+| Status bar | 26 high, 12 in from the sides, items 22 high, padding 6, radius 6, text 12, 16 between groups, the right items reach 6 into their neighbours | 28 high, 8 in, items radius 4 | all of it |
+| Button | min 28, padding 12,0, radius 6, 1 border | min 30 | height |
+| Text field | min 28, padding 8,4,6,4, radius 6 | min 30 | height |
+| Menu item | row 24, margin 4,0, radius 6, padding 12,2,12,4; a menu has 12 of room for its shadow | radius 6; no shadow (known wrong) | shadow room; padding |
+| Popup, card | radius 10; border 1,3,1,1 with a blue-to-teal crown along the top; shadow `0 6 20` | radius 10; plain border; card shadow | crown and shadow |
+| Dialog footer | padding 16,10; buttons 8 apart, at least 80 wide | edges 20 | footer |
+| Welcome screen | page 920 wide, margin 32,32,32,20; mark 64; title 28; action tiles 76 high, radius 10, padding 12 | monogram 72, a list, not tiles | tiles |
+| Markdown | text 14, line 21; headings 20, 17, 14 | scale in `TextSizes` | compare when the preview is shown in both |
+
+## How they differ in structure
+
+1. **Passenger has its own controls; Nibbles patches Fluent.** Passenger keeps its own control themes (`ControlThemes.axaml`) and
+   styles a part by a class: `tool`, `widget`, `stripe`, `statusItem`, `tab`, `toolHeader`. Nibbles keeps `FluentTheme` and
+   changes it with selectors on its template parts (`/template/ ContentPresenter`, `Border#PART_LayoutRoot`). So a Nibbles
+   button is still a Fluent button with a few things overridden, and sizes can leak back in from Fluent.
+2. **Passenger's pieces are controls, Nibbles' are panels.** Passenger has `ToolbarRow`, `ShrinkingRow` (items that give way when
+   the window is narrow), `ToolPane`, `Stripe`, `DockHost`, `EditorGroup`, `StatusLine`, `TreeList`, `RowIcon`. Nibbles builds
+   the same places from `Grid`, `DockPanel` and `StackPanel` in `MainWindow.axaml` and code-behind. The same bar therefore
+   exists once in Passenger and as separate hand-built copies in Nibbles (title bar, panel header, terminal bar, strip).
+3. **Passenger names what a thing is; Nibbles names what it is made of.** `Passenger.ToolRadius`, `TabStripHeight`,
+   `ToolHeaderHeight`, `DialogFooterPadding` say where the number is used. Nibbles has the same scale (`Gaps`, `Radii`) but has
+   no `Tool` radius, and `Size.Bar` (32) stands for a header, a tab, a strip button and a form row at once, which is why
+   those cannot be set apart.
+4. **Row and field insets are code constants in Passenger** (`ListRow`, `FieldInsets`, `RowIcon`), used by both code and
+   styles. Nibbles has `Insets` and `Tokens.axaml` instead, which is the same idea; they need the Passenger names and values.
+5. **Colours:** Passenger writes every colour once per variant in `Tokens.axaml`, and a Python tool (`tools/themes.py`) makes the
+   other themes. Nibbles makes them in code (`ThemeBuilder`). Nothing to change; the result is what matters.
+
+## What follows from this
+
+Matching exactly means, in this order:
+1. Add the missing tokens to `Design/` and `Tokens.axaml`: Tool radius 8, control height 28, tool header 38, tab strip 38,
+   status bar 26, status item 22, stripe button 30, tab margin, padding and radius 7, and the row and icon sizes.
+2. Split `Size.Bar` into what it stands for.
+3. Restyle by component, in the order of the table above, and look at each next to Passenger.
+4. Only then think about replacing Fluent's templates with Nibbles' own control themes, which is the larger and riskier change.

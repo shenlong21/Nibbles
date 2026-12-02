@@ -36,6 +36,9 @@ public static class Hairlines
     /// <summary>The bar down the left of a selected row or a quotation.</summary>
     public static readonly Thickness Bar = new(Marker, 0, 0, 0);
 
+    /// <summary>A popup's edge: a line round it, the crown along its top.</summary>
+    public static readonly Thickness Popup = new(Width, Marker, Width, Width);
+
     /// <summary>The ring round a drop target.</summary>
     public static readonly Thickness Ring = new(Thick);
 }

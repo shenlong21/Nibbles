@@ -56,7 +56,7 @@ internal sealed class SettingsWindow : DialogWindow
 
     private static DockPanel Row(string name, Control control)
     {
-        DockPanel row = new() { Height = Sizes.Bar };
+        DockPanel row = new() { Height = Sizes.Control };
         DockPanel.SetDock(control, Dock.Right);
         control.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
         row.Children.Add(control);

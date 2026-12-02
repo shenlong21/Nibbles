@@ -13,6 +13,9 @@ public static class TextSizes
     /// <summary>Everything else.</summary>
     public const double Body = 13;
 
+    /// <summary>A tool window's title.</summary>
+    public const double Title = 14;
+
     /// <summary>The welcome screen's name.</summary>
     public const double Display = 28;
 

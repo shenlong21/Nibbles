@@ -369,7 +369,7 @@ internal sealed class MarkdownView : ScrollViewer
             Control mark = task is not null ? Box(task.Checked) : new TextBlock
             {
                 Text = list.IsOrdered ? $"{number++}." : "•",
-                Width = Sizes.Slim,
+                Width = Sizes.Control,
                 FontSize = size,
                 LineHeight = size * TextSizes.ProseLeading,
                 TextAlignment = TextAlignment.Right,

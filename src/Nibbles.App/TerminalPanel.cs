@@ -45,7 +45,7 @@ internal sealed class TerminalPanel : DockPanel
                 CopyRequested?.Invoke(server);
             }
         };
-        DockPanel bar = new() { Height = Sizes.Bar };
+        DockPanel bar = new() { Height = Sizes.Header };
         SetDock(hide, Dock.Right);
         bar.Children.Add(hide);
         SetDock(copy, Dock.Right);

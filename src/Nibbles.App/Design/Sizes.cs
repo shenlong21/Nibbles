@@ -7,20 +7,32 @@ public static class Sizes
     /// <summary>A list's or a tree's row.</summary>
     public const double Row = 24;
 
-    /// <summary>A button's or a field's least height.</summary>
-    public const double Control = 30;
+    /// <summary>A button's or a field's least height; a toolbar's button, a widget, a tab, a form row, a list's marker column.</summary>
+    public const double Control = 28;
 
-    /// <summary>A panel's header, a terminal's bar, a tab, a strip button, a form row.</summary>
-    public const double Bar = 32;
+    /// <summary>A tool window's header (a side panel's, a terminal's bar).</summary>
+    public const double Header = 38;
 
-    /// <summary>The breadcrumb bar and the status bar.</summary>
-    public const double Slim = 28;
+    /// <summary>The breadcrumb bar over an editor.</summary>
+    public const double Breadcrumb = 32;
+
+    /// <summary>The status bar.</summary>
+    public const double StatusBar = 26;
+
+    /// <summary>An item of the status bar.</summary>
+    public const double StatusItem = 22;
+
+    /// <summary>The stripe down the window's side.</summary>
+    public const double StripeBar = 40;
+
+    /// <summary>A button of the stripe.</summary>
+    public const double StripeButton = 30;
 
     /// <summary>The window's title bar and a dialog's.</summary>
     public const double TitleBar = 40;
 
     /// <summary>The strip the tabs stand in.</summary>
-    public const double TabStrip = 40;
+    public const double TabStrip = 38;
 
     /// <summary>A caption button (minimise, maximise, close).</summary>
     public const double CaptionButton = 46;
@@ -31,8 +43,11 @@ public static class Sizes
     /// <summary>The icon of a strip button.</summary>
     public const double IconLarge = 18;
 
-    /// <summary>An icon in a dense row (a changed file, a tab, a status item).</summary>
+    /// <summary>An icon in a dense row (a changed file, a tab).</summary>
     public const double IconSmall = 14;
+
+    /// <summary>An icon in the status bar.</summary>
+    public const double IconStatus = 12;
 
     /// <summary>A chevron or a close mark.</summary>
     public const double IconTiny = 10;

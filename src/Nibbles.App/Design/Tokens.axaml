@@ -27,26 +27,33 @@
   <Thickness x:Key="Hairline.Round">1</Thickness>
   <Thickness x:Key="Hairline.Underline">0,0,0,2</Thickness>
   <Thickness x:Key="Hairline.Bar">3,0,0,0</Thickness>
+  <Thickness x:Key="Hairline.Popup">1,3,1,1</Thickness>
   <Thickness x:Key="Hairline.Ring">2</Thickness>
 
   <!-- Radii -->
   <CornerRadius x:Key="Radius.Small">4</CornerRadius>
   <CornerRadius x:Key="Radius.Control">6</CornerRadius>
+  <CornerRadius x:Key="Radius.Tool">8</CornerRadius>
   <CornerRadius x:Key="Radius.Card">10</CornerRadius>
-  <CornerRadius x:Key="Radius.Tab">6,6,0,0</CornerRadius>
+  <CornerRadius x:Key="Radius.Tab">7</CornerRadius>
   <CornerRadius x:Key="Radius.None">0</CornerRadius>
 
   <!-- Sizes -->
   <x:Double x:Key="Size.Row">24</x:Double>
-  <x:Double x:Key="Size.Control">30</x:Double>
-  <x:Double x:Key="Size.Bar">32</x:Double>
-  <x:Double x:Key="Size.Slim">28</x:Double>
+  <x:Double x:Key="Size.Control">28</x:Double>
+  <x:Double x:Key="Size.Header">38</x:Double>
+  <x:Double x:Key="Size.Breadcrumb">32</x:Double>
+  <x:Double x:Key="Size.StatusBar">26</x:Double>
+  <x:Double x:Key="Size.StatusItem">22</x:Double>
+  <x:Double x:Key="Size.StripeBar">40</x:Double>
+  <x:Double x:Key="Size.StripeButton">30</x:Double>
   <x:Double x:Key="Size.TitleBar">40</x:Double>
-  <x:Double x:Key="Size.TabStrip">40</x:Double>
+  <x:Double x:Key="Size.TabStrip">38</x:Double>
   <x:Double x:Key="Size.CaptionButton">46</x:Double>
   <x:Double x:Key="Size.Icon">16</x:Double>
   <x:Double x:Key="Size.IconLarge">18</x:Double>
   <x:Double x:Key="Size.IconSmall">14</x:Double>
+  <x:Double x:Key="Size.IconStatus">12</x:Double>
   <x:Double x:Key="Size.IconTiny">10</x:Double>
   <x:Double x:Key="Size.Stripe">12</x:Double>
   <x:Double x:Key="Size.Dot">8</x:Double>
@@ -75,6 +82,7 @@
   <x:Double x:Key="Text.Small">11</x:Double>
   <x:Double x:Key="Text.Caption">12</x:Double>
   <x:Double x:Key="Text.Body">13</x:Double>
+  <x:Double x:Key="Text.Title">14</x:Double>
   <x:Double x:Key="Text.Display">28</x:Double>
   <x:Double x:Key="Text.EditorLeast">8</x:Double>
   <x:Double x:Key="Text.EditorMost">32</x:Double>
@@ -97,13 +105,18 @@
   <Thickness x:Key="Inset.Group">16</Thickness>
   <Thickness x:Key="Inset.Page">20</Thickness>
   <Thickness x:Key="Inset.Screen">32</Thickness>
-  <Thickness x:Key="Inset.Button">12,6</Thickness>
+  <Thickness x:Key="Inset.Button">12,0</Thickness>
   <Thickness x:Key="Inset.Flat">8,4</Thickness>
-  <Thickness x:Key="Inset.Field">8,6</Thickness>
-  <Thickness x:Key="Inset.MenuItem">8,6</Thickness>
+  <Thickness x:Key="Inset.Field">8,4,6,4</Thickness>
+  <Thickness x:Key="Inset.MenuItem">12,2,12,4</Thickness>
   <Thickness x:Key="Inset.Row">8,0,4,0</Thickness>
   <Thickness x:Key="Inset.Chip">6,2</Thickness>
-  <Thickness x:Key="Inset.Tab">2,4,2,0</Thickness>
+  <Thickness x:Key="Inset.Tab">2,5</Thickness>
+  <Thickness x:Key="Inset.TabLabel">10,0,6,0</Thickness>
+  <Thickness x:Key="Inset.StatusItem">6,0</Thickness>
+  <Thickness x:Key="Inset.Stripe">0,2</Thickness>
+  <Thickness x:Key="Inset.ToolTitle">14,0,0,0</Thickness>
+  <Thickness x:Key="Inset.Footer">16,10</Thickness>
   <Thickness x:Key="Inset.None">0</Thickness>
   <Thickness x:Key="Inset.Card">12,8</Thickness>
   <Thickness x:Key="Inset.Ring">-2</Thickness>
@@ -114,6 +127,8 @@
 
   <!-- Shadows: what lifts a card or a menu off the window. -->
   <BoxShadows x:Key="Shadow.Card">0 8 24 0 #59000000</BoxShadows>
+  <BoxShadows x:Key="Shadow.Popup">0 6 20 0 #80000000</BoxShadows>
+  <BoxShadows x:Key="Shadow.Tab">0 1 2 0 #1F000000</BoxShadows>
 
   <!-- Popups -->
   <x:Double x:Key="Popup.Narrow">400</x:Double>

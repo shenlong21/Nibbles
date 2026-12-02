@@ -17,16 +17,16 @@ public static class Insets
     public static readonly Thickness Screen = new(Gaps.Screen);
 
     /// <summary>A button with words.</summary>
-    public static readonly Thickness Button = new(Gaps.Wide, Gaps.Small);
+    public static readonly Thickness Button = new(Gaps.Wide, 0);
 
     /// <summary>A flat button: a title bar's, a crumb, a status item.</summary>
     public static readonly Thickness Flat = new(Gaps.Normal, Gaps.Tight);
 
     /// <summary>A text field.</summary>
-    public static readonly Thickness Field = new(Gaps.Normal, Gaps.Small);
+    public static readonly Thickness Field = new(Gaps.Normal, Gaps.Tight, Gaps.Small, Gaps.Tight);
 
     /// <summary>A menu item.</summary>
-    public static readonly Thickness MenuItem = new(Gaps.Normal, Gaps.Small);
+    public static readonly Thickness MenuItem = new(Gaps.Wide, Gaps.Hair, Gaps.Wide, Gaps.Tight);
 
     /// <summary>A row of a list: its words' inset from its edges.</summary>
     public static readonly Thickness Row = new(Gaps.Normal, 0, Gaps.Tight, 0);
@@ -34,8 +34,23 @@ public static class Insets
     /// <summary>A key chip or a small tag.</summary>
     public static readonly Thickness Chip = new(Gaps.Small, Gaps.Hair);
 
-    /// <summary>A tab: a little room round it, none under it where its underline stands.</summary>
-    public static readonly Thickness Tab = new(Gaps.Hair, Gaps.Tight, Gaps.Hair, 0);
+    /// <summary>A tab: a little room at its sides, and above and below what the strip has over the tab's height.</summary>
+    public static readonly Thickness Tab = new(Gaps.Hair, (Sizes.TabStrip - Sizes.Control) / 2);
+
+    /// <summary>What a tab holds: its words, its close mark nearer its edge.</summary>
+    public static readonly Thickness TabLabel = new(Gaps.Normal + Gaps.Hair, 0, Gaps.Small, 0);
+
+    /// <summary>An item of the status bar.</summary>
+    public static readonly Thickness StatusItem = new(Gaps.Small, 0);
+
+    /// <summary>A button of the stripe: a little room above and below, centred between the sides.</summary>
+    public static readonly Thickness Stripe = new(0, Gaps.Hair);
+
+    /// <summary>A tool window's title, in from the edge.</summary>
+    public static readonly Thickness ToolTitle = new(Gaps.Wide + Gaps.Hair, 0, 0, 0);
+
+    /// <summary>A dialog's foot.</summary>
+    public static readonly Thickness Footer = new(Gaps.Group, Gaps.Normal + Gaps.Hair);
 
     /// <summary>None: a tab that fills its strip.</summary>
     public static readonly Thickness None = new(0);
