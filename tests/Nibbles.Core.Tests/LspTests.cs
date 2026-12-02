@@ -1,0 +1,168 @@
+using System.IO.Pipelines;
+using System.Text;
+using System.Text.Json.Nodes;
+using Nibbles.Core;
+using Nibbles.Core.Lsp;
+using Xunit;
+
+namespace Nibbles.Core.Tests;
+
+public class LspTests
+{
+    [Fact]
+    public void Positions_and_offsets_agree()
+    {
+        const string text = "one\r\ntwo\nthree";
+        Assert.Equal(0, LspText.OffsetOf(text, new LspPosition(0, 0)));
+        Assert.Equal(5, LspText.OffsetOf(text, new LspPosition(1, 0)));
+        Assert.Equal(3, LspText.OffsetOf(text, new LspPosition(0, 99)));   // past the end of a CRLF line stops before it
+        Assert.Equal(text.Length, LspText.OffsetOf(text, new LspPosition(9, 0)));
+        Assert.Equal(new LspPosition(2, 2), LspText.PositionOf(text, text.IndexOf("ree", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void Edits_apply_last_to_first_against_the_original_text()
+    {
+        const string text = "abc def ghi";
+        LspTextEdit[] edits =
+        [
+            new(new LspRange(new LspPosition(0, 0), new LspPosition(0, 3)), "ABCD"),
+            new(new LspRange(new LspPosition(0, 8), new LspPosition(0, 11)), "G"),
+        ];
+        Assert.Equal("ABCD def G", LspText.Apply(text, edits));
+    }
+
+    [Fact]
+    public void Diagnostics_become_editor_diagnostics()
+    {
+        JsonNode list = JsonNode.Parse("""
+            [{"range":{"start":{"line":1,"character":2},"end":{"line":1,"character":5}},"severity":2,"message":"Unused","source":"PSScriptAnalyzer","code":"PSUse"},
+             {"range":{"start":{"line":0,"character":1},"end":{"line":1,"character":0}},"severity":1,"message":"Two lines"}]
+            """)!;
+        IReadOnlyList<Diagnostic> found = LspText.ReadDiagnostics(list, "abcdef\nxyzuvw");
+        Assert.Equal(new Diagnostic(2, 3, 3, Severity.Warning, "Unused (PSUse)", "PSScriptAnalyzer"), found[0]);
+        Assert.Equal(new Diagnostic(1, 2, 5, Severity.Error, "Two lines"), found[1]);
+    }
+
+    [Fact]
+    public void Hover_contents_come_in_four_shapes()
+    {
+        Assert.Equal("plain", LspText.HoverMarkdown(JsonNode.Parse("\"plain\"")));
+        Assert.Equal("**md**", LspText.HoverMarkdown(JsonNode.Parse("""{"kind":"markdown","value":"**md**"}""")));
+        Assert.Equal("```ps1\nGet-Item\n```", LspText.HoverMarkdown(JsonNode.Parse("""{"language":"ps1","value":"Get-Item"}""")));
+        Assert.Equal("a\n\nb", LspText.HoverMarkdown(JsonNode.Parse("""["a",{"value":"b"}]""")));
+    }
+
+    [Fact]
+    public void Completions_read_both_list_shapes_and_their_edit_range()
+    {
+        JsonNode list = JsonNode.Parse("""
+            {"isIncomplete":false,"items":[
+              {"label":"Get-ChildItem","kind":3,"detail":"cmdlet","documentation":{"kind":"markdown","value":"Lists"},
+               "textEdit":{"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":3}},"newText":"Get-ChildItem"}},
+              {"label":"echo","insertText":"echo ","insertTextFormat":2}]}
+            """)!;
+        IReadOnlyList<LspCompletionItem> items = LspText.ReadCompletions(list);
+        Assert.Equal(2, items.Count);
+        Assert.Equal("Lists", items[0].Documentation);
+        Assert.Equal(new LspRange(new LspPosition(0, 0), new LspPosition(0, 3)), items[0].Edit);
+        Assert.Equal("echo ", items[1].InsertText);
+        Assert.True(items[1].Snippet);
+        Assert.Single(LspText.ReadCompletions(JsonNode.Parse("""[{"label":"x"}]""")));
+    }
+
+    [Fact]
+    public void Definitions_read_locations_and_links()
+    {
+        string uri = LspText.ToUri(Path.Combine(Path.GetTempPath(), "a.ps1"));
+        JsonNode one = JsonNode.Parse("""{"uri":"URI","range":{"start":{"line":3,"character":1},"end":{"line":3,"character":4} } }""".Replace("URI", uri))!;
+        JsonNode link = JsonNode.Parse("""[{"targetUri":"URI","targetSelectionRange":{"start":{"line":7,"character":0},"end":{"line":7,"character":2} } }]""".Replace("URI", uri))!;
+        Assert.Equal(3, LspText.ReadLocations(one)[0].Range.Start.Line);
+        Assert.Equal(7, LspText.ReadLocations(link)[0].Range.Start.Line);
+        Assert.Empty(LspText.ReadLocations(null));
+    }
+
+    [Fact]
+    public void A_rename_gives_its_edits_by_file()
+    {
+        string a = Path.Combine(Path.GetTempPath(), "a.sh");
+        string b = Path.Combine(Path.GetTempPath(), "b.sh");
+        JsonNode edit = JsonNode.Parse($$$"""
+            {"changes":{"{{{LspText.ToUri(a)}}}":[{"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":1}},"newText":"x"}]},
+             "documentChanges":[{"textDocument":{"uri":"{{{LspText.ToUri(b)}}}","version":1},"edits":[{"range":{"start":{"line":1,"character":0},"end":{"line":1,"character":1}},"newText":"y"}]}]}
+            """)!;
+        IReadOnlyDictionary<string, IReadOnlyList<LspTextEdit>> byFile = LspText.ReadWorkspaceEdit(edit);
+        Assert.Equal("x", byFile[a][0].NewText);
+        Assert.Equal("y", byFile[b][0].NewText);
+    }
+
+    [Fact]
+    public void A_signature_names_its_parameters_by_text_or_by_span()
+    {
+        JsonNode help = JsonNode.Parse("""
+            {"signatures":[{"label":"Copy-Item -Path -Destination","parameters":[{"label":[10,15]},{"label":"-Destination"}],"activeParameter":1}],"activeSignature":0}
+            """)!;
+        LspSignature signature = LspText.ReadSignature(help)!;
+        Assert.Equal(["-Path", "-Destination"], signature.Parameters);
+        Assert.Equal(1, signature.Active);
+        Assert.Null(LspText.ReadSignature(JsonNode.Parse("""{"signatures":[]}""")));
+    }
+
+    [Fact]
+    public async Task A_session_talks_to_a_server_over_streams()
+    {
+        Pipe toServer = new();
+        Pipe fromServer = new();
+        using LspConnection serverSide = new(toServer.Reader.AsStream(), fromServer.Writer.AsStream());
+        serverSide.Notified += (method, parameters) =>
+        {
+            if (method == "textDocument/didOpen")
+            {
+                _ = serverSide.NotifyAsync("textDocument/publishDiagnostics", new JsonObject
+                {
+                    ["uri"] = parameters!["textDocument"]!["uri"]!.GetValue<string>(),
+                    ["diagnostics"] = JsonNode.Parse("""[{"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":2}},"message":"Bad"}]"""),
+                });
+            }
+        };
+        // The fake server answers initialize and hover itself: it reads what the client sends by a second connection's loop.
+        using LspSession session = new(new LspConnection(fromServer.Reader.AsStream(), toServer.Writer.AsStream()));
+
+        string path = Path.Combine(Path.GetTempPath(), "fake.ps1");
+        TaskCompletionSource<(string, JsonNode?)> published = new();
+        session.Diagnosed += (file, list) => published.TrySetResult((file, list));
+        await session.OpenAsync(path, "powershell", 1, "ab");
+        (string file, JsonNode? diagnostics) = await published.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(Path.GetFullPath(path), file, ignoreCase: true);
+        Assert.Equal("Bad", diagnostics![0]!["message"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_request_is_answered_and_a_server_error_is_thrown()
+    {
+        Pipe toServer = new();
+        Pipe fromServer = new();
+        using LspConnection server = new(toServer.Reader.AsStream(), fromServer.Writer.AsStream());
+        // A raw reader on the client's side of the wire answers requests: here by echoing a result, or an error for "fail".
+        using LspConnection client = new(fromServer.Reader.AsStream(), toServer.Writer.AsStream());
+        server.Notified += (_, _) => { };
+        Task<JsonNode?> asked = client.RequestAsync("echo", new JsonObject { ["x"] = 1 });
+        // The server end does not answer requests by itself, so the request is answered by writing its response by hand.
+        await Respond(fromServer.Writer.AsStream(), 1, """{"jsonrpc":"2.0","id":1,"result":{"ok":true}}""");
+        Assert.True((await asked.WaitAsync(TimeSpan.FromSeconds(5)))!["ok"]!.GetValue<bool>());
+
+        Task<JsonNode?> failing = client.RequestAsync("fail", null);
+        await Respond(fromServer.Writer.AsStream(), 2, """{"jsonrpc":"2.0","id":2,"error":{"code":-32601,"message":"nope"}}""");
+        LspException error = await Assert.ThrowsAsync<LspException>(() => failing.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal(-32601, error.Code);
+    }
+
+    private static async Task Respond(Stream wire, int id, string json)
+    {
+        _ = id;
+        byte[] body = Encoding.UTF8.GetBytes(json);
+        await wire.WriteAsync(Encoding.ASCII.GetBytes($"Content-Length: {body.Length}\r\n\r\n"));
+        await wire.WriteAsync(body);
+        await wire.FlushAsync();
+    }
+}
