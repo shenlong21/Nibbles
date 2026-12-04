@@ -3,6 +3,8 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Nibbles.Core;
 
+using Nibbles.App.Terminals;
+
 namespace Nibbles.App;
 
 /// <summary>Go to File, Find in Files and the command palette.</summary>
@@ -73,9 +75,9 @@ internal sealed partial class MainWindow
             new("Save", "Ctrl+S", () => Active?.Save()),
             new("Close Tab", "Ctrl+W", () => Close(Tabs.SelectedItem as ITab)),
             new("Toggle Side Panel", "Ctrl+B", () => ShowSidePanel(!SidePanel.IsVisible)),
-            new("Toggle Terminal", "Ctrl+`", () => OnToggleTerminal(this, none)),
-            new("New PowerShell Terminal", "Ctrl+Shift+`", () => NewTerminal(ShellType.PowerShell)),
-            new("New Git Bash Terminal", string.Empty, () => NewTerminal(ShellType.GitBash)),
+            new("Toggle Terminal", "Ctrl+`", terminal.Toggle),
+            new("New PowerShell Terminal", "Ctrl+Shift+`", () => terminal.New(ShellType.PowerShell)),
+            new("New Git Bash Terminal", string.Empty, () => terminal.New(ShellType.GitBash)),
             new("Show Explorer", "Ctrl+Shift+E", () => ShowView(ExplorerStrip)),
             new("Show Git", "Ctrl+Shift+G", () => ShowView(GitStrip)),
             new("Appearance: Follow Windows", string.Empty, () => SetAppearance("System")),
@@ -88,7 +90,7 @@ internal sealed partial class MainWindow
         ];
         if (Active is { } tab && Shells.ForScript(tab.Path) is not null)
         {
-            commands.Insert(0, new("Run Script or Selection", string.Empty, () => Run(tab, tab.Selection)));
+            commands.Insert(0, new("Run Script or Selection", string.Empty, () => terminal.Run(tab, tab.Selection)));
         }
         if (scm.Repository is not null && scm.Status is { } status)
         {
@@ -138,12 +140,6 @@ internal sealed partial class MainWindow
         string? selected = Active?.Selection is { } text && !text.Contains('\n') ? text : null;
         ShowView(SearchStrip);
         FileSearch.Start(selected);
-    }
-
-    private void NewTerminal(ShellType type)
-    {
-        ShowTerminal(true);
-        Terminals.Open(type);
     }
 
     /// <summary>Brings a view into the side panel, leaving it there if it already is.</summary>

@@ -4,6 +4,8 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 
+using Nibbles.App.Terminals;
+
 namespace Nibbles.App;
 
 /// <summary>Terminals that move between the bottom panel and the editor's tabs, and tabs that come back.</summary>
@@ -108,7 +110,7 @@ internal sealed partial class MainWindow
         tab.Release();
         if (show)
         {
-            ShowTerminal(true);
+            terminal.Show(true);
         }
         Terminals.Adopt(tab.Handle);
     }

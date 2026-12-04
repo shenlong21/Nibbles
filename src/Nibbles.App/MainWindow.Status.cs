@@ -29,7 +29,7 @@ internal sealed partial class MainWindow
                 ShowCommands();
                 break;
             case "terminal":
-                OnToggleTerminal(this, new Avalonia.Interactivity.RoutedEventArgs());
+                terminal.Toggle();
                 break;
             case "connection":
                 EditConnection(null);

@@ -6,7 +6,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Terminals;
 
 /// <summary>The terminal tabs under the editor.</summary>
 internal sealed class TerminalPanel : DockPanel

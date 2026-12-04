@@ -5,7 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Terminals;
 
 /// <summary>A terminal shown as one of the editor's tabs.</summary>
 internal sealed class TerminalTab : ITab

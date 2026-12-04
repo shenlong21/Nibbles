@@ -3,6 +3,7 @@
         xmlns:app="using:Nibbles.App"
         xmlns:ui="using:Nibbles.Ui"
         xmlns:scm="using:Nibbles.App.SourceControl"
+        xmlns:terminals="using:Nibbles.App.Terminals"
         x:Class="Nibbles.App.MainWindow"
         Icon="avares://nibbles/Assets/Icon.png"
         Title="Nibbles" Width="{StaticResource Size.WindowWidth}" Height="{StaticResource Size.WindowHeight}"
@@ -197,7 +198,7 @@
       </DockPanel>
       <ui:HairlineSplitter Grid.Row="1" x:Name="TerminalSplitter" Background="{DynamicResource BorderLineBrush}"
                     ResizeDirection="Rows" IsVisible="False" />
-      <app:TerminalPanel Grid.Row="2" x:Name="Terminals" IsVisible="False" />
+      <terminals:TerminalPanel Grid.Row="2" x:Name="Terminals" IsVisible="False" />
       <!-- Where a dragged terminal would land. -->
       <Border x:Name="DropHint" Grid.RowSpan="3" IsVisible="False" IsHitTestVisible="False" HorizontalAlignment="Left"
               VerticalAlignment="Top" BorderThickness="{StaticResource Hairline.Ring}" CornerRadius="{StaticResource Radius.Control}" BorderBrush="{DynamicResource AccentBrush}"

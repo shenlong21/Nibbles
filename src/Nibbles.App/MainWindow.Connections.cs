@@ -106,10 +106,9 @@ internal sealed partial class MainWindow
             }
         }));
 
-        ShowTerminal(true);
         try
         {
-            Terminals.OpenConnection(connection, ssh, Ssh.Arguments(connection), askPass.Variables(helper), askPass);
+            terminal.OpenConnection(connection, ssh, Ssh.Arguments(connection), askPass.Variables(helper), askPass);
         }
         catch (Exception failed) when (failed is Win32Exception or IOException)
         {

@@ -26,7 +26,7 @@ internal sealed partial class MainWindow
         }
         sideWidth = new GridLength(Math.Clamp(layout.SideWidth, Sizes.SideLeast, Sizes.SideMost));
         Body.ColumnDefinitions[1].Width = sideWidth;
-        terminalHeight = new GridLength(Math.Clamp(layout.TerminalHeight, Sizes.PanelLeast, Sizes.PanelMost));
+        terminal.Height = layout.TerminalHeight;
         if (!layout.SideShown)
         {
             ShowSidePanel(false);
@@ -79,7 +79,7 @@ internal sealed partial class MainWindow
             WindowState == WindowState.Maximized,
             SidePanel.IsVisible ? Body.ColumnDefinitions[1].Width.Value : sideWidth.Value,
             SidePanel.IsVisible,
-            Terminals.IsVisible ? Work.RowDefinitions[2].Height.Value : terminalHeight.Value);
+            terminal.Height);
         try
         {
             session.Save(SessionFile);

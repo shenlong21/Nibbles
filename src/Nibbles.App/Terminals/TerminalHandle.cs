@@ -4,7 +4,7 @@ using Avalonia.Threading;
 using Nibbles.Core;
 using Nibbles.Terminal;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Terminals;
 
 /// <summary>A running terminal: its shell, its view, and what it is. It lives in the bottom panel or in the editor's
 /// tab bar, and moves between them without its shell noticing.</summary>

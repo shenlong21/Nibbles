@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Nibbles.Core;
 
 using Nibbles.App.SourceControl;
+using Nibbles.App.Terminals;
 
 namespace Nibbles.App;
 
@@ -59,7 +60,7 @@ internal sealed partial class MainWindow
             Item("Search", () => ShowView(SearchStrip)),
             Item("Git", () => ShowView(GitStrip), Shortcuts.Git),
             Item("Connections", () => ShowView(ConnectionsStrip)),
-            Item("Terminal", () => OnToggleTerminal(this, none), Shortcuts.Terminal),
+            Item("Terminal", terminal.Toggle, Shortcuts.Terminal),
             Item("Side Panel", () => ShowSidePanel(!SidePanel.IsVisible), Shortcuts.SidePanel),
             Item(settings.WordWrap ? "✓ Word Wrap" : "Word Wrap", ToggleWordWrap, Shortcuts.WordWrap),
             null,
@@ -81,10 +82,10 @@ internal sealed partial class MainWindow
             Item("Fold All", () => editor?.FoldAll(true), enabled: source),
             Item("Unfold All", () => editor?.FoldAll(false), enabled: source)));
         menu.Items.Add(Sub("Run",
-            Item("Run Script or Selection", () => Run(editor!, editor!.Selection), enabled: file && Shells.ForScript(editor!.Path) is not null)));
+            Item("Run Script or Selection", () => terminal.Run(editor!, editor!.Selection), enabled: file && Shells.ForScript(editor!.Path) is not null)));
         menu.Items.Add(Sub("Tools",
-            Item("New PowerShell Terminal", () => NewTerminal(ShellType.PowerShell), Shortcuts.NewTerminal),
-            Item("New Git Bash Terminal", () => NewTerminal(ShellType.GitBash)),
+            Item("New PowerShell Terminal", () => terminal.New(ShellType.PowerShell), Shortcuts.NewTerminal),
+            Item("New Git Bash Terminal", () => terminal.New(ShellType.GitBash)),
             null,
             Item("New Connection…", () => EditConnection(null))));
         GitStatus? status = scm.Status;
@@ -173,11 +174,7 @@ internal sealed partial class MainWindow
         {
             diff.FontSize = size;
         }
-        Terminals.TerminalFontSize = size;
-        foreach (TerminalTab terminal in tabs.OfType<TerminalTab>())
-        {
-            terminal.Handle.View.FontSize = size;
-        }
+        terminal.FontSize = size;
         settings.Save();
     }
 

@@ -14,6 +14,8 @@ using Nibbles.Terminal;
 
 using Nibbles.App.SourceControl;
 
+using Nibbles.App.Terminals;
+
 namespace Nibbles.App;
 
 internal sealed partial class MainWindow : Window
@@ -25,14 +27,13 @@ internal sealed partial class MainWindow : Window
     private readonly DispatcherTimer diskChanged = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private ExplorerNode root = null!;
     private readonly SourceControlController scm;
+    private readonly TerminalsController terminal;
     private FileSystemWatcher? watcher;
     private CancellationTokenSource? filtering;
     private GridLength sideWidth = new(Sizes.SidePanel);
 
     /// <summary>The strip button of the view the side panel holds.</summary>
     private Button sideButton = null!;
-    private GridLength terminalHeight = new(Sizes.PanelFirst);
-    private readonly string runFolder = Path.Combine(Path.GetTempPath(), "nibbles-run", Guid.NewGuid().ToString("N"));
 
     public MainWindow(Settings settings, string folder)
     {
@@ -45,6 +46,7 @@ internal sealed partial class MainWindow : Window
         Tabs.ItemsSource = tabs;
         tabs.CollectionChanged += (_, _) => AllTabs.IsVisible = tabs.Count > 1;
         AllTabs.Click += (_, _) => ShowAllTabs();
+        terminal = new TerminalsController(this, Terminals, TerminalSplitter, TerminalStrip, Work.RowDefinitions[1], Work.RowDefinitions[2]);
         scm = new SourceControlController(this, GitChanges, BranchButton, BranchName, BranchStatusPanel, BranchStatus, ChangesStatus);
         StartCommands();
         StartMenu();
@@ -113,8 +115,6 @@ internal sealed partial class MainWindow : Window
             }
         };
         AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
-        Terminals.TerminalFontSize = settings.FontSize;
-        Terminals.HideRequested += () => ShowTerminal(false);
 
         diskChanged.Tick += (_, _) =>
         {
@@ -132,8 +132,7 @@ internal sealed partial class MainWindow : Window
         {
             watcher?.Dispose();
             languageServers.Dispose();
-            Terminals.Shutdown(tabs.OfType<TerminalTab>().Select(tab => tab.Handle));
-            DeleteRunFolder();
+            terminal.Shutdown();
         };
 
         OpenFolder(folder);
@@ -159,7 +158,7 @@ internal sealed partial class MainWindow : Window
             tab.Editor.WordWrap = settings.WordWrap;
             tab.Editor.TextArea.Caret.PositionChanged += (_, _) => ShowCaret();
             tab.PropertyChanged += (_, _) => ShowProblem();
-            tab.RunRequested += selection => Run(tab, selection);
+            tab.RunRequested += selection => terminal.Run(tab, selection);
             tab.FileRequested += OpenFile;
             tab.ProblemChanged += (_, _) => ShowCaret();
             tabs.Add(tab);
@@ -216,7 +215,7 @@ internal sealed partial class MainWindow : Window
     private void OpenFolder(string folder)
     {
         root = new ExplorerNode(folder, true, scm.Decorations);
-        Terminals.Folder = folder;
+        terminal.Folder = folder;
         FileSearch.Folder = folder;
         FileSearch.Clear();
         ShowConnections();
@@ -441,20 +440,7 @@ internal sealed partial class MainWindow : Window
         if ((e.PhysicalKey == PhysicalKey.Backquote || e.Key == Key.OemTilde) && e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
             e.Handled = true;
-            if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
-            {
-                ShowTerminal(true);
-                Terminals.Open(ShellType.PowerShell);
-            }
-            else if (Terminals.IsVisible && !Terminals.IsKeyboardFocusWithin)
-            {
-                // Showing but elsewhere: go to it rather than hide it, as VS Code does.
-                Terminals.FocusActive();
-            }
-            else
-            {
-                OnToggleTerminal(this, new RoutedEventArgs());
-            }
+            terminal.Key(e.KeyModifiers.HasFlag(KeyModifiers.Shift), Terminals.IsKeyboardFocusWithin);
             return;
         }
         if (e.Source is not TerminalView)
@@ -668,7 +654,7 @@ internal sealed partial class MainWindow : Window
         Button button = (Button)sender!;
         if (button == TerminalStrip)
         {
-            OnToggleTerminal(this, new RoutedEventArgs());
+            terminal.Toggle();
             return;
         }
         if (button.Classes.Contains(StyleClasses.Active) && SidePanel.IsVisible)
@@ -713,78 +699,6 @@ internal sealed partial class MainWindow : Window
         {
             // Nothing is picked out while the panel is away.
             button.Classes.Set(StyleClasses.Active, shown && button == sideButton);
-        }
-    }
-
-    private void OnToggleTerminal(object? sender, RoutedEventArgs e)
-    {
-        bool show = !Terminals.IsVisible;
-        ShowTerminal(show);
-        if (!show)
-        {
-            Active?.Editor.TextArea.Focus();
-        }
-        else if (!Terminals.HasTabs)
-        {
-            Terminals.Open(ShellType.PowerShell);
-        }
-        else
-        {
-            Terminals.FocusActive();
-        }
-    }
-
-    private void ShowTerminal(bool shown)
-    {
-        RowDefinition row = Work.RowDefinitions[2];
-        if (!shown && Terminals.IsVisible)
-        {
-            terminalHeight = row.Height;
-        }
-        if (shown != Terminals.IsVisible)
-        {
-            row.Height = shown ? terminalHeight : new GridLength(0);
-            row.MinHeight = shown ? Sizes.PanelLeast : 0;
-            Work.RowDefinitions[1].Height = new GridLength(shown ? Gaps.Tight : 0);
-        }
-        Terminals.IsVisible = shown;
-        TerminalSplitter.IsVisible = shown;
-        TerminalStrip.Classes.Set(StyleClasses.Active, shown);
-    }
-
-    /// <summary>Saves, then runs the file, or the selected text where there is some.</summary>
-    private void Run(EditorTab tab, string? selection)
-    {
-        if (Shells.ForScript(tab.Path) is not { } shell)
-        {
-            return;
-        }
-        tab.Save();
-        if (tab.Dirty)
-        {
-            // The problem bar says why; running the old file would mislead.
-            return;
-        }
-        Try(() =>
-        {
-            string script = selection is null ? tab.Path : Shells.WriteSelection(shell, runFolder, selection);
-            ShowTerminal(true);
-            Terminals.Run(shell, script, tab.Path);
-        });
-    }
-
-    private void DeleteRunFolder()
-    {
-        try
-        {
-            if (Directory.Exists(runFolder))
-            {
-                Directory.Delete(runFolder, true);
-            }
-        }
-        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
-        {
-            // Left in the temporary folder, which Windows clears.
         }
     }
 

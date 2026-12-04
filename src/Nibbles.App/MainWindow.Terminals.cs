@@ -1,0 +1,15 @@
+using Nibbles.App.Terminals;
+
+namespace Nibbles.App;
+
+/// <summary>The window as the terminals see it (<see cref="ITerminalsHost"/>).</summary>
+internal sealed partial class MainWindow : ITerminalsHost
+{
+    double ITerminalsHost.FontSize => settings.FontSize;
+
+    IEnumerable<ITab> ITerminalsHost.OpenTabs => tabs;
+
+    void ITerminalsHost.FocusEditor() => Active?.Editor.TextArea.Focus();
+
+    void ITerminalsHost.Try(Action work) => Try(work);
+}
