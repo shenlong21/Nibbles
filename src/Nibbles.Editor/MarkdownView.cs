@@ -76,8 +76,8 @@ public sealed class MarkdownView : ScrollViewer
         switch (block)
         {
             case HeadingBlock heading:
-                double scale = heading.Level switch { 1 => 2.0, 2 => 1.55, 3 => 1.3, 4 => 1.15, _ => 1.0 };
-                SelectableTextBlock title = Text(heading.Inline, size * scale);
+                double step = heading.Level switch { 1 => TextSizes.HeadingOne, 2 => TextSizes.HeadingTwo, _ => TextSizes.Prose };
+                SelectableTextBlock title = Text(heading.Inline, size * step / TextSizes.Prose);
                 title.FontWeight = FontWeight.SemiBold;
                 into.Add(heading.Level <= 2 ? Ruled(title) : title);
                 break;

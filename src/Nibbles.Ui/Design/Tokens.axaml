@@ -107,7 +107,10 @@
   <x:Double x:Key="Text.EditorMost">32</x:Double>
   <x:Double x:Key="Text.EditorFirst">14</x:Double>
   <x:Double x:Key="Text.EditorLeading">1.2</x:Double>
-  <x:Double x:Key="Text.ProseLeading">1.55</x:Double>
+  <x:Double x:Key="Text.Prose">14</x:Double>
+  <x:Double x:Key="Text.HeadingOne">20</x:Double>
+  <x:Double x:Key="Text.HeadingTwo">17</x:Double>
+  <x:Double x:Key="Text.ProseLeading">1.5</x:Double>
   <x:Double x:Key="Text.CodeLeading">1.45</x:Double>
   <x:Double x:Key="Text.CodeScale">0.95</x:Double>
 
