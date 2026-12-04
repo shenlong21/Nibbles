@@ -444,10 +444,12 @@ public sealed class MarkdownView : ScrollViewer
                     content.SetValue(TextElement.FontWeightProperty, FontWeight.SemiBold);
                 }
                 // The rules between cells only: the table's frame draws its edges.
+                bool beforeAnother = c < columns - 1;
+                bool aboveAnother = r < rows.Count - 1;
                 Border cell = new()
                 {
                     BorderBrush = Resource(BrushKeys.PopupBorder),
-                    BorderThickness = new Thickness(0, 0, c < columns - 1 ? Hairlines.Width : 0, r < rows.Count - 1 ? Hairlines.Width : 0),
+                    BorderThickness = new Thickness(0, 0, beforeAnother ? Hairlines.Width : 0, aboveAnother ? Hairlines.Width : 0),
                     Padding = new Thickness(Gaps.Normal, Gaps.Small),
                     Background = rows[r].IsHeader ? Resource(BrushKeys.Hover) : null,
                     Child = content,
