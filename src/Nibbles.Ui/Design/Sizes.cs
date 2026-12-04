@@ -126,6 +126,9 @@ public static class Sizes
     /// <summary>The most a list under a search box shows before it scrolls.</summary>
     public const double ListMost = 360;
 
+    /// <summary>The widest a row's detail is (a command's note), so the row's name keeps its room.</summary>
+    public const double RowDetail = 300;
+
     /// <summary>A preview of a file under a popup's list (Find in Files).</summary>
     public const double Preview = 180;
 

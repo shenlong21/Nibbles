@@ -82,6 +82,7 @@
   <x:Double x:Key="Size.TextAreaLeast">56</x:Double>
   <x:Double x:Key="Size.TextAreaMost">140</x:Double>
   <x:Double x:Key="Size.ListMost">360</x:Double>
+  <x:Double x:Key="Size.RowDetail">300</x:Double>
   <x:Double x:Key="Size.Preview">180</x:Double>
   <x:Double x:Key="Size.Reading">880</x:Double>
   <x:Double x:Key="Size.Cell">400</x:Double>

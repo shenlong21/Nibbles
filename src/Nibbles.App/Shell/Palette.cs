@@ -1,9 +1,7 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Layout;
 using Avalonia.Media;
 using Nibbles.Core.Files;
 
@@ -42,8 +40,10 @@ internal sealed class Palette : Border
             {
                 return row;
             }
-            TextBlock note = new() { Text = choice.Note, Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center };
-            DockPanel.SetDock(note, Dock.Right);
+            // The note gives way to the name: cut short where it is longer than a row's detail may be.
+            TextBlock note = ListRow.DetailText();
+            note.Text = choice.Note;
+            note.MaxWidth = Sizes.RowDetail;
             row.Children.Add(note);
             row.Children.Add(new TextBlock { Text = choice.Name, TextTrimming = TextTrimming.CharacterEllipsis });
             return row;
@@ -51,13 +51,8 @@ internal sealed class Palette : Border
 
         typed.TextChanged += (_, _) => Filter();
         typed.AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
-        list.Tapped += (_, e) =>
-        {
-            if ((e.Source as Visual)?.DataContext is Choice choice)
-            {
-                Pick(choice);
-            }
-        };
+        ListKeys.Search(typed, list, PickChosen);
+        ListKeys.Act(list, new ListActs { Enter = PickChosen, Click = PickChosen });
         layer.Closed += popup =>
         {
             if (popup == this)
@@ -120,15 +115,14 @@ internal sealed class Palette : Border
                 e.Handled = true;
                 Close();
                 break;
-            case Key.Enter when list.SelectedItem is Choice choice:
-                e.Handled = true;
-                Pick(choice);
-                break;
-            case Key.Down or Key.Up when list.ItemCount > 0:
-                e.Handled = true;
-                list.SelectedIndex = (list.SelectedIndex + (e.Key == Key.Down ? 1 : list.ItemCount - 1)) % list.ItemCount;
-                list.ScrollIntoView(list.SelectedIndex);
-                break;
+        }
+    }
+
+    private void PickChosen()
+    {
+        if (list.SelectedItem is Choice choice)
+        {
+            Pick(choice);
         }
     }
 

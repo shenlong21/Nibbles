@@ -228,15 +228,17 @@ internal sealed class GitPanel : DockPanel
         {
             list.Items.Add(Row(list, change, staged));
         }
-        list.KeyDown += (_, e) =>
+        // One click, or Enter, shows the file's changes; with Ctrl or Shift a click picks rows.
+        ListKeys.Act(list, new ListActs { Enter = DiffChosen, Click = DiffChosen });
+        lists.Children.Add(list);
+
+        void DiffChosen()
         {
-            if (e.Key == Key.Enter && list.SelectedItem is ListBoxItem { Tag: GitChange chosen })
+            if (list.SelectedItem is ListBoxItem { Tag: GitChange chosen })
             {
-                e.Handled = true;
                 DiffRequested?.Invoke(chosen, staged);
             }
-        };
-        lists.Children.Add(list);
+        }
     }
 
     /// <summary>A change's icon, its name, its folder set back, and its status letter at the end: in a row that has docked its
@@ -299,14 +301,6 @@ internal sealed class GitPanel : DockPanel
         row.Children.Add(move);
         Cells(row, change);
         ToolTip.SetTip(item, change.OldPath is null ? change.Path : $"{change.OldPath} → {change.Path}");
-        item.Tapped += (_, e) =>
-        {
-            // With Ctrl or Shift a click picks rows; alone it shows the file's changes.
-            if (e.KeyModifiers == KeyModifiers.None && !(e.Source is Visual source && source.FindAncestorOfType<Button>(true) is not null))
-            {
-                DiffRequested?.Invoke(change, staged);
-            }
-        };
         return item;
     }
 

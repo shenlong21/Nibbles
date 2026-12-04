@@ -67,7 +67,7 @@ internal sealed class FindInFilesPopup : UserControl
 
         results.ItemTemplate = new FuncDataTemplate<SearchLine>((line, _) => line is null ? new Panel() : Row(line));
         results.SelectionChanged += (_, _) => ShowPreview();
-        results.DoubleTapped += (_, _) => Choose();
+        ListKeys.Act(results, new ListActs { Open = Choose });
         previewFrame.Bind(Border.BorderBrushProperty, previewFrame.GetResourceObservable(BrushKeys.BorderLine));
 
         Content = new Border
@@ -83,6 +83,7 @@ internal sealed class FindInFilesPopup : UserControl
             option.IsCheckedChanged += (_, _) => Retype();
         }
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
+        ListKeys.Search(query, results, Choose);
     }
 
     /// <summary>A line to go to, or null when the popup is dismissed.</summary>
@@ -274,16 +275,6 @@ internal sealed class FindInFilesPopup : UserControl
         {
             case Key.Escape:
                 Done?.Invoke(null);
-                e.Handled = true;
-                break;
-            case Key.Enter:
-                Choose();
-                e.Handled = true;
-                break;
-            case Key.Up or Key.Down or Key.PageUp or Key.PageDown when results.ItemCount > 0:
-                int step = e.Key switch { Key.Up => -1, Key.Down => 1, Key.PageUp => -10, _ => 10 };
-                results.SelectedIndex = Math.Clamp(results.SelectedIndex + step, 0, results.ItemCount - 1);
-                results.ScrollIntoView(results.SelectedIndex);
                 e.Handled = true;
                 break;
         }

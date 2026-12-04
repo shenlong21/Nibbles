@@ -1,8 +1,5 @@
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Media;
-using Avalonia.VisualTree;
 using Nibbles.Core.Remote;
 
 namespace Nibbles.App.Connections;
@@ -23,14 +20,16 @@ internal sealed class ConnectionsPanel : DockPanel
         SetDock(note, Dock.Top);
         Children.Add(note);
         Children.Add(list);
-        list.KeyDown += (_, e) =>
+        // One click, or Enter, logs in.
+        ListKeys.Act(list, new ListActs { Enter = ConnectChosen, Click = ConnectChosen });
+    }
+
+    private void ConnectChosen()
+    {
+        if (list.SelectedItem is ListBoxItem { Tag: Connection chosen })
         {
-            if (e.Key == Key.Enter && list.SelectedItem is ListBoxItem { Tag: Connection chosen })
-            {
-                e.Handled = true;
-                ConnectRequested?.Invoke(chosen);
-            }
-        };
+            ConnectRequested?.Invoke(chosen);
+        }
     }
 
     /// <summary>The button for the header above this panel.</summary>
@@ -75,13 +74,6 @@ internal sealed class ConnectionsPanel : DockPanel
 
         ListBoxItem item = new() { Content = row, Tag = connection };
         ToolTip.SetTip(item, $"Log in to {connection.Address}");
-        item.Tapped += (_, e) =>
-        {
-            if (!(e.Source is Visual source && source.FindAncestorOfType<Button>(true) is not null))
-            {
-                ConnectRequested?.Invoke(connection);
-            }
-        };
         return item;
     }
 }

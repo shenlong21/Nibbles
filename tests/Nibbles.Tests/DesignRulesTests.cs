@@ -240,6 +240,17 @@ public sealed partial class DesignRulesTests
         Assert.True(found.Count == 0, "Make a search field with SearchBox.Of or SearchBox.InPopup" + Environment.NewLine + string.Join(Environment.NewLine, found));
     }
 
+    [Fact]
+    public void ListsHearClicksOnlyThroughListKeys()
+    {
+        List<string> found = [.. Files("*.cs")
+            .Where(file => Path.GetFileName(file) != "ListKeys.cs")
+            .SelectMany(file => File.ReadAllLines(file).Select((line, i) => (file, line, i)))
+            .Where(at => at.line.Contains(".Tapped +=", StringComparison.Ordinal) || at.line.Contains(".DoubleTapped +=", StringComparison.Ordinal))
+            .Select(at => $"{Short(at.file)}:{at.i + 1}: {at.line.Trim()}")];
+        Assert.True(found.Count == 0, "Give a list its clicks and keys with ListKeys.Act" + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
     private static readonly Regex HandSetWords = HandSetWordsPattern();
 
     [GeneratedRegex(@"FontSize\s*=\s*TextSizes\.(Caption|Small|Title)\b|FontWeight\s*=\s*FontWeight\.(SemiBold|Bold)\b|BrushKeys\.Muted\b|Brushes\.Gray\b")]

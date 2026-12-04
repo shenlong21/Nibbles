@@ -1,9 +1,6 @@
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.VisualTree;
 using Microsoft.VisualBasic.FileIO;
 using Nibbles.Editor;
 using Nibbles.Core.Files;
@@ -47,33 +44,10 @@ internal sealed class ExplorerController
                 host.OpenFile(Path.Combine(root.Path, match));
             }
         };
-        // One click opens a file, or opens and closes a folder. The arrow does its own folders.
-        tree.Tapped += (_, e) =>
-        {
-            if (e.Source is Visual source && source.FindAncestorOfType<ToggleButton>(true) is null
-                && source.FindAncestorOfType<TreeViewItem>(true)?.DataContext is ExplorerNode node)
-            {
-                Activate(node);
-            }
-        };
         // The tree's own double-click toggle would undo the second click's.
         tree.AddHandler(InputElement.DoubleTappedEvent, (_, e) => e.Handled = true, RoutingStrategies.Tunnel);
-        tree.KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Enter && tree.SelectedItem is ExplorerNode selected)
-            {
-                e.Handled = true;
-                Activate(selected);
-            }
-            else if (e.Key == Key.F2)
-            {
-                Rename();
-            }
-            else if (e.Key == Key.Delete)
-            {
-                Delete();
-            }
-        };
+        // One click, or Enter, opens a file, or opens and closes a folder. The arrow does its own folders.
+        ListKeys.Act(tree, new ListActs { Enter = ActivateChosen, Click = ActivateChosen, Edit = Rename, Remove = Delete });
         tree.ContextMenu = new ContextMenu
         {
             Items =
@@ -81,8 +55,8 @@ internal sealed class ExplorerController
                 Item("New File…", () => Create(folder: false)),
                 Item("New Folder…", () => Create(folder: true)),
                 new Separator(),
-                Item("Rename…", Rename, "F2"),
-                Item("Delete", Delete, "Delete"),
+                Item("Rename…", Rename, ListKeys.EditKeys),
+                Item("Delete", Delete, ListKeys.RemoveKeys),
             },
         };
     }
@@ -150,6 +124,14 @@ internal sealed class ExplorerController
     }
 
     /// <summary>A click or Enter: a folder opens or closes, a file opens.</summary>
+    private void ActivateChosen()
+    {
+        if (tree.SelectedItem is ExplorerNode chosen)
+        {
+            Activate(chosen);
+        }
+    }
+
     private void Activate(ExplorerNode node)
     {
         if (node.IsFolder)
