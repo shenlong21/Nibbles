@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Nibbles.Core.Files;
 using Nibbles.Editor;
 using Nibbles.Core.SourceControl;
 
@@ -47,7 +48,7 @@ internal sealed class SourceControlController
     public IReadOnlyList<GitStash> Stashes { get; private set; } = [];
 
     /// <summary>Each changed file's status letter by its full path, which the explorer marks its files by.</summary>
-    public Dictionary<string, char> Decorations { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, char> Decorations { get; } = new(Paths.Comparer);
 
     /// <summary>Reads the repository again; a request made meanwhile is honoured once this one ends.</summary>
     public async void Read()

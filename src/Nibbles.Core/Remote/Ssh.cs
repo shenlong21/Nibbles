@@ -20,11 +20,19 @@ public enum PromptKind
 
 public static class Ssh
 {
-    /// <summary>Windows' ssh, or one on the PATH.</summary>
+    /// <summary>The ssh on the PATH, else Windows' own.</summary>
     public static string? Find()
     {
+        if (Shells.Program("ssh") is { } found)
+        {
+            return found;
+        }
+        if (!OperatingSystem.IsWindows())
+        {
+            return null;
+        }
         string system = Path.Combine(Environment.SystemDirectory, "OpenSSH", "ssh.exe");
-        return Shells.OnPath("ssh.exe") ?? (File.Exists(system) ? system : null);
+        return File.Exists(system) ? system : null;
     }
 
     /// <summary>The arguments that log in. No secret is ever among them.</summary>

@@ -7,9 +7,10 @@
     <ApplicationIcon>Assets\Icon.ico</ApplicationIcon>
   </PropertyGroup>
   <!-- Publishing compiles ahead of time, .NET included, so that the app starts quickly and needs nothing
-       installed. Building and running stay as they are. -->
+       installed; for the system it is published on unless -r names another (linux-x64 from Windows works).
+       Building and running stay as they are. -->
   <PropertyGroup Condition="'$(_IsPublishing)' == 'true'">
-    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishReadyToRun>true</PublishReadyToRun>
     <PublishReadyToRunComposite>true</PublishReadyToRunComposite>

@@ -166,7 +166,7 @@ internal sealed class FindInFilesPopup : UserControl
             {
                 return;
             }
-            int files = found.Select(line => line.File).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+            int files = found.Select(line => line.File).Distinct(Paths.Comparer).Count();
             int matches = found.Sum(line => line.Spans.Count);
             Show(found, found.Count == 0 ? "Nothing found"
                 : $"{Plural(matches, "match", "matches")}{(found.Count >= Most ? "+" : string.Empty)} in {Plural(files, "file", "files")}");

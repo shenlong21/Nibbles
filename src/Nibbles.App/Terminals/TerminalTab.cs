@@ -23,7 +23,7 @@ internal sealed class TerminalTab : ITab
         Handle = handle;
         handle.View.IsVisible = true;
         host.Children.Add(handle.View);
-        if (handle.Server?.Secret is not null)
+        if (handle.Server?.HasSavedSecret == true)
         {
             copy.Label = handle.Server.UsesKey ? "Copy passphrase" : "Copy password";
             copy.Click += (_, _) => CopyRequested?.Invoke(handle.Server);

@@ -82,7 +82,7 @@ public sealed class Git
     {
         // Found on the PATH by its full path: a bare name would also be looked for in the current folder, where an
         // opened project could plant a git.exe of its own.
-        if (Shells.OnPath(OperatingSystem.IsWindows() ? "git.exe" : "git") is not { } program)
+        if (Shells.Program("git") is not { } program)
         {
             return null;
         }

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Nibbles.Editor;
 using Nibbles.App.SourceControl;
 using Nibbles.App.Terminals;
+using Nibbles.Core.Files;
 
 namespace Nibbles.App.Shell;
 
@@ -51,7 +52,7 @@ internal sealed class TabsController
     /// <summary>Opens a file in an editor, or brings forward the one it is open in.</summary>
     public void Open(string path)
     {
-        EditorTab? tab = Editors().FirstOrDefault(open => string.Equals(open.Path, path, StringComparison.OrdinalIgnoreCase));
+        EditorTab? tab = Editors().FirstOrDefault(open => string.Equals(open.Path, path, Paths.Comparison));
         if (tab is null)
         {
             try
@@ -193,12 +194,12 @@ internal sealed class TabsController
             ClosedTab last = closed[^1];
             closed.RemoveAt(closed.Count - 1);
             if (!File.Exists(last.Path)
-                || Editors().Any(open => string.Equals(open.Path, last.Path, StringComparison.OrdinalIgnoreCase)))
+                || Editors().Any(open => string.Equals(open.Path, last.Path, Paths.Comparison)))
             {
                 continue;
             }
             Open(last.Path);
-            if (ActiveEditor is { } tab && string.Equals(tab.Path, last.Path, StringComparison.OrdinalIgnoreCase))
+            if (ActiveEditor is { } tab && string.Equals(tab.Path, last.Path, Paths.Comparison))
             {
                 tab.Editor.CaretOffset = Math.Clamp(last.Caret, 0, tab.Editor.Document.TextLength);
                 tab.Previewing = last.Preview && tab.IsMarkdown;
@@ -213,7 +214,7 @@ internal sealed class TabsController
 
     private void Remember(EditorTab tab)
     {
-        closed.RemoveAll(entry => string.Equals(entry.Path, tab.Path, StringComparison.OrdinalIgnoreCase));
+        closed.RemoveAll(entry => string.Equals(entry.Path, tab.Path, Paths.Comparison));
         closed.Add(new ClosedTab(tab.Path, tab.Editor.CaretOffset, tab.Previewing));
         if (closed.Count > MostClosed)
         {

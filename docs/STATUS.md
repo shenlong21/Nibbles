@@ -76,8 +76,18 @@ here:
   every icon button from `ToolButtons`, every tip from `Tips` (keys in parentheses), every command an `AppAction`. Rule tests
   refuse a hand-made copy of each.
 
+### Linux
+- Runs on Linux (x64): published from Windows with `scripts/package.ps1 -Runtime linux-x64` as a `.tar.gz` whose `nibbles`
+  keeps its executable flag. Seen in WSL's Ubuntu 24.04 (WSLg, 2026-12-04): the window opens on a file and its folder,
+  closes when the window manager asks, and saves its session to `~/.config/Nibbles`.
+- Off Windows: the terminal's shell is `$SHELL` (else bash), scripts run in `bash` and `pwsh` from the PATH, `ssh` and `git`
+  come from the PATH, a folder opens with the system's opener. Paths are told apart by case (`Files/Paths`), where Windows
+  ignores it.
+- Saved SSH passwords are Windows-only (its own encryption): on Linux the dialog has no password box, ssh asks on connecting,
+  and a password saved on Windows is not used.
+
 ### Developer tooling
-- CI (`.github/workflows/ci.yml`, GitHub Actions on Windows): restore, a Release build with warnings as errors, every test, and
+- CI (`.github/workflows/ci.yml`, GitHub Actions on Windows and Ubuntu): restore, a Release build with warnings as errors, every test, and
   the package published (it uploads nothing; a failed run keeps its test results for 7 days). Not yet run: the repository has
   no remote.
 - `scripts/package.ps1`: publishes self-contained and zips it with the licence and notices, as
@@ -103,6 +113,10 @@ here:
 - **A long signature in a card is cut, not wrapped** (the InfoCard's code boxes: the completion card and the hover alike).
 
 ## Not yet checked
+
+On Linux, not yet seen (WSL has no .NET 10 SDK, and no tool there presses keys in a window): the terminal and its shell,
+running a script, Git, the language servers, connections over ssh, opening the themes folder; the tests, which CI's Ubuntu
+run will be the first to run. CI itself has not run yet (the repository has no remote).
 
 Built or tested, but not seen running (seen on 2026-12-04: Dracula in light; the terminal recoloured when the theme changes in
 the same variant; a user's palette file, and a broken one reported in Settings by line and column; the settings migration from
@@ -167,6 +181,7 @@ tool, blame, a branch graph, WSL, Explorer right-click, auto-update.
 | 18 | one look for every tool window's tab (`PanelTabs`); one registry of the kinds of file (`Languages`), which alone reads an extension |
 | 19 | JSON and YAML servers checked and their completion fixed; CI on Windows, a packaging script, a rule for the tool windows |
 | 20 | every button centres its content; the side panel's drag limits; a sweep of what was unchecked |
+| 21 | Linux: shells, programs and paths found and compared as Linux has them; a Linux package; CI on Ubuntu |
 
 `git log` has each step.
 

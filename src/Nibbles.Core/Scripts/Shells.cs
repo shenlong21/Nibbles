@@ -12,10 +12,12 @@ public enum ShellType
 /// <summary>A program and its arguments, to start in a terminal.</summary>
 public sealed record LaunchCommand(string Program, IReadOnlyList<string> Arguments);
 
-/// <summary>Where Windows' shells are, and how a script is run in one.</summary>
+/// <summary>Where the shells are, and how a script is run in one.</summary>
 public static class Shells
 {
-    public static string Name(ShellType type) => type == ShellType.PowerShell ? "PowerShell" : "Git Bash";
+    /// <summary>The shell's name as the user knows it: bash is Git's on Windows, the system's elsewhere.</summary>
+    public static string Name(ShellType type) =>
+        type == ShellType.PowerShell ? "PowerShell" : OperatingSystem.IsWindows() ? "Git Bash" : "Bash";
 
     /// <summary>The shell a script runs in, by its language; null for a file that is not run.</summary>
     public static ShellType? ForScript(string path) => Languages.Of(path)?.Runs;
@@ -23,6 +25,10 @@ public static class Shells
     /// <summary>The shell's program, or null where it is not installed.</summary>
     public static string? Find(ShellType type)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            return Program(type == ShellType.PowerShell ? "pwsh" : "bash");
+        }
         if (type == ShellType.PowerShell)
         {
             string system = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
@@ -63,6 +69,9 @@ public static class Shells
         AtomicFile.Write(path, powershell ? text : text.ReplaceLineEndings("\n") + "\n", new UTF8Encoding(powershell));
         return path;
     }
+
+    /// <summary>A program on the PATH by its name, with Windows' ".exe" where it takes one.</summary>
+    public static string? Program(string name) => OnPath(OperatingSystem.IsWindows() ? name + ".exe" : name);
 
     internal static string? OnPath(string file) =>
         (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)

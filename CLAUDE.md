@@ -28,6 +28,9 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
   and size, and its switching. Nothing builds those by hand (a rule test fails a panel, splitter or stripe touched elsewhere).
 - A kind of file is one entry in Core's `Files/Languages.cs`: its name, extensions, icon, colour, language server and the
   shell it runs in. Nothing else reads a file's extension (a rule test fails `GetExtension` anywhere else); ask `Languages.Of`.
+- Paths are compared only through Core's `Files/Paths` (`Paths.Same`, `Paths.Comparer`, `Paths.Key`): Windows ignores the
+  case of a path, Linux does not. Sorting names for display may ignore case; telling two files apart may not. A program is
+  found with `Shells.Program("git")`, which adds Windows' `.exe`.
 - Shortcuts are named once in `Ui/Shortcuts.cs`; the menu, the tips and the welcome screen take them from there. A command of
   the window is one `AppAction` in `Shell/MainWindow.Actions.cs`, which the menu, the palette and the keys all read.
 - Use what exists before making another. `src/Nibbles.Ui` is the design system: the tokens, `Icons.axaml`, `Styles.axaml`

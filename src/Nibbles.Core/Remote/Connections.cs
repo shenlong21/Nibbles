@@ -20,6 +20,10 @@ public sealed record Connection(
     [JsonIgnore]
     public bool UsesKey => KeyFile is not null;
 
+    /// <summary>Whether a saved secret can be used here: only Windows saves them (one copied from it elsewhere is not).</summary>
+    [JsonIgnore]
+    public bool HasSavedSecret => Secret is not null && Secrets.CanSave;
+
     [JsonIgnore]
     public string Address => Port == 22 ? $"{User}@{Host}" : $"{User}@{Host}:{Port}";
 
@@ -53,6 +57,10 @@ public sealed record Connection(
 /// <summary>Windows' own encryption, which only the same Windows user can undo.</summary>
 public static class Secrets
 {
+    /// <summary>Whether secrets can be saved: Windows alone has the encryption they are kept with. Elsewhere ssh asks
+    /// each time.</summary>
+    public static bool CanSave => OperatingSystem.IsWindows();
+
     public static string Protect(string secret) => OperatingSystem.IsWindows()
         ? Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(secret), null, DataProtectionScope.CurrentUser))
         : throw new PlatformNotSupportedException("Saving passwords needs Windows.");
@@ -131,6 +139,5 @@ public sealed class ConnectionStore(string path)
         AtomicFile.Write(path, JsonSerializer.Serialize(all));
     }
 
-    private static string Key(string folder) =>
-        Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)).ToUpperInvariant();
+    private static string Key(string folder) => Paths.Key(folder);
 }

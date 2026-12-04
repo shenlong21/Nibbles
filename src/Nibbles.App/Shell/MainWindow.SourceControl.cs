@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Nibbles.App.SourceControl;
+using Nibbles.Core.Files;
 using Nibbles.Editor;
 
 namespace Nibbles.App.Shell;
@@ -35,7 +36,7 @@ internal sealed partial class MainWindow : ISourceControlHost
     private void OpenFileAt(string path, int line)
     {
         OpenFile(path);
-        if (Active is { } tab && string.Equals(tab.Path, path, StringComparison.OrdinalIgnoreCase))
+        if (Active is { } tab && string.Equals(tab.Path, path, Paths.Comparison))
         {
             tab.Go(line, 1, 0);
         }

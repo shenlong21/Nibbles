@@ -1,4 +1,4 @@
-# Builds Nibbles and runs every test on Windows, on each push to main and each pull request. It needs no secrets and
+# Builds Nibbles and runs every test on Windows and Linux, on each push to main and each pull request. It needs no secrets and
 # publishes nothing: the package job only checks that the app still publishes (scripts/package.ps1), and keeps no copy.
 name: CI
 
@@ -17,7 +17,11 @@ concurrency:
 
 jobs:
   test:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -35,12 +39,16 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results
+          name: test-results-${{ matrix.os }}
           path: artifacts/**/*.trx
           retention-days: 7
 
   package:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5

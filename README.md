@@ -1,7 +1,7 @@
 # Nibbles
 
 A lightweight, good-looking IDE for scripts and text files, made for system administrators.
-C# on .NET 10 and Avalonia. Windows first; macOS and Linux later.
+C# on .NET 10 and Avalonia, for Windows and Linux (macOS later).
 
 > Version 0.1.0, not yet released. The look follows [Passenger](https://github.com/Zaneris/passenger); the keys follow VS Code.
 
@@ -18,12 +18,13 @@ C# on .NET 10 and Avalonia. Windows first; macOS and Linux later.
   Nothing is bundled: a banner offers to install a server, says what it will download or run, and installs it into
   `%LOCALAPPDATA%\Nibbles\servers` only when you agree. A server you installed yourself and that is on your path is used as it is.
 - **Markdown:** a full-width rendered preview with tables, task lists and images (Ctrl+Shift+V).
-- **Terminal:** PowerShell and Git Bash tabs, in a panel or among the editor tabs. Run a script, or the selected lines,
+- **Terminal:** PowerShell and Git Bash tabs (on Linux your own shell, bash and pwsh), in a panel or among the editor tabs. Run a script, or the selected lines,
   from the gutter.
 - **Git:** changes, diffs inline, stage, commit, fetch, pull, push, branches, change marks in the margin. A separate Stash pane
   opens each stash to its files, and applies, pops or drops it.
 - **Connections:** saved SSH servers for each folder. One click opens a terminal logged in, with the password supplied for
-  you (kept encrypted by Windows, never in the project folder) and a Copy password button.
+  you (kept encrypted by Windows, never in the project folder) and a Copy password button. On Linux no password is
+  saved yet: ssh asks for it on connecting, and keys and ssh-agent work as usual.
 - **Navigation:** Go to File (Ctrl+P), Find in Files (Ctrl+Shift+F), the command palette (Ctrl+Shift+P).
 
 ## Build and run
@@ -34,12 +35,16 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), and `git` and
 dotnet run --project src/Nibbles.App                 # run
 dotnet run --project src/Nibbles.App -- <folder|file>   # open a folder, or a file and its folder
 dotnet test Nibbles.slnx                             # the tests
-dotnet publish src/Nibbles.App -c Release -r win-x64 # a self-contained, ahead-of-time compiled build
-./scripts/package.ps1                                # the same, zipped: artifacts/package/nibbles-<version>-win-x64.zip
+dotnet publish src/Nibbles.App -c Release            # a self-contained, ahead-of-time compiled build for this system
+./scripts/package.ps1                                # the same, packed: artifacts/package/nibbles-<version>-win-x64.zip
+./scripts/package.ps1 -Runtime linux-x64             # for Linux, also from Windows: nibbles-<version>-linux-x64.tar.gz
 ```
 
-`.github/workflows/ci.yml` builds and tests every push to main and every pull request on Windows, and checks that the
-package still publishes.
+On Linux, unpack the `.tar.gz` and run `./nibbles`. It needs an X11 or XWayland desktop and the fonts and libraries any
+desktop has (fontconfig, libICE, libSM); settings go to `~/.config/Nibbles`.
+
+`.github/workflows/ci.yml` builds and tests every push to main and every pull request on Windows and on Ubuntu, and checks
+that the package still publishes on each.
 
 If a copy of Nibbles is running it locks the Debug build; test with `-c Release` meanwhile.
 

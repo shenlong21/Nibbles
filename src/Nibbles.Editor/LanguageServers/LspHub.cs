@@ -1,3 +1,4 @@
+using Nibbles.Core.Files;
 using System.ComponentModel;
 using Nibbles.Core.Lsp;
 
@@ -10,7 +11,7 @@ public sealed class LspHub : IDisposable
     /// <summary>How long a server may take to answer its introduction: PowerShell's loads modules, and is the slow one.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(90);
 
-    private readonly Dictionary<string, Task<LspSession?>> sessions = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Task<LspSession?>> sessions = new(Paths.Comparer);
     private readonly object gate = new();
 
     /// <summary>What a server asks of the user (a message with answers to choose from) is put here.</summary>

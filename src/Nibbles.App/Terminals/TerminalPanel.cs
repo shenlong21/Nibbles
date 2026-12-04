@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
+using Nibbles.Core.Files;
 using Nibbles.Core.Remote;
 using Nibbles.Core.Scripts;
 
@@ -119,7 +120,7 @@ internal sealed class TerminalPanel : DockPanel
     /// <summary>Runs a script in a tab of its own, which the next run of the same file takes over.</summary>
     public void Run(ShellType type, string script, string source)
     {
-        Tab? before = tabs.FirstOrDefault(tab => string.Equals(tab.Handle.RunKey, source, StringComparison.OrdinalIgnoreCase));
+        Tab? before = tabs.FirstOrDefault(tab => string.Equals(tab.Handle.RunKey, source, Paths.Comparison));
         TerminalHandle handle = new($"Run: {Path.GetFileName(source)}", source, fontSize);
         Add(handle, before is null ? tabs.Count : tabs.IndexOf(before));
         if (before is not null)
@@ -212,7 +213,7 @@ internal sealed class TerminalPanel : DockPanel
     private void Show(Tab tab)
     {
         active = tab;
-        copy.IsVisible = tab.Handle.Server?.Secret is not null;
+        copy.IsVisible = tab.Handle.Server?.HasSavedSecret == true;
         copy.Label = tab.Handle.Server?.UsesKey == true ? "Copy passphrase" : "Copy password";
         headers.Open(tab.Header);
         foreach (Tab other in tabs)

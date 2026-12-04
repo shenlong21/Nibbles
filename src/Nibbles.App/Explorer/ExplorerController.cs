@@ -189,7 +189,7 @@ internal sealed class ExplorerController
         {
             string path = Path.Combine(Path.GetDirectoryName(node.Path)!, name);
             // A change of letter case alone names the same file on Windows.
-            if (!string.Equals(path, node.Path, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(path, node.Path, Paths.Comparison))
             {
                 path = NewPath(Path.GetDirectoryName(node.Path)!, name);
             }
@@ -246,8 +246,8 @@ internal sealed class ExplorerController
     }
 
     private List<EditorTab> TabsUnder(string path) => [.. host.OpenTabs.OfType<EditorTab>().Where(tab =>
-        string.Equals(tab.Path, path, StringComparison.OrdinalIgnoreCase)
-        || tab.Path.StartsWith(path + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))];
+        string.Equals(tab.Path, path, Paths.Comparison)
+        || tab.Path.StartsWith(path + Path.DirectorySeparatorChar, Paths.Comparison))];
 
     private static string NewPath(string parent, string name)
     {

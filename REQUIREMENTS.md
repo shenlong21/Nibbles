@@ -138,7 +138,7 @@ auto-update.
    colours, ShellCheck as the Bash server's linter (needs `shellcheck` installed), TOML and other servers.
 2. TOML and `.env` highlighting (they open as plain text until then).
 3. Python.
-4. macOS and Linux.
+4. macOS (Linux runs since 2026-12-04; saved SSH passwords there, in the system's keyring, are still to come).
 
 ## Targets (measured 2026-12-02, Release, ReadyToRun publish, Windows 11)
 

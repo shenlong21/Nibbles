@@ -44,7 +44,7 @@ public sealed class Session
         Folders = kept;
         LastFolder = folder;
         Recent = [folder, .. Recent.Where(entry => !string.Equals(
-            System.IO.Path.TrimEndingDirectorySeparator(entry), System.IO.Path.TrimEndingDirectorySeparator(folder), StringComparison.OrdinalIgnoreCase))
+            System.IO.Path.TrimEndingDirectorySeparator(entry), System.IO.Path.TrimEndingDirectorySeparator(folder), Paths.Comparison))
             .Take(11)];
     }
 
@@ -71,6 +71,5 @@ public sealed class Session
         AtomicFile.Write(path, JsonSerializer.Serialize(this));
     }
 
-    private static string Key(string folder) =>
-        System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(folder)).ToUpperInvariant();
+    private static string Key(string folder) => Paths.Key(folder);
 }

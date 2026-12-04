@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Platform.Storage;
 
 namespace Nibbles.App.Preferences;
 
@@ -12,10 +13,11 @@ internal sealed class SettingsWindow : DialogWindow
         ComboBox looks = new() { ItemsSource = new[] { "System", "Dark", "Light" }, SelectedItem = settings.Appearance, Width = Sizes.Field };
         looks.SelectionChanged += (_, _) => appearance((string)looks.SelectedItem!);
         Button folder = new() { Content = "Open themes folder", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
-        folder.Click += (_, _) =>
+        folder.Click += async (_, _) =>
         {
             Directory.CreateDirectory(Themes.UserFolder);
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Themes.UserFolder) { UseShellExecute = true });
+            // The system's own opener (Explorer, Finder, xdg-open), which says no rather than throwing where there is none.
+            await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(Themes.UserFolder));
         };
         NumericUpDown size = new() { Minimum = (decimal)TextSizes.EditorLeast, Maximum = (decimal)TextSizes.EditorMost, Increment = 1, FormatString = "0", Value = (decimal)settings.FontSize, Width = Sizes.Field };
         size.ValueChanged += (_, e) =>

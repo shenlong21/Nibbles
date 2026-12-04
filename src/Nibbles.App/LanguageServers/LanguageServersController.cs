@@ -1,5 +1,6 @@
 using Avalonia.Input;
 using Avalonia.Threading;
+using Nibbles.Core.Files;
 using Nibbles.Core.Lsp;
 using Nibbles.Core.Text;
 using Nibbles.Editor;
@@ -113,7 +114,7 @@ internal sealed class LanguageServersController : IDisposable
             }
             LspLocation place = found[0];
             host.OpenFile(place.Path);
-            if (host.ActiveEditor is { } target && string.Equals(target.Path, place.Path, StringComparison.OrdinalIgnoreCase))
+            if (host.ActiveEditor is { } target && string.Equals(target.Path, place.Path, Paths.Comparison))
             {
                 target.GoToOffset(target.Language?.OffsetAt(place.Range.Start)
                     ?? OffsetOf(target, place.Range.Start));
@@ -167,7 +168,7 @@ internal sealed class LanguageServersController : IDisposable
     /// <summary>Puts a file's edits into its open tab (one step to undo), or into the file on disk where it is not open.</summary>
     private void ApplyEdits(string path, IReadOnlyList<LspTextEdit> edits)
     {
-        EditorTab? open = host.OpenTabs.OfType<EditorTab>().FirstOrDefault(t => string.Equals(t.Path, path, StringComparison.OrdinalIgnoreCase));
+        EditorTab? open = host.OpenTabs.OfType<EditorTab>().FirstOrDefault(t => string.Equals(t.Path, path, Paths.Comparison));
         if (open is not null)
         {
             LspEdits.Apply(open.Editor.Document, edits);

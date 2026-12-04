@@ -87,7 +87,7 @@ internal sealed class ConnectionsController
         string? secret = null;
         try
         {
-            secret = connection.Secret is null ? null : Secrets.Reveal(connection.Secret);
+            secret = connection.HasSavedSecret ? Secrets.Reveal(connection.Secret!) : null;
         }
         catch (CryptographicException)
         {
@@ -97,7 +97,9 @@ internal sealed class ConnectionsController
         }
         if (Ssh.Find() is not { } ssh || Environment.ProcessPath is not { } helper)
         {
-            await Dialogs.TellAsync(host.Owner, "Connections", "Windows' OpenSSH client (ssh.exe) was not found. It can be added in Windows' optional features.");
+            await Dialogs.TellAsync(host.Owner, "Connections", OperatingSystem.IsWindows()
+                ? "Windows' OpenSSH client (ssh.exe) was not found. It can be added in Windows' optional features."
+                : "ssh was not found. Install your system's OpenSSH client (the openssh-client package, or openssh).");
             return;
         }
 
@@ -131,13 +133,13 @@ internal sealed class ConnectionsController
     /// <summary>Puts a server's saved password on the clipboard, cleared again in 30 seconds.</summary>
     public async void CopySecret(Connection connection)
     {
-        if (connection.Secret is null)
+        if (!connection.HasSavedSecret)
         {
             return;
         }
         try
         {
-            copied = PrivateClipboard.Set(Secrets.Reveal(connection.Secret));
+            copied = PrivateClipboard.Set(Secrets.Reveal(connection.Secret!));
             clearClipboard.Stop();
             clearClipboard.Start();
             host.Say("Copied. The clipboard is cleared in 30 seconds.");

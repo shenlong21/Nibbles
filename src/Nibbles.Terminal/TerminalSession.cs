@@ -249,9 +249,11 @@ public sealed partial class TerminalSession : IAsyncDisposable
         connection.Dispose();
     }
 
-    /// <summary>PowerShell 7 when it is installed, else Windows PowerShell.</summary>
-    public static (string App, string[] Arguments) DefaultShell() =>
-        (FindOnPath("pwsh.exe") ?? Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), ["-NoLogo"]);
+    /// <summary>On Windows PowerShell 7 when it is installed, else Windows PowerShell; elsewhere the user's own shell
+    /// ($SHELL), else bash.</summary>
+    public static (string App, string[] Arguments) DefaultShell() => OperatingSystem.IsWindows()
+        ? (FindOnPath("pwsh.exe") ?? Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), ["-NoLogo"])
+        : (Environment.GetEnvironmentVariable("SHELL") is { Length: > 0 } own && File.Exists(own) ? own : "/bin/bash", []);
 
     private static string? FindOnPath(string file) =>
         (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)

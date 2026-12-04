@@ -1,3 +1,4 @@
+using Nibbles.Core.Files;
 using System.Text;
 using System.Text.Json.Nodes;
 using Nibbles.Core.Text;
@@ -230,7 +231,7 @@ public static class LspText
     /// <summary>The edits of a rename, by file: from a WorkspaceEdit's changes, or its document changes.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<LspTextEdit>> ReadWorkspaceEdit(JsonNode? edit)
     {
-        Dictionary<string, IReadOnlyList<LspTextEdit>> byFile = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, IReadOnlyList<LspTextEdit>> byFile = new(Paths.Comparer);
         if (edit?["changes"] is JsonObject changes)
         {
             foreach (KeyValuePair<string, JsonNode?> change in changes)

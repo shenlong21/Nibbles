@@ -1,3 +1,4 @@
+using Nibbles.Core.Files;
 using Nibbles.Core.Text;
 using Nibbles.Editor;
 
@@ -58,7 +59,7 @@ internal sealed class ProblemsController
     /// list and count follow the one in front.</summary>
     public void Follow()
     {
-        HashSet<string> open = new(host.OpenEditors.Select(tab => tab.Path), StringComparer.OrdinalIgnoreCase);
+        HashSet<string> open = new(host.OpenEditors.Select(tab => tab.Path), Paths.Comparer);
         foreach (string gone in list.Paths.Where(path => !open.Contains(path)).ToList())
         {
             list.Remove(gone);

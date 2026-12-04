@@ -57,6 +57,8 @@ internal sealed class ConnectionDialog : DialogWindow
 
         StackPanel key = Field("Key file", keyRow);
         StackPanel password = Field("Password", secret);
+        // Where no secret can be saved, ssh asks for it on connecting, and the box would keep nothing.
+        password.IsVisible = Secrets.CanSave;
         TextBlock label = (TextBlock)password.Children[0];
         void Fit()
         {
@@ -66,7 +68,7 @@ internal sealed class ConnectionDialog : DialogWindow
             // The saved secret belongs to the way it was saved for.
             bool kept = before?.Secret is not null && before.UsesKey == byKey;
             secret.PlaceholderText = kept ? "Saved. Leave empty to keep it." : string.Empty;
-            forget.IsVisible = byKey && kept;
+            forget.IsVisible = byKey && kept && Secrets.CanSave;
         }
         method.SelectionChanged += (_, _) => Fit();
         Fit();
@@ -106,14 +108,14 @@ internal sealed class ConnectionDialog : DialogWindow
             user.Text?.Trim() ?? string.Empty,
             byKey ? keyFile.Text ?? string.Empty : null);
         string? wrong = connection.Problem()
-            ?? (!byKey && typed.Length == 0 && (before?.Secret is null || before.UsesKey) ? "Enter the password." : null);
+            ?? (Secrets.CanSave && !byKey && typed.Length == 0 && (before?.Secret is null || before.UsesKey) ? "Enter the password." : null);
         if (wrong is not null)
         {
             problem.Text = wrong;
             problem.IsVisible = true;
             return;
         }
-        string? kept = before is not null && before.UsesKey == byKey && forget.IsChecked != true ? before.Secret : null;
+        string? kept = before is not null && before.UsesKey == byKey && forget.IsChecked != true && Secrets.CanSave ? before.Secret : null;
         try
         {
             Close(connection with { Secret = typed.Length > 0 ? Secrets.Protect(typed) : kept });

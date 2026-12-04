@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Nibbles.Core.Files;
 using Nibbles.Editor;
 using Nibbles.Core.State;
 
@@ -46,7 +47,7 @@ internal sealed partial class MainWindow
             if (File.Exists(open.Path))
             {
                 OpenFile(open.Path);
-                if (Active is { } tab && string.Equals(tab.Path, open.Path, StringComparison.OrdinalIgnoreCase))
+                if (Active is { } tab && string.Equals(tab.Path, open.Path, Paths.Comparison))
                 {
                     tab.Editor.CaretOffset = Math.Clamp(open.Caret, 0, tab.Editor.Document.TextLength);
                     tab.Previewing = open.Preview && tab.IsMarkdown;

@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Avalonia.Threading;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
+using Nibbles.Core.Files;
 using Nibbles.Core.Lsp;
 using Nibbles.Core.Text;
 
@@ -136,7 +137,7 @@ public sealed class LspDocument : IDisposable
 
     private void OnDiagnosed(string file, JsonNode? list)
     {
-        if (!string.Equals(file, path, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(file, path, Paths.Comparison))
         {
             return;
         }

@@ -1,3 +1,4 @@
+
 namespace Nibbles.Core.Text;
 
 /// <summary>Which of Problems' lists: the file in front's, or every open file's.</summary>
@@ -69,7 +70,7 @@ public readonly record struct ProblemCounts(int Errors, int Warnings, int Hints)
 public sealed class ProblemList
 {
     private readonly List<string> order = [];
-    private readonly Dictionary<string, IReadOnlyList<Diagnostic>> files = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, IReadOnlyList<Diagnostic>> files = new(Files.Paths.Comparer);
 
     /// <summary>Raised when a file's problems change, or a file goes.</summary>
     public event Action? Changed;
@@ -95,7 +96,7 @@ public sealed class ProblemList
     {
         if (files.Remove(path))
         {
-            order.RemoveAll(each => string.Equals(each, path, StringComparison.OrdinalIgnoreCase));
+            order.RemoveAll(each => string.Equals(each, path, Files.Paths.Comparison));
             Changed?.Invoke();
         }
     }
