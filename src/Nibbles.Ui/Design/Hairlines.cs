@@ -1,6 +1,6 @@
 using Avalonia;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>The line weights a border or a rule draws, and the sides it stands on: a BorderThickness or a stroke is one of
 /// these, never a number of its own.</summary>

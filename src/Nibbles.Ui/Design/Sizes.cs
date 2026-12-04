@@ -1,4 +1,4 @@
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>The fixed sizes of the window's parts: bars and rows, icons, fields and the room a list or a page may take.
 /// A Width, Height, MinHeight or MaxWidth is one of these, never a number of its own.</summary>

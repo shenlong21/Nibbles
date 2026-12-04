@@ -1,6 +1,6 @@
 using Avalonia;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>The corner radii: what a thing is decides its radius, never a number of its own.</summary>
 public static class Radii

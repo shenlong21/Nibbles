@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The design system: the tokens, the icons, the styles every control takes, and the controls shared across the window.
+       It knows nothing of the App or its features (LayeringTests), so a feature takes from it and never from another. -->
+  <PropertyGroup>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="**/*.axaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <ProjectReference Include="../Nibbles.Core/Nibbles.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -4,12 +4,12 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Avalonia;
 using Xunit;
-using Nibbles.App;
+using Nibbles.Ui;
 
 namespace Nibbles.Tests;
 
 /// <summary>The rules that keep the look from drifting: every spacing, size, radius, type size, fade and popup width is a
-/// named token (src/Nibbles.App/Design), the XAML tokens say what the C# ones do, and nothing else writes a number of its
+/// named token (src/Nibbles.Ui/Design), the XAML tokens say what the C# ones do, and nothing else writes a number of its
 /// own where a token stands. A rule that fails says which file and line, and what to take instead.</summary>
 public sealed partial class DesignRulesTests
 {
@@ -39,8 +39,11 @@ public sealed partial class DesignRulesTests
 
     private static string AppFolder => Path.Combine(Root, "src", "Nibbles.App");
 
+    /// <summary>The design system's project: the tokens and the shared controls.</summary>
+    private static string UiFolder => Path.Combine(Root, "src", "Nibbles.Ui");
+
     private static IEnumerable<string> Files(string pattern) =>
-        Directory.EnumerateFiles(AppFolder, pattern, SearchOption.AllDirectories)
+        new[] { AppFolder, UiFolder }.SelectMany(folder => Directory.EnumerateFiles(folder, pattern, SearchOption.AllDirectories))
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                 && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
 
@@ -73,7 +76,7 @@ public sealed partial class DesignRulesTests
 
     private static Dictionary<string, string> XamlTokens()
     {
-        XDocument tokens = XDocument.Load(Path.Combine(AppFolder, "Design", "Tokens.axaml"));
+        XDocument tokens = XDocument.Load(Path.Combine(UiFolder, "Design", "Tokens.axaml"));
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         return tokens.Root!.Elements().Where(e => e.Attribute(x + "Key") is not null && e.Name.LocalName is "Double" or "Thickness" or "CornerRadius")
             .ToDictionary(e => e.Attribute(x + "Key")!.Value, e => Normal(e.Value));
@@ -183,10 +186,10 @@ public sealed partial class DesignRulesTests
     [Fact]
     public void CodeWritesNoNumberOfItsOwnWhereATokenStands()
     {
-        string design = Path.Combine(AppFolder, "Design") + Path.DirectorySeparatorChar;
+        string design = Path.Combine(UiFolder, "Design") + Path.DirectorySeparatorChar;
         List<string> found = [.. Files("*.cs").Where(file => !file.StartsWith(design, StringComparison.Ordinal)).SelectMany(Hardcoded)];
         Assert.True(found.Count == 0,
-            "Take a step of Gaps, Sizes, Radii, TextSizes, Fades, Hairlines, Insets or PopupFrame (src/Nibbles.App/Design), "
+            "Take a step of Gaps, Sizes, Radii, TextSizes, Fades, Hairlines, Insets or PopupFrame (src/Nibbles.Ui/Design), "
             + "or mark a line that draws by pixels with // design-rule: drawn" + Environment.NewLine + string.Join(Environment.NewLine, found));
     }
 

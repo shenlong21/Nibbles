@@ -1,11 +1,11 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>A button that copies something, and says so: its words give way to "Copied" for a moment, so the person knows
 /// it was done without looking for the clipboard. What it copies is the click's handler's; this is only how it looks.</summary>
-internal sealed class CopyButton : Button
+public sealed class CopyButton : Button
 {
     private readonly DispatcherTimer reset = new() { Interval = Timing.Confirmed };
     private string label = "Copy";

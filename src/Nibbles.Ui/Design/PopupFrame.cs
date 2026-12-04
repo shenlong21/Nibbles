@@ -1,4 +1,4 @@
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>The widths a popup or a dialog may have, and the room inside it, so that the palette, a search, a dialog and a
 /// card are alike. A popup or a dialog takes its width from here, never a number of its own.</summary>

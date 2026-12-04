@@ -1,4 +1,4 @@
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>How faint a thing is made. An Opacity is 0, 1 or one of these.</summary>
 public static class Fades

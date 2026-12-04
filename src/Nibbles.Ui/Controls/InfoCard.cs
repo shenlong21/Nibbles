@@ -6,13 +6,13 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>A card over the editor, every one alike: a diagnostic's message, a hover's documentation, a signature. Code is
 /// drawn as the editor draws it, prose in the interface's font with its code spans and strong words, a problem with its
 /// severity's mark. As wide as what it holds, up to the popups' Medium. It takes the pointer, and its words are selectable,
 /// so they can be copied.</summary>
-internal sealed class InfoCard : Border
+public sealed class InfoCard : Border
 {
     private readonly StackPanel parts = new() { Spacing = Gaps.Small };
 

@@ -1,4 +1,4 @@
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>The one spacing scale. Every margin, padding and spacing between controls is one of these steps (or 0), never
 /// a number of its own, so that like things stand alike in every window. <c>DesignRulesTests</c> fails the build on any

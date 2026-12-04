@@ -1,4 +1,4 @@
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>How large a text may be before the editor stops doing the work that grows with it. Past these the text is shown
 /// as plain text: reading a very large file, or a single enormous line, takes far more time and memory than the colours are

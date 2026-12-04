@@ -1,0 +1,248 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:converters="using:Avalonia.Controls.Converters">
+  <!-- The design system's styles: what every control takes, whichever feature it is in. A feature's own styles stay in
+       the App (App.axaml). -->
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://Nibbles.Ui/Icons.axaml" />
+        <ResourceInclude Source="avares://Nibbles.Ui/Design/Tokens.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <converters:MarginMultiplierConverter x:Key="TreeIndent" Indent="{StaticResource Size.TreeIndent}" Left="True" />
+    </ResourceDictionary>
+  </Styles.Resources>
+
+
+
+  <!-- The ring round what has the keys: two pixels, just outside the control's edge. -->
+  <Style Selector=":is(Control)">
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderThickness="{StaticResource Hairline.Ring}" BorderBrush="{DynamicResource FocusRingBrush}"
+                CornerRadius="{StaticResource Radius.Control}" Margin="{StaticResource Inset.Ring}" IsHitTestVisible="False" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="Window">
+    <Setter Property="FontSize" Value="{StaticResource Text.Body}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+
+  <Style Selector="Button.caption.close:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource CloseHoverBrush}" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.caption.close:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ClosePressedBrush}" />
+  </Style>
+  <Style Selector="DockPanel.dialogStrip">
+    <Setter Property="Background" Value="{DynamicResource FrameBrush}" />
+  </Style>
+
+  <!-- The one button a dialog wants pressed is the accent's. -->
+  <Style Selector="Button.accent /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.accent:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.accent:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ButtonBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+  </Style>
+  <Style Selector="Button">
+    <Setter Property="Padding" Value="{StaticResource Inset.Button}" />
+    <Setter Property="MinHeight" Value="{StaticResource Size.Control}" />
+  </Style>
+  <Style Selector="TextBox">
+    <Setter Property="MinHeight" Value="{StaticResource Size.Control}" />
+    <Setter Property="Padding" Value="{StaticResource Inset.Field}" />
+  </Style>
+  <!-- A menu's item: a rounded band in from the menu's frame, a row as tall as every other. -->
+  <Style Selector="MenuItem">
+    <Setter Property="Margin" Value="{StaticResource Inset.MenuRow}" />
+    <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
+    <Setter Property="Padding" Value="{StaticResource Inset.MenuItem}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+  </Style>
+  <!-- A menu's frame, and the shadow round it, drawn in room inside its popup so that the popup places the frame where it
+       would stand without it. A submenu's too, lifted level with the item that opened it. -->
+  <Style Selector="MenuFlyoutPresenter, ContextMenu">
+    <Setter Property="Margin" Value="{StaticResource Inset.MenuRoom}" />
+    <Setter Property="Padding" Value="{StaticResource Inset.Stacked}" />
+    <Setter Property="MaxWidth" Value="{StaticResource Size.MenuMost}" />
+  </Style>
+  <Style Selector="ContextMenu /template/ Border, MenuFlyoutPresenter /template/ Border#LayoutRoot">
+    <Setter Property="BoxShadow" Value="{DynamicResource PopupShadow}" />
+  </Style>
+  <Style Selector="MenuItem /template/ Border:not(#PART_LayoutRoot)">
+    <Setter Property="Margin" Value="{StaticResource Inset.MenuRoom}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource PopupShadow}" />
+  </Style>
+  <Style Selector="MenuItem /template/ Popup#PART_Popup">
+    <Setter Property="VerticalOffset" Value="{StaticResource Size.SubmenuRaise}" />
+  </Style>
+  <Style Selector="ContextMenu Separator, MenuItem Separator, MenuFlyoutPresenter Separator">
+    <Setter Property="Background" Value="{DynamicResource PopupBorderBrush}" />
+  </Style>
+
+  <!-- A dialog's foot: a bar across the window on the frame's ground, its buttons at the right. -->
+  <Style Selector="Border.footerBar">
+    <Setter Property="Background" Value="{DynamicResource FrameBrush}" />
+    <Setter Property="Padding" Value="{StaticResource Inset.Footer}" />
+  </Style>
+  <Style Selector="StackPanel.footer > Button">
+    <Setter Property="MinWidth" Value="{StaticResource Size.ButtonLeast}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+
+  <!-- A popup over the window (the palette, a hover): the popup's ground, its edge crowned with the theme's line along the
+       top, its shadow. -->
+  <Style Selector="Border.popup">
+    <Setter Property="Background" Value="{DynamicResource PopupBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PopupCrownBrush}" />
+    <Setter Property="BorderThickness" Value="{StaticResource Hairline.Popup}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Card}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource PopupShadow}" />
+  </Style>
+  <!-- A card: what a hover, a signature or a notice is shown on. -->
+  <Style Selector="Border.card">
+    <Setter Property="Padding" Value="{StaticResource Inset.Card}" />
+    <Setter Property="MaxWidth" Value="{StaticResource Popup.Medium}" />
+  </Style>
+  <Style Selector="Border.keyChip">
+    <Setter Property="BorderBrush" Value="{DynamicResource PopupBorderBrush}" />
+  </Style>
+  <Style Selector="Button.flat.link">
+    <Setter Property="Foreground" Value="{DynamicResource Syntax.Link}" />
+  </Style>
+
+  <!-- Flat buttons for the title bar, the strip and tabs. -->
+  <Style Selector="Button.flat">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    <Setter Property="Padding" Value="{StaticResource Inset.Flat}" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Small}" />
+    <Setter Property="Focusable" Value="False" />
+  </Style>
+  <Style Selector="Button.flat:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+  </Style>
+  <!-- A button of the title bar: an icon alone (tool) or with words (widget), 28 high, in the middle of the bar. -->
+  <Style Selector="Button.flat.tool, Button.flat.widget">
+    <Setter Property="Height" Value="{StaticResource Size.Control}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Tool}" />
+  </Style>
+  <Style Selector="Button.flat.tool">
+    <Setter Property="Width" Value="{StaticResource Size.Control}" />
+    <Setter Property="Padding" Value="{StaticResource Inset.None}" />
+  </Style>
+  <Style Selector="Button.flat.widget">
+    <Setter Property="Padding" Value="{StaticResource Inset.Sides}" />
+  </Style>
+  <!-- A small square button at the end of a row. -->
+  <Style Selector="Button.flat.small">
+    <Setter Property="Width" Value="{StaticResource Size.Icon}" />
+    <Setter Property="Height" Value="{StaticResource Size.Icon}" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="{StaticResource Inset.None}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+  </Style>
+  <Style Selector="PathIcon">
+    <Setter Property="Width" Value="{StaticResource Size.Icon}" />
+    <Setter Property="Height" Value="{StaticResource Size.Icon}" />
+  </Style>
+  <Style Selector="Button.caption PathIcon">
+    <Setter Property="Width" Value="{StaticResource Size.IconTiny}" />
+    <Setter Property="Height" Value="{StaticResource Size.IconTiny}" />
+  </Style>
+
+  <!-- Passenger's rows in the file lists. -->
+  <Style Selector="TreeViewItem">
+    <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
+    <Setter Property="FontSize" Value="{StaticResource Text.Body}" />
+  </Style>
+  <!-- A tree row: the chevron in a slot as wide as an icon after the row's own inset, the row's rounded wash, and the chosen
+       mark down its start. Fluent sets its row's margins on the template itself, which a style cannot change. -->
+  <Style Selector="TreeViewItem">
+    <Setter Property="BorderThickness" Value="{StaticResource Inset.None}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel>
+          <Border Name="PART_LayoutRoot" Classes="TreeViewItemLayoutRoot" Focusable="True" Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}" MinHeight="{TemplateBinding MinHeight}" TemplatedControl.IsTemplateFocusTarget="True">
+            <Panel>
+              <Grid Name="PART_Header" ColumnDefinitions="Auto,*" Margin="{TemplateBinding Level, Mode=OneWay, Converter={StaticResource TreeIndent}}">
+                <Panel Name="PART_ExpandCollapseChevronContainer" Margin="{StaticResource Inset.TreeChevron}">
+                  <ToggleButton Name="PART_ExpandCollapseChevron" Classes="treeChevron" Focusable="False" IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}" />
+                </Panel>
+                <ContentPresenter Name="PART_HeaderPresenter" Grid.Column="1" Focusable="False" Background="Transparent" Content="{TemplateBinding Header}"
+                                  ContentTemplate="{TemplateBinding HeaderTemplate}" HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
+                                  VerticalAlignment="{TemplateBinding VerticalAlignment}" Margin="{TemplateBinding Padding}" />
+              </Grid>
+              <Border Classes="chosenMark side" Margin="{StaticResource Inset.RowMark}" />
+            </Panel>
+          </Border>
+          <ItemsPresenter Name="PART_ItemsPresenter" IsVisible="{TemplateBinding IsExpanded}" ItemsPanel="{TemplateBinding ItemsPanel}" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleButton.treeChevron">
+    <Setter Property="Width" Value="{StaticResource Size.IconTiny}" />
+    <Setter Property="Height" Value="{StaticResource Size.IconTiny}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="Transparent" Width="{TemplateBinding Width}" Height="{TemplateBinding Height}">
+          <Path Name="ChevronPath" Data="{StaticResource Icon.TreeCollapsed}" Fill="{DynamicResource IconBrush}" Stretch="Uniform"
+                HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleButton.treeChevron:checked /template/ Path#ChevronPath">
+    <Setter Property="Data" Value="{StaticResource Icon.TreeExpanded}" />
+  </Style>
+  <Style Selector="TreeViewItem /template/ Border#PART_LayoutRoot">
+    <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+  </Style>
+  <Style Selector="Button.flat:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+  </Style>
+  <Style Selector="Border.chosenMark">
+    <Setter Property="Background" Value="{DynamicResource ChosenMarkBrush}" />
+    <Setter Property="IsVisible" Value="False" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="Border.chosenMark.foot">
+    <Setter Property="Height" Value="{StaticResource Hairline.Marker}" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+  </Style>
+  <Style Selector="Border.chosenMark.side">
+    <Setter Property="Width" Value="{StaticResource Hairline.Marker}" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+  <Style Selector="ListBoxItem:selected Border.chosenMark, TreeViewItem:selected /template/ Border#PART_LayoutRoot Border.chosenMark">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+</Styles>

@@ -141,9 +141,9 @@ public partial class ThemeTests
     public void Every_brush_the_window_uses_is_made_from_a_palette()
     {
         HashSet<string> made = [.. Colours("Passenger", true).Brushes.Keys];
-        string source = Path.Combine(Repo(), "src", "Nibbles.App");
         HashSet<string> used = [];
-        foreach (string file in Directory.GetFiles(source, "*.*", SearchOption.AllDirectories)
+        foreach (string file in new[] { "Nibbles.App", "Nibbles.Ui" }
+            .SelectMany(project => Directory.GetFiles(Path.Combine(Repo(), "src", project), "*.*", SearchOption.AllDirectories))
             .Where(f => f.EndsWith(".axaml") || f.EndsWith(".cs"))
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar)))
         {

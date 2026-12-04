@@ -1,4 +1,4 @@
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>The type scale of the interface, and the bounds of the editor's. A FontSize or a LineHeight is one of these
 /// (or the editor's own size, which the person sets), never a number of its own.</summary>

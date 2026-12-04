@@ -5,11 +5,11 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>A dialog with the app's own title strip in place of Windows': the same look as the main window's, a close
 /// button that turns red, and Escape to close.</summary>
-internal class DialogWindow : Window
+public class DialogWindow : Window
 {
     private readonly ContentControl body = new();
 
@@ -29,7 +29,7 @@ internal class DialogWindow : Window
         TextBlock name = new() { Text = title, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Wide, 0) };
         name.Classes.Add("dialogTitle");
         Button close = new() { Classes = { "flat", "caption", "close" }, Width = Sizes.CaptionButton, CornerRadius = Radii.None };
-        close.Content = new PathIcon { Data = FileLook.Icon("Icon.Close") };
+        close.Content = new PathIcon { Data = Icons.Get("Icon.Close") };
         ToolTip.SetTip(close, "Close");
         close.Click += (_, _) => Close();
         DockPanel.SetDock(close, Dock.Right);

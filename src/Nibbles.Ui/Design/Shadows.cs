@@ -1,6 +1,6 @@
 using Avalonia.Media;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>What lifts a thing off the window: how far down its shadow falls and how far it spreads. The colour is the
 /// theme's (<c>PopupShadowBrush</c>, <c>TabShadowBrush</c>), so a shadow is made when a theme is, not written in a style.</summary>

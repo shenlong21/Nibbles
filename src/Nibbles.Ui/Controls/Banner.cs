@@ -2,10 +2,10 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>How a banner's words are coloured: a notice, or a warning.</summary>
-internal enum BannerKind
+public enum BannerKind
 {
     Notice,
     Warning,
@@ -14,7 +14,7 @@ internal enum BannerKind
 /// <summary>A line of words over what it speaks of (an editor's file), docked at its top on the banner's tint, its actions at
 /// its right. Hidden until it has something to say; the one place such a line is made, so the notice that a file changed on
 /// disk and the next one look alike.</summary>
-internal sealed class Banner : Border
+public sealed class Banner : Border
 {
     private readonly TextBlock words = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
     private readonly StackPanel actions = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small };

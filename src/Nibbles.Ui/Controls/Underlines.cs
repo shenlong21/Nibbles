@@ -2,12 +2,12 @@ using Avalonia;
 using Avalonia.Media;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>The line under a marked range. Each severity has a shape of its own as well as its colour, so an error, a warning
 /// and a hint are told apart without colour: an error a wave, a warning dashes, a hint dots, from the strongest to the
 /// weakest.</summary>
-internal static class Underlines
+public static class Underlines
 {
     private const double WaveStep = 2.5;
     private const double Dash = 4;

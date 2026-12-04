@@ -3,12 +3,12 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>What a list or a panel says in place of what it would show: its words, muted and centred, and under them, while
 /// one is offered, a link to what would give it something to show ("New connection"). The one place such words are made, so
 /// every empty panel looks and reads alike.</summary>
-internal sealed class EmptyState : StackPanel
+public sealed class EmptyState : StackPanel
 {
     private readonly TextBlock words = new()
     {

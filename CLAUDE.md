@@ -17,15 +17,19 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
 ## Keeping the look alike
 
 - No number of its own where a size stands: a margin, padding, spacing, width, height, radius, font size or
-  opacity is a token from `src/Nibbles.App/Design` (`Gaps`, `Sizes`, `Radii`, `TextSizes`, `Fades`, `Hairlines`, `Insets`,
+  opacity is a token from `src/Nibbles.Ui/Design` (`Gaps`, `Sizes`, `Radii`, `TextSizes`, `Fades`, `Hairlines`, `Insets`,
   `PopupFrame`). XAML takes the same from `Design/Tokens.axaml` (`{StaticResource Gap.Normal}`). A new step is added to both.
   A line that draws by pixels may say `// design-rule: drawn`.
 - Colours come from a theme's palette (`Themes/palettes`, worked out in `Nibbles.Core/Theming`, see `docs/themes.md`) and are
   used by brush name, never written in a style, a window or code. A new brush is made in `ThemeBuilder`.
 - Shortcuts are named once in `Ui/Shortcuts.cs`; the menu, the tips and the welcome screen take them from there.
-- Use what exists before making another: `Tips.Set` for a button's tip, `EmptyState` for an empty panel, `Banner` for a
-  notice over an editor, `InfoCard` and `HoverHost` for hover, `DiagnosticMarks` for problems, `CopyButton`,
-  `HairlineSplitter`, `PopupFrame` widths for popups and dialogs.
+- Use what exists before making another. `src/Nibbles.Ui` is the design system: the tokens, `Icons.axaml`, `Styles.axaml`
+  (what every control takes) and the shared controls: `Tips.Set` for a button's tip, `EmptyState` for an empty panel,
+  `Banner` for a notice over an editor, `InfoCard` for a card, `ToolButton`, `CopyButton`, `HairlineSplitter`,
+  `DialogWindow` and `Dialogs` (with `Dialogs.WithFooter`), `Icons.Get`. A style only one feature uses stays in the App's
+  `App.axaml`. In the App: `HoverHost` for hover, `DiagnosticMarks` for problems.
+- `Nibbles.Ui` never takes the App, the Terminal or AvaloniaEdit (`LayeringTests`); something shared that needs them
+  belongs elsewhere.
 - `dotnet test Nibbles.slnx` runs them all: `tests/Nibbles.UnitTests` (Core's logic, no window) and `tests/Nibbles.Tests`
   (the design, theme and layering rules, and what needs the built app). Use `-c Release` when a copy of the app is running,
   which locks the Debug build.

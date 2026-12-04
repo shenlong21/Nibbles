@@ -24,10 +24,7 @@ internal static class FileLook
         FolderTint.Color = Themes.Avalonia(theme.Solid("File.folder"));
     }
 
-    public static Geometry Icon(string key) =>
-        Application.Current!.TryGetResource(key, null, out object? found) && found is Geometry glyph
-            ? glyph
-            : throw new KeyNotFoundException(key);
+    public static Geometry Icon(string key) => Icons.Get(key);
 
     public static (Geometry Glyph, IBrush Tint) Folder(bool open) =>
         (Icon(open ? "Icon.FolderOpen" : "Icon.Explorer"), FolderTint);

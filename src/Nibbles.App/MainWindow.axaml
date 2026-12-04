@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:app="using:Nibbles.App"
+        xmlns:ui="using:Nibbles.Ui"
         x:Class="Nibbles.App.MainWindow"
         Icon="avares://nibbles/Assets/Icon.png"
         Title="Nibbles" Width="{StaticResource Size.WindowWidth}" Height="{StaticResource Size.WindowHeight}"
@@ -141,7 +142,7 @@
         </DockPanel>
       </Border>
 
-      <app:HairlineSplitter Grid.Column="2" x:Name="Splitter" Background="{DynamicResource PanelBrush}" ResizeDirection="Columns" />
+      <ui:HairlineSplitter Grid.Column="2" x:Name="Splitter" Background="{DynamicResource PanelBrush}" ResizeDirection="Columns" />
 
       <!-- Tabs, breadcrumbs and editor, with the terminal under them -->
       <Grid Grid.Column="3" x:Name="Work" RowDefinitions="*,0,0">
@@ -186,14 +187,14 @@
           <StackPanel x:Name="Breadcrumbs" Orientation="Horizontal" />
         </DockPanel>
 
-        <app:Banner x:Name="Notice" />
+        <ui:Banner x:Name="Notice" />
 
         <Panel>
           <app:Welcome x:Name="Empty" />
           <ContentControl x:Name="EditorHost" />
         </Panel>
       </DockPanel>
-      <app:HairlineSplitter Grid.Row="1" x:Name="TerminalSplitter" Background="{DynamicResource BorderLineBrush}"
+      <ui:HairlineSplitter Grid.Row="1" x:Name="TerminalSplitter" Background="{DynamicResource BorderLineBrush}"
                     ResizeDirection="Rows" IsVisible="False" />
       <app:TerminalPanel Grid.Row="2" x:Name="Terminals" IsVisible="False" />
       <!-- Where a dragged terminal would land. -->

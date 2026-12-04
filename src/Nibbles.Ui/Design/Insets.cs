@@ -1,6 +1,6 @@
 using Avalonia;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>The room round what a control holds. Each step of <see cref="Gaps"/> on all four sides, then the few shapes
 /// the styles give a control (named for what takes them). A Margin or a Padding is one of these, or a Thickness made of

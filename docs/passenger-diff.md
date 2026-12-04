@@ -1,7 +1,7 @@
 # Nibbles against Passenger: component by component
 
 Passenger's values are read from its source (`src/Passenger.App/Theme/Tokens.axaml`, `Shell.axaml`, `ListRow.cs`, `RowIcon.cs`,
-`FieldInsets.cs`, MIT) and checked against its running window. Nibbles' are from `src/Nibbles.App/Design` and `App.axaml`.
+`FieldInsets.cs`, MIT) and checked against its running window. Nibbles' are from `src/Nibbles.Ui/Design` and `Styles.axaml`.
 Nothing here is fixed yet. A row is closed when the same state has been looked at in both windows.
 
 ## The base numbers

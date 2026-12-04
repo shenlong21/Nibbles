@@ -2,12 +2,12 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>The tip of a button that does something: its name, and the keys that do the same, as a chip beside it
-/// ("Settings  Ctrl+,"). The keys come from <see cref="Shortcuts"/>, so a tip never names keys the menu does not. The name
+/// ("Settings  Ctrl+,"). The keys come from the App's <c>Shortcuts</c>, so a tip never names keys the menu does not. The name
 /// is also what a screen reader says.</summary>
-internal static class Tips
+public static class Tips
 {
     public static void Set(Control control, string name, string? keys = null)
     {

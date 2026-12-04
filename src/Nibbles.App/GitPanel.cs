@@ -8,42 +8,6 @@ using Nibbles.Core;
 
 namespace Nibbles.App;
 
-/// <summary>An icon button with a tip, and a count beside the icon where there is one.</summary>
-internal sealed class ToolButton : Button
-{
-    private readonly TextBlock count = new() { FontSize = TextSizes.Small, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
-
-    public ToolButton(string icon, string tip)
-    {
-        Classes.Add("flat");
-        Classes.Add("tool");
-        // As wide as the icon's square, wider where a count stands beside the icon.
-        Width = double.NaN;
-        MinWidth = Sizes.Control;
-        Padding = new Thickness(Gaps.Small, 0);
-        Content = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = Gaps.Tight,
-            Children = { new PathIcon { Data = FileLook.Icon(icon), Width = Sizes.Icon, Height = Sizes.Icon }, count },
-        };
-        ToolTip.SetTip(this, tip);
-        // The tip is the button's only words, for a screen reader too.
-        Avalonia.Automation.AutomationProperties.SetName(this, tip);
-    }
-
-    protected override Type StyleKeyOverride => typeof(Button);
-
-    public int Count
-    {
-        set
-        {
-            count.Text = value.ToString(System.Globalization.CultureInfo.CurrentCulture);
-            count.IsVisible = value > 0;
-        }
-    }
-}
-
 /// <summary>The source control view, laid out as VS Code's is: the message and the Commit button at the top, then the staged
 /// changes, the changes and the stashes, each a section that folds, with its count in a round badge. A file's row is its icon,
 /// its name, its folder set back and its status letter; the button that stages it shows under the pointer. What the header

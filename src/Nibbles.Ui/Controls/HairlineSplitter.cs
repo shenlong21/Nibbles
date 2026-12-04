@@ -3,11 +3,11 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>The divider between two panes: a hairline, with a few pixels either side to grab it by, that turns the accent's
 /// colour under the pointer and while it is dragged, so it is plain where it is and plain that it moves.</summary>
-internal sealed class HairlineSplitter : GridSplitter
+public sealed class HairlineSplitter : GridSplitter
 {
     private bool dragging;
 

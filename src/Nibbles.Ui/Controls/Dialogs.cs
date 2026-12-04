@@ -4,9 +4,9 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
-internal static class Dialogs
+public static class Dialogs
 {
     /// <summary>Asks for a line of text; null when cancelled.</summary>
     public static Task<string?> AskAsync(Window owner, string title, string value)
@@ -89,7 +89,7 @@ internal static class Dialogs
 
     /// <summary>A dialog's whole content: its page, in from the window's edges as far as the buttons stand, and under it the
     /// bar across the window the buttons stand in, at its right, each at least as wide as the buttons' least.</summary>
-    internal static Control WithFooter(Control page, params Button[] buttons)
+    public static Control WithFooter(Control page, params Button[] buttons)
     {
         StackPanel row = new() { Classes = { "footer" }, Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = Gaps.Normal };
         row.Children.AddRange(buttons);

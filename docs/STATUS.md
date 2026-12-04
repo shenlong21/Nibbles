@@ -165,8 +165,10 @@ Read this, then `CLAUDE.md` (the project rules), `REQUIREMENTS.md` (what it shou
 - `src/Nibbles.Core`: no UI. `Theming/` (`Colour`, `ThemePalette`, `ThemeBuilder`: palette to every colour), `Lsp/` (JSON-RPC
   connection, session, server registry and install, readers of server answers), `Git.cs`, `Json.cs`, `LargeText.cs`,
   `Diagnostics.cs`, `HoverMarkdown.cs`, `TextFile.cs`, `Workspace.cs`.
+- `src/Nibbles.Ui`: the design system. `Design/` (tokens, mirrored by `Design/Tokens.axaml`), `Icons.axaml`, `Styles.axaml`
+  (the styles every control takes), `Controls/` (the shared controls and dialogs).
 - `src/Nibbles.App`: the window. `Ui/Themes.cs` (loads palettes, builds each variant's resources, TextMate colours),
-  `Design/` (tokens, mirrored by `Design/Tokens.axaml`), `Ui/` (shared components), `Lsp/` (the hub, a file's sync, typing,
+  `Ui/` (what is still the App's: themes, shortcuts, hover and problem marks), `App.axaml` (the features' own styles), `Lsp/` (the hub, a file's sync, typing,
   hover, the window's side), `EditorTab*.cs`, `DiffTab.cs`, `GitPanel.cs`, `MainWindow*.cs`, `Themes/palettes/*.json`.
 - `src/Nibbles.Terminal`: the terminal (from Passenger's).
 - Brushes are looked up by key (`PanelBrush`, `TextBrush`, ...). To add a colour: make it in `ThemeBuilder.Build`, use it by key.

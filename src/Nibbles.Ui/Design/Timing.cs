@@ -1,4 +1,4 @@
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>How long the interface waits before it acts, so that like things feel alike: a hover card, a notice.</summary>
 public static class Timing
