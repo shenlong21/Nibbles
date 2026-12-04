@@ -20,6 +20,8 @@ here:
 ### Editor
 - Syntax colours (TextMate grammars) for Bash, PowerShell, Markdown, YAML, JSON and more; folding; sticky lines; breadcrumbs;
   find and replace; word wrap (Alt+Z); line endings and encodings kept; autosave; a change made outside is noticed.
+- The kinds of file are one list (`Languages` in Core): the Explorer's icon, the status bar's name, the grammar, the language
+  server and Run Script all ask it. A new language is one entry there.
 - JSON: format (Shift+Alt+F), and the error underlined as you type; comments only in `.jsonc`.
 - Very long lines: a JSON line over a million characters opens laid out in lines; any other is shown in pieces, read only.
   Files over 1 MB, or with a line over 10,000 characters, are shown without colours.
@@ -144,8 +146,9 @@ tool, blame, a branch graph, WSL, Explorer right-click, auto-update.
 | 13 | language servers (PowerShell, Bash, YAML, JSON); editing in the Git diff |
 | 14 | themes made from palettes (Passenger, Dracula, the user's own) |
 | 15 | Passenger's shared pieces: search box, option toggles, list rows and keys, menus, tags, text roles, the popup layer, the action registry, the working ring (`docs/passenger-diff.md`) |
-| 17 | the bottom panel made by the ToolHost, the terminal moved to the stripe's foot; Problems; Passenger Light's colours |
 | 16 | Passenger's architecture: tool buttons and tips, tool windows, toolbar rows that give way, the status bar component; completion with kind badges and a card; Markdown's boxes |
+| 17 | the bottom panel made by the ToolHost, the terminal moved to the stripe's foot; Problems; Passenger Light's colours |
+| 18 | one look for every tool window's tab (`PanelTabs`); one registry of the kinds of file (`Languages`), which alone reads an extension |
 
 `git log` has each step.
 

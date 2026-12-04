@@ -332,6 +332,34 @@ public sealed partial class DesignRulesTests
     [GeneratedRegex(@"StyleClasses\.PanelTab\b|Classes=""[^""]*\bpanelTab\b[^""]*""|\bTabControl\b|\bTabItem\b")]
     private static partial Regex TabMade();
 
+    [Fact]
+    public void ExtensionsAreReadOnlyByLanguages()
+    {
+        List<string> found = [.. Directory.EnumerateFiles(Path.Combine(Root, "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && Path.GetFileName(file) != "Languages.cs")
+            .SelectMany(file => File.ReadAllLines(file).Select((line, i) => (file, line, i)))
+            .Where(at => ExtensionRead().IsMatch(at.line))
+            .Select(at => $"{Short(at.file)}:{at.i + 1}: {at.line.Trim()}")];
+        Assert.True(found.Count == 0, "What a kind of file is, is said once, in Core's Languages: ask Languages.Of(path), add a language there"
+            + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    [Fact]
+    public void EveryLanguageHasAnIconAColourAndAServerThatExist()
+    {
+        string icons = File.ReadAllText(Path.Combine(UiFolder, "Icons.axaml"));
+        string[] hues = ["blue", "cyan", "green", "yellow", "red", "purple", "grey"];
+        foreach (Core.Files.Language language in Core.Files.Languages.All)
+        {
+            Assert.True(icons.Contains($"x:Key=\"FileIcon.{language.Icon}\"", StringComparison.Ordinal), $"{language.Id}: no FileIcon.{language.Icon} in Icons.axaml");
+            Assert.Contains(language.Tint, hues);
+            Assert.True(language.Server is null || Core.Lsp.LspServers.All.Any(kind => kind.Id == language.Server), $"{language.Id}: no server {language.Server}");
+        }
+    }
+
+    [GeneratedRegex(@"GetExtension\(|""\.[a-z0-9]{1,8}""\s+(or|=>)\s")]
+    private static partial Regex ExtensionRead();
+
     private static readonly Regex IconButtonMade = IconButtonMadePattern();
 
     private static readonly Regex BarMade = BarMadePattern();

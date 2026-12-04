@@ -1,4 +1,5 @@
 using Avalonia.Media;
+using Nibbles.Core.Files;
 
 namespace Nibbles.Ui;
 
@@ -30,32 +31,27 @@ public static class FileLook
     public static (Geometry Glyph, IBrush Tint) Folder(bool open) =>
         (Icon(open ? IconKeys.FolderOpen : IconKeys.Explorer), FolderTint);
 
+    /// <summary>A file's icon and colour: its language's (<see cref="Languages"/>), a licence's or a readme's by its name,
+    /// else a plain file's.</summary>
     public static (Geometry Glyph, IBrush Tint) File(string path)
     {
         string name = Path.GetFileName(path).ToLowerInvariant();
-        (string key, IBrush tint) = name switch
-        {
-            ".gitignore" or ".gitattributes" or ".gitmodules" => ("Git", Red),
-            _ when name.StartsWith("license") => ("Law", Blue),
-            _ when name.StartsWith("readme") => ("Book", Blue),
-            _ => Path.GetExtension(name) switch
-            {
-                ".ps1" or ".psm1" or ".psd1" => ("PowerShell", Blue),
-                ".sh" or ".bash" or ".cmd" or ".bat" => ("Terminal", Green),
-                ".md" or ".markdown" => ("Markdown", Blue),
-                ".json" or ".jsonc" => ("Json", Cyan),
-                ".yml" or ".yaml" => ("Yaml", Red),
-                ".cs" => ("CSharp", Blue),
-                ".csproj" or ".props" or ".targets" or ".sln" or ".slnx" => ("Stack", Purple),
-                ".toml" or ".ini" or ".env" or ".config" => ("Config", Yellow),
-                ".xml" or ".axaml" or ".xaml" or ".html" or ".js" or ".ts" or ".py" => ("Code", Yellow),
-                ".png" or ".jpg" or ".jpeg" or ".gif" or ".ico" or ".svg" => ("Image", Purple),
-                ".zip" or ".gz" or ".7z" or ".nupkg" => ("Archive", Grey),
-                ".exe" or ".dll" or ".pdb" => ("Binary", Grey),
-                ".lock" => ("Lock", Grey),
-                _ => ("File", Grey),
-            },
-        };
+        (string key, IBrush tint) = Languages.ByName(path) ? Of(Languages.Of(path)!)
+            : name.StartsWith("license", StringComparison.Ordinal) ? ("Law", Blue)
+            : name.StartsWith("readme", StringComparison.Ordinal) ? ("Book", Blue)
+            : Languages.Of(path) is { } language ? Of(language)
+            : ("File", Grey);
         return (Icon($"FileIcon.{key}"), tint);
     }
+
+    private static (string Key, IBrush Tint) Of(Language language) => (language.Icon, language.Tint switch
+    {
+        "blue" => Blue,
+        "cyan" => Cyan,
+        "green" => Green,
+        "yellow" => Yellow,
+        "red" => Red,
+        "purple" => Purple,
+        _ => Grey,
+    });
 }

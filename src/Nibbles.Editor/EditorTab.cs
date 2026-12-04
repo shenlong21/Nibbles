@@ -87,7 +87,7 @@ public sealed partial class EditorTab : ITab
 
     public Control View => host;
 
-    public bool IsMarkdown => System.IO.Path.GetExtension(file.Path).ToLowerInvariant() is ".md" or ".markdown";
+    public bool IsMarkdown => Languages.Of(file.Path)?.Markdown == true;
 
     /// <summary>Raised for a link in the preview to a file beside this one.</summary>
     public event Action<string>? FileRequested;

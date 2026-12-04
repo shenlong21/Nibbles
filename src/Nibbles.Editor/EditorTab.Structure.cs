@@ -23,9 +23,9 @@ public sealed partial class EditorTab
     /// <summary>What is wrong with a JSON file's text, or null.</summary>
     public JsonProblem? JsonProblem => jsonProblem;
 
-    public bool IsJson => System.IO.Path.GetExtension(file.Path).ToLowerInvariant() is ".json" or ".jsonc";
+    public bool IsJson => Languages.Of(file.Path)?.Json == true;
 
-    private bool AllowsComments => System.IO.Path.GetExtension(file.Path).Equals(".jsonc", StringComparison.OrdinalIgnoreCase);
+    private bool AllowsComments => Languages.Of(file.Path)?.Comments == true;
 
     /// <summary>Lays the JSON out afresh, as one step to undo; a text with something wrong is left alone.</summary>
     public void FormatJson()

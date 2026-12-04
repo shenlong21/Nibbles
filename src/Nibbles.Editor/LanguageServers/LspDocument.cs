@@ -79,7 +79,7 @@ public sealed class LspDocument : IDisposable
         session.Diagnosed += OnDiagnosed;
         editor.Document.Changing += OnChanging;
         version = 1;
-        _ = session.OpenAsync(path, Kind.LanguageId(path), version, editor.Text);
+        _ = session.OpenAsync(path, LspServerKind.LanguageId(path), version, editor.Text);
         SetState(LspState.Ready);
     }
 

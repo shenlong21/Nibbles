@@ -68,7 +68,7 @@ public sealed partial class EditorTab
     public string? ServerNotice => language switch
     {
         { State: LspState.Missing } when MissingServer is { } kind =>
-            $"{kind.Name} would add problems, hover, completion and rename to {System.IO.Path.GetExtension(file.Path)} files. It is not installed.",
+            $"{kind.Name} would add problems, hover, completion and rename to {Languages.Extension(file.Path)} files. It is not installed.",
         { State: LspState.Failed } failed => $"{failed.Kind.Name} is installed but did not start.",
         _ => null,
     };

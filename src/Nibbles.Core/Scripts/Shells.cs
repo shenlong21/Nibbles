@@ -17,13 +17,8 @@ public static class Shells
 {
     public static string Name(ShellType type) => type == ShellType.PowerShell ? "PowerShell" : "Git Bash";
 
-    /// <summary>The shell a script runs in, by its extension; null for a file that is not run.</summary>
-    public static ShellType? ForScript(string path) => Path.GetExtension(path).ToLowerInvariant() switch
-    {
-        ".ps1" => ShellType.PowerShell,
-        ".sh" or ".bash" => ShellType.GitBash,
-        _ => null,
-    };
+    /// <summary>The shell a script runs in, by its language; null for a file that is not run.</summary>
+    public static ShellType? ForScript(string path) => Languages.Of(path)?.Runs;
 
     /// <summary>The shell's program, or null where it is not installed.</summary>
     public static string? Find(ShellType type)
@@ -63,7 +58,7 @@ public static class Shells
     {
         Directory.CreateDirectory(folder);
         bool powershell = type == ShellType.PowerShell;
-        string path = Path.Combine(folder, $"selection-{Guid.NewGuid():N}{(powershell ? ".ps1" : ".sh")}");
+        string path = Path.Combine(folder, $"selection-{Guid.NewGuid():N}{Languages.ScriptExtension(type)}");
         // Windows PowerShell reads a script without a byte order mark as ANSI; bash reads neither a mark nor CRLF.
         AtomicFile.Write(path, powershell ? text : text.ReplaceLineEndings("\n") + "\n", new UTF8Encoding(powershell));
         return path;

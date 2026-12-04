@@ -26,6 +26,8 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
 - A tool window (a side view; a bottom one: Problems, the terminal) is one `ToolWindow` declared in
   `Shell/MainWindow.ToolWindows.cs`: the `ToolHost` (`Docking/`) makes its stripe button, its header (a side one's), its place
   and size, and its switching. Nothing builds those by hand.
+- A kind of file is one entry in Core's `Files/Languages.cs`: its name, extensions, icon, colour, language server and the
+  shell it runs in. Nothing else reads a file's extension (a rule test fails `GetExtension` anywhere else); ask `Languages.Of`.
 - Shortcuts are named once in `Ui/Shortcuts.cs`; the menu, the tips and the welcome screen take them from there. A command of
   the window is one `AppAction` in `Shell/MainWindow.Actions.cs`, which the menu, the palette and the keys all read.
 - Use what exists before making another. `src/Nibbles.Ui` is the design system: the tokens, `Icons.axaml`, `Styles.axaml`

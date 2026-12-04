@@ -26,7 +26,7 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
 | Folder | Holds |
 |---|---|
 | `Text/` | a file's text and encoding (`TextFile`), very long lines (`LargeText`), folds, JSON, problems (`Diagnostics`) |
-| `Files/` | the one whole-file writer (`AtomicFile`), the folder's files (`Workspace`), find in files (`Search`) |
+| `Files/` | the one whole-file writer (`AtomicFile`), the folder's files (`Workspace`), find in files (`Search`), the kinds of file (`Languages`: each one's name, extensions, icon and colour, language server, the shell it runs in, and whether it is JSON or Markdown; the one place an extension is read) |
 | `SourceControl/` | Git, through the person's `git` |
 | `Remote/` | saved connections, SSH and its password helper, the private clipboard |
 | `Scripts/` | the shells a script or a terminal runs in |

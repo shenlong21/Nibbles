@@ -1,3 +1,4 @@
+using Nibbles.Core.Files;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Text.Json.Nodes;
@@ -19,20 +20,19 @@ public sealed record LspLaunch(string File, IReadOnlyList<string> Arguments, str
     }
 }
 
-/// <summary>A language server Nibbles knows: which files it serves, where it is found, and how it is installed. Nothing is
+/// <summary>A language server Nibbles knows: where it is found and how it is installed (which files it serves is each
+/// language's, in <see cref="Files.Languages"/>). Nothing is
 /// bundled: a server is found on the path or in Nibbles' own folder of servers, and is downloaded only when the user says so.</summary>
 public sealed class LspServerKind
 {
     private readonly Func<LspServerKind, LspLaunch?> find;
     private readonly Func<LspServerKind, IProgress<string>, CancellationToken, Task> install;
 
-    internal LspServerKind(string id, string name, string[] extensions, Func<string, string> languageId, string installNote,
+    internal LspServerKind(string id, string name, string installNote,
         Func<LspServerKind, LspLaunch?> find, Func<LspServerKind, IProgress<string>, CancellationToken, Task> install)
     {
         Id = id;
         Name = name;
-        Extensions = extensions;
-        LanguageOf = languageId;
         InstallNote = installNote;
         this.find = find;
         this.install = install;
@@ -42,12 +42,8 @@ public sealed class LspServerKind
 
     public string Name { get; }
 
-    public IReadOnlyList<string> Extensions { get; }
-
     /// <summary>What installing does, in words for the user to read before they agree.</summary>
     public string InstallNote { get; }
-
-    internal Func<string, string> LanguageOf { get; }
 
     /// <summary>Where this server's files go: a folder of Nibbles' own, in the user's local application data.</summary>
     public string Folder => Path.Combine(LspServers.Root, Id);
@@ -56,7 +52,8 @@ public sealed class LspServerKind
 
     public Task InstallAsync(IProgress<string> progress, CancellationToken cancel) => install(this, progress, cancel);
 
-    public string LanguageId(string path) => LanguageOf(Path.GetExtension(path).ToLowerInvariant());
+    /// <summary>A file's language's id in the protocol.</summary>
+    public static string LanguageId(string path) => Languages.Of(path) is { } language ? language.ProtocolId ?? language.Id : "plaintext";
 }
 
 public static class LspServers
@@ -68,21 +65,17 @@ public static class LspServers
 
     public static IReadOnlyList<LspServerKind> All { get; } =
     [
-        new("powershell", "PowerShell Editor Services", [".ps1", ".psm1", ".psd1"], _ => "powershell",
+        new("powershell", "PowerShell Editor Services",
             "Downloads PowerShellEditorServices.zip from the project's GitHub releases (github.com/PowerShell/PowerShellEditorServices, MIT) into Nibbles' own folder. It runs on PowerShell, which is already installed.",
             FindPowerShell, InstallPowerShell),
-        Npm("bash", "Bash Language Server", [".sh", ".bash", ".zsh"], _ => "shellscript", "bash-language-server", "bash-language-server", ["start"]),
-        Npm("yaml", "YAML Language Server", [".yml", ".yaml"], _ => "yaml", "yaml-language-server", "yaml-language-server", ["--stdio"]),
-        Npm("json", "JSON Language Server", [".json", ".jsonc"], ext => ext == ".jsonc" ? "jsonc" : "json",
-            "vscode-langservers-extracted", "vscode-json-language-server", ["--stdio"]),
+        Npm("bash", "Bash Language Server", "bash-language-server", "bash-language-server", ["start"]),
+        Npm("yaml", "YAML Language Server", "yaml-language-server", "yaml-language-server", ["--stdio"]),
+        Npm("json", "JSON Language Server", "vscode-langservers-extracted", "vscode-json-language-server", ["--stdio"]),
     ];
 
-    /// <summary>The server that serves a file, by its extension; null where there is none.</summary>
-    public static LspServerKind? For(string path)
-    {
-        string extension = Path.GetExtension(path).ToLowerInvariant();
-        return All.FirstOrDefault(kind => kind.Extensions.Contains(extension));
-    }
+    /// <summary>The server that serves a file's language; null where it has none.</summary>
+    public static LspServerKind? For(string path) =>
+        Languages.Of(path)?.Server is { } id ? All.FirstOrDefault(kind => kind.Id == id) : null;
 
     // ---- PowerShell ----
 
@@ -127,9 +120,8 @@ public static class LspServers
 
     // ---- npm ----
 
-    private static LspServerKind Npm(string id, string name, string[] extensions, Func<string, string> languageId,
-        string package, string command, string[] arguments) =>
-        new(id, name, extensions, languageId,
+    private static LspServerKind Npm(string id, string name, string package, string command, string[] arguments) =>
+        new(id, name,
             $"Runs: npm install --prefix \"{Path.Combine(Root, id)}\" {package}. The package comes from the npm registry, and needs Node.js.",
             kind => FindNpm(kind, package, command, arguments),
             (kind, progress, cancel) => InstallNpm(kind, package, progress, cancel));

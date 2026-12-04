@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using AvaloniaEdit;
+using Nibbles.Core.Files;
 using Nibbles.Core.Text;
 
 namespace Nibbles.Editor;
@@ -23,7 +24,7 @@ public sealed class StickyLines : Border
     public StickyLines(TextEditor editor, Gutter gutter, string path)
     {
         (this.editor, this.gutter) = (editor, gutter);
-        language = Path.GetExtension(path).TrimStart('.');
+        language = Languages.Extension(path).TrimStart('.');
         IsVisible = false;
         VerticalAlignment = VerticalAlignment.Top;
         BorderThickness = Hairlines.Below;

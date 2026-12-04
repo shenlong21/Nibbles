@@ -30,13 +30,13 @@ public static class EditorLook
             return "Plain text (large file)";
         }
         TextMate.Installation textMate = editor.InstallTextMate(Grammars);
-        Language? language = Grammars.GetLanguageByExtension(Path.GetExtension(path).ToLowerInvariant());
-        if (language is not null)
+        Language? grammar = Grammars.GetLanguageByExtension(Nibbles.Core.Files.Languages.Extension(path));
+        if (grammar is not null)
         {
-            textMate.SetGrammar(Grammars.GetScopeByLanguageId(language.Id));
+            textMate.SetGrammar(Grammars.GetScopeByLanguageId(grammar.Id));
         }
         Follow(editor, () => Theme(editor, textMate));
-        return language?.Aliases?.FirstOrDefault() ?? "Plain text";
+        return Nibbles.Core.Files.Languages.Of(path)?.Name ?? grammar?.Aliases?.FirstOrDefault() ?? "Plain text";
     }
 
     /// <summary>Calls <paramref name="update"/> now that the editor is shown, when its variant changes, and when another theme is put
