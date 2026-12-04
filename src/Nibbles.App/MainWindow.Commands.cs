@@ -130,7 +130,7 @@ internal sealed partial class MainWindow
             commands.Add(new("Terminal: Move to Editor Area", string.Empty, () => MoveToEditor(current)));
         }
         commands.Add(new("Show Connections", string.Empty, () => ShowView(ConnectionsStrip)));
-        commands.AddRange(SavedConnections().Select(server => new Choice($"Connect: {server.Name}", server.Address, () => Connect(server))));
+        commands.AddRange(connections.Saved().Select(server => new Choice($"Connect: {server.Name}", server.Address, () => connections.Connect(server))));
         CommandBox.Open("Type a command", commands, searchNote: false);
     }
 

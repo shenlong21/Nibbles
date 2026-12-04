@@ -87,7 +87,7 @@ internal sealed partial class MainWindow
             Item("New PowerShell Terminal", () => terminal.New(ShellType.PowerShell), Shortcuts.NewTerminal),
             Item("New Git Bash Terminal", () => terminal.New(ShellType.GitBash)),
             null,
-            Item("New Connection…", () => EditConnection(null))));
+            Item("New Connection…", () => connections.Edit(null))));
         GitStatus? status = scm.Status;
         menu.Items.Add(Sub("Git",
             Item("Commit…", () => ShowView(GitStrip), enabled: repository),

@@ -5,7 +5,7 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Connections;
 
 /// <summary>The folder's saved servers: a click logs in.</summary>
 internal sealed class ConnectionsPanel : DockPanel

@@ -32,7 +32,7 @@ internal sealed partial class MainWindow
                 terminal.Toggle();
                 break;
             case "connection":
-                EditConnection(null);
+                connections.Edit(null);
                 break;
             default:
                 if (choice.StartsWith("recent:", StringComparison.Ordinal))

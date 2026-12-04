@@ -98,7 +98,7 @@ internal sealed partial class MainWindow
     {
         Terminals.Detach(handle);
         TerminalTab tab = new(handle);
-        tab.CopyRequested += CopySecret;
+        tab.CopyRequested += connections.CopySecret;
         handle.CloseRequested = () => CloseTerminalTab(tab);
         tabs.Add(tab);
         Tabs.SelectedItem = tab;

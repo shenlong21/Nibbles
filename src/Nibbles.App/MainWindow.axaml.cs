@@ -16,6 +16,8 @@ using Nibbles.App.SourceControl;
 
 using Nibbles.App.Terminals;
 
+using Nibbles.App.Connections;
+
 namespace Nibbles.App;
 
 internal sealed partial class MainWindow : Window
@@ -28,6 +30,7 @@ internal sealed partial class MainWindow : Window
     private ExplorerNode root = null!;
     private readonly SourceControlController scm;
     private readonly TerminalsController terminal;
+    private readonly ConnectionsController connections;
     private FileSystemWatcher? watcher;
     private CancellationTokenSource? filtering;
     private GridLength sideWidth = new(Sizes.SidePanel);
@@ -47,10 +50,12 @@ internal sealed partial class MainWindow : Window
         tabs.CollectionChanged += (_, _) => AllTabs.IsVisible = tabs.Count > 1;
         AllTabs.Click += (_, _) => ShowAllTabs();
         terminal = new TerminalsController(this, Terminals, TerminalSplitter, TerminalStrip, Work.RowDefinitions[1], Work.RowDefinitions[2]);
+        connections = new ConnectionsController(this, Servers, terminal);
+        // A password does not outlive the window that put it on the clipboard.
+        Closed += (_, _) => connections.ClearCopiedSecret();
         scm = new SourceControlController(this, GitChanges, BranchButton, BranchName, BranchStatusPanel, BranchStatus, ChangesStatus);
         StartCommands();
         StartMenu();
-        StartConnections();
         StartMoving();
         StartStatus();
         StartTips();
@@ -218,7 +223,7 @@ internal sealed partial class MainWindow : Window
         terminal.Folder = folder;
         FileSearch.Folder = folder;
         FileSearch.Clear();
-        ShowConnections();
+        connections.Show();
         root.IsExpanded = true;
         Tree.ItemsSource = root.Children;
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
@@ -671,7 +676,7 @@ internal sealed partial class MainWindow : Window
         PanelActions.IsVisible = button == GitStrip || button == ConnectionsStrip;
         if (button == ConnectionsStrip)
         {
-            ShowConnections();
+            connections.Show();
         }
         FileSearch.IsVisible = button == SearchStrip;
         PanelTitle.Text = AutomationProperties.GetName(button);

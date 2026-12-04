@@ -4,6 +4,7 @@
         xmlns:ui="using:Nibbles.Ui"
         xmlns:scm="using:Nibbles.App.SourceControl"
         xmlns:terminals="using:Nibbles.App.Terminals"
+        xmlns:connections="using:Nibbles.App.Connections"
         x:Class="Nibbles.App.MainWindow"
         Icon="avares://nibbles/Assets/Icon.png"
         Title="Nibbles" Width="{StaticResource Size.WindowWidth}" Height="{StaticResource Size.WindowHeight}"
@@ -139,7 +140,7 @@
             </DockPanel>
             <scm:GitPanel x:Name="GitChanges" IsVisible="False" />
             <app:SearchPanel x:Name="FileSearch" IsVisible="False" />
-            <app:ConnectionsPanel x:Name="Servers" IsVisible="False" />
+            <connections:ConnectionsPanel x:Name="Servers" IsVisible="False" />
           </Panel>
         </DockPanel>
       </Border>

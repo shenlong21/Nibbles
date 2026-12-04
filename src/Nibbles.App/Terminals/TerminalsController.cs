@@ -29,6 +29,13 @@ internal sealed class TerminalsController
         panel.HideRequested += () => Show(false);
     }
 
+    /// <summary>Raised when a terminal's login asks for its server's password on the clipboard.</summary>
+    public event Action<Connection>? CopyRequested
+    {
+        add => panel.CopyRequested += value;
+        remove => panel.CopyRequested -= value;
+    }
+
     /// <summary>The folder a new terminal starts in.</summary>
     public string Folder
     {

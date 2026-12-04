@@ -6,7 +6,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Connections;
 
 /// <summary>Adds or changes a connection. A saved password is never shown again: an empty box keeps it.</summary>
 internal sealed class ConnectionDialog : DialogWindow
