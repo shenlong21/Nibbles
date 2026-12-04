@@ -64,7 +64,10 @@ public sealed record ThemePalette(
         }
         catch (JsonException failed)
         {
-            throw new PaletteException($"Not JSON: {failed.Message}");
+            // .NET's own message names its reader's state ("Expected depth to be zero"); say only where it broke.
+            throw new PaletteException(failed.LineNumber is { } line
+                ? $"The JSON is broken at line {line + 1}, column {(failed.BytePositionInLine ?? 0) + 1}."
+                : "The JSON is broken.");
         }
         if (root is not JsonObject obj)
         {

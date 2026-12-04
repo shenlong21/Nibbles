@@ -97,21 +97,24 @@ here:
   does not reopen on a word it was dismissed from) but could not be reproduced with the test harness, which has no real pointer.
 - **Contrast and colour choices are not settled.** Passenger's look is reproduced from its own colours; Dracula is the official
   Dracula palette placed in Passenger's layering (its side panel is lighter than its editor, which Dracula's own is not).
-- **Dracula's light variant has not been looked at.** It has none of its own and borrows Passenger's, whose light now takes Passenger Light's own values for its text, icon, hover, chosen row, marks and selection (checked 2026-12-04).
+- **Dracula has no light variant of its own.** It borrows Passenger's, whose light takes Passenger Light's own values for its
+  text, icon, hover, chosen row, marks and selection (seen running 2026-12-04). Dracula's bright yellow and bright cyan show
+  near white in the terminal: that is the official palette.
 - **A long signature in a card is cut, not wrapped** (the InfoCard's code boxes: the completion card and the hover alike).
 
 ## Not yet checked
 
-Built or tested, but not seen running:
-- Dracula in light; the terminal's recolouring when the theme changes in the same variant; a user-made palette file; the
-  settings migration from a file that names "Dark" or "Light" as the theme.
+Built or tested, but not seen running (seen on 2026-12-04: Dracula in light; the terminal recoloured when the theme changes in
+the same variant; a user's palette file, and a broken one reported in Settings by line and column; the settings migration from
+a file that names "Dark" as the theme; restarting with the side panel hidden; the banner shown when a save fails):
 - Signature help on screen; Bash hover (the server may have no documentation for most words).
   JSON and YAML were checked on 2026-12-04 (YAML installed by the banner): a local schema's problems (`$schema` in JSON, the
   `# yaml-language-server: $schema=` line in YAML), hover, completion of names and enum values, Format Document.
   PowerShell's server answers signature help only for a place inside a command, not at the space after it where typing asks,
   so in practice it shows none (VS Code's extension, on the same server, is the same).
-- Restarting with the side panel hidden; a status bar message long enough to be cut beside its items.
-- The banner's Overwrite and Reload buttons, the splitter's hover colour, the copy button's "Copied" state, the stash Drop dialog.
+- A status bar message long enough to be cut beside its items.
+- Pressing the banner's Overwrite and Reload (they take no focus on purpose, so the keys the harness sends cannot reach them;
+  they need a click), the splitter's hover colour, the copy button's "Copied" state, the stash Drop dialog.
 - Editing a line that already existed in the file, in the diff (typing on an added line and the locked removed line were checked).
 
 ## Planned
@@ -163,6 +166,7 @@ tool, blame, a branch graph, WSL, Explorer right-click, auto-update.
 | 17 | the bottom panel made by the ToolHost, the terminal moved to the stripe's foot; Problems; Passenger Light's colours |
 | 18 | one look for every tool window's tab (`PanelTabs`); one registry of the kinds of file (`Languages`), which alone reads an extension |
 | 19 | JSON and YAML servers checked and their completion fixed; CI on Windows, a packaging script, a rule for the tool windows |
+| 20 | every button centres its content; the side panel's drag limits; a sweep of what was unchecked |
 
 `git log` has each step.
 

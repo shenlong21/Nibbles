@@ -73,7 +73,7 @@ public partial class ThemeTests
     {
         Assert.Contains("name", Assert.Throws<PaletteException>(() => ThemePalette.Parse("{}")).Message);
         Assert.Contains("dark", Assert.Throws<PaletteException>(() => ThemePalette.Parse("""{"name":"X"}""")).Message);
-        Assert.Contains("not JSON", Assert.Throws<PaletteException>(() => ThemePalette.Parse("{")).Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("The JSON is broken at line 1, column 13.", Assert.Throws<PaletteException>(() => ThemePalette.Parse("{\"name\": 1 }}")).Message);
         string text = File.ReadAllText(Path.Combine(Repo(), "src", "Nibbles.App", "Themes", "palettes", "dracula.json"));
         Assert.Contains("\"ground\"", Assert.Throws<PaletteException>(() => ThemePalette.Parse(text.Replace("\"ground\": \"#282A36\",", string.Empty))).Message);
         Assert.Contains("not a colour", Assert.Throws<PaletteException>(() => ThemePalette.Parse(text.Replace("#282A36", "grey"))).Message);
