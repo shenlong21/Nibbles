@@ -40,6 +40,7 @@ internal sealed class FindInFilesPopup : UserControl
     private readonly ToggleButton matchCase = OptionToggles.Of(MatchCaseOption);
     private readonly ToggleButton words = OptionToggles.Of(WordsOption);
     private readonly ToggleButton regex = OptionToggles.Of(RegexOption);
+    private readonly WorkingRing working = new() { IsVisible = false };
     private readonly TextBlock status = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly ListBox results = new() { Classes = { StyleClasses.Rows }, Height = ResultsHeight, Background = Brushes.Transparent };
     private readonly Border previewFrame = new() { BorderThickness = Hairlines.Above, Padding = new Thickness(0, 0, 0, Gaps.Normal), Height = Sizes.Preview + Gaps.Normal };
@@ -63,7 +64,7 @@ internal sealed class FindInFilesPopup : UserControl
         StackPanel toggles = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Children = { matchCase, words, regex } };
         DockPanel.SetDock(toggles, Dock.Right);
         DockPanel find = new() { Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small), Children = { toggles, query } };
-        Border said = new() { Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small), Child = status };
+        StackPanel said = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small), Children = { working, status } };
 
         results.ItemTemplate = new FuncDataTemplate<SearchLine>((line, _) => line is null ? new Panel() : Row(line));
         results.SelectionChanged += (_, _) => ShowPreview();
@@ -140,7 +141,7 @@ internal sealed class FindInFilesPopup : UserControl
     private void Retype()
     {
         asking?.Cancel();
-        Show([], Query.Text.Length == 0 ? string.Empty : "Searching…");
+        Show([], Query.Text.Length == 0 ? string.Empty : Searching, Query.Text.Length > 0);
         typing.Stop();
         typing.Start();
     }
@@ -157,7 +158,7 @@ internal sealed class FindInFilesPopup : UserControl
             return;
         }
         saveAll();
-        Show([], "Searching…");
+        Show([], Searching, working: true);
         try
         {
             IReadOnlyList<SearchLine> found = await Task.Run(() => Search.InFiles(folder, asked, Most, cancel.Token), cancel.Token);
@@ -186,8 +187,11 @@ internal sealed class FindInFilesPopup : UserControl
 
     private static string Plural(int count, string one, string many) => $"{count} {(count == 1 ? one : many)}";
 
-    private void Show(IReadOnlyList<SearchLine> lines, string said)
+    private const string Searching = "Searching…";
+
+    private void Show(IReadOnlyList<SearchLine> lines, string said, bool working = false)
     {
+        this.working.IsVisible = working;
         results.ItemsSource = lines;
         results.SelectedIndex = lines.Count > 0 ? 0 : -1;
         status.Text = said;

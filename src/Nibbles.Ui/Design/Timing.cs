@@ -15,6 +15,9 @@ public static class Timing
     /// <summary>How long after the last key a search runs (Find in Files).</summary>
     public static readonly TimeSpan Typing = TimeSpan.FromMilliseconds(250);
 
+    /// <summary>How long a working ring takes to turn once.</summary>
+    public static readonly TimeSpan Turn = TimeSpan.FromSeconds(1);
+
     /// <summary>How long a button says what it did ("Copied") before it says what it does again.</summary>
     public static readonly TimeSpan Confirmed = TimeSpan.FromMilliseconds(1500);
 }

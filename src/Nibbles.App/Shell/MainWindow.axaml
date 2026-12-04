@@ -73,11 +73,13 @@
           <Button x:Name="GitStrip" Classes="flat strip" Click="OnStrip">
             <PathIcon Data="{StaticResource Icon.Branch}" />
           </Button>
-          <Button x:Name="TerminalStrip" Classes="flat strip" Click="OnStrip">
-            <PathIcon Data="{StaticResource Icon.Terminal}" />
-          </Button>
           <Button x:Name="ConnectionsStrip" Classes="flat strip" Click="OnStrip">
             <PathIcon Data="{StaticResource Icon.Server}" />
+          </Button>
+          <!-- The views of the side panel, then the panel under the editor. -->
+          <Border Height="{StaticResource Hairline.Width}" Margin="{StaticResource Inset.StripeRule}" Background="{DynamicResource PopupBorderBrush}" />
+          <Button x:Name="TerminalStrip" Classes="flat strip" Click="OnStrip">
+            <PathIcon Data="{StaticResource Icon.Terminal}" />
           </Button>
         </StackPanel>
       </Border>
