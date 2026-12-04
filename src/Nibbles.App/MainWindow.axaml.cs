@@ -18,6 +18,8 @@ using Nibbles.App.Terminals;
 
 using Nibbles.App.Connections;
 
+using Nibbles.App.FindInFiles;
+
 namespace Nibbles.App;
 
 internal sealed partial class MainWindow : Window
@@ -31,6 +33,7 @@ internal sealed partial class MainWindow : Window
     private readonly SourceControlController scm;
     private readonly TerminalsController terminal;
     private readonly ConnectionsController connections;
+    private readonly SearchController search;
     private FileSystemWatcher? watcher;
     private CancellationTokenSource? filtering;
     private GridLength sideWidth = new(Sizes.SidePanel);
@@ -51,6 +54,7 @@ internal sealed partial class MainWindow : Window
         AllTabs.Click += (_, _) => ShowAllTabs();
         terminal = new TerminalsController(this, Terminals, TerminalSplitter, TerminalStrip, Work.RowDefinitions[1], Work.RowDefinitions[2]);
         connections = new ConnectionsController(this, Servers, terminal);
+        search = new SearchController(this, FileSearch);
         // A password does not outlive the window that put it on the clipboard.
         Closed += (_, _) => connections.ClearCopiedSecret();
         scm = new SourceControlController(this, GitChanges, BranchButton, BranchName, BranchStatusPanel, BranchStatus, ChangesStatus);
@@ -221,8 +225,7 @@ internal sealed partial class MainWindow : Window
     {
         root = new ExplorerNode(folder, true, scm.Decorations);
         terminal.Folder = folder;
-        FileSearch.Folder = folder;
-        FileSearch.Clear();
+        search.Folder = folder;
         connections.Show();
         root.IsExpanded = true;
         Tree.ItemsSource = root.Children;
@@ -682,7 +685,7 @@ internal sealed partial class MainWindow : Window
         PanelTitle.Text = AutomationProperties.GetName(button);
         if (button == SearchStrip)
         {
-            FileSearch.Start(null);
+            search.Start(null);
         }
         if (button == GitStrip)
         {

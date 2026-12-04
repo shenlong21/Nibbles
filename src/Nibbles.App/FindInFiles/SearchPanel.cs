@@ -7,7 +7,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.App.FindInFiles;
 
 /// <summary>Find in Files: the query, and the matching lines under their files.</summary>
 internal sealed class SearchPanel : DockPanel

@@ -15,12 +15,6 @@ internal sealed partial class MainWindow
 
     private void StartCommands()
     {
-        FileSearch.Chosen += match =>
-        {
-            OpenFile(match.File);
-            Dispatcher.UIThread.Post(() => Active?.Go(match.Line, match.Column, match.Length));
-        };
-        FileSearch.Saving = SaveAll;
         CommandBox.Closed += picked =>
         {
             listing?.Cancel();
@@ -139,7 +133,7 @@ internal sealed partial class MainWindow
         // What is selected on one line is most likely what to look for.
         string? selected = Active?.Selection is { } text && !text.Contains('\n') ? text : null;
         ShowView(SearchStrip);
-        FileSearch.Start(selected);
+        search.Start(selected);
     }
 
     /// <summary>Brings a view into the side panel, leaving it there if it already is.</summary>
