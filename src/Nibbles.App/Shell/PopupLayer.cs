@@ -2,12 +2,13 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 
 namespace Nibbles.App.Shell;
 
-/// <summary>The layer over the window's body that a popup stands on (Find in Files): one at a time, centred under the
-/// window's top and kept inside it. A click outside it closes it; closed, what had the keys as it opened has them
-/// again.</summary>
+/// <summary>The layer over the window's body that the popups stand on (Go to File, the command palette, Find in Files): one
+/// at a time, centred under the window's top and kept inside it. A click outside it, or the keys leaving it altogether,
+/// closes it; closed, what had the keys as it opened has them again.</summary>
 internal sealed class PopupLayer : Panel
 {
     private readonly ContentControl host = new()
@@ -33,7 +34,18 @@ internal sealed class PopupLayer : Panel
             }
         };
         SizeChanged += (_, _) => Fit();
+        // Gone once the keys have left the popup altogether, not as they move between its parts.
+        host.LostFocus += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            if (IsVisible && !host.IsKeyboardFocusWithin)
+            {
+                Close();
+            }
+        });
     }
+
+    /// <summary>Raised as a popup goes, closed or put aside for another.</summary>
+    public event Action<Control>? Closed;
 
     /// <summary>The popup open, or null.</summary>
     public Control? Open => IsVisible ? host.Content as Control : null;
@@ -44,6 +56,11 @@ internal sealed class PopupLayer : Panel
         if (!IsVisible)
         {
             had = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        }
+        else if (host.Content is Control shown && shown != popup)
+        {
+            host.Content = null;
+            Closed?.Invoke(shown);
         }
         host.Content = popup;
         IsVisible = true;
@@ -58,12 +75,17 @@ internal sealed class PopupLayer : Panel
             return;
         }
         IsVisible = false;
+        Control? shown = host.Content as Control;
         host.Content = null;
         IInputElement? back = had;
         had = null;
         if (back is Control { IsEffectivelyVisible: true } control)
         {
             control.Focus();
+        }
+        if (shown is not null)
+        {
+            Closed?.Invoke(shown);
         }
     }
 

@@ -13,10 +13,12 @@ internal sealed partial class MainWindow
 {
     private const int MostFiles = 20000;
     private CancellationTokenSource? listing;
+    private Palette commandBox = null!;
 
     private void StartCommands()
     {
-        CommandBox.Closed += picked =>
+        commandBox = new Palette(Popups);
+        commandBox.Closed += picked =>
         {
             listing?.Cancel();
             if (!picked)
@@ -32,8 +34,7 @@ internal sealed partial class MainWindow
         listing = new CancellationTokenSource();
         CancellationToken cancel = listing.Token;
         string folder = Folder;
-        Popups.Close();
-        CommandBox.Open("Go to file", [], searchNote: true);
+        commandBox.Open("Go to file", [], searchNote: true);
         try
         {
             List<string> files = await Task.Run(() => Workspace.Find(folder, string.Empty, cancel)
@@ -43,7 +44,7 @@ internal sealed partial class MainWindow
                 .ToList(), cancel);
             if (!cancel.IsCancellationRequested)
             {
-                CommandBox.Offer([.. files.Select(file => new Choice(
+                commandBox.Offer([.. files.Select(file => new Choice(
                     Path.GetFileName(file),
                     Path.GetDirectoryName(file) ?? string.Empty,
                     () => OpenFile(Path.Combine(folder, file))))]);
@@ -127,8 +128,7 @@ internal sealed partial class MainWindow
         }
         commands.Add(new("Show Connections", string.Empty, () => ShowView(ConnectionsStrip)));
         commands.AddRange(connections.Saved().Select(server => new Choice($"Connect: {server.Name}", server.Address, () => connections.Connect(server))));
-        Popups.Close();
-        CommandBox.Open("Type a command", commands, searchNote: false);
+        commandBox.Open("Type a command", commands, searchNote: false);
     }
 
     private void FindInFiles()

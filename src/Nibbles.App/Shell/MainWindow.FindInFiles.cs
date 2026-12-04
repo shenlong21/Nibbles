@@ -11,11 +11,7 @@ internal sealed partial class MainWindow : ISearchHost
 
     void ISearchHost.SaveAll() => tabBar.SaveAll();
 
-    void ISearchHost.ShowPopup(Control popup)
-    {
-        CommandBox.Close();
-        Popups.Show(popup);
-    }
+    void ISearchHost.ShowPopup(Control popup) => Popups.Show(popup);
 
     void ISearchHost.ClosePopup() => Popups.Close();
 

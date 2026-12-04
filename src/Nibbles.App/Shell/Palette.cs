@@ -12,24 +12,25 @@ namespace Nibbles.App.Shell;
 /// <summary>Something to pick: what it is called, a note beside it (a folder or a key), and what picking it does.</summary>
 internal sealed record Choice(string Name, string Note, Action Pick);
 
-/// <summary>The box at the top of the window that Go to File and the command palette are.</summary>
+/// <summary>The box at the top of the window that Go to File and the command palette are, a popup on the window's layer
+/// (<see cref="PopupLayer"/>).</summary>
 internal sealed class Palette : Border
 {
     private const int Most = 100;
 
     private readonly TextBox typed = new() { CornerRadius = Radii.Control };
     private readonly ListBox list = new() { MaxHeight = Sizes.ListMost, Background = Brushes.Transparent };
+    private readonly PopupLayer layer;
     private IReadOnlyList<Choice> choices = [];
     private bool matchNote;
+    private bool picked;
 
     protected override Type StyleKeyOverride => typeof(Border);
 
-    public Palette()
+    public Palette(PopupLayer layer)
     {
-        IsVisible = false;
+        this.layer = layer;
         Width = PopupFrame.Wide;
-        HorizontalAlignment = HorizontalAlignment.Center;
-        VerticalAlignment = VerticalAlignment.Top;
         Padding = Insets.Small;
         Classes.Add(StyleClasses.Popup);
         Child = new StackPanel { Spacing = Gaps.Tight, Children = { typed, list } };
@@ -57,6 +58,13 @@ internal sealed class Palette : Border
                 Pick(choice);
             }
         };
+        layer.Closed += popup =>
+        {
+            if (popup == this)
+            {
+                Closed?.Invoke(picked);
+            }
+        };
     }
 
     /// <summary>Raised as the box goes away, picked or not.</summary>
@@ -69,7 +77,8 @@ internal sealed class Palette : Border
         typed.PlaceholderText = placeholder;
         typed.Text = string.Empty;
         Filter();
-        IsVisible = true;
+        picked = false;
+        layer.Show(this);
         Avalonia.Threading.Dispatcher.UIThread.Post(() => typed.Focus());
     }
 
@@ -82,24 +91,10 @@ internal sealed class Palette : Border
 
     public void Close()
     {
-        if (IsVisible)
+        if (layer.Open == this)
         {
-            IsVisible = false;
-            Closed?.Invoke(false);
+            layer.Close();
         }
-    }
-
-    protected override void OnLostFocus(FocusChangedEventArgs e)
-    {
-        base.OnLostFocus(e);
-        // Gone once focus has left the box altogether, not as it moves between its parts.
-        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-        {
-            if (!IsKeyboardFocusWithin)
-            {
-                Close();
-            }
-        });
     }
 
     private void Filter()
@@ -139,8 +134,8 @@ internal sealed class Palette : Border
 
     private void Pick(Choice choice)
     {
-        IsVisible = false;
-        Closed?.Invoke(true);
+        picked = true;
+        Close();
         choice.Pick();
     }
 }
