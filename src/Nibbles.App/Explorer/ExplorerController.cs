@@ -52,11 +52,11 @@ internal sealed class ExplorerController
         {
             Items =
             {
-                Item("New File…", () => Create(folder: false)),
-                Item("New Folder…", () => Create(folder: true)),
+                ListMenus.Item("New File…", () => Create(folder: false)),
+                ListMenus.Item("New Folder…", () => Create(folder: true)),
                 new Separator(),
-                Item("Rename…", Rename, ListKeys.EditKeys),
-                Item("Delete", Delete, ListKeys.RemoveKeys),
+                ListMenus.Edit("Rename…", Rename),
+                ListMenus.Remove("Delete", Delete),
             },
         };
     }
@@ -110,17 +110,6 @@ internal sealed class ExplorerController
                 host.OpenFile(path);
             }
         });
-    }
-
-    private static MenuItem Item(string header, Action action, string? keys = null)
-    {
-        MenuItem item = new() { Header = header };
-        if (keys is not null)
-        {
-            item.InputGesture = KeyGesture.Parse(keys);
-        }
-        item.Click += (_, _) => action();
-        return item;
     }
 
     /// <summary>A click or Enter: a folder opens or closes, a file opens.</summary>

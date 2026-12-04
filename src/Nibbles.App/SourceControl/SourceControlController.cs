@@ -257,23 +257,18 @@ internal sealed class SourceControlController
             return false;
         }
         branches.Items.Clear();
-        MenuItem create = new() { Header = "New branch…" };
-        create.Click += async (_, _) =>
+        branches.Items.Add(ListMenus.Item("New branch…", async () =>
         {
             string? name = await Dialogs.AskAsync(host.Owner, "New Branch", string.Empty);
             if (!string.IsNullOrEmpty(name))
             {
                 Run(repository => repository.CreateBranchAsync(name), false);
             }
-        };
-        branches.Items.Add(create);
+        }));
         branches.Items.Add(new Separator());
         foreach (string branch in local)
         {
-            // A header's underscore would otherwise mark an access key and vanish.
-            MenuItem item = new() { Header = new TextBlock { Text = branch == Status?.Branch ? $"✓ {branch}" : branch } };
-            item.Click += (_, _) => Run(repository => repository.SwitchAsync(branch), true);
-            branches.Items.Add(item);
+            branches.Items.Add(MenuChoice.Of(branch, branch == Status?.Branch, () => Run(repository => repository.SwitchAsync(branch), true)));
         }
         if (remote.Count > 0)
         {
@@ -281,9 +276,7 @@ internal sealed class SourceControlController
         }
         foreach (string branch in remote)
         {
-            MenuItem item = new() { Header = new TextBlock { Text = branch } };
-            item.Click += (_, _) => Run(repository => repository.TrackAsync(branch), true);
-            branches.Items.Add(item);
+            branches.Items.Add(ListMenus.Item(branch, () => Run(repository => repository.TrackAsync(branch), true)));
         }
         return true;
     }

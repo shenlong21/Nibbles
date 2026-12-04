@@ -355,4 +355,13 @@
     <Setter Property="FontSize" Value="{StaticResource Text.Title}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
+  <!-- A ticked item (ListMenus.Toggle, MenuChoice): a tick in place of Fluent's box and dot. -->
+  <Style Selector="MenuItem:checked:radio /template/ ContentControl#PART_ToggleIconPresenter, MenuItem:checked:toggle /template/ ContentControl#PART_ToggleIconPresenter">
+    <Setter Property="Content">
+      <Template>
+        <PathIcon Data="{StaticResource Icon.Check}" Foreground="{Binding $parent[MenuItem].Foreground}"
+                  Width="{StaticResource Size.IconSmall}" Height="{StaticResource Size.IconSmall}" />
+      </Template>
+    </Setter>
+  </Style>
 </Styles>

@@ -251,6 +251,22 @@ public sealed partial class DesignRulesTests
         Assert.True(found.Count == 0, "Give a list its clicks and keys with ListKeys.Act" + Environment.NewLine + string.Join(Environment.NewLine, found));
     }
 
+    [Fact]
+    public void MenuItemsAreMadeOnlyByListMenus()
+    {
+        List<string> found = [.. Files("*.cs")
+            .Where(file => Path.GetFileName(file) != "ListMenus.cs")
+            .SelectMany(file => File.ReadAllLines(file).Select((line, i) => (file, line, i)))
+            .Where(at => MenuItemMade.IsMatch(at.line) || at.line.Contains('\u2713', StringComparison.Ordinal))
+            .Select(at => $"{Short(at.file)}:{at.i + 1}: {at.line.Trim()}")];
+        Assert.True(found.Count == 0, "Make a menu's item with ListMenus or MenuChoice (a tick is their style's)" + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    private static readonly Regex MenuItemMade = MenuItemMadePattern();
+
+    [GeneratedRegex(@"new\s+MenuItem\b|MenuItem\s+\w+\s*=\s*new\s*\(")]
+    private static partial Regex MenuItemMadePattern();
+
     private static readonly Regex HandSetWords = HandSetWordsPattern();
 
     [GeneratedRegex(@"FontSize\s*=\s*TextSizes\.(Caption|Small|Title)\b|FontWeight\s*=\s*FontWeight\.(SemiBold|Bold)\b|BrushKeys\.Muted\b|Brushes\.Gray\b")]

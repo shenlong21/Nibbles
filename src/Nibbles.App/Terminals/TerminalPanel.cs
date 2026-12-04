@@ -29,9 +29,7 @@ internal sealed class TerminalPanel : DockPanel
         MenuFlyout menu = new();
         foreach (ShellType type in Enum.GetValues<ShellType>())
         {
-            MenuItem item = new() { Header = Shells.Name(type) };
-            item.Click += (_, _) => Open(type);
-            menu.Items.Add(item);
+            menu.Items.Add(ListMenus.Item(Shells.Name(type), () => Open(type)));
         }
         choose.Flyout = menu;
         Button hide = Flat(null, "Hide (Ctrl+`)");
@@ -190,11 +188,7 @@ internal sealed class TerminalPanel : DockPanel
 
     private ContextMenu Menu(TerminalHandle handle, Tab tab)
     {
-        MenuItem move = new() { Header = "Move to Editor Area" };
-        move.Click += (_, _) => MoveRequested?.Invoke(handle);
-        MenuItem close = new() { Header = "Close" };
-        close.Click += (_, _) => Close(tab);
-        return new ContextMenu { Items = { move, close } };
+        return new ContextMenu { Items = { ListMenus.Item("Move to Editor Area", () => MoveRequested?.Invoke(handle)), ListMenus.Item("Close", () => Close(tab)) } };
     }
 
     private async void Start(TerminalHandle handle, LaunchCommand? command, Dictionary<string, string>? extra = null)

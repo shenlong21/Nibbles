@@ -57,13 +57,11 @@ internal sealed partial class MainWindow
         MenuFlyout menu = new() { Placement = PlacementMode.TopEdgeAlignedRight };
         foreach ((string name, string text) in new[] { ("LF", "\n"), ("CRLF", "\r\n") })
         {
-            MenuItem item = new() { Header = new TextBlock { Text = name == now ? $"✓ {name}" : name } };
-            item.Click += (_, _) =>
+            menu.Items.Add(MenuChoice.Of(name, name == now, () =>
             {
                 tab.ConvertLineEndings(text);
                 ShowDocument();
-            };
-            menu.Items.Add(item);
+            }));
         }
         menu.ShowAt(EolStatus);
     }
@@ -77,13 +75,11 @@ internal sealed partial class MainWindow
         MenuFlyout menu = new() { Placement = PlacementMode.TopEdgeAlignedRight };
         foreach ((string name, bool tabs, int size) in new[] { ("Tabs", true, 4), ("2 spaces", false, 2), ("4 spaces", false, 4), ("8 spaces", false, 8) })
         {
-            MenuItem item = new() { Header = new TextBlock { Text = name } };
-            item.Click += (_, _) =>
+            menu.Items.Add(MenuChoice.Of(name, name == IndentStatus.Text, () =>
             {
                 tab.IndentOverride = (tabs, size);
                 ShowDocument();
-            };
-            menu.Items.Add(item);
+            }));
         }
         menu.ShowAt(IndentStatus);
     }

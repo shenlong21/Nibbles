@@ -433,9 +433,7 @@ internal sealed class GitPanel : DockPanel
         MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedRight };
         void Add(string words, Action action, bool enabled = true)
         {
-            MenuItem item = new() { Header = words, IsEnabled = enabled };
-            item.Click += (_, _) => action();
-            menu.Items.Add(item);
+            menu.Items.Add(ListMenus.Item(words, action, enabled: enabled));
         }
         Add(status.Behind > 0 ? $"Pull  ({status.Behind} behind)" : "Pull", () => Do("Pulling…", repository => repository.PullAsync(), changesFiles: true), !busy);
         Add(status.Ahead > 0 ? $"Push  ({status.Ahead} ahead)" : "Push", () => Do("Pushing…", repository => repository.PushAsync(status!)), !busy);

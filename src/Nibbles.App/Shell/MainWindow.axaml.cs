@@ -237,24 +237,23 @@ internal sealed partial class MainWindow : Window
         items.Clear();
         foreach (FileSystemInfo entry in Workspace.Children(folder))
         {
-            MenuItem item = new() { Header = entry is DirectoryInfo ? $"{entry.Name}{Path.DirectorySeparatorChar}" : entry.Name };
             if (entry is DirectoryInfo)
             {
                 // A stand-in, filled as the submenu opens.
-                item.Items.Add(new MenuItem());
-                item.SubmenuOpened += (_, e) =>
+                MenuItem sub = ListMenus.Sub($"{entry.Name}{Path.DirectorySeparatorChar}", new Separator());
+                sub.SubmenuOpened += (_, e) =>
                 {
-                    if (e.Source == item)
+                    if (e.Source == sub)
                     {
-                        Fill(item.Items, entry.FullName);
+                        Fill(sub.Items, entry.FullName);
                     }
                 };
+                items.Add(sub);
             }
             else
             {
-                item.Click += (_, _) => OpenFile(entry.FullName);
+                items.Add(ListMenus.Item(entry.Name, () => OpenFile(entry.FullName)));
             }
-            items.Add(item);
         }
     }
 

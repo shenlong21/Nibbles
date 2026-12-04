@@ -226,10 +226,7 @@ internal sealed class TabsController
         MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedRight };
         foreach (ITab tab in tabs)
         {
-            // In a text block, so that an underscore in a name is not taken for an access key.
-            MenuItem item = new() { Header = new TextBlock { Text = tab == strip.SelectedItem ? $"✓ {tab.Title}" : tab.Title } };
-            item.Click += (_, _) => strip.SelectedItem = tab;
-            menu.Items.Add(item);
+            menu.Items.Add(MenuChoice.Of(tab.Title, tab == strip.SelectedItem, () => strip.SelectedItem = tab));
         }
         menu.ShowAt(allTabs);
     }

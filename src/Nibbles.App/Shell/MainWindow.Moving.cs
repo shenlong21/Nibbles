@@ -59,11 +59,8 @@ internal sealed partial class MainWindow
             return;
         }
         e.Handled = true;
-        MenuItem move = new() { Header = "Move to Terminal Panel" };
-        move.Click += (_, _) => MoveToPanel(tab);
-        MenuItem close = new() { Header = "Close" };
-        close.Click += (_, _) => tabBar.Close(tab);
-        new ContextMenu { Items = { move, close } }.Open((Control)e.Source!);
+        new ContextMenu { Items = { ListMenus.Item("Move to Terminal Panel", () => MoveToPanel(tab)), ListMenus.Item("Close", () => tabBar.Close(tab)) } }
+            .Open((Control)e.Source!);
     }
 
     private Rect ZoneOf(Control control) => new(control.TranslatePoint(default, this) ?? default, control.Bounds.Size);

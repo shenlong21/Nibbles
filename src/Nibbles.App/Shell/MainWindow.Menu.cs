@@ -11,6 +11,7 @@ using Nibbles.App.Terminals;
 using Nibbles.App.Preferences;
 using Nibbles.Core.Scripts;
 using Nibbles.Core.SourceControl;
+using static Nibbles.Ui.ListMenus;
 
 namespace Nibbles.App.Shell;
 
@@ -65,7 +66,7 @@ internal sealed partial class MainWindow
             Item("Connections", () => ShowView(ConnectionsStrip)),
             Item("Terminal", terminal.Toggle, Shortcuts.Terminal),
             Item("Side Panel", () => ShowSidePanel(!SidePanel.IsVisible), Shortcuts.SidePanel),
-            Item(settings.WordWrap ? "✓ Word Wrap" : "Word Wrap", ToggleWordWrap, Shortcuts.WordWrap),
+            Toggle("Word Wrap", settings.WordWrap, ToggleWordWrap, Shortcuts.WordWrap),
             null,
             Item("Command Palette…", ShowCommands, Shortcuts.Commands),
             Item("Markdown Preview", TogglePreview, Shortcuts.Preview, editor?.IsMarkdown == true)));
@@ -121,33 +122,6 @@ internal sealed partial class MainWindow
             tab.Editor.WordWrap = settings.WordWrap;
         }
         PathStatus.Text = settings.WordWrap ? "Word wrap on" : "Word wrap off";
-    }
-
-    private static MenuItem Sub(string header, params MenuItem?[] items)
-    {
-        MenuItem menu = new() { Header = header };
-        foreach (MenuItem? item in items)
-        {
-            menu.Items.Add(item is null ? new Separator() : item);
-        }
-        return menu;
-    }
-
-    private static MenuItem Item(string header, Action pick, string? keys = null, bool enabled = true)
-    {
-        // The keys are shown only: the window hears them itself.
-        DockPanel row = new() { MinWidth = Sizes.MenuItem };
-        if (keys is not null)
-        {
-            TextBlock shown = new() { Text = keys, Opacity = Fades.Dim, Classes = { StyleClasses.Caption }, Margin = new Avalonia.Thickness(Gaps.Page, 0, 0, 0) };
-            DockPanel.SetDock(shown, Dock.Right);
-            row.Children.Add(shown);
-        }
-        row.Children.Add(new TextBlock { Text = header });
-        MenuItem item = new() { Header = row, IsEnabled = enabled };
-        Avalonia.Automation.AutomationProperties.SetName(item, header);
-        item.Click += (_, _) => pick();
-        return item;
     }
 
     private void ShowSettings() => _ = new SettingsWindow(settings, SetTheme, SetAppearance, SetFontSize).ShowDialog(this);
