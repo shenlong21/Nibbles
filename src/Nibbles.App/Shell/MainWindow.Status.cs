@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Shell;
 
 /// <summary>The status bar's items that can be changed, and the welcome screen's choices.</summary>
 internal sealed partial class MainWindow

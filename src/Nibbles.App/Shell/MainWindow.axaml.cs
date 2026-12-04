@@ -23,7 +23,7 @@ using Nibbles.App.FindInFiles;
 
 using Nibbles.App.Explorer;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Shell;
 
 internal sealed partial class MainWindow : Window
 {
@@ -139,13 +139,6 @@ internal sealed partial class MainWindow : Window
         Tabs.SelectedItem = tab;
     }
 
-    /// <summary>Two letters for the project's badge: of its first two words, or its first two characters.</summary>
-    internal static string Initials(string name)
-    {
-        string[] words = name.Split(['-', '_', '.', ' '], StringSplitOptions.RemoveEmptyEntries);
-        return (words.Length > 1 ? $"{words[0][0]}{words[1][0]}" : name[..Math.Min(2, name.Length)]).ToUpperInvariant();
-    }
-
     /// <summary>The way from the folder to a file, or the folder itself where there is none.</summary>
     private string Crumbs(string? path)
     {
@@ -180,7 +173,7 @@ internal sealed partial class MainWindow : Window
         connections.Show();
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
         ProjectName.Text = name.Length > 0 ? name : folder;
-        ProjectInitials.Text = Initials(ProjectName.Text);
+        ProjectInitials.Text = ProjectNames.Initials(ProjectName.Text);
         Title = $"{name} - Nibbles";
 
         watcher?.Dispose();

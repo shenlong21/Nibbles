@@ -1,9 +1,9 @@
 using Avalonia.Controls;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>One fact in the status bar. Where it can be changed it is a button, with a hover, and says so in its tip.</summary>
-internal sealed class StatusItem : Button
+public sealed class StatusItem : Button
 {
     public StatusItem()
     {

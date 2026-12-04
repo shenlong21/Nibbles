@@ -1,6 +1,6 @@
 using Nibbles.App.Terminals;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Shell;
 
 /// <summary>The window as the terminals see it (<see cref="ITerminalsHost"/>).</summary>
 internal sealed partial class MainWindow : ITerminalsHost

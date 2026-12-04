@@ -7,7 +7,7 @@ using Nibbles.App.Editors;
 
 using Nibbles.App.Terminals;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Shell;
 
 /// <summary>Terminals that move between the bottom panel and the editor's tabs, and tabs that come back.</summary>
 internal sealed partial class MainWindow

@@ -2,7 +2,7 @@ using Avalonia.Controls;
 using Nibbles.App.Editors;
 using Nibbles.App.Editors.LanguageServers;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Shell;
 
 /// <summary>The window as the language servers see it (<see cref="ILanguageServersHost"/>).</summary>
 internal sealed partial class MainWindow : ILanguageServersHost

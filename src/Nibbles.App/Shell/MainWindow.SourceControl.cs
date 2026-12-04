@@ -2,7 +2,7 @@ using Avalonia.Controls;
 using Nibbles.App.SourceControl;
 using Nibbles.App.Editors;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Shell;
 
 /// <summary>The window as source control sees it (<see cref="ISourceControlHost"/>): nothing of Git is done here.</summary>
 internal sealed partial class MainWindow : ISourceControlHost

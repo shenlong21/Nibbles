@@ -8,7 +8,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Shell;
 
 /// <summary>Something to pick: what it is called, a note beside it (a folder or a key), and what picking it does.</summary>
 internal sealed record Choice(string Name, string Note, Action Pick);

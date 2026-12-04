@@ -3,7 +3,7 @@ using Avalonia.Interactivity;
 using Nibbles.Core;
 using Nibbles.App.Editors;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Shell;
 
 /// <summary>Bringing back what was open, and the Markdown preview's switch.</summary>
 internal sealed partial class MainWindow

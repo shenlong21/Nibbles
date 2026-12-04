@@ -63,7 +63,7 @@ internal sealed class WelcomePage : ScrollViewer
             string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
             Border badge = new() { Classes = { StyleClasses.Initials } };
             badge[!Border.BackgroundProperty] = badge.GetResourceObservable(BrushKeys.Badge).ToBinding();
-            TextBlock letters = new() { Text = MainWindow.Initials(name), FontSize = TextSizes.Small, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            TextBlock letters = new() { Text = ProjectNames.Initials(name), FontSize = TextSizes.Small, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             letters[!TextBlock.ForegroundProperty] = letters.GetResourceObservable(BrushKeys.BadgeText).ToBinding();
             badge.Child = letters;
             TextBlock where = new() { Text = folder, FontSize = TextSizes.Caption, TextTrimming = TextTrimming.CharacterEllipsis };

@@ -12,7 +12,7 @@ using Nibbles.App.Terminals;
 
 using Nibbles.App.Preferences;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Shell;
 
 /// <summary>The menu behind the title bar's button, laid out as Passenger's, and what only it reaches.</summary>
 internal sealed partial class MainWindow

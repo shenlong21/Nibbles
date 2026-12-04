@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Nibbles.Core;
+using Nibbles.App.Shell;
 
 namespace Nibbles.App;
 

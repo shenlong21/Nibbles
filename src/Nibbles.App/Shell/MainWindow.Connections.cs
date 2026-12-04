@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Nibbles.App.Connections;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Shell;
 
 /// <summary>The window as the connections see it (<see cref="IConnectionsHost"/>).</summary>
 internal sealed partial class MainWindow : IConnectionsHost

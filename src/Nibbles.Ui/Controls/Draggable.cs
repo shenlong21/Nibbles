@@ -4,11 +4,11 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>Drag by pointer, within the window. Nothing is held until the pointer has moved a little, so a click on
 /// what is dragged still clicks.</summary>
-internal static class Draggable
+public static class Draggable
 {
     private const double Threshold = 6;
 

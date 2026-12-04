@@ -6,7 +6,7 @@ using Nibbles.App.Editors.LanguageServers;
 
 using Nibbles.App.Terminals;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Shell;
 
 /// <summary>Go to File, Find in Files and the command palette.</summary>
 internal sealed partial class MainWindow

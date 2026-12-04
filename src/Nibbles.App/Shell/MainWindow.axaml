@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:app="using:Nibbles.App"
+        xmlns:shell="using:Nibbles.App.Shell"
         xmlns:ui="using:Nibbles.Ui"
         xmlns:scm="using:Nibbles.App.SourceControl"
         xmlns:terminals="using:Nibbles.App.Terminals"
@@ -8,7 +9,7 @@
         xmlns:find="using:Nibbles.App.FindInFiles"
         xmlns:explorer="using:Nibbles.App.Explorer"
         xmlns:welcome="using:Nibbles.App.Welcome"
-        x:Class="Nibbles.App.MainWindow"
+        x:Class="Nibbles.App.Shell.MainWindow"
         Icon="avares://nibbles/Assets/Icon.png"
         Title="Nibbles" Width="{StaticResource Size.WindowWidth}" Height="{StaticResource Size.WindowHeight}"
         MinWidth="{StaticResource Size.WindowLeastWidth}" MinHeight="{StaticResource Size.WindowLeastHeight}"
@@ -201,7 +202,7 @@
       </Grid>
     </Grid>
 
-    <app:Palette Grid.Row="1" x:Name="CommandBox" Margin="{StaticResource Inset.Under}" />
+    <shell:Palette Grid.Row="1" x:Name="CommandBox" Margin="{StaticResource Inset.Under}" />
 
     <!-- Status bar -->
     <Border Grid.Row="2" Background="{DynamicResource FrameBrush}" Height="{StaticResource Size.StatusBar}">
@@ -219,12 +220,12 @@
               <TextBlock x:Name="BranchStatus" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
-          <app:StatusItem x:Name="ChangesStatus" Changes="True" Margin="{StaticResource Inset.StatusGroup}" />
-          <app:StatusItem x:Name="CaretStatus" Changes="True" />
-          <app:StatusItem x:Name="EolStatus" Changes="True" />
-          <app:StatusItem x:Name="EncodingStatus" Changes="False" />
-          <app:StatusItem x:Name="IndentStatus" Changes="True" />
-          <app:StatusItem x:Name="LanguageStatus" Changes="False" Margin="{StaticResource Inset.StatusEnd}" />
+          <ui:StatusItem x:Name="ChangesStatus" Changes="True" Margin="{StaticResource Inset.StatusGroup}" />
+          <ui:StatusItem x:Name="CaretStatus" Changes="True" />
+          <ui:StatusItem x:Name="EolStatus" Changes="True" />
+          <ui:StatusItem x:Name="EncodingStatus" Changes="False" />
+          <ui:StatusItem x:Name="IndentStatus" Changes="True" />
+          <ui:StatusItem x:Name="LanguageStatus" Changes="False" Margin="{StaticResource Inset.StatusEnd}" />
         </StackPanel>
         <TextBlock x:Name="PathStatus" FontSize="{StaticResource Text.Caption}" Foreground="{DynamicResource MutedBrush}"
                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
