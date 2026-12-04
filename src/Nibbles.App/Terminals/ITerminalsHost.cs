@@ -9,6 +9,12 @@ internal interface ITerminalsHost
     /// <summary>Every open tab, terminals moved into the tab bar among them.</summary>
     IEnumerable<ITab> OpenTabs { get; }
 
+    /// <summary>Shows the terminal panel in the panel under the editor, as it stands (a terminal to be put in it).</summary>
+    void ShowPanel();
+
+    /// <summary>Shows the terminal panel at a terminal, or puts it away, as its stripe button does.</summary>
+    void TogglePanel();
+
     /// <summary>Gives the keys back to the editor in front.</summary>
     void FocusEditor();
 

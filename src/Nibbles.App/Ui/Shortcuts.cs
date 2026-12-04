@@ -25,6 +25,7 @@ internal static class Shortcuts
     public const string Regex = "Alt+X";
     public const string Explorer = "Ctrl+Shift+E";
     public const string Git = "Ctrl+Shift+G";
+    public const string Problems = "Ctrl+Shift+M";
     public const string Terminal = "Ctrl+`";
     public const string NewTerminal = "Ctrl+Shift+`";
     public const string SidePanel = "Ctrl+B";

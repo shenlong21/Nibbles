@@ -1,6 +1,7 @@
 using Nibbles.App.Connections;
 using Nibbles.App.Docking;
 using Nibbles.App.Explorer;
+using Nibbles.App.Problems;
 using Nibbles.App.SourceControl;
 
 namespace Nibbles.App.Shell;
@@ -12,11 +13,13 @@ internal sealed partial class MainWindow
     private readonly ExplorerView explorerView = new();
     private readonly GitPanel gitPanel = new();
     private readonly ConnectionsPanel connectionsPanel = new();
+    private readonly ProblemsView problemsView = new();
     private ToolHost tools = null!;
 
     private void StartToolWindows()
     {
-        tools = new ToolHost(Stripe, SidePanel, Body.ColumnDefinitions[1], Splitter);
+        tools = new ToolHost(Stripe, SidePanel, Body.ColumnDefinitions[1], Splitter, BottomPanel, BottomSplitter, Work.RowDefinitions[1],
+            Work.RowDefinitions[2]);
         tools.Add(new ToolWindow(ToolWindowIds.Explorer, "Explorer", IconKeys.Explorer, ToolPlace.Side)
         {
             Keys = Shortcuts.Explorer,
@@ -35,10 +38,19 @@ internal sealed partial class MainWindow
             HeaderActions = connectionsPanel.Actions,
             Shown = () => connections.Show(),
         });
+        tools.Add(new ToolWindow(ToolWindowIds.Problems, "Problems", IconKeys.Problems, ToolPlace.Bottom)
+        {
+            Keys = Shortcuts.Problems,
+            View = problemsView,
+            Shown = () => problems.Opened(),
+            Hidden = () => Active?.Editor.TextArea.Focus(),
+        });
         tools.Add(new ToolWindow(ToolWindowIds.Terminal, "Terminal", IconKeys.Terminal, ToolPlace.Bottom)
         {
             Keys = Shortcuts.Terminal,
-            Toggle = () => terminal.Toggle(),
+            View = Terminals,
+            Shown = () => terminal.Opened(),
+            Hidden = () => Active?.Editor.TextArea.Focus(),
         });
         tools.Show(ToolWindowIds.Explorer);
     }

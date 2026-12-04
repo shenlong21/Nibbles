@@ -10,18 +10,20 @@ internal sealed partial class MainWindow
 {
     private StatusItem branchStatus = null!;
     private StatusItem changesStatus = null!;
+    private StatusItem problemsStatus = null!;
     private StatusItem caretStatus = null!;
     private StatusItem eolStatus = null!;
     private StatusItem encodingStatus = null!;
     private StatusItem indentStatus = null!;
     private StatusItem languageStatus = null!;
 
-    /// <summary>The status bar's items: the branch (gone first when the bar is narrow) and the changes, set apart, then the
-    /// file's.</summary>
+    /// <summary>The status bar's items: the branch (gone first when the bar is narrow) and the changes, set apart, the
+    /// file's problems, set apart, then the rest of the file's.</summary>
     private void StartStatusBar()
     {
         branchStatus = StatusBar.Add("Switch or create a branch", icon: IconKeys.Branch, click: () => scm.ShowBranches(), apart: true, goesWhole: true);
         changesStatus = StatusBar.Add("Show the changes", Shortcuts.Git, () => tools.Show(ToolWindowIds.Git), apart: true);
+        problemsStatus = StatusBar.Add("Show the file's problems", Shortcuts.Problems, () => problems.ShowCurrent(), IconKeys.Problems, apart: true);
         caretStatus = StatusBar.Add("Go to line", Shortcuts.GoToLine, GoToLine);
         eolStatus = StatusBar.Add("Line endings: click to change", click: ChooseLineEnding);
         encodingStatus = StatusBar.Add("Encoding the file is saved in");
@@ -45,7 +47,7 @@ internal sealed partial class MainWindow
                 ShowCommands();
                 break;
             case "terminal":
-                terminal.Toggle();
+                tools.Toggle(ToolWindowIds.Terminal);
                 break;
             case "connection":
                 connections.Edit(null);

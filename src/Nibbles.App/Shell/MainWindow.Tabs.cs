@@ -20,7 +20,11 @@ internal sealed partial class MainWindow : ITabsHost
         tab.ProblemChanged += (_, _) => ShowCaret();
     }
 
-    void ITabsHost.Opened(EditorTab tab) => languageServers.Attach(tab);
+    void ITabsHost.Opened(EditorTab tab)
+    {
+        problems.Watch(tab);
+        languageServers.Attach(tab);
+    }
 
     void ITabsHost.ShowActive() => ShowActive();
 

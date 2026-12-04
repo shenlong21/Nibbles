@@ -132,6 +132,9 @@ public static class Sizes
 
     public const double TextAreaMost = 140;
 
+    /// <summary>Problems' filter field, on its bar.</summary>
+    public const double ProblemsFilter = 200;
+
     /// <summary>The most a list under a search box shows before it scrolls.</summary>
     public const double ListMost = 360;
 

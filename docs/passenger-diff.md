@@ -25,7 +25,7 @@ A row is closed when the same state has been looked at in both windows; "done" s
 |---|---|---|---|
 | Title bar | 40; its buttons are 28 high, centred, radius 8, 2 apart; a widget (project, branch) has 8 side padding, 10 chevron 6 away | 40; flat buttons stretch the whole bar, radius 4 | done 2026-12-02: measured equal to Passenger (positions and sizes of every button) |
 | Window buttons | 46 wide, no radius, 10 glyph | 46 wide, 10 glyph | same |
-| Left icon strip | 40 wide; button 30x30, radius 8, 4 apart, 5 in from the edge; a rule between groups, 12 margin | 40 wide; button 30, radius 8 | done 2026-12-04: button 30, radius 8; the side panel's views (Explorer, Git, Connections), then a rule 12 in from the sides in the edge colour, then the terminal |
+| Left icon strip | 40 wide; button 30x30, radius 8, 4 apart, 5 in from the edge; a rule between groups, 12 margin | 40 wide; button 30, radius 8 | done 2026-12-04: button 30, radius 8; the side panel's views (Explorer, Git, Connections) at its top, the bottom panel's (Problems, Terminal) at its foot, as Passenger's left stripe |
 | Tool window header | 38 high; title 14 text, 14 in from the left; buttons 28, 2 apart, 6 from the edge | 32 high; title 13 | done 2026-12-02: header 38, title 14, 14 in; the Git and Connections headers' buttons are `ToolButton`s, 28, 2 apart, 6 from the edge (checked 2026-12-04) |
 | View switch ("Solution") | a 28 high widget beside the title, 8 away | none | open: no Nibbles view has a choice to switch (the Git switcher went with the VS Code layout); add with the first one that does |
 | Filter field | 28 high, radius 6, padding 8,4,6,4, 6 in from the edges, search icon 14 | 30 high | done 2026-12-02: 28 field in a 32 row with a line under it |

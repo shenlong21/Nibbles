@@ -340,6 +340,59 @@
   <Style Selector="TextBox.search PathIcon">
     <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
   </Style>
+  <!-- A panel's tabs (PanelTabs): words at the caption's size, muted until chosen, the chosen one marked along its foot. -->
+  <Style Selector="ListBox.panelTabs">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+  </Style>
+  <Style Selector="ListBox.panelTabs ListBoxItem">
+    <Setter Property="Height" Value="{StaticResource Size.Header}" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="{StaticResource Inset.Flat}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="ListBox.panelTabs ListBoxItem TextBlock">
+    <Setter Property="FontSize" Value="{StaticResource Text.Caption}" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+  </Style>
+  <Style Selector="ListBox.panelTabs ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter, ListBox.panelTabs ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="ListBox.panelTabs ListBoxItem:pointerover TextBlock, ListBox.panelTabs ListBoxItem:selected TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="ListBox.panelTabs ListBoxItem:selected Border.chosenMark">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <!-- A counted toggle (ToolButtons.Counted, Problems' severities): an icon in its colour and its count, on the pressed
+       tint while on, as Passenger's. Its count in figures of one width, so it holds still while it counts. -->
+  <Style Selector="ToggleButton.counted">
+    <Setter Property="Height" Value="{StaticResource Size.Row}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="{StaticResource Inset.StatusItem}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.counted PathIcon">
+    <Setter Property="Width" Value="{StaticResource Size.IconSmall}" />
+    <Setter Property="Height" Value="{StaticResource Size.IconSmall}" />
+  </Style>
+  <Style Selector="ToggleButton.counted TextBlock">
+    <Setter Property="FontFeatures" Value="+tnum" />
+  </Style>
+  <Style Selector="ToggleButton.counted:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.counted:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.counted:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource PressedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
   <!-- A search's option beside its field (OptionToggles): an icon's square, on the accent's ground while on. -->
   <Style Selector="ToggleButton.option">
     <Setter Property="Width" Value="{StaticResource Size.Row}" />

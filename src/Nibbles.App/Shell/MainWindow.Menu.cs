@@ -37,7 +37,7 @@ internal sealed partial class MainWindow
             null,
             Entry(a.Find), Entry(a.Replace), Entry(a.FindInFiles)));
         menu.Items.Add(Sub("View",
-            Entry(a.Explorer), Entry(a.Git), Entry(a.Connections), Entry(a.Terminal), Entry(a.SidePanel), Entry(a.WordWrap),
+            Entry(a.Explorer), Entry(a.Git), Entry(a.Connections), Entry(a.Terminal), Entry(a.Problems), Entry(a.SidePanel), Entry(a.WordWrap),
             null,
             Entry(a.CommandPalette), Entry(a.MarkdownPreview)));
         menu.Items.Add(Sub("Navigate",

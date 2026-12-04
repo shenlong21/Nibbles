@@ -26,7 +26,7 @@ internal sealed partial class MainWindow
             WindowState = WindowState.Maximized;
         }
         tools.SideWidth = layout.SideWidth;
-        terminal.Height = layout.TerminalHeight;
+        tools.BottomHeight = layout.TerminalHeight;
         if (!layout.SideShown)
         {
             tools.ShowSide(false);
@@ -79,7 +79,7 @@ internal sealed partial class MainWindow
             WindowState == WindowState.Maximized,
             tools.SideWidth,
             tools.SideShown,
-            terminal.Height);
+            tools.BottomHeight);
         try
         {
             session.Save(SessionFile);

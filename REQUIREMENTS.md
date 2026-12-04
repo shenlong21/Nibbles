@@ -26,7 +26,8 @@ place, so the look stays alike from one window to the next.
   window controls. Nothing else.
 - **Menu:** opens from the title bar's menu button, laid out as Passenger's: File, Edit,
   View, Navigate, Code, Run, Tools, Git, Window, Help. Only items that work.
-- **Left strip:** Explorer, Git, Connections, then a rule and the Terminal. No right strip. Search is Find in Files, a popup
+- **Left strip:** Explorer, Git, Connections at its top; Problems and the Terminal at its foot, which take turns in the panel
+  under the editor, as Passenger's. No right strip. Search is Find in Files, a popup
   over the window (Ctrl+Shift+F), as Passenger's.
 - **Explorer:** filter box on top, file tree with icons, indentation and a clear
   selection highlight, with Passenger's row spacing. Changed files are coloured and marked with their Git status

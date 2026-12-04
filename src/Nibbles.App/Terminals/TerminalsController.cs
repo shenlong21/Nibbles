@@ -1,34 +1,24 @@
-using Avalonia.Controls;
 using Nibbles.Editor;
 using Nibbles.Core.Remote;
 using Nibbles.Core.Scripts;
 
 namespace Nibbles.App.Terminals;
 
-/// <summary>The terminal panel under the editors: showing and hiding it at the height it was left at, a new terminal, a
-/// script or a selection run in one, a login to a server, and the terminals' text size. Terminals moved into the tab bar
+/// <summary>The terminals of the panel under the editors (a bottom tool window, which the window's ToolHost shows and
+/// hides): a new terminal, a script or a selection run in one, a login to a server, and the terminals' text size. Terminals moved into the tab bar
 /// stay the window's to place; their text size is set here too.</summary>
 internal sealed class TerminalsController
 {
     private readonly ITerminalsHost host;
     private readonly TerminalPanel panel;
-    private readonly Control splitter;
-    private readonly Button strip;
-    private readonly RowDefinition gap;
-    private readonly RowDefinition row;
     private readonly string runFolder = Path.Combine(Path.GetTempPath(), "nibbles-run", Guid.NewGuid().ToString("N"));
-    private GridLength height = new(Sizes.PanelFirst);
 
-    public TerminalsController(ITerminalsHost host, TerminalPanel panel, Control splitter, Button strip, RowDefinition gap, RowDefinition row)
+    public TerminalsController(ITerminalsHost host, TerminalPanel panel)
     {
         this.host = host;
         this.panel = panel;
-        this.splitter = splitter;
-        this.strip = strip;
-        this.gap = gap;
-        this.row = row;
         panel.TerminalFontSize = host.FontSize;
-        panel.HideRequested += () => Show(false);
+        panel.HideRequested += () => host.TogglePanel();
     }
 
     /// <summary>Raised when a terminal's login asks for its server's password on the clipboard.</summary>
@@ -44,15 +34,6 @@ internal sealed class TerminalsController
         set => panel.Folder = value;
     }
 
-    public bool IsShown => panel.IsVisible;
-
-    /// <summary>The panel's height: as it is while shown, as it will come back while hidden.</summary>
-    public double Height
-    {
-        get => panel.IsVisible ? row.Height.Value : height.Value;
-        set => height = new GridLength(Math.Clamp(value, Sizes.PanelLeast, Sizes.PanelMost));
-    }
-
     /// <summary>The text size of every terminal, in the panel and in the tab bar.</summary>
     public double FontSize
     {
@@ -66,33 +47,10 @@ internal sealed class TerminalsController
         }
     }
 
-    public void Show(bool shown)
+    /// <summary>The panel come into view by its button or its keys: at a terminal, a new one if there is none.</summary>
+    public void Opened()
     {
-        if (!shown && panel.IsVisible)
-        {
-            height = row.Height;
-        }
-        if (shown != panel.IsVisible)
-        {
-            row.Height = shown ? height : new GridLength(0);
-            row.MinHeight = shown ? Sizes.PanelLeast : 0;
-            gap.Height = new GridLength(shown ? Gaps.Tight : 0);
-        }
-        panel.IsVisible = shown;
-        splitter.IsVisible = shown;
-        strip.Classes.Set(StyleClasses.Active, shown);
-    }
-
-    /// <summary>Shows the panel, at a terminal (a new one if there is none), or hides it and gives the keys back.</summary>
-    public void Toggle()
-    {
-        bool show = !panel.IsVisible;
-        Show(show);
-        if (!show)
-        {
-            host.FocusEditor();
-        }
-        else if (!panel.HasTabs)
+        if (!panel.HasTabs)
         {
             panel.Open(ShellType.PowerShell);
         }
@@ -116,13 +74,13 @@ internal sealed class TerminalsController
         }
         else
         {
-            Toggle();
+            host.TogglePanel();
         }
     }
 
     public void New(ShellType type)
     {
-        Show(true);
+        host.ShowPanel();
         panel.Open(type);
     }
 
@@ -142,7 +100,7 @@ internal sealed class TerminalsController
         host.Try(() =>
         {
             string script = selection is null ? tab.Path : Shells.WriteSelection(shell, runFolder, selection);
-            Show(true);
+            host.ShowPanel();
             panel.Run(shell, script, tab.Path);
         });
     }
@@ -151,7 +109,7 @@ internal sealed class TerminalsController
     public void OpenConnection(Connection server, string ssh, IReadOnlyList<string> arguments,
         Dictionary<string, string> variables, IDisposable askPass)
     {
-        Show(true);
+        host.ShowPanel();
         panel.OpenConnection(server, ssh, arguments, variables, askPass);
     }
 

@@ -15,13 +15,16 @@ public static class IconKeys
     public const string Close = "Icon.Close";
     public const string Copy = "Icon.Copy";
     public const string Edit = "Icon.Edit";
+    public const string Error = "Icon.Error";
     public const string Explorer = "Icon.Explorer";
     public const string FolderOpen = "Icon.FolderOpen";
+    public const string Info = "Icon.Info";
     public const string MatchCase = "Icon.MatchCase";
     public const string Menu = "Icon.Menu";
     public const string Minimize = "Icon.Minimize";
     public const string More = "Icon.More";
     public const string Package = "Icon.Package";
+    public const string Problems = "Icon.Problems";
     public const string Remove = "Icon.Remove";
     public const string Rerun = "Icon.Rerun";
     public const string Rollback = "Icon.Rollback";

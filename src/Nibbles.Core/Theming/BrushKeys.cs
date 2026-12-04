@@ -40,6 +40,9 @@ public static class BrushKeys
     public const string GitModified = "GitModifiedBrush";
     public const string Hover = "HoverBrush";
     public const string Icon = "IconBrush";
+
+    /// <summary>What a toggle that is on stands on (a counted toggle): the hover's tint, a step deeper.</summary>
+    public const string Pressed = "PressedBrush";
     /// <summary>A kind badge's ground (KindBadges): its kind's colour in the code.</summary>
     public const string KindConstant = "Kind.Constant";
     public const string KindEvent = "Kind.Event";

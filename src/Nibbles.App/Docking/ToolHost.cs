@@ -3,26 +3,45 @@ using Avalonia.Controls;
 namespace Nibbles.App.Docking;
 
 /// <summary>The window's tool windows, as Passenger's DockHost on a smaller scale: each declared once (<see cref="Add"/>),
-/// its button put on the <see cref="Stripe"/>, a side one shown in the side panel's <see cref="ToolPane"/> one at a time. It
-/// shows, hides and switches them, and keeps the side panel's width while it is away. The window holds no tool window's
-/// view, title or buttons itself.</summary>
+/// its button put on the <see cref="Stripe"/>. A side one is shown in the side panel's <see cref="ToolPane"/>, a bottom one
+/// in the panel under the editor, one of each at a time. It shows, hides and switches them, and keeps each panel's size
+/// while it is away. The window holds no tool window's view, title or buttons itself.</summary>
 internal sealed class ToolHost
 {
     private readonly Stripe stripe;
     private readonly ToolPane pane;
     private readonly ColumnDefinition column;
     private readonly Control splitter;
+    private readonly Panel bottomArea;
+    private readonly Control bottomSplitter;
+    private readonly RowDefinition bottomGap;
+    private readonly RowDefinition bottomRow;
     private readonly Dictionary<string, ToolWindow> windows = [];
     private ToolWindow? chosen;
     private GridLength width = new(Sizes.SidePanel);
+    private GridLength height = new(Sizes.PanelFirst);
 
-    public ToolHost(Stripe stripe, ToolPane pane, ColumnDefinition column, Control splitter)
+    /// <param name="stripe">The stripe the buttons go on.</param>
+    /// <param name="pane">The side panel.</param>
+    /// <param name="column">The side panel's column.</param>
+    /// <param name="splitter">The side panel's splitter.</param>
+    /// <param name="bottomArea">The panel under the editor, which holds the bottom windows' views.</param>
+    /// <param name="bottomSplitter">The splitter over it.</param>
+    /// <param name="bottomGap">The splitter's row.</param>
+    /// <param name="bottomRow">Its row.</param>
+    public ToolHost(Stripe stripe, ToolPane pane, ColumnDefinition column, Control splitter, Panel bottomArea, Control bottomSplitter,
+        RowDefinition bottomGap, RowDefinition bottomRow)
     {
         this.stripe = stripe;
         this.pane = pane;
         this.column = column;
         this.splitter = splitter;
+        this.bottomArea = bottomArea;
+        this.bottomSplitter = bottomSplitter;
+        this.bottomGap = bottomGap;
+        this.bottomRow = bottomRow;
         column.Width = width;
+        ShowBottom(null);
     }
 
     public ToolWindow this[string id] => windows[id];
@@ -35,10 +54,15 @@ internal sealed class ToolHost
     {
         windows.Add(window.Id, window);
         stripe.Add(window, () => Toggle(window.Id));
+        if (window.Place == ToolPlace.Bottom && window.View is { } view)
+        {
+            view.IsVisible = false;
+            if (!bottomArea.Children.Contains(view))
+            {
+                bottomArea.Children.Add(view);
+            }
+        }
     }
-
-    /// <summary>A window's stripe button, for a bottom window's controller to press.</summary>
-    public Button Button(string id) => stripe[id];
 
     /// <summary>Whether the side panel shows.</summary>
     public bool SideShown => pane.IsVisible;
@@ -57,36 +81,83 @@ internal sealed class ToolHost
         }
     }
 
-    /// <summary>A stripe button's press: a bottom window shows or hides; a side window shows, or the side panel goes where it
-    /// was the window shown.</summary>
-    public void Toggle(string id)
+    /// <summary>The bottom window shown, if any.</summary>
+    public ToolWindow? Bottom { get; private set; }
+
+    /// <summary>Whether a window shows: a side one chosen in the side panel while it shows, a bottom one in the panel.</summary>
+    public bool IsShown(string id) => windows[id] is var window && (window.Place == ToolPlace.Bottom ? Bottom == window : SideShown && chosen == window);
+
+    /// <summary>The bottom panel's height: as it is while shown, as it will come back while hidden.</summary>
+    public double BottomHeight
     {
-        ToolWindow window = windows[id];
-        if (window.Place == ToolPlace.Bottom)
+        get => Bottom is not null ? bottomRow.Height.Value : height.Value;
+        set
         {
-            window.Toggle?.Invoke();
-        }
-        else if (chosen == window && pane.IsVisible)
-        {
-            ShowSide(false);
-        }
-        else
-        {
-            Choose(window);
+            height = new GridLength(Math.Clamp(value, Sizes.PanelLeast, Sizes.PanelMost));
+            if (Bottom is not null)
+            {
+                bottomRow.Height = height;
+            }
         }
     }
 
-    /// <summary>Brings a window into view, leaving it there if it already is.</summary>
+    /// <summary>A stripe button's press or a window's keys: a window that shows is put away, one that does not is brought
+    /// into view (a side window chosen in place of the one there, a bottom one in place of the one there).</summary>
+    public void Toggle(string id)
+    {
+        ToolWindow window = windows[id];
+        if (IsShown(id))
+        {
+            if (window.Place == ToolPlace.Bottom)
+            {
+                ShowBottom(null);
+            }
+            else
+            {
+                ShowSide(false);
+            }
+            window.Hidden?.Invoke();
+        }
+        else
+        {
+            Show(id);
+        }
+    }
+
+    /// <summary>Brings a window into view, leaving it there if it already is, and does what it does when it comes (a bottom
+    /// one each time, which gives it the keys).</summary>
     public void Show(string id)
     {
         ToolWindow window = windows[id];
         if (window.Place == ToolPlace.Bottom)
         {
-            window.Toggle?.Invoke();
+            ShowBottom(window);
         }
         else if (chosen != window || !pane.IsVisible)
         {
-            Choose(window);
+            chosen = window;
+            ShowSide(true);
+            pane.Show(window);
+        }
+        else
+        {
+            return;
+        }
+        window.Shown?.Invoke();
+    }
+
+    /// <summary>Puts a bottom window in the panel without what it does when it comes (a controller that shows its own
+    /// window), or hides it.</summary>
+    public void Place(string id, bool shown)
+    {
+        ToolWindow window = windows[id];
+        if (shown)
+        {
+            ShowBottom(window);
+        }
+        else if (Bottom == window)
+        {
+            ShowBottom(null);
         }
     }
 
@@ -107,11 +178,24 @@ internal sealed class ToolHost
         }
     }
 
-    private void Choose(ToolWindow window)
+    /// <summary>Shows a bottom window in the panel, at the height the panel was left at, or hides the panel.</summary>
+    private void ShowBottom(ToolWindow? window)
     {
-        chosen = window;
-        ShowSide(true);
-        pane.Show(window);
-        window.Shown?.Invoke();
+        if (window is null && Bottom is not null)
+        {
+            height = bottomRow.Height;
+        }
+        bool shown = window is not null;
+        bottomRow.Height = shown ? height : new GridLength(0);
+        bottomRow.MinHeight = shown ? Sizes.PanelLeast : 0;
+        bottomGap.Height = new GridLength(shown ? Gaps.Tight : 0);
+        bottomSplitter.IsVisible = shown;
+        bottomArea.IsVisible = shown;
+        Bottom = window;
+        foreach (ToolWindow each in windows.Values.Where(each => each.Place == ToolPlace.Bottom))
+        {
+            each.View?.IsVisible = each == window;
+            stripe.Press(each.Id, each == window);
+        }
     }
 }

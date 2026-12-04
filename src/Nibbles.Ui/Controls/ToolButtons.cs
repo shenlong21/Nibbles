@@ -1,4 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
 
 namespace Nibbles.Ui;
 
@@ -34,6 +37,24 @@ public static class ToolButtons
         Button button = new() { Classes = { StyleClasses.Flat, StyleClasses.Strip }, Content = Icon(icon), Focusable = false };
         Tips.Set(button, tip, keys);
         return Clicks(button, run);
+    }
+
+    /// <summary>A toggle that shows or hides a kind of thing in a list and counts them (Problems' errors, warnings and
+    /// hints): an icon in its own colour (<paramref name="brush"/>), the count beside it, which <paramref name="count"/>
+    /// is set through.</summary>
+    public static ToggleButton Counted(string icon, string brush, string tip, out TextBlock count)
+    {
+        PathIcon mark = Icon(icon);
+        mark[!PathIcon.ForegroundProperty] = mark.GetResourceObservable(brush).ToBinding();
+        count = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+        ToggleButton button = new()
+        {
+            Classes = { StyleClasses.Counted },
+            Focusable = false,
+            Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Tight, Children = { mark, count } },
+        };
+        Tips.Set(button, tip);
+        return button;
     }
 
     /// <summary>Makes a button a window's XAML declares (by its name alone) a bar's icon button: its icon, or with

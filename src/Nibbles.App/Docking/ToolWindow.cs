@@ -12,8 +12,8 @@ internal enum ToolPlace
 /// <summary>A tool window (the Explorer, Source Control, Connections, the Terminal), declared once, as Passenger's: its id,
 /// its name on its header and its stripe button, its icon, its view, and where it stands. The <see cref="ToolHost"/> makes
 /// the rest from it: its stripe button with its tip and keys, its pane's header with its buttons, showing and hiding it.
-/// A side window's view is shown in the side panel's <see cref="ToolPane"/>; a bottom one's panel is its own controller's,
-/// which <see cref="Toggle"/> asks and which presses its stripe button while it shows.</summary>
+/// A side window's view is shown in the side panel's <see cref="ToolPane"/> under the header the pane makes; a bottom one's
+/// in the panel under the editor, one at a time, its view drawing its own bar.</summary>
 internal sealed class ToolWindow(string id, string title, string icon, ToolPlace place)
 {
     public string Id { get; } = id;
@@ -29,15 +29,16 @@ internal sealed class ToolWindow(string id, string title, string icon, ToolPlace
     /// <summary>The keys that show it, named on its stripe button's tip.</summary>
     public string? Keys { get; init; }
 
-    /// <summary>A side window's view.</summary>
+    /// <summary>Its view.</summary>
     public Control? View { get; init; }
 
-    /// <summary>The buttons at its header's end (made by ToolButtons), if any.</summary>
+    /// <summary>The buttons at a side window's header's end (made by ToolButtons), if any.</summary>
     public Control? HeaderActions { get; init; }
 
-    /// <summary>What it does each time it comes into view (reads the repository again, lists the connections).</summary>
+    /// <summary>What it does each time its button or its keys bring it into view (reads the repository again, lists the
+    /// connections, gives a terminal the keys).</summary>
     public Action? Shown { get; init; }
 
-    /// <summary>A bottom window's showing or hiding, which its own controller does.</summary>
-    public Action? Toggle { get; init; }
+    /// <summary>What it does when its button or its keys put it away (gives the editor the keys back).</summary>
+    public Action? Hidden { get; init; }
 }

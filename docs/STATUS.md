@@ -47,6 +47,12 @@ here:
 - PowerShell and Git Bash terminals in the panel or among the tabs; run a script or the selected lines from the gutter.
 - Saved SSH connections per folder, with the password kept encrypted by Windows, supplied on login, and a Copy password button.
 
+### Problems
+- A Problems window under the editor (Ctrl+Shift+M), as Passenger's: the current file's or every open file's problems (each
+  file over its problems, its folder and count beside it), errors and warnings shown and hints counted, each severity a
+  counted toggle, a filter by text; Enter or a double click goes to a problem. The status bar counts the current file's
+  errors and warnings and opens it. Problems and the terminal stand at the stripe's foot and take turns in the bottom panel.
+
 ### Navigation and window
 - Go to File, Find in Files (a popup, as Passenger's, with case, word and regex toggles and a preview), command palette, Go to
   Line, menus, settings, tips with keys, session restore (tabs, cursors, layout). The palette, the menu and the keys read one
@@ -137,6 +143,7 @@ tool, blame, a branch graph, WSL, Explorer right-click, auto-update.
 | 13 | language servers (PowerShell, Bash, YAML, JSON); editing in the Git diff |
 | 14 | themes made from palettes (Passenger, Dracula, the user's own) |
 | 15 | Passenger's shared pieces: search box, option toggles, list rows and keys, menus, tags, text roles, the popup layer, the action registry, the working ring (`docs/passenger-diff.md`) |
+| 17 | the bottom panel made by the ToolHost, the terminal moved to the stripe's foot; Problems; Passenger Light's colours |
 | 16 | Passenger's architecture: tool buttons and tips, tool windows, toolbar rows that give way, the status bar component; completion with kind badges and a card; Markdown's boxes |
 
 `git log` has each step.

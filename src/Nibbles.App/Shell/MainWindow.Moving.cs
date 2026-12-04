@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 
+using Nibbles.App.Docking;
 using Nibbles.App.Terminals;
 
 namespace Nibbles.App.Shell;
@@ -102,7 +103,7 @@ internal sealed partial class MainWindow
         tab.Release();
         if (show)
         {
-            terminal.Show(true);
+            tools.Place(ToolWindowIds.Terminal, true);
         }
         Terminals.Adopt(tab.Handle);
     }

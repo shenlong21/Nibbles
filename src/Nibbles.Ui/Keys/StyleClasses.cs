@@ -14,6 +14,7 @@ public static class StyleClasses
     public const string Close = "close";
     public const string CloseGlyph = "closeGlyph";
     public const string Code = "code";
+    public const string Counted = "counted";
     public const string CountBadge = "countBadge";
     public const string DialogStrip = "dialogStrip";
     public const string Dirty = "dirty";
@@ -31,6 +32,7 @@ public static class StyleClasses
     public const string Muted = "muted";
     public const string Option = "option";
     public const string PaneTitle = "paneTitle";
+    public const string PanelTabs = "panelTabs";
     public const string Passive = "passive";
     public const string Popup = "popup";
     public const string RecentRow = "recentRow";

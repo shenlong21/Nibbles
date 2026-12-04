@@ -65,7 +65,7 @@
 
       <ui:HairlineSplitter Grid.Column="2" x:Name="Splitter" Background="{DynamicResource PanelBrush}" ResizeDirection="Columns" />
 
-      <!-- Tabs, breadcrumbs and editor, with the terminal under them -->
+      <!-- Tabs, breadcrumbs and editor, with the bottom tool windows under them -->
       <Grid Grid.Column="3" x:Name="Work" RowDefinitions="*,0,0">
       <DockPanel x:Name="EditorArea">
         <Border DockPanel.Dock="Top" Background="{DynamicResource FrameBrush}" Padding="{StaticResource Inset.TabStrip}">
@@ -113,9 +113,12 @@
           <ContentControl x:Name="EditorHost" />
         </Panel>
       </DockPanel>
-      <ui:HairlineSplitter Grid.Row="1" x:Name="TerminalSplitter" Background="{DynamicResource BorderLineBrush}"
+      <ui:HairlineSplitter Grid.Row="1" x:Name="BottomSplitter" Background="{DynamicResource BorderLineBrush}"
                     ResizeDirection="Rows" IsVisible="False" />
-      <terminals:TerminalPanel Grid.Row="2" x:Name="Terminals" IsVisible="False" />
+      <!-- The bottom tool windows, one at a time (Docking/ToolHost). -->
+      <Panel Grid.Row="2" x:Name="BottomPanel" IsVisible="False">
+        <terminals:TerminalPanel x:Name="Terminals" IsVisible="False" />
+      </Panel>
       <!-- Where a dragged terminal would land. -->
       <Border x:Name="DropHint" Grid.RowSpan="3" IsVisible="False" IsHitTestVisible="False" HorizontalAlignment="Left"
               VerticalAlignment="Top" BorderThickness="{StaticResource Hairline.Ring}" CornerRadius="{StaticResource Radius.Control}" BorderBrush="{DynamicResource AccentBrush}"

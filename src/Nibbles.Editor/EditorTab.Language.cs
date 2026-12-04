@@ -76,8 +76,17 @@ public sealed partial class EditorTab
     /// <summary>Asks for the list of completions now.</summary>
     public void Complete() => typing?.Invoke();
 
-    private void ShowMarks() =>
-        Marks.Set(serverDiagnostics.Count > 0 ? serverDiagnostics : jsonDiagnostics);
+    /// <summary>What is wrong in the file: its language server's diagnostics, or else its JSON check's.</summary>
+    public IReadOnlyList<Diagnostic> Problems => serverDiagnostics.Count > 0 ? serverDiagnostics : jsonDiagnostics;
+
+    /// <summary>Raised when <see cref="Problems"/> changes.</summary>
+    public event Action? ProblemsChanged;
+
+    private void ShowMarks()
+    {
+        Marks.Set(Problems);
+        ProblemsChanged?.Invoke();
+    }
 
     private (int Start, int Length) WordAt(int offset)
     {

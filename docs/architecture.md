@@ -64,11 +64,12 @@ The window does none of a feature's work. A feature that is only a view (`Welcom
 | Folder | Controller | Seam | Holds |
 |---|---|---|---|
 | `SourceControl/` | `SourceControlController` | `ISourceControlHost` | the Source Control view (as VS Code's), diffs, branches |
-| `Terminals/` | `TerminalsController` | `ITerminalsHost` | the terminal panel, running a script, a login's terminal |
+| `Terminals/` | `TerminalsController` | `ITerminalsHost` | the terminals of the bottom panel, running a script, a login's terminal |
+| `Problems/` | `ProblemsController` | `IProblemsHost` | the open files' problems (a `ProblemList` in Core), the Problems window (`ProblemsView`), the status bar's count |
 | `Connections/` | `ConnectionsController` | `IConnectionsHost` | saved servers, logging in, a password on the clipboard |
 | `FindInFiles/` | `SearchController` | `ISearchHost` | find in files |
 | `Explorer/` | `ExplorerController` | `IExplorerHost` | the tree and its filter (`ExplorerView`), new, rename and delete |
-| `Docking/` | `ToolHost` | | the tool windows: each a `ToolWindow` (id in `ToolWindowIds`, title, icon, view, header buttons, place); the `Stripe` and the side panel's `ToolPane` are made from them |
+| `Docking/` | `ToolHost` | | the tool windows: each a `ToolWindow` (id in `ToolWindowIds`, title, icon, view, header buttons, place); the `Stripe` (side windows at its top, bottom ones at its foot), the side panel's `ToolPane` and the bottom panel (one window at a time, at the height it was left at) are made from them |
 | `LanguageServers/` | `LanguageServersController` | `ILanguageServersHost` | a file's server, installing one, definitions, rename, format |
 | `Shell/` | `TabsController` | `ITabsHost` | the window: layout, the tab bar, menus, the command palette, the status bar, session |
 | `Welcome/`, `Preferences/` | | | the welcome page, the settings window |

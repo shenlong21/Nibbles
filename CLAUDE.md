@@ -23,13 +23,14 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
   A line that draws by pixels may say `// design-rule: drawn`.
 - Colours come from a theme's palette (`src/Nibbles.App/Themes/palettes`, worked out in `Nibbles.Core/Theming`, see `docs/themes.md`) and are
   used by brush name, never written in a style, a window or code. A new brush is made in `ThemeBuilder`.
-- A tool window (a side view, the terminal) is one `ToolWindow` declared in `Shell/MainWindow.ToolWindows.cs`: the
-  `ToolHost` (`Docking/`) makes its stripe button, its header and its switching. Nothing builds those by hand.
+- A tool window (a side view; a bottom one: Problems, the terminal) is one `ToolWindow` declared in
+  `Shell/MainWindow.ToolWindows.cs`: the `ToolHost` (`Docking/`) makes its stripe button, its header (a side one's), its place
+  and size, and its switching. Nothing builds those by hand.
 - Shortcuts are named once in `Ui/Shortcuts.cs`; the menu, the tips and the welcome screen take them from there. A command of
   the window is one `AppAction` in `Shell/MainWindow.Actions.cs`, which the menu, the palette and the keys all read.
 - Use what exists before making another. `src/Nibbles.Ui` is the design system: the tokens, `Icons.axaml`, `Styles.axaml`
   (what every control takes) and the shared controls: `EmptyState` for an empty panel,
-  `Banner` for a notice over an editor, `InfoCard` for a card, `SearchBox` for a search field, `OptionToggles` for a search's options, `ListRow` for a row laid out by hand,
+  `Banner` for a notice over an editor, `InfoCard` for a card, `SearchBox` for a search field, `OptionToggles` for a search's options, `ToolButtons.Counted` for a toggle with a count (a severity), `PanelTabs` for a panel's lists, `ListRow` for a row laid out by hand,
   `ListKeys` for a list's keys and clicks, `ListMenus` and `MenuChoice` for any menu's items, `Tags` for a badge, a kind's badge (`KindBadges` in Core names its letter and colour) or a key chip,
   `WorkingRing` beside words that say something is being worked on, the text classes (`caption`, `small`, `muted`, `strong`,
   `paneTitle`, `code`) for a text's role, `ToolbarRow` of `ShrinkingRow`s for every bar (the title bar, a header), `StatusBar.Add` for a status bar's item, `ToolButtons` for every icon button (`ActionButtons` in the App for one that runs a

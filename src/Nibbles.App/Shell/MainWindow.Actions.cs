@@ -118,10 +118,15 @@ internal sealed partial class MainWindow
             Palette = "Toggle Side Panel",
         };
 
-        public AppAction Terminal { get; } = new("Terminal", Shortcuts.Terminal, () => w.terminal.Toggle())
+        public AppAction Terminal { get; } = new("Terminal", Shortcuts.Terminal, () => w.tools.Toggle(ToolWindowIds.Terminal))
         {
             Palette = "Toggle Terminal",
             Heard = false,
+        };
+
+        public AppAction Problems { get; } = new("Problems", Shortcuts.Problems, () => w.tools.Toggle(ToolWindowIds.Problems))
+        {
+            Palette = "Toggle Problems",
         };
 
         public AppAction NewPowerShell { get; } = new("New PowerShell Terminal", Shortcuts.NewTerminal, () => w.terminal.New(ShellType.PowerShell))
@@ -230,7 +235,7 @@ internal sealed partial class MainWindow
         [
             RunScript, MarkdownPreview, FormatJson, GoToDefinition, RenameSymbol, FormatDocument,
             GoToFile, FindInFiles, OpenFolder, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, ReopenClosed,
-            SidePanel, Terminal, NewPowerShell, NewGitBash, Explorer, Git, Connections, Settings, GoToLine, NewWindow,
+            SidePanel, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Settings, GoToLine, NewWindow,
             Commit, Fetch, Pull, Push, StashAll, PopStash, Branches,
             Undo, Redo, Cut, Copy, Paste, SelectAll, Find, Replace, WordWrap, CommandPalette, NextTab, PreviousTab,
             QuickInfo, Complete, FoldAll, UnfoldAll, NewConnection, About, Exit,

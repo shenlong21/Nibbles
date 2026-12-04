@@ -115,6 +115,7 @@ public static class ThemeBuilder
         b[BrushKeys.AccentPressed] = accentPressed;
         b[BrushKeys.AccentText] = accentText;
         b[BrushKeys.Hover] = hover;
+        b[BrushKeys.Pressed] = selected;
         b[BrushKeys.Selection] = row;
         b[BrushKeys.Notice] = banner;
         b[BrushKeys.Warning] = editor.Mix(Hue("yellow"), dark ? 0.2 : 0.3).Legible([textOn], Words, !dark);

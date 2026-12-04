@@ -17,9 +17,9 @@ using Nibbles.App.Connections;
 using Nibbles.App.FindInFiles;
 
 using Nibbles.App.Explorer;
+using Nibbles.App.Problems;
 using Nibbles.Core.Files;
 using Nibbles.App.LanguageServers;
-using Nibbles.App.Docking;
 
 namespace Nibbles.App.Shell;
 
@@ -31,6 +31,7 @@ internal sealed partial class MainWindow : Window
     private readonly TabsController tabBar;
     private readonly SourceControlController scm;
     private readonly TerminalsController terminal;
+    private readonly ProblemsController problems;
     private readonly ConnectionsController connections;
     private readonly SearchController search;
     private readonly ExplorerController explorer;
@@ -48,7 +49,7 @@ internal sealed partial class MainWindow : Window
 
         tabBar = new TabsController(this, Tabs, AllTabs);
         StartToolWindows();
-        terminal = new TerminalsController(this, Terminals, TerminalSplitter, tools.Button(ToolWindowIds.Terminal), Work.RowDefinitions[1], Work.RowDefinitions[2]);
+        terminal = new TerminalsController(this, Terminals);
         connections = new ConnectionsController(this, connectionsPanel, terminal);
         search = new SearchController(this);
         explorer = new ExplorerController(this, explorerView.Tree, explorerView.Filter, explorerView.Matches);
@@ -57,6 +58,7 @@ internal sealed partial class MainWindow : Window
         Closed += (_, _) => connections.ClearCopiedSecret();
         StartStatusBar();
         scm = new SourceControlController(this, gitPanel, BranchButton, BranchName, branchStatus, changesStatus);
+        problems = new ProblemsController(this, problemsView, problemsStatus);
         StartActions();
         StartCommands();
         StartMenu();
@@ -184,6 +186,7 @@ internal sealed partial class MainWindow : Window
         ShowDocument();
         ShowCaret();
         ShowProblem();
+        problems.Follow();
         ShowPreviewButton();
         RememberSession();
     }

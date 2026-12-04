@@ -118,8 +118,8 @@ public static class Insets
     /// <summary>A button of the stripe: a little room above and below, centred between the sides.</summary>
     public static readonly Thickness Stripe = new(0, Gaps.Hair);
 
-    /// <summary>The rule between the stripe's groups: in from its sides, a little room above and below.</summary>
-    public static readonly Thickness StripeRule = new(Gaps.Wide, Gaps.Tight);
+    /// <summary>The stripe's bottom group, as far up from its foot as the top group's first button is from its top.</summary>
+    public static readonly Thickness StripeFoot = new(0, 0, 0, Gaps.Tight);
 
     /// <summary>A tool window's title, in from the edge.</summary>
     public static readonly Thickness ToolTitle = new(Gaps.Wide + Gaps.Hair, 0, 0, 0);
