@@ -3,7 +3,16 @@
 A lightweight, good-looking IDE for scripts and text files, made for system administrators.
 C# on .NET 10 and Avalonia, for Windows and Linux (macOS later).
 
-> Version 0.1.0, not yet released. The look follows [Passenger](https://github.com/Zaneris/passenger); the keys follow VS Code.
+> Version 0.1.0, a preview: what is known to be wrong and not yet checked is in `CHANGELOG.md`. The look follows
+> [Passenger](https://github.com/Zaneris/passenger); the keys follow VS Code.
+
+## Install
+
+Download the package for your system from the [releases](https://github.com/shenlong21/Nibbles/releases):
+
+- **Windows (x64):** unzip `nibbles-<version>-win-x64.zip` anywhere and run `nibbles.exe`. .NET comes with it. It is not
+  signed yet, so SmartScreen may warn on its first start ("More info", then "Run anyway").
+- **Linux (x64):** unpack `nibbles-<version>-linux-x64.tar.gz` and run `./nibbles`.
 
 ## What it does
 
@@ -16,7 +25,7 @@ C# on .NET 10 and Avalonia, for Windows and Linux (macOS later).
 - **Language servers:** PowerShell (PowerShell Editor Services), Bash, YAML and JSON files get problems, hover,
   completion (as you type, or Ctrl+Space), signature help, Go to Definition (F12), Rename (F2) and Format Document.
   Nothing is bundled: a banner offers to install a server, says what it will download or run, and installs it into
-  `%LOCALAPPDATA%\Nibbles\servers` only when you agree. A server you installed yourself and that is on your path is used as it is.
+  `%LOCALAPPDATA%\Nibbles\servers` (`~/.local/share/Nibbles/servers` on Linux) only when you agree. A server you installed yourself and that is on your path is used as it is.
 - **Markdown:** a full-width rendered preview with tables, task lists and images (Ctrl+Shift+V).
 - **Terminal:** PowerShell and Git Bash tabs (on Linux your own shell, bash and pwsh), in a panel or among the editor tabs. Run a script, or the selected lines,
   from the gutter.

@@ -47,7 +47,7 @@ if ($LASTEXITCODE -ne 0) {
 
 # Debug symbols stay out of what is handed out.
 Get-ChildItem $folder -Recurse -Filter *.pdb | Remove-Item -Force
-foreach ($notice in 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md') {
+foreach ($notice in 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'CHANGELOG.md') {
     Copy-Item (Join-Path $root $notice) $folder
 }
 

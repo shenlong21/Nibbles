@@ -1,0 +1,49 @@
+# Changelog
+
+## 0.1.0, a preview (2026-12-05)
+
+The first release: a lightweight IDE for scripts and text files, for Windows and Linux (x64). It is a preview. What is known
+to be wrong, and what has not yet been seen working, is listed below and in `docs/STATUS.md`.
+
+### Downloads
+
+- `nibbles-0.1.0-win-x64.zip`: unzip anywhere and run `nibbles.exe`. Nothing to install: .NET comes with it. The program is
+  not signed, so Windows SmartScreen may warn on its first start ("More info", then "Run anyway").
+- `nibbles-0.1.0-linux-x64.tar.gz`: unpack and run `./nibbles`. It needs an X11 or XWayland desktop.
+
+`git` and `ssh` are used from your PATH where you have them.
+
+### What is in it
+
+- **Editor:** syntax colours (Bash, PowerShell, Batch, Markdown, YAML, JSON and more), folding, sticky lines, find and
+  replace, breadcrumbs, word wrap, autosave, and your tabs, carets and layout back as you left them. A one-line file of
+  millions of characters opens laid out in lines.
+- **Language servers** for PowerShell, Bash, YAML and JSON: problems, hover, completion, signature help, Go to Definition,
+  Rename and Format Document. None is bundled: a banner offers to install one and says what it will download or run.
+- **Problems** underlined in the text, marked down the scrollbar, listed in the Problems window and told in a card.
+- **Terminal:** PowerShell and Git Bash tabs on Windows, your own shell, bash and pwsh on Linux; run a script, or the
+  selected lines, from the gutter.
+- **Git:** changes, inline diffs you can edit, stage, commit, fetch, pull, push, branches, marks in the margin, and a Stash
+  pane.
+- **Connections:** saved SSH servers per folder, a terminal logged in at a click, and Copy password. Passwords are never kept
+  in the project folder: Windows encrypts them; on Linux the system's keyring keeps them, and where none runs Nibbles asks
+  once whether to keep them unencrypted in a file only you can read.
+- **Markdown** preview with tables, task lists and images.
+- **Navigation:** Go to File (Ctrl+P), Find in Files (Ctrl+Shift+F), the command palette (Ctrl+Shift+P); the keys follow
+  VS Code's.
+- **Themes:** Passenger (the default) and Dracula, each dark and light, and your own palettes as JSON files.
+
+### Known to be wrong
+
+- Menus and flyouts have no shadow.
+- A wrapped line does not keep its indentation.
+- A huge one-line file takes a lot of memory (about 560 MB).
+- A long signature in a card is cut, not wrapped.
+- Copy password on Linux uses the ordinary clipboard, which a clipboard manager may keep in its history (Windows' is kept
+  out of it). It is cleared after 30 seconds.
+
+### Not yet seen working
+
+- On Linux only start-up, the session and saved passwords (in GNOME Keyring, and in the file) have been seen; the terminal,
+  Git, the language servers and connections there have not.
+- Signature help on screen, and some smaller states listed in `docs/STATUS.md`.
