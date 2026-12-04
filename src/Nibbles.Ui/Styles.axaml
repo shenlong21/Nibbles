@@ -300,6 +300,10 @@
   <!-- A search field (SearchBox): its words at the body's size. -->
   <Style Selector="TextBox.search">
     <Setter Property="FontSize" Value="{StaticResource Text.Body}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+  </Style>
+  <Style Selector="TextBox.search PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
   </Style>
   <!-- A search's option beside its field (OptionToggles): an icon's square, on the accent's ground while on. -->
   <Style Selector="ToggleButton.option">

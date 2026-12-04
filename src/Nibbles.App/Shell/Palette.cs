@@ -18,7 +18,7 @@ internal sealed class Palette : Border
 {
     private const int Most = 100;
 
-    private readonly TextBox typed = new() { CornerRadius = Radii.Control };
+    private readonly TextBox typed = SearchBox.InPopup("Command palette", string.Empty);
     private readonly ListBox list = new() { MaxHeight = Sizes.ListMost, Background = Brushes.Transparent };
     private readonly PopupLayer layer;
     private IReadOnlyList<Choice> choices = [];

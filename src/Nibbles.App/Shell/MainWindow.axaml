@@ -92,13 +92,8 @@
           </DockPanel>
           <Panel>
             <DockPanel x:Name="ExplorerView">
-              <Border DockPanel.Dock="Top" Height="{StaticResource Size.FilterRow}" BorderThickness="{StaticResource Hairline.Below}" BorderBrush="{DynamicResource BorderLineBrush}">
-                <TextBox x:Name="FilterBox" Margin="{StaticResource Inset.Filter}" VerticalAlignment="Center" PlaceholderText="Filter files" CornerRadius="{StaticResource Radius.Control}">
-                  <TextBox.InnerLeftContent>
-                    <PathIcon Data="{StaticResource Icon.Search}" Width="{StaticResource Size.IconSmall}" Height="{StaticResource Size.IconSmall}" Margin="{StaticResource Inset.Lead}"
-                              Foreground="{DynamicResource MutedBrush}" />
-                  </TextBox.InnerLeftContent>
-                </TextBox>
+              <Border x:Name="FilterRow" DockPanel.Dock="Top" Height="{StaticResource Size.FilterRow}" BorderThickness="{StaticResource Hairline.Below}" BorderBrush="{DynamicResource BorderLineBrush}">
+                <!-- The filter field, a SearchBox, is put in by the window. -->
               </Border>
               <Panel>
                 <TreeView x:Name="Tree" Background="Transparent" Padding="{StaticResource Inset.Tree}">

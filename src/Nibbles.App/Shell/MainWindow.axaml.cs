@@ -56,7 +56,11 @@ internal sealed partial class MainWindow : Window
         terminal = new TerminalsController(this, Terminals, TerminalSplitter, TerminalStrip, Work.RowDefinitions[1], Work.RowDefinitions[2]);
         connections = new ConnectionsController(this, Servers, terminal);
         search = new SearchController(this);
-        explorer = new ExplorerController(this, Tree, FilterBox, Matches);
+        TextBox filter = SearchBox.Of("Filter files");
+        filter.Margin = Insets.Filter;
+        filter.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+        FilterRow.Child = filter;
+        explorer = new ExplorerController(this, Tree, filter, Matches);
         languageServers = new LanguageServersController(this, Notice);
         // A password does not outlive the window that put it on the clipboard.
         Closed += (_, _) => connections.ClearCopiedSecret();

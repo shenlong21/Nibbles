@@ -229,6 +229,17 @@ public sealed partial class DesignRulesTests
         Assert.True(found.Count == 0, "Make a badge with Tags.Count, Tags.Initials or Tags.Key" + Environment.NewLine + string.Join(Environment.NewLine, found));
     }
 
+    [Fact]
+    public void SearchFieldsAreMadeOnlyBySearchBox()
+    {
+        List<string> found = [.. Files("*.cs").Concat(Files("*.axaml"))
+            .Where(file => Path.GetFileName(file) != "SearchBox.cs")
+            .SelectMany(file => File.ReadAllLines(file).Select((line, i) => (file, line, i)))
+            .Where(at => at.line.Contains("InnerLeftContent", StringComparison.Ordinal) || at.line.Contains("StyleClasses.Search", StringComparison.Ordinal))
+            .Select(at => $"{Short(at.file)}:{at.i + 1}: {at.line.Trim()}")];
+        Assert.True(found.Count == 0, "Make a search field with SearchBox.Of or SearchBox.InPopup" + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
     private static readonly Regex HandSetWords = HandSetWordsPattern();
 
     [GeneratedRegex(@"FontSize\s*=\s*TextSizes\.(Caption|Small|Title)\b|FontWeight\s*=\s*FontWeight\.(SemiBold|Bold)\b|BrushKeys\.Muted\b|Brushes\.Gray\b")]
