@@ -79,9 +79,9 @@ internal sealed partial class MainWindow
         menu.Items.Add(Sub("Code",
             Item("Quick Information", () => editor?.Hover.ShowAtCaret(), Shortcuts.QuickInfo, source),
             Item("Trigger Completion", () => editor?.Complete(), Shortcuts.Complete, source && editor?.Language?.State == LspState.Ready),
-            Item("Go to Definition", GoToDefinition, Shortcuts.GoToDefinition, source && editor?.Language?.State == LspState.Ready),
-            Item("Rename Symbol…", RenameSymbol, Shortcuts.RenameSymbol, source && editor?.Language?.State == LspState.Ready),
-            Item("Format Document", FormatDocument, Shortcuts.FormatDocument, source && (editor?.IsJson == true || editor?.Language?.State == LspState.Ready)),
+            Item("Go to Definition", languageServers.GoToDefinition, Shortcuts.GoToDefinition, source && editor?.Language?.State == LspState.Ready),
+            Item("Rename Symbol…", languageServers.RenameSymbol, Shortcuts.RenameSymbol, source && editor?.Language?.State == LspState.Ready),
+            Item("Format Document", languageServers.FormatDocument, Shortcuts.FormatDocument, source && (editor?.IsJson == true || editor?.Language?.State == LspState.Ready)),
             null,
             Item("Fold All", () => editor?.FoldAll(true), enabled: source),
             Item("Unfold All", () => editor?.FoldAll(false), enabled: source)));

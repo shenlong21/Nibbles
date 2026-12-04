@@ -11,6 +11,7 @@ using Avalonia.VisualTree;
 using Nibbles.Core;
 using Nibbles.Terminal;
 using Nibbles.App.Editors;
+using Nibbles.App.Editors.LanguageServers;
 
 using Nibbles.App.SourceControl;
 
@@ -35,6 +36,7 @@ internal sealed partial class MainWindow : Window
     private readonly ConnectionsController connections;
     private readonly SearchController search;
     private readonly ExplorerController explorer;
+    private readonly LanguageServersController languageServers;
 
     /// <summary>The open folder.</summary>
     private string Folder => explorer.Folder;
@@ -59,6 +61,7 @@ internal sealed partial class MainWindow : Window
         connections = new ConnectionsController(this, Servers, terminal);
         search = new SearchController(this, FileSearch);
         explorer = new ExplorerController(this, Tree, FilterBox, Matches);
+        languageServers = new LanguageServersController(this, Notice);
         // A password does not outlive the window that put it on the clipboard.
         Closed += (_, _) => connections.ClearCopiedSecret();
         scm = new SourceControlController(this, GitChanges, BranchButton, BranchName, BranchStatusPanel, BranchStatus, ChangesStatus);
@@ -67,7 +70,6 @@ internal sealed partial class MainWindow : Window
         StartMoving();
         StartStatus();
         StartTips();
-        ConnectServerQuestions();
         Tabs.SelectionChanged += (_, _) => ShowActive();
         TitleBar.PointerPressed += (_, e) =>
         {
@@ -132,7 +134,7 @@ internal sealed partial class MainWindow : Window
             tab.FileRequested += OpenFile;
             tab.ProblemChanged += (_, _) => ShowCaret();
             tabs.Add(tab);
-            tab.AttachLanguage(languageServers, Folder);
+            languageServers.Attach(tab);
         }
         Tabs.SelectedItem = tab;
     }
@@ -342,7 +344,7 @@ internal sealed partial class MainWindow : Window
         {
             Notice.Show(tab.Notice, BannerKind.Notice, action);
         }
-        else if (tab?.Notice is null && ShowServerNotice(tab))
+        else if (tab?.Notice is null && languageServers.ShowNotice(tab))
         {
             // A language server's notice is shown where nothing more pressing is to be said.
         }
@@ -363,7 +365,7 @@ internal sealed partial class MainWindow : Window
         }
         if (e.Source is not TerminalView)
         {
-            OnServerKey(e, out bool served);
+            languageServers.OnKey(e, out bool served);
             if (served)
             {
                 e.Handled = true;
@@ -379,7 +381,7 @@ internal sealed partial class MainWindow : Window
         if (e.Key == Key.F && e.KeyModifiers == (KeyModifiers.Shift | KeyModifiers.Alt) && e.Source is not TerminalView)
         {
             e.Handled = true;
-            FormatDocument();
+            languageServers.FormatDocument();
             return;
         }
         if (e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift) && e.Source is not TerminalView)

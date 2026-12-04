@@ -108,9 +108,9 @@ internal sealed partial class MainWindow
         }
         if (Active is { Language.State: LspState.Ready })
         {
-            commands.Insert(0, new("Go to Definition", Shortcuts.GoToDefinition, GoToDefinition));
-            commands.Insert(1, new("Rename Symbol…", Shortcuts.RenameSymbol, RenameSymbol));
-            commands.Insert(2, new("Format Document", Shortcuts.FormatDocument, FormatDocument));
+            commands.Insert(0, new("Go to Definition", Shortcuts.GoToDefinition, languageServers.GoToDefinition));
+            commands.Insert(1, new("Rename Symbol…", Shortcuts.RenameSymbol, languageServers.RenameSymbol));
+            commands.Insert(2, new("Format Document", Shortcuts.FormatDocument, languageServers.FormatDocument));
         }
         if (closed.Count > 0)
         {

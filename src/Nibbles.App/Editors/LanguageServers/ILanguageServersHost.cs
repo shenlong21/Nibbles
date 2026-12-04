@@ -1,0 +1,27 @@
+using Avalonia.Controls;
+
+namespace Nibbles.App.Editors.LanguageServers;
+
+/// <summary>What the language servers ask of the window around them.</summary>
+internal interface ILanguageServersHost
+{
+    /// <summary>The window a dialog belongs to.</summary>
+    Window Owner { get; }
+
+    /// <summary>The open folder, which a server is started for.</summary>
+    string Folder { get; }
+
+    /// <summary>The editor tab in front, if one is.</summary>
+    EditorTab? ActiveEditor { get; }
+
+    /// <summary>Every open tab.</summary>
+    IEnumerable<ITab> OpenTabs { get; }
+
+    void OpenFile(string path);
+
+    /// <summary>Says something in the status bar.</summary>
+    void Say(string text);
+
+    /// <summary>Shows the active editor's problem again: a server installed may have ended it.</summary>
+    void ShowProblem();
+}
