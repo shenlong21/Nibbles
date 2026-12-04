@@ -132,10 +132,12 @@ internal sealed partial class MainWindow : Window
         terminal.Folder = folder;
         search.Folder = folder;
         connections.Show();
+        explorer.ShowTree();
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
         ProjectName.Text = name.Length > 0 ? name : folder;
         ProjectInitials.Text = ProjectNames.Initials(ProjectName.Text);
         Title = $"{name} - Nibbles";
+        explorer.ClearFilter();
 
         watcher?.Dispose();
         watcher = new FileSystemWatcher(folder) { IncludeSubdirectories = true, InternalBufferSize = 64 * 1024 };

@@ -90,13 +90,20 @@ internal sealed class ExplorerController
     /// <summary>The open folder.</summary>
     public string Folder => root.Path;
 
-    /// <summary>Shows a folder's tree, its files marked by what changed in them.</summary>
-    public void Open(string folder, Dictionary<string, char> decorations)
+    /// <summary>Takes a folder as the open one, its files to be marked by what changed in them. Its tree is shown by
+    /// <see cref="ShowTree"/> and the filter emptied by <see cref="ClearFilter"/>, each where the window has always done it.</summary>
+    public void Open(string folder, Dictionary<string, char> decorations) =>
+        root = new ExplorerNode(folder, true, decorations);
+
+    /// <summary>Opens the folder's top level in the tree.</summary>
+    public void ShowTree()
     {
-        root = new ExplorerNode(folder, true, decorations) { IsExpanded = true };
+        root.IsExpanded = true;
         tree.ItemsSource = root.Children;
-        filterBox.Text = string.Empty;
     }
+
+    /// <summary>Empties the filter, so the tree shows again.</summary>
+    public void ClearFilter() => filterBox.Text = string.Empty;
 
     /// <summary>Reads the folder again, keeping what is open.</summary>
     public void Refresh() => root.Refresh();
