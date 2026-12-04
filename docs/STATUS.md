@@ -78,13 +78,13 @@ here:
   does not reopen on a word it was dismissed from) but could not be reproduced with the test harness, which has no real pointer.
 - **Contrast and colour choices are not settled.** Passenger's look is reproduced from its own colours; Dracula is the official
   Dracula palette placed in Passenger's layering (its side panel is lighter than its editor, which Dracula's own is not).
-- **Light variants have not been looked at since the move to palettes.** Dracula has no light variant of its own and borrows Passenger's.
+- **Dracula's light variant has not been looked at.** It has none of its own and borrows Passenger's, whose light now takes Passenger Light's own values for its text, icon, hover, chosen row, marks and selection (checked 2026-12-04).
 - **A long signature in a card is cut, not wrapped** (the InfoCard's code boxes: the completion card and the hover alike).
 
 ## Not yet checked
 
 Built or tested, but not seen running:
-- Light themes (both); the terminal's recolouring when the theme changes in the same variant; a user-made palette file; the
+- Dracula in light; the terminal's recolouring when the theme changes in the same variant; a user-made palette file; the
   settings migration from a file that names "Dark" or "Light" as the theme.
 - YAML and JSON language servers (the install and launch code is shared with Bash, which works; the YAML server is not
   installed on the owner's machine); signature help on screen; Bash hover (the server may have no documentation for most words).

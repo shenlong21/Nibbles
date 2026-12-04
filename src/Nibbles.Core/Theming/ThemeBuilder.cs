@@ -51,7 +51,7 @@ public static class ThemeBuilder
         divider = Solid("divider", divider);
 
         Colour ink = dark ? Colour.Rgb(255, 255, 255) : Colour.Rgb(0, 0, 0);
-        Colour hover = dark ? text.Mix(ink, 0.4).WithAlpha(0x14 / 255.0) : text.WithAlpha(0x12 / 255.0);
+        Colour hover = Solid("hover", dark ? text.Mix(ink, 0.4).WithAlpha(0x14 / 255.0) : text.WithAlpha(0x12 / 255.0));
         Colour selected = dark ? text.Mix(ink, 0.4).WithAlpha(0x24 / 255.0) : text.WithAlpha(0x21 / 255.0);
 
         // The accent, with words on it that read, and a mark that reads on the panel.
@@ -64,7 +64,7 @@ public static class ThemeBuilder
         Colour accentHover = accent.Shift(darkWords ? 0.04 : -0.04);
         Colour accentPressed = accentHover.Shift(accentHover.Lightness - accent.Lightness);
         Colour buttonHover = hover.Over(button), buttonPressed = selected.Over(button);
-        Colour row = panel.Mix(accent, dark ? 0.24 : 0.16);
+        Colour row = Solid("row", panel.Mix(accent, dark ? 0.24 : 0.16));
         Colour banner = editor.Mix(accent, 0.12);
         Colour tile = Solid("tile", editor.Mix(panel, 0.5));
         Colour[] textGrounds =
@@ -77,12 +77,11 @@ public static class ThemeBuilder
         Colour textOn = text.Legible(textGrounds, Words, dark);
         Colour mutedOn = muted.Legible(textGrounds, Words, dark);
         Colour[] marks = [panel, frame, popup, editor];
-        Colour icon = text.Mix(muted, 0.5).Legible(marks, Marks, dark);
+        Colour icon = Solid("icon", text.Mix(muted, 0.5).Legible(marks, Marks, dark));
         Colour link = Hue("blue").Legible(marks, Words, dark);
         Colour error = Hue("red").Legible(marks, Words, dark);
         Colour warning = (dark ? Hue("yellow") : Hue("orange")).Legible(marks, Words, dark);
-        Colour selection = editor.Mix(Hue("blue"), dark ? 0.3 : 0.22);
-        selection = selection.Legible([textOn], Words, !dark);
+        Colour selection = Solid("textSelection", editor.Mix(Hue("blue"), dark ? 0.3 : 0.22).Legible([textOn], Words, !dark));
         Colour current = editor.Shift(dark ? 0.025 : -0.018);
         Colour[] codeGrounds = [editor, current];
 
@@ -149,9 +148,9 @@ public static class ThemeBuilder
         b[BrushKeys.TitleText] = barText;
         b[BrushKeys.TitleHover] = barHover;
 
-        Colour stripe = frame.Mix(accent, dark ? 0.28 : 0.2);
+        Colour stripe = Solid("stripe", frame.Mix(accent, dark ? 0.28 : 0.2));
         b[BrushKeys.StripeSelected] = stripe;
-        b[BrushKeys.StripeSelectedIcon] = text.Mix(accent, 0.55).Legible([stripe, row], Marks, dark);
+        b[BrushKeys.StripeSelectedIcon] = Solid("stripeIcon", text.Mix(accent, 0.55).Legible([stripe, row], Marks, dark));
         Colour tab = palette.FlatTabs || !dark ? editor : panel.Mix(accent, 0.14);
         b[BrushKeys.TabActive] = tab;
         b[BrushKeys.ChosenMark] = Solid("chosenMark", accent.Legible([panel, frame, tab], Marks, dark));

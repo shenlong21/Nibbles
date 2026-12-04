@@ -16,14 +16,16 @@
     }
   },
   "light": {
-    "ground": "#FFFFFF", "text": "#1A2232", "muted": "#556074", "accent": "#2F6BF2", "glance": "#B86A00",
+    "ground": "#FFFFFF", "text": "#141B2B", "muted": "#556074", "accent": "#2F6BF2", "glance": "#B86A00",
     "red": "#C42B3A", "orange": "#AE4320", "yellow": "#955500", "green": "#26812A", "cyan": "#08766A",
     "blue": "#1F55D6", "purple": "#8A3DBD", "pink": "#B83F95", "comment": "#5F6C85", "member": "#0D61A3",
     "override": {
       "frame": "#E2E7F0", "panel": "#F2F5FA", "field": "#FFFFFF", "list": "#FFFFFF", "button": "#FFFFFF",
       "popup": "#FFFFFF", "popupBorder": "#D6DDE9", "fieldBorder": "#858E9E", "divider": "#D3DAE6",
       "titleBar": ["#2C62E6", "#0E7F86"], "popupCrown": ["#2C62E6", "#0E9A8C"], "popupShadow": "#2E0B1E4A",
-      "tile": "#F5F8FD", "tileBorder": "#DCE2EE", "chip": "#E3ECFF", "chipIcon": "#2F6BF2"
+      "tile": "#F5F8FD", "tileBorder": "#DCE2EE", "chip": "#E3ECFF", "chipIcon": "#2F6BF2",
+      "icon": "#4D596E", "hover": "#121F3A70", "row": "#DBE6FF", "chosenMark": "#1F55D6", "stripe": "#D3E0FF",
+      "stripeIcon": "#1F55D6", "textSelection": "#C9DBFF"
     }
   },
   "code": {
