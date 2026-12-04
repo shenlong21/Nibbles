@@ -1,6 +1,8 @@
 using System.Text;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using AvaloniaEdit;
@@ -106,6 +108,7 @@ public sealed class LspTyping
         }
         string typed = editor.Document.GetText(start, caret - start);
         CompletionWindow shown = new(editor.TextArea) { StartOffset = start, CloseWhenCaretAtBeginning = !manual };
+        Frame(shown);
         foreach (LspCompletionItem item in items.GroupBy(i => i.Label).Select(g => g.First())
             .OrderBy(i => i.SortText, StringComparer.OrdinalIgnoreCase).Take(300))
         {
@@ -131,6 +134,23 @@ public sealed class LspTyping
             }
         };
         shown.Show();
+    }
+
+    /// <summary>The list in the popups' look, its rows the design's (<c>ListBox.rows</c>), as wide as its rows up to the
+    /// popups' Wide: AvaloniaEdit's own is a fixed 175 with no frame.</summary>
+    private static void Frame(CompletionWindow shown)
+    {
+        CompletionList list = shown.CompletionList;
+        shown.Width = double.NaN;
+        shown.MinWidth = Sizes.CompletionLeast;
+        shown.MaxWidth = PopupFrame.Wide;
+        shown.MaxHeight = Sizes.ListMost;
+        // The list box is the frame (ListBox.popup): the window's Child is left as it is, since its card's popup hangs on it.
+        list.TemplateApplied += (_, _) =>
+        {
+            list.ListBox!.Classes.Add(StyleClasses.Rows);
+            list.ListBox.Classes.Add(StyleClasses.Popup);
+        };
     }
 
     private int WordStart(int offset)
@@ -173,32 +193,52 @@ public sealed class LspTyping
     }
 }
 
-/// <summary>One line of the completion list: what it shows, and what it puts in the text.</summary>
+/// <summary>One line of the completion list, as Passenger's: its kind's badge, its name in the code's font and the server's
+/// detail at its end; and what it puts in the text.</summary>
 public sealed class LspCompletionData(LspCompletionItem item, LspDocument document) : ICompletionData
 {
     public IImage? Image => null;
 
     public string Text => item.Label;
 
-    public object Content => item.Label;
+    /// <summary>The row, made for each container that shows it (a control has one parent).</summary>
+    public object Content
+    {
+        get
+        {
+            (string letter, string brush) = KindBadges.Of(item.Kind);
+            Border badge = Tags.Kind(letter, brush);
+            badge.Margin = new Thickness(0, 0, Gaps.Normal, 0);
+            DockPanel.SetDock(badge, Dock.Left);
+            TextBlock detail = ListRow.DetailText();
+            detail.Text = item.Detail?.ReplaceLineEndings(" ");
+            detail.MaxWidth = Sizes.CompletionDetail;
+            TextBlock label = new()
+            {
+                Text = item.Label,
+                Classes = { StyleClasses.Code },
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            };
+            return new DockPanel { Children = { badge, detail, label } };
+        }
+    }
 
-    /// <summary>What the list tells of the chosen item beside it: the server's detail, then its documentation.</summary>
+    /// <summary>The chosen item's card beside the list, as a hover's: the server's detail as code, then its documentation.</summary>
     public object? Description
     {
         get
         {
-            string words = string.Join(Environment.NewLine + Environment.NewLine,
-                new[] { item.Detail, item.Documentation }.Where(s => !string.IsNullOrWhiteSpace(s)));
-            if (words.Length == 0)
+            InfoCard card = new();
+            if (!string.IsNullOrWhiteSpace(item.Detail))
             {
-                return null;
+                card.AddMarkdown($"```\n{item.Detail.Trim()}\n```");
             }
-            return new TextBlock
+            if (!string.IsNullOrWhiteSpace(item.Documentation))
             {
-                Text = words.Length > Limits.Hint ? words[..Limits.Hint] + "…" : words,
-                TextWrapping = TextWrapping.Wrap,
-                MaxWidth = PopupFrame.Narrow,
-            };
+                card.AddMarkdown(item.Documentation.Length > Limits.Hint ? item.Documentation[..Limits.Hint] + "…" : item.Documentation);
+            }
+            return card.HasContent ? card : null;
         }
     }
 

@@ -4,6 +4,9 @@
              x:Class="Nibbles.App.App">
   <Application.Resources>
     <ResourceDictionary>
+      <!-- A completion's card is an InfoCard (LspCompletionData): AvaloniaEdit's own tip around it draws nothing. -->
+      <SolidColorBrush x:Key="CompletionToolTipBackground" Color="Transparent" />
+      <SolidColorBrush x:Key="CompletionToolTipBorderBrush" Color="Transparent" />
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://Nibbles.Ui/Icons.axaml" />
         <ResourceInclude Source="avares://Nibbles.Ui/Design/Tokens.axaml" />

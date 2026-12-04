@@ -131,6 +131,11 @@
     <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
     <Setter Property="Background" Value="{DynamicResource BadgeBrush}" />
   </Style>
+  <Style Selector="Border.kindBadge">
+    <Setter Property="Width" Value="{StaticResource Size.KindBadge}" />
+    <Setter Property="Height" Value="{StaticResource Size.KindBadge}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+  </Style>
   <Style Selector="TextBlock.badgeText">
     <Setter Property="FontSize" Value="{StaticResource Text.Small}" />
     <Setter Property="FontWeight" Value="Bold" />
@@ -293,10 +298,10 @@
   </Style>
   <!-- A list's rows, as a tree's: a rounded wash with the chosen mark down its start (the connections, and any list in a
        side panel but the source control view's). -->
-  <Style Selector="ListBox.rows">
+  <Style Selector=":is(ListBox).rows">
     <Setter Property="Padding" Value="{StaticResource Inset.Tree}" />
   </Style>
-  <Style Selector="ListBox.rows ListBoxItem">
+  <Style Selector=":is(ListBox).rows ListBoxItem">
     <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
     <Setter Property="Padding" Value="{StaticResource Inset.TreeRow}" />
     <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
@@ -313,11 +318,19 @@
       </ControlTemplate>
     </Setter>
   </Style>
-  <Style Selector="ListBox.rows ListBoxItem:pointerover /template/ ContentPresenter">
+  <Style Selector=":is(ListBox).rows ListBoxItem:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
   </Style>
-  <Style Selector="ListBox.rows ListBoxItem:selected /template/ ContentPresenter">
+  <Style Selector=":is(ListBox).rows ListBoxItem:selected /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+  </Style>
+  <!-- A list that is a popup itself (a completion's): the popup's ground and crowned edge, its rows a step in. -->
+  <Style Selector=":is(ListBox).popup">
+    <Setter Property="Background" Value="{DynamicResource PopupBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PopupCrownBrush}" />
+    <Setter Property="BorderThickness" Value="{StaticResource Hairline.Popup}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Card}" />
+    <Setter Property="Padding" Value="{StaticResource Inset.Small}" />
   </Style>
   <!-- A search field (SearchBox): its words at the body's size. -->
   <Style Selector="TextBox.search">

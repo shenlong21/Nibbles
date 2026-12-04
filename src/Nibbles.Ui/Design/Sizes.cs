@@ -103,6 +103,15 @@ public static class Sizes
     /// <summary>The project initials beside the folder's name.</summary>
     public const double Badge = 20;
 
+    /// <summary>A kind's badge in a list (a completion's), wide and tall.</summary>
+    public const double KindBadge = 16;
+
+    /// <summary>The widest a completion row's detail is, at the row's end.</summary>
+    public const double CompletionDetail = 200;
+
+    /// <summary>The least a completion list is wide.</summary>
+    public const double CompletionLeast = 240;
+
     /// <summary>The first height of the bottom panel.</summary>
     public const double PanelFirst = 260;
 

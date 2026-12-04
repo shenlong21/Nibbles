@@ -260,6 +260,14 @@ public static class ThemeBuilder
             ["quote"] = Read(Hue("comment")),
             ["link"] = Read(Hue("blue")),
         };
+        // A kind badge's ground is its kind's colour in the code, its letter the badges' (BadgeText), as Passenger's.
+        b[BrushKeys.KindKeyword] = syntax["keyword"];
+        b[BrushKeys.KindType] = syntax["type"];
+        b[BrushKeys.KindStruct] = syntax["struct"];
+        b[BrushKeys.KindMethod] = syntax["method"];
+        b[BrushKeys.KindMember] = syntax["variable"];
+        b[BrushKeys.KindConstant] = syntax["constant"];
+        b[BrushKeys.KindEvent] = syntax["event"];
         return new ThemeColours(b, syntax, dark);
     }
 }

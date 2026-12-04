@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 
@@ -23,6 +24,20 @@ public static class Tags
         VerticalAlignment = VerticalAlignment.Center,
         Child = Letters(initials),
     };
+
+    /// <summary>A kind's letter on its kind's colour (<c>Border.kindBadge</c>), as a completion's row shows it; the letter and
+    /// brush from KindBadges.</summary>
+    public static Border Kind(string letter, string brush)
+    {
+        Border badge = new()
+        {
+            Classes = { StyleClasses.KindBadge },
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = Letters(letter),
+        };
+        badge[!Border.BackgroundProperty] = badge.GetResourceObservable(brush).ToBinding();
+        return badge;
+    }
 
     /// <summary>Keys in a small box, as the welcome screen and the tips show them.</summary>
     public static Border Key(string keys) => new()

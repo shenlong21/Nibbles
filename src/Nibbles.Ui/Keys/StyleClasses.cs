@@ -25,6 +25,8 @@ public static class StyleClasses
     public const string Glyph = "glyph";
     public const string Initials = "initials";
     public const string KeyChip = "keyChip";
+
+    public const string KindBadge = "kindBadge";
     public const string Link = "link";
     public const string Muted = "muted";
     public const string Option = "option";

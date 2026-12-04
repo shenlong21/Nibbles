@@ -40,6 +40,14 @@ public static class BrushKeys
     public const string GitModified = "GitModifiedBrush";
     public const string Hover = "HoverBrush";
     public const string Icon = "IconBrush";
+    /// <summary>A kind badge's ground (KindBadges): its kind's colour in the code.</summary>
+    public const string KindConstant = "Kind.Constant";
+    public const string KindEvent = "Kind.Event";
+    public const string KindKeyword = "Kind.Keyword";
+    public const string KindMember = "Kind.Member";
+    public const string KindMethod = "Kind.Method";
+    public const string KindStruct = "Kind.Struct";
+    public const string KindType = "Kind.Type";
     public const string Line = "LineBrush";
     public const string LineNumber = "LineNumberBrush";
     public const string LineNumberCurrent = "LineNumberCurrentBrush";

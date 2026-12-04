@@ -74,6 +74,9 @@
   <x:Double x:Key="Size.Stripe">12</x:Double>
   <x:Double x:Key="Size.Dot">8</x:Double>
   <x:Double x:Key="Size.Badge">20</x:Double>
+  <x:Double x:Key="Size.KindBadge">16</x:Double>
+  <x:Double x:Key="Size.CompletionDetail">200</x:Double>
+  <x:Double x:Key="Size.CompletionLeast">240</x:Double>
   <x:Double x:Key="Size.PanelFirst">260</x:Double>
   <x:Double x:Key="Size.Logo">72</x:Double>
   <x:Double x:Key="Size.Field">160</x:Double>

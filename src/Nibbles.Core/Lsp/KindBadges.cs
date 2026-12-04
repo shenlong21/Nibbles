@@ -1,0 +1,30 @@
+using Nibbles.Core.Theming;
+
+namespace Nibbles.Core.Lsp;
+
+/// <summary>The one map from a language server's kind of completion item to its badge, as Passenger's: a letter on its kind's
+/// colour (the theme's brush of that key), so a kind shows alike wherever a badge marks it.</summary>
+public static class KindBadges
+{
+    /// <summary>The letter and brush of an item of the protocol's CompletionItemKind (1 Text … 25 TypeParameter).</summary>
+    public static (string Letter, string Brush) Of(int kind) => kind switch
+    {
+        2 or 3 or 4 => ("m", BrushKeys.KindMethod),
+        5 => ("f", BrushKeys.KindMember),
+        6 => ("v", BrushKeys.Muted),
+        7 => ("C", BrushKeys.KindType),
+        8 => ("I", BrushKeys.KindType),
+        9 => ("N", BrushKeys.KindKeyword),
+        10 => ("p", BrushKeys.KindMember),
+        13 => ("E", BrushKeys.KindType),
+        14 => ("k", BrushKeys.KindKeyword),
+        15 => ("s", BrushKeys.Muted),
+        20 => ("e", BrushKeys.KindMember),
+        21 => ("c", BrushKeys.KindConstant),
+        22 => ("S", BrushKeys.KindStruct),
+        23 => ("e", BrushKeys.KindEvent),
+        24 => ("o", BrushKeys.Muted),
+        25 => ("T", BrushKeys.KindType),
+        _ => ("·", BrushKeys.Muted),
+    };
+}
