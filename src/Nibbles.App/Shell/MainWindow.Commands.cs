@@ -32,6 +32,7 @@ internal sealed partial class MainWindow
         listing = new CancellationTokenSource();
         CancellationToken cancel = listing.Token;
         string folder = Folder;
+        Popups.Close();
         CommandBox.Open("Go to file", [], searchNote: true);
         try
         {
@@ -64,7 +65,7 @@ internal sealed partial class MainWindow
         List<Choice> commands =
         [
             new("Go to File…", "Ctrl+P", GoToFile),
-            new("Find in Files", "Ctrl+Shift+F", FindInFiles),
+            new("Find in Files", Shortcuts.FindInFiles, FindInFiles),
             new("Open Folder…", "Ctrl+K", () => OnOpenFolder(this, none)),
             new("Open File…", "Ctrl+O", () => OnOpenFile(this, none)),
             new("Save", "Ctrl+S", () => Active?.Save()),
@@ -126,6 +127,7 @@ internal sealed partial class MainWindow
         }
         commands.Add(new("Show Connections", string.Empty, () => ShowView(ConnectionsStrip)));
         commands.AddRange(connections.Saved().Select(server => new Choice($"Connect: {server.Name}", server.Address, () => connections.Connect(server))));
+        Popups.Close();
         CommandBox.Open("Type a command", commands, searchNote: false);
     }
 
@@ -133,7 +135,6 @@ internal sealed partial class MainWindow
     {
         // What is selected on one line is most likely what to look for.
         string? selected = Active?.Selection is { } text && !text.Contains('\n') ? text : null;
-        ShowView(SearchStrip);
         search.Start(selected);
     }
 

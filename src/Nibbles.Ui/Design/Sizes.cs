@@ -126,6 +126,9 @@ public static class Sizes
     /// <summary>The most a list under a search box shows before it scrolls.</summary>
     public const double ListMost = 360;
 
+    /// <summary>A preview of a file under a popup's list (Find in Files).</summary>
+    public const double Preview = 180;
+
     /// <summary>The widest a page of reading is.</summary>
     public const double Reading = 880;
 

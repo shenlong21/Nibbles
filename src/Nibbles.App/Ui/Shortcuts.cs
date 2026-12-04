@@ -20,6 +20,9 @@ internal static class Shortcuts
     public const string Find = "Ctrl+F";
     public const string Replace = "Ctrl+H";
     public const string FindInFiles = "Ctrl+Shift+F";
+    public const string MatchCase = "Alt+C";
+    public const string WholeWords = "Alt+O";
+    public const string Regex = "Alt+X";
     public const string Explorer = "Ctrl+Shift+E";
     public const string Git = "Ctrl+Shift+G";
     public const string Terminal = "Ctrl+`";

@@ -1,27 +1,42 @@
+using Nibbles.Core.Files;
+
 namespace Nibbles.App.FindInFiles;
 
-/// <summary>Find in files: the Search view, searching the open folder, and opening a match where it is.</summary>
-internal sealed class SearchController
+/// <summary>Find in Files: the popup over the window, searching the open folder, and opening a match where it is. The
+/// popup is kept while the folder is, with its query, its options and what it found.</summary>
+internal sealed class SearchController(ISearchHost host)
 {
-    private readonly SearchPanel panel;
+    private FindInFilesPopup? popup;
+    private string folder = string.Empty;
 
-    public SearchController(ISearchHost host, SearchPanel panel)
-    {
-        this.panel = panel;
-        panel.Chosen += match => host.OpenAt(match.File, match.Line, match.Column, match.Length);
-        panel.Saving = host.SaveAll;
-    }
-
-    /// <summary>The folder searched; setting it clears what was found in the last.</summary>
+    /// <summary>The folder searched; setting it drops what was asked and found in the last.</summary>
     public string Folder
     {
         set
         {
-            panel.Folder = value;
-            panel.Clear();
+            folder = value;
+            popup = null;
         }
     }
 
-    /// <summary>Puts the keys in the query, with words to look for where there are some, and searches.</summary>
-    public void Start(string? text) => panel.Start(text);
+    /// <summary>Opens the popup, with words to look for where there are some, and searches.</summary>
+    public void Start(string? text)
+    {
+        if (popup is null)
+        {
+            popup = new FindInFilesPopup(folder, () => host.FontSize, host.SaveAll);
+            popup.Done += Chosen;
+        }
+        host.ShowPopup(popup);
+        popup.Begin(text);
+    }
+
+    private void Chosen(SearchLine? line)
+    {
+        host.ClosePopup();
+        if (line is not null)
+        {
+            host.OpenAt(line.File, line.Line, line.Column, line.Length);
+        }
+    }
 }

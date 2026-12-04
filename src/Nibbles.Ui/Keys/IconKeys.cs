@@ -17,6 +17,7 @@ public static class IconKeys
     public const string Edit = "Icon.Edit";
     public const string Explorer = "Icon.Explorer";
     public const string FolderOpen = "Icon.FolderOpen";
+    public const string MatchCase = "Icon.MatchCase";
     public const string Menu = "Icon.Menu";
     public const string Minimize = "Icon.Minimize";
     public const string More = "Icon.More";
@@ -32,4 +33,5 @@ public static class IconKeys
     public const string Terminal = "Icon.Terminal";
     public const string TreeCollapsed = "Icon.TreeCollapsed";
     public const string TreeExpanded = "Icon.TreeExpanded";
+    public const string WholeWord = "Icon.WholeWord";
 }

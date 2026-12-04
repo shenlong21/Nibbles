@@ -55,7 +55,7 @@ internal sealed partial class MainWindow : Window
         tabBar = new TabsController(this, Tabs, AllTabs);
         terminal = new TerminalsController(this, Terminals, TerminalSplitter, TerminalStrip, Work.RowDefinitions[1], Work.RowDefinitions[2]);
         connections = new ConnectionsController(this, Servers, terminal);
-        search = new SearchController(this, FileSearch);
+        search = new SearchController(this);
         explorer = new ExplorerController(this, Tree, FilterBox, Matches);
         languageServers = new LanguageServersController(this, Notice);
         // A password does not outlive the window that put it on the clipboard.
@@ -478,12 +478,7 @@ internal sealed partial class MainWindow : Window
         {
             connections.Show();
         }
-        FileSearch.IsVisible = button == SearchStrip;
         PanelTitle.Text = AutomationProperties.GetName(button);
-        if (button == SearchStrip)
-        {
-            search.Start(null);
-        }
         if (button == GitStrip)
         {
             scm.Read();
@@ -500,7 +495,7 @@ internal sealed partial class MainWindow : Window
         column.Width = shown ? sideWidth : new GridLength(0);
         SidePanel.IsVisible = shown;
         Splitter.IsVisible = shown;
-        foreach (Button button in new[] { ExplorerStrip, SearchStrip, GitStrip, ConnectionsStrip })
+        foreach (Button button in new[] { ExplorerStrip, GitStrip, ConnectionsStrip })
         {
             // Nothing is picked out while the panel is away.
             button.Classes.Set(StyleClasses.Active, shown && button == sideButton);

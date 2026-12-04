@@ -25,12 +25,14 @@ public static class StyleClasses
     public const string KeyChip = "keyChip";
     public const string Link = "link";
     public const string Passive = "passive";
+    public const string Option = "option";
     public const string Popup = "popup";
     public const string RecentRow = "recentRow";
     public const string RowAction = "rowAction";
     public const string Scm = "scm";
     public const string ScmHeader = "scmHeader";
     public const string ScmRow = "scmRow";
+    public const string Search = "search";
     public const string Side = "side";
     public const string Small = "small";
     public const string Status = "status";

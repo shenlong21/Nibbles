@@ -5,7 +5,6 @@
         xmlns:scm="using:Nibbles.App.SourceControl"
         xmlns:terminals="using:Nibbles.App.Terminals"
         xmlns:connections="using:Nibbles.App.Connections"
-        xmlns:find="using:Nibbles.App.FindInFiles"
         xmlns:explorer="using:Nibbles.App.Explorer"
         xmlns:welcome="using:Nibbles.App.Welcome"
         x:Class="Nibbles.App.Shell.MainWindow"
@@ -72,9 +71,6 @@
           <Button x:Name="ExplorerStrip" Classes="flat strip active" Click="OnStrip">
             <PathIcon Data="{StaticResource Icon.Explorer}" />
           </Button>
-          <Button x:Name="SearchStrip" Classes="flat strip" Click="OnStrip">
-            <PathIcon Data="{StaticResource Icon.Search}" />
-          </Button>
           <Button x:Name="GitStrip" Classes="flat strip" Click="OnStrip">
             <PathIcon Data="{StaticResource Icon.Branch}" />
           </Button>
@@ -133,7 +129,6 @@
               </Panel>
             </DockPanel>
             <scm:GitPanel x:Name="GitChanges" IsVisible="False" />
-            <find:SearchPanel x:Name="FileSearch" IsVisible="False" />
             <connections:ConnectionsPanel x:Name="Servers" IsVisible="False" />
           </Panel>
         </DockPanel>
@@ -201,6 +196,7 @@
       </Grid>
     </Grid>
 
+    <shell:PopupLayer Grid.Row="1" x:Name="Popups" />
     <shell:Palette Grid.Row="1" x:Name="CommandBox" Margin="{StaticResource Inset.Under}" />
 
     <!-- Status bar -->

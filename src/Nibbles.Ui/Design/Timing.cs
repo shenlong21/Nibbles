@@ -12,6 +12,9 @@ public static class Timing
     /// <summary>How long after the last key an edited file is written.</summary>
     public static readonly TimeSpan Autosave = TimeSpan.FromMilliseconds(800);
 
+    /// <summary>How long after the last key a search runs (Find in Files).</summary>
+    public static readonly TimeSpan Typing = TimeSpan.FromMilliseconds(250);
+
     /// <summary>How long a button says what it did ("Copied") before it says what it does again.</summary>
     public static readonly TimeSpan Confirmed = TimeSpan.FromMilliseconds(1500);
 }

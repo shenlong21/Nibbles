@@ -273,4 +273,34 @@
   <Style Selector="ListBox.rows ListBoxItem:selected /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
   </Style>
+  <!-- A search field (SearchBox): its words at the body's size. -->
+  <Style Selector="TextBox.search">
+    <Setter Property="FontSize" Value="{StaticResource Text.Body}" />
+  </Style>
+  <!-- A search's option beside its field (OptionToggles): an icon's square, on the accent's ground while on. -->
+  <Style Selector="ToggleButton.option">
+    <Setter Property="Width" Value="{StaticResource Size.Row}" />
+    <Setter Property="Height" Value="{StaticResource Size.Row}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="{StaticResource Inset.None}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource IconBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.option PathIcon">
+    <Setter Property="Width" Value="{StaticResource Size.IconSmall}" />
+    <Setter Property="Height" Value="{StaticResource Size.IconSmall}" />
+  </Style>
+  <Style Selector="ToggleButton.option:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource IconBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.option:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+  </Style>
 </Styles>

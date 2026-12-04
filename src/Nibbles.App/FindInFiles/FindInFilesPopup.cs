@@ -1,0 +1,293 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Threading;
+using AvaloniaEdit;
+using Nibbles.Core.Files;
+using Nibbles.Core.Text;
+using Nibbles.Editor;
+
+namespace Nibbles.App.FindInFiles;
+
+/// <summary>Find in Files, as a popup over the window: the query with Match case, Words and Regex (each with its keys), the
+/// lines that match as they are found, each once with its file and line and every match on it bold, and the chosen one's
+/// file previewed below. Enter or a double-click goes to its first match; Escape closes.</summary>
+internal sealed class FindInFilesPopup : UserControl
+{
+    private const int Most = 500;
+
+    private static readonly OptionToggles.Option MatchCaseOption = new("Match case", IconKeys.MatchCase, Shortcuts.MatchCase);
+    private static readonly OptionToggles.Option WordsOption = new("Words", IconKeys.WholeWord, Shortcuts.WholeWords);
+    private static readonly OptionToggles.Option RegexOption = new("Regex", null, Shortcuts.Regex);
+
+    /// <summary>The results' height, the least they give way to, and the preview's least.</summary>
+    private const double ResultsHeight = ListRow.Height * 10;
+
+    private const double LeastResults = ListRow.Height * 3;
+
+    private const double LeastPreview = ListRow.Height * 3;
+
+    private readonly string folder;
+    private readonly Func<double> fontSize;
+    private readonly Action saveAll;
+    private readonly TextBox query;
+    private readonly ToggleButton matchCase = OptionToggles.Of(MatchCaseOption);
+    private readonly ToggleButton words = OptionToggles.Of(WordsOption);
+    private readonly ToggleButton regex = OptionToggles.Of(RegexOption);
+    private readonly TextBlock status = new() { FontSize = TextSizes.Caption, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly ListBox results = new() { Classes = { StyleClasses.Rows }, Height = ResultsHeight, Background = Brushes.Transparent };
+    private readonly Border previewFrame = new() { BorderThickness = Hairlines.Above, Padding = new Thickness(0, 0, 0, Gaps.Normal), Height = Sizes.Preview + Gaps.Normal };
+    private readonly DispatcherTimer typing = new() { Interval = Timing.Typing };
+    private CancellationTokenSource? asking;
+    private TextEditor? preview;
+    private string? previewed;
+
+    /// <param name="folder">The folder searched.</param>
+    /// <param name="fontSize">The editor's size, which the preview takes.</param>
+    /// <param name="saveAll">Saves the editors, so that what is searched is what is seen.</param>
+    public FindInFilesPopup(string folder, Func<double> fontSize, Action saveAll)
+    {
+        this.folder = folder;
+        this.fontSize = fontSize;
+        this.saveAll = saveAll;
+        Width = PopupFrame.Widest;
+
+        TextBlock title = new() { Text = "Find in Files", FontSize = TextSizes.Title, FontWeight = FontWeight.SemiBold, Margin = new Thickness(Gaps.Wide, Gaps.Normal, Gaps.Wide, Gaps.Small) };
+        query = SearchBox.InPopup("Find in Files", "Text to find");
+        StackPanel toggles = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Children = { matchCase, words, regex } };
+        DockPanel.SetDock(toggles, Dock.Right);
+        DockPanel find = new() { Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small), Children = { toggles, query } };
+        status.Bind(TextBlock.ForegroundProperty, status.GetResourceObservable(BrushKeys.Muted));
+        Border said = new() { Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small), Child = status };
+
+        results.ItemTemplate = new FuncDataTemplate<SearchLine>((line, _) => line is null ? new Panel() : Row(line));
+        results.SelectionChanged += (_, _) => ShowPreview();
+        results.DoubleTapped += (_, _) => Choose();
+        previewFrame.Bind(Border.BorderBrushProperty, previewFrame.GetResourceObservable(BrushKeys.BorderLine));
+
+        Content = new Border
+        {
+            Classes = { StyleClasses.Popup },
+            Child = new StackPanel { Children = { title, find, said, results, previewFrame } },
+        };
+
+        typing.Tick += (_, _) => Refresh();
+        query.TextChanged += (_, _) => Retype();
+        foreach (ToggleButton option in new[] { matchCase, words, regex })
+        {
+            option.IsCheckedChanged += (_, _) => Retype();
+        }
+        AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
+    }
+
+    /// <summary>A line to go to, or null when the popup is dismissed.</summary>
+    public event Action<SearchLine?>? Done;
+
+    /// <summary>Puts the keys in the query, with words to look for in it where there are some (what was chosen on one
+    /// line), the query and the options kept from the last time otherwise.</summary>
+    public void Begin(string? text)
+    {
+        if (!string.IsNullOrEmpty(text) && text != query.Text)
+        {
+            query.Text = text;
+        }
+        else if (query.Text is { Length: > 0 })
+        {
+            // Searched again: the files may have changed since.
+            Refresh();
+        }
+        Dispatcher.UIThread.Post(() =>
+        {
+            query.Focus();
+            query.SelectAll();
+        }, DispatcherPriority.Loaded);
+    }
+
+    private SearchQuery Query => new(query.Text ?? string.Empty, matchCase.IsChecked == true, words.IsChecked == true, regex.IsChecked == true);
+
+    /// <summary>Short of the room its parts take (a short window), the results and the preview give way together, each down
+    /// to its least, so the popup stays whole above the window's foot.</summary>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        double previewHeight = Sizes.Preview + Gaps.Normal;
+        Size laid = base.MeasureOverride(availableSize.WithHeight(double.PositiveInfinity));
+        double whole = laid.Height + (ResultsHeight - results.Height) + (previewHeight - previewFrame.Height);
+        double give = Math.Clamp((whole - availableSize.Height) / (ResultsHeight - LeastResults + Sizes.Preview - LeastPreview), 0, 1);
+        double resultsHeight = Math.Round(ResultsHeight - (give * (ResultsHeight - LeastResults)));
+        double framed = Math.Round(previewHeight - (give * (Sizes.Preview - LeastPreview)));
+        // Set only as they change, so a pass that finds the same heights invalidates nothing.
+        if (resultsHeight != results.Height || framed != previewFrame.Height)
+        {
+            (results.Height, previewFrame.Height) = (resultsHeight, framed);
+        }
+        return base.MeasureOverride(availableSize);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        typing.Stop();
+        asking?.Cancel();
+    }
+
+    /// <summary>A change to what is asked: the older matches go at once, and the search runs once typing pauses.</summary>
+    private void Retype()
+    {
+        asking?.Cancel();
+        Show([], Query.Text.Length == 0 ? string.Empty : "Searching…");
+        typing.Stop();
+        typing.Start();
+    }
+
+    private async void Refresh()
+    {
+        typing.Stop();
+        asking?.Cancel();
+        CancellationTokenSource cancel = asking = new();
+        SearchQuery asked = Query;
+        if (asked.Text.Length == 0)
+        {
+            Show([], string.Empty);
+            return;
+        }
+        saveAll();
+        Show([], "Searching…");
+        try
+        {
+            IReadOnlyList<SearchLine> found = await Task.Run(() => Search.InFiles(folder, asked, Most, cancel.Token), cancel.Token);
+            if (cancel.IsCancellationRequested)
+            {
+                return;
+            }
+            int files = found.Select(line => line.File).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+            int matches = found.Sum(line => line.Spans.Count);
+            Show(found, found.Count == 0 ? "Nothing found"
+                : $"{Plural(matches, "match", "matches")}{(found.Count >= Most ? "+" : string.Empty)} in {Plural(files, "file", "files")}");
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer search took over.
+        }
+        catch (ArgumentException)
+        {
+            Show([], "Not a regular expression");
+        }
+        catch (IOException failed)
+        {
+            Show([], failed.Message);
+        }
+    }
+
+    private static string Plural(int count, string one, string many) => $"{count} {(count == 1 ? one : many)}";
+
+    private void Show(IReadOnlyList<SearchLine> lines, string said)
+    {
+        results.ItemsSource = lines;
+        results.SelectedIndex = lines.Count > 0 ? 0 : -1;
+        status.Text = said;
+        ShowPreview();
+    }
+
+    /// <summary>A line's row: its text in the code's typeface, every match on it bold, and its file and line at its end.</summary>
+    private Control Row(SearchLine line)
+    {
+        TextBlock text = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = TextSizes.Body };
+        text.Bind(TextBlock.FontFamilyProperty, text.GetResourceObservable(ResourceKeys.CodeFont));
+        int at = 0;
+        foreach (SearchSpan span in line.Spans)
+        {
+            text.Inlines!.Add(new Run(line.Text[at..span.Start]));
+            text.Inlines.Add(new Run(line.Text.Substring(span.Start, span.Length)) { FontWeight = FontWeight.Bold });
+            at = span.Start + span.Length;
+        }
+        text.Inlines!.Add(new Run(line.Text[at..]));
+        TextBlock where = ListRow.DetailText();
+        where.Text = $"{Path.GetFileName(line.File)} {line.Line}";
+        DockPanel row = new() { Height = ListRow.Height, Children = { where, text } };
+        ToolTip.SetTip(row, Path.GetRelativePath(folder, line.File));
+        return row;
+    }
+
+    /// <summary>The chosen line's file below the results, scrolled to the line, its first match chosen.</summary>
+    private void ShowPreview()
+    {
+        if (results.SelectedItem is not SearchLine line)
+        {
+            previewFrame.Child = null;
+            previewed = null;
+            preview = null;
+            return;
+        }
+        if (previewed != line.File || preview is null)
+        {
+            string text;
+            try
+            {
+                (_, text) = TextFile.Load(line.File);
+            }
+            catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                previewFrame.Child = null;
+                previewed = null;
+                preview = null;
+                return;
+            }
+            // An editor of its own for each file, its highlighting the file's.
+            preview = new TextEditor { IsReadOnly = true, ShowLineNumbers = true, FontSize = fontSize(), Focusable = false, Text = text };
+            EditorLook.Apply(preview);
+            EditorLook.Highlight(preview, line.File);
+            previewFrame.Child = preview;
+            previewed = line.File;
+        }
+        TextEditor shown = preview;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (shown != preview || line.Line > shown.Document.LineCount)
+            {
+                return;
+            }
+            int start = shown.Document.GetLineByNumber(line.Line).Offset + line.Column - 1;
+            shown.Select(Math.Min(start, shown.Document.TextLength), line.Length);
+            shown.ScrollTo(line.Line, line.Column);
+        }, DispatcherPriority.Loaded);
+    }
+
+    private void Choose()
+    {
+        if (results.SelectedItem is SearchLine line)
+        {
+            Done?.Invoke(line);
+        }
+    }
+
+    private void OnKey(object? sender, KeyEventArgs e)
+    {
+        if (OptionToggles.Hear(e, (MatchCaseOption, matchCase), (WordsOption, words), (RegexOption, regex)))
+        {
+            return;
+        }
+        switch (e.Key)
+        {
+            case Key.Escape:
+                Done?.Invoke(null);
+                e.Handled = true;
+                break;
+            case Key.Enter:
+                Choose();
+                e.Handled = true;
+                break;
+            case Key.Up or Key.Down or Key.PageUp or Key.PageDown when results.ItemCount > 0:
+                int step = e.Key switch { Key.Up => -1, Key.Down => 1, Key.PageUp => -10, _ => 10 };
+                results.SelectedIndex = Math.Clamp(results.SelectedIndex + step, 0, results.ItemCount - 1);
+                results.ScrollIntoView(results.SelectedIndex);
+                e.Handled = true;
+                break;
+        }
+    }
+}

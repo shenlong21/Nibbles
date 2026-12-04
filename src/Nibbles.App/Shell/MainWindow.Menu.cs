@@ -61,7 +61,6 @@ internal sealed partial class MainWindow
             Item("Find in Files", FindInFiles, Shortcuts.FindInFiles)));
         menu.Items.Add(Sub("View",
             Item("Explorer", () => ShowView(ExplorerStrip), Shortcuts.Explorer),
-            Item("Search", () => ShowView(SearchStrip)),
             Item("Git", () => ShowView(GitStrip), Shortcuts.Git),
             Item("Connections", () => ShowView(ConnectionsStrip)),
             Item("Terminal", terminal.Toggle, Shortcuts.Terminal),

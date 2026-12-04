@@ -1,14 +1,27 @@
+using System.Text.RegularExpressions;
 using Nibbles.Core.Text;
 
 namespace Nibbles.Core.Files;
 
-/// <summary>A line holding what was searched for: where, and the line cut short around it.</summary>
-public sealed record TextMatch(string File, int Line, int Column, int Length, string Preview);
+/// <summary>What Find in Files looks for: the words, and whether their case must match, whether they must stand as whole
+/// words, and whether they are a regular expression.</summary>
+public sealed record SearchQuery(string Text, bool MatchCase = false, bool Words = false, bool Regex = false);
+
+/// <summary>A stretch of a found line's text that matched: where it starts in <see cref="SearchLine.Text"/>, and how long it is.</summary>
+public readonly record struct SearchSpan(int Start, int Length);
+
+/// <summary>A line holding what was searched for, once however many times it matches: its file and line (from 1), where its
+/// first match is in the line (its column, from 1, and length), and the line as shown, its indent left off and cut short
+/// round the first match, with every match in it.</summary>
+public sealed record SearchLine(string File, int Line, int Column, int Length, string Text, IReadOnlyList<SearchSpan> Spans);
 
 public static class Search
 {
     private const long LargestFile = 5 * 1024 * 1024;
     private const int PreviewLength = 160;
+
+    /// <summary>How much of a long line is shown before its first match.</summary>
+    private const int PreviewContext = 40;
 
     /// <summary>How well a name answers what was typed, its characters in order; higher is better, null not at all.
     /// Characters that follow one another, begin a word or sit in the file's name rather than its folder count more.</summary>
@@ -49,16 +62,20 @@ public static class Search
         }
     }
 
-    /// <summary>Lines of the folder's text files that hold the query, one per line, up to <paramref name="most"/>.</summary>
-    public static IReadOnlyList<TextMatch> InFiles(
-        string folder, string query, bool matchCase, int most = 500, CancellationToken cancel = default)
+    /// <summary>How long a regular expression may take on one line before the search gives up on it.</summary>
+    private static readonly TimeSpan PatternTime = TimeSpan.FromSeconds(1);
+
+    /// <summary>Lines of the folder's text files that hold the query, one per line, up to <paramref name="most"/> lines.</summary>
+    /// <exception cref="ArgumentException">The query is a regular expression that does not parse.</exception>
+    public static IReadOnlyList<SearchLine> InFiles(string folder, SearchQuery query, int most = 500, CancellationToken cancel = default)
     {
-        List<TextMatch> found = [];
-        if (query.Length == 0)
+        List<SearchLine> found = [];
+        if (query.Text.Length == 0)
         {
             return found;
         }
-        StringComparison comparison = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        Regex? pattern = Pattern(query);
+        StringComparison comparison = query.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         foreach (string file in Workspace.Find(folder, string.Empty, cancel))
         {
             cancel.ThrowIfCancellationRequested();
@@ -80,14 +97,12 @@ public static class Search
             foreach (ReadOnlySpan<char> line in text.AsSpan().EnumerateLines())
             {
                 number++;
-                int column = line.IndexOf(query, comparison);
-                if (column < 0)
+                List<SearchSpan> matches = pattern is null ? Plain(line, query.Text, comparison) : Matches(pattern, line.ToString());
+                if (matches.Count == 0)
                 {
                     continue;
                 }
-                int start = Math.Max(0, column - 40);
-                string preview = line[start..Math.Min(line.Length, start + PreviewLength)].ToString().Trim();
-                found.Add(new TextMatch(file, number, column + 1, query.Length, preview));
+                found.Add(Shown(file, number, line, matches));
                 if (found.Count >= most)
                 {
                     return found;
@@ -95,5 +110,78 @@ public static class Search
             }
         }
         return found;
+    }
+
+    /// <summary>The query as a pattern where it needs one (whole words, or a regular expression); null for plain text.</summary>
+    private static Regex? Pattern(SearchQuery query)
+    {
+        if (!query.Words && !query.Regex)
+        {
+            return null;
+        }
+        string text = query.Regex ? $"(?:{query.Text})" : Regex.Escape(query.Text);
+        string whole = query.Words ? $@"\b{text}\b" : text;
+        RegexOptions options = RegexOptions.CultureInvariant | (query.MatchCase ? RegexOptions.None : RegexOptions.IgnoreCase);
+        return new Regex(whole, options, PatternTime);
+    }
+
+    private static List<SearchSpan> Plain(ReadOnlySpan<char> line, string text, StringComparison comparison)
+    {
+        List<SearchSpan> spans = [];
+        int at = 0;
+        while (at <= line.Length - text.Length)
+        {
+            int found = line[at..].IndexOf(text, comparison);
+            if (found < 0)
+            {
+                break;
+            }
+            spans.Add(new SearchSpan(at + found, text.Length));
+            at += found + text.Length;
+        }
+        return spans;
+    }
+
+    private static List<SearchSpan> Matches(Regex pattern, string line)
+    {
+        List<SearchSpan> spans = [];
+        try
+        {
+            foreach (Match match in pattern.Matches(line))
+            {
+                // A pattern that matches nothing at all (an empty match) marks nothing to show.
+                if (match.Length > 0)
+                {
+                    spans.Add(new SearchSpan(match.Index, match.Length));
+                }
+            }
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            // A pattern too slow for this line passes it over.
+        }
+        return spans;
+    }
+
+    /// <summary>A found line as shown: its indent left off and, where it is long, cut round its first match, its spans moved
+    /// with it and those past its end dropped.</summary>
+    private static SearchLine Shown(string file, int number, ReadOnlySpan<char> line, List<SearchSpan> matches)
+    {
+        SearchSpan first = matches[0];
+        int indent = line.Length - line.TrimStart().Length;
+        int start = Math.Max(indent, first.Start - PreviewContext);
+        int end = Math.Min(line.Length, start + PreviewLength);
+        string shown = line[start..end].TrimEnd().ToString();
+        List<SearchSpan> spans = [];
+        foreach (SearchSpan span in matches)
+        {
+            int from = span.Start - start;
+            int to = Math.Min(span.Start + span.Length - start, shown.Length);
+            if (from >= 0 && to > from)
+            {
+                spans.Add(new SearchSpan(from, to - from));
+            }
+        }
+        return new SearchLine(file, number, first.Start + 1, first.Length, shown, spans);
     }
 }
