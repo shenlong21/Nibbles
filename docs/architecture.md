@@ -69,6 +69,7 @@ controls. What several features share but is not the design system stays at the 
 | Rule | Held by |
 |---|---|
 | A warning is an error, the code style's included, and is fixed at its cause. | `Directory.Build.props` |
+| An unused import is an error; a doc comment's references and parameters name what is there. | `.editorconfig` (IDE0005), `GenerateDocumentationFile` |
 | A banned call fails the build, saying what to call instead (a whole file is written only through `AtomicFile`). | `src/BannedSymbols.txt` |
 | What each assembly may stand on. | `LayeringTests` |
 | No number of its own where a token stands; no colour outside the themes. | `DesignRulesTests`, `ThemeTests` |

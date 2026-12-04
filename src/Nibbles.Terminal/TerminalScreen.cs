@@ -23,7 +23,7 @@ public enum MouseTracking
 }
 
 /// <summary>The screen a terminal shows: rows of cells, the cursor, the lines scrolled off the top, and the modes a
-/// program sets. Bytes from the program go in through <see cref="Feed"/> and are read as xterm reads them: UTF-8 text,
+/// program sets. Bytes from the program go in through <see cref="Feed(ReadOnlySpan{byte})"/> and are read as xterm reads them: UTF-8 text,
 /// C0 controls, and ESC, CSI, OSC and DCS sequences through the one reader of them (<see cref="SequenceReader"/>), covering what
 /// shells, editors and full-screen programs use (cursor movement, erasing, scroll regions, the alternate screen, 16,
 /// 256 and 24-bit colours, the line-drawing set, bracketed paste, mouse reports, the kitty keyboard protocol's flags,
@@ -343,6 +343,10 @@ public sealed class TerminalScreen
         Version++;
     }
 
+    /// <param name="lines">The buffer's rows as they are.</param>
+    /// <param name="rows">How many rows it is to have.</param>
+    /// <param name="columns">How wide each row is to be.</param>
+    /// <param name="toScrollback">Whether rows taken off the top go into the scrollback, and come back from it as rows are added.</param>
     /// <param name="cursor">The buffer's cursor row, which moves with its rows.</param>
     private TerminalLine[] Fit(TerminalLine[] lines, int rows, int columns, bool toScrollback, ref int cursor)
     {

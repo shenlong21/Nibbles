@@ -199,7 +199,7 @@ public sealed partial class TerminalView : Control
         set => SetValue(CursorStyleProperty, value);
     }
 
-    /// <summary>How the cursor blinks while it blinks at all: the one in force for every caret (<see cref="Carets"/>) unless given.</summary>
+    /// <summary>How the cursor blinks while it blinks at all: the one in force for every caret (Passenger's <c>Carets</c>) unless given.</summary>
     public CaretBlink CursorBlink
     {
         get => GetValue(CursorBlinkProperty);
@@ -209,7 +209,7 @@ public sealed partial class TerminalView : Control
     /// <summary>How many times the cursor has blinked, shown or hidden.</summary>
     public long Blinks { get; private set; }
 
-    /// <summary>A line or underline cursor's breadth: the caret width in force (<see cref="Carets"/>) unless given.</summary>
+    /// <summary>A line or underline cursor's breadth: the caret width in force (Passenger's <c>Carets</c>) unless given.</summary>
     public double CursorWidth
     {
         get => GetValue(CursorWidthProperty);

@@ -1,7 +1,6 @@
 // Adapted from Passenger (https://github.com/Zaneris/passenger), MIT, Copyright (c) 2026 Ted L.
 // See THIRD_PARTY_NOTICES.md.
 using System.Globalization;
-using Nibbles.Terminal.Support;
 
 namespace Nibbles.Terminal.Support;
 

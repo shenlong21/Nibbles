@@ -39,6 +39,9 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
 
 - Warnings are errors, the code style's included. A warning is fixed at its cause, never by NoWarn, a pragma or a lowered
   severity.
+- An unused import is an error (IDE0005, `.editorconfig`). The compiler sees it only where a project writes its XML
+  documentation, which every project does for that alone; so a doc comment's `cref` and `param` tags are checked too, and
+  must name what is there. Missing doc comments are not an error.
 - A call `src/BannedSymbols.txt` names fails the build, saying what to call instead (a whole file is written only through
   `AtomicFile.Write`).
 - Every key has one home, and C# writes the constant, never the words: a style class is `StyleClasses.X`, an icon

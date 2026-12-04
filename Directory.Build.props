@@ -11,6 +11,8 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <!-- The analysers of this SDK's .NET, so a newer SDK's rules never fail a build that passed. -->
     <AnalysisLevel>10.0</AnalysisLevel>
+    <!-- Written so the compiler can report an unused import (IDE0005, .editorconfig), which it does only then. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
   <!-- The calls src/ may not make, each with what to call instead (src/BannedSymbols.txt): warnings as errors make one a
        failed build. -->

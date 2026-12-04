@@ -11,6 +11,7 @@ public static class Draggable
 {
     private const double Threshold = 6;
 
+    /// <param name="target">The control a drag starts on.</param>
     /// <param name="begins">Whether a press is on something that may be dragged.</param>
     /// <param name="moved">The pointer, while dragging.</param>
     /// <param name="ended">The pointer where it was let go, or null where the drag was lost.</param>

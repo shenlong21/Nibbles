@@ -1,9 +1,7 @@
 // Small stand-ins for what the ported terminal took from Passenger's editor and core projects.
 // Adapted from Passenger (https://github.com/Zaneris/passenger), MIT, Copyright (c) 2026 Ted L.
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Media;
-using Avalonia.Media.TextFormatting;
 using Avalonia.Styling;
 
 namespace Nibbles.Terminal.Support;

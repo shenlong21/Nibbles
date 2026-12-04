@@ -78,7 +78,7 @@ public sealed partial class TerminalSession : IAsyncDisposable
     public event EventHandler? Output;
 
     /// <summary>Raised on the window's thread as the shell marks a command it ran as ended, with its exit status
-    /// (<see cref="ShellMarks"/>).</summary>
+    /// (Passenger's <c>ShellMarks</c>).</summary>
     public event EventHandler<int>? CommandEnded;
 
     /// <summary>Raised on the window's thread when the shell has ended and its last output is on the screen, with its exit

@@ -31,7 +31,7 @@ public readonly record struct CellStyle(int Fore, int Back, CellFlags Flags)
 /// <summary>One cell of the screen: its grapheme's first code point (0 for a blank), its style, and how many columns it
 /// takes: 2 for a wide character, whose second column is a cell of width 0. A grapheme of more code points (e and a
 /// combining acute, a flag's two letters), and the address a program linked the cell to, are kept by its line
-/// (<see cref="TerminalLine.TextOf"/>, <see cref="TerminalLine.LinkOf"/>), so a cell holds no reference for the collector
+/// (<see cref="TerminalLine.TextOf(int)"/>, <see cref="TerminalLine.LinkOf"/>), so a cell holds no reference for the collector
 /// to track through the millions a flood of output writes.</summary>
 public struct Cell
 {

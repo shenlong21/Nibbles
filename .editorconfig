@@ -1,0 +1,8 @@
+root = true
+
+[*.cs]
+# An unused import is an error, as every warning is (Directory.Build.props): the compiler reports it only where a project
+# writes its XML documentation, which every project does for that reason alone.
+dotnet_diagnostic.IDE0005.severity = warning
+# Writing the documentation is not asking for it on every public member.
+dotnet_diagnostic.CS1591.severity = none
