@@ -9,16 +9,12 @@ using Nibbles.App.Terminals;
 
 namespace Nibbles.App.Shell;
 
-/// <summary>Terminals that move between the bottom panel and the editor's tabs, and tabs that come back.</summary>
+/// <summary>Terminals that move between the bottom panel and the editor's tabs, dragged or by their menu.</summary>
 internal sealed partial class MainWindow
 {
-    private const int MostClosed = 20;
     private const double BandHeight = 90;
 
-    private readonly List<ClosedTab> closed = [];
     private TerminalTab? draggedTab;
-
-    private sealed record ClosedTab(string Path, int Caret, bool Preview);
 
     private void StartMoving()
     {
@@ -67,7 +63,7 @@ internal sealed partial class MainWindow
         MenuItem move = new() { Header = "Move to Terminal Panel" };
         move.Click += (_, _) => MoveToPanel(tab);
         MenuItem close = new() { Header = "Close" };
-        close.Click += (_, _) => Close(tab);
+        close.Click += (_, _) => tabBar.Close(tab);
         new ContextMenu { Items = { move, close } }.Open((Control)e.Source!);
     }
 
@@ -100,14 +96,13 @@ internal sealed partial class MainWindow
         Terminals.Detach(handle);
         TerminalTab tab = new(handle);
         tab.CopyRequested += connections.CopySecret;
-        handle.CloseRequested = () => CloseTerminalTab(tab);
-        tabs.Add(tab);
-        Tabs.SelectedItem = tab;
+        handle.CloseRequested = () => tabBar.Close(tab);
+        tabBar.Show(tab);
     }
 
     private void MoveToPanel(TerminalTab tab, bool show = true)
     {
-        RemoveTab(tab);
+        tabBar.Remove(tab);
         tab.Release();
         if (show)
         {
@@ -116,57 +111,4 @@ internal sealed partial class MainWindow
         Terminals.Adopt(tab.Handle);
     }
 
-    private void CloseTerminalTab(TerminalTab tab)
-    {
-        RemoveTab(tab);
-        tab.Release();
-        _ = tab.Handle.EndAsync();
-    }
-
-    /// <summary>Takes a tab out of the bar, showing its neighbour if it was the one shown.</summary>
-    private void RemoveTab(ITab tab)
-    {
-        int index = tabs.IndexOf(tab);
-        bool shown = Tabs.SelectedItem == tab;
-        tabs.Remove(tab);
-        if (shown && tabs.Count > 0)
-        {
-            Tabs.SelectedIndex = Math.Min(index, tabs.Count - 1);
-        }
-        ShowActive();
-    }
-
-    private void Closed_Remember(EditorTab tab)
-    {
-        closed.RemoveAll(entry => string.Equals(entry.Path, tab.Path, StringComparison.OrdinalIgnoreCase));
-        closed.Add(new ClosedTab(tab.Path, tab.Editor.CaretOffset, tab.Previewing));
-        if (closed.Count > MostClosed)
-        {
-            closed.RemoveAt(0);
-        }
-    }
-
-    /// <summary>Opens the file most recently closed, where its cursor was; one gone, or open again, is passed over.</summary>
-    private void ReopenClosed()
-    {
-        while (closed.Count > 0)
-        {
-            ClosedTab last = closed[^1];
-            closed.RemoveAt(closed.Count - 1);
-            if (!File.Exists(last.Path)
-                || tabs.OfType<EditorTab>().Any(open => string.Equals(open.Path, last.Path, StringComparison.OrdinalIgnoreCase)))
-            {
-                continue;
-            }
-            OpenFile(last.Path);
-            if (Active is { } tab && string.Equals(tab.Path, last.Path, StringComparison.OrdinalIgnoreCase))
-            {
-                tab.Editor.CaretOffset = Math.Clamp(last.Caret, 0, tab.Editor.Document.TextLength);
-                tab.Previewing = last.Preview && tab.IsMarkdown;
-                tab.ScrollToCaretWhenShown();
-                tab.Focus();
-            }
-            return;
-        }
-    }
 }

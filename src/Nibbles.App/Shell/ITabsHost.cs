@@ -1,0 +1,26 @@
+using Avalonia.Controls;
+using Nibbles.App.Editors;
+
+namespace Nibbles.App.Shell;
+
+/// <summary>What the tab bar asks of the window around it.</summary>
+internal interface ITabsHost
+{
+    /// <summary>The window a dialog belongs to.</summary>
+    Window Owner { get; }
+
+    /// <summary>The editor's text size, which a new editor takes.</summary>
+    double FontSize { get; }
+
+    /// <summary>Hooks a new editor to the window before it joins the tab bar: its caret, its problems, running it.</summary>
+    void Configure(EditorTab tab);
+
+    /// <summary>A new editor has joined the tab bar: its language server is started.</summary>
+    void Opened(EditorTab tab);
+
+    /// <summary>Shows the tab in front again, after the tabs changed.</summary>
+    void ShowActive();
+
+    /// <summary>Says something in the status bar.</summary>
+    void Say(string text);
+}

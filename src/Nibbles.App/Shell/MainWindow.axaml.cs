@@ -29,8 +29,8 @@ internal sealed partial class MainWindow : Window
 {
 
     private readonly Settings settings;
-    private readonly ObservableCollection<ITab> tabs = [];
     private readonly DispatcherTimer diskChanged = new() { Interval = TimeSpan.FromMilliseconds(300) };
+    private readonly TabsController tabBar;
     private readonly SourceControlController scm;
     private readonly TerminalsController terminal;
     private readonly ConnectionsController connections;
@@ -54,9 +54,7 @@ internal sealed partial class MainWindow : Window
         Body.ColumnDefinitions[1].Width = sideWidth;
         Body.ColumnDefinitions[2].Width = new GridLength(Gaps.Tight);
 
-        Tabs.ItemsSource = tabs;
-        tabs.CollectionChanged += (_, _) => AllTabs.IsVisible = tabs.Count > 1;
-        AllTabs.Click += (_, _) => ShowAllTabs();
+        tabBar = new TabsController(this, Tabs, AllTabs);
         terminal = new TerminalsController(this, Terminals, TerminalSplitter, TerminalStrip, Work.RowDefinitions[1], Work.RowDefinitions[2]);
         connections = new ConnectionsController(this, Servers, terminal);
         search = new SearchController(this, FileSearch);
@@ -96,7 +94,7 @@ internal sealed partial class MainWindow : Window
         Activated += (_, _) => Refresh();
         Deactivated += (_, _) =>
         {
-            SaveAll();
+            tabBar.SaveAll();
             RememberSession();
         };
         Closing += OnClosing;
@@ -111,33 +109,9 @@ internal sealed partial class MainWindow : Window
         ShowActive();
     }
 
-    private EditorTab? Active => Tabs.SelectedItem as EditorTab;
+    private EditorTab? Active => tabBar.ActiveEditor;
 
-    public void OpenFile(string path)
-    {
-        EditorTab? tab = tabs.OfType<EditorTab>().FirstOrDefault(open => string.Equals(open.Path, path, StringComparison.OrdinalIgnoreCase));
-        if (tab is null)
-        {
-            try
-            {
-                tab = EditorTab.Open(path, settings.FontSize);
-            }
-            catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException)
-            {
-                PathStatus.Text = $"Could not open {Path.GetFileName(path)}: {failed.Message}";
-                return;
-            }
-            tab.Editor.WordWrap = settings.WordWrap;
-            tab.Editor.TextArea.Caret.PositionChanged += (_, _) => ShowCaret();
-            tab.PropertyChanged += (_, _) => ShowProblem();
-            tab.RunRequested += selection => terminal.Run(tab, selection);
-            tab.FileRequested += OpenFile;
-            tab.ProblemChanged += (_, _) => ShowCaret();
-            tabs.Add(tab);
-            languageServers.Attach(tab);
-        }
-        Tabs.SelectedItem = tab;
-    }
+    public void OpenFile(string path) => tabBar.Open(path);
 
     /// <summary>The way from the folder to a file, or the folder itself where there is none.</summary>
     private string Crumbs(string? path)
@@ -150,19 +124,6 @@ internal sealed partial class MainWindow : Window
         return relative.StartsWith("..") || Path.IsPathRooted(relative)
             ? path
             : relative.Replace(Path.DirectorySeparatorChar.ToString(), "  ›  ");
-    }
-
-    private void ShowAllTabs()
-    {
-        MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedRight };
-        foreach (ITab tab in tabs)
-        {
-            // In a text block, so that an underscore in a name is not taken for an access key.
-            MenuItem item = new() { Header = new TextBlock { Text = tab == Tabs.SelectedItem ? $"✓ {tab.Title}" : tab.Title } };
-            item.Click += (_, _) => Tabs.SelectedItem = tab;
-            menu.Items.Add(item);
-        }
-        menu.ShowAt(AllTabs);
     }
 
     private void OpenFolder(string folder)
@@ -199,7 +160,7 @@ internal sealed partial class MainWindow : Window
     private void Refresh()
     {
         explorer.Refresh();
-        foreach (EditorTab tab in tabs.OfType<EditorTab>())
+        foreach (EditorTab tab in tabBar.All.OfType<EditorTab>())
         {
             tab.CheckDisk();
         }
@@ -209,9 +170,9 @@ internal sealed partial class MainWindow : Window
     private void ShowActive()
     {
         EditorTab? tab = Active;
-        EditorHost.Content = (Tabs.SelectedItem as ITab)?.View;
-        (Tabs.SelectedItem as TerminalTab)?.Handle.Focus();
-        Empty.IsVisible = Tabs.SelectedItem is null;
+        EditorHost.Content = tabBar.Selected?.View;
+        (tabBar.Selected as TerminalTab)?.Handle.Focus();
+        Empty.IsVisible = tabBar.Selected is null;
         if (Empty.IsVisible)
         {
             ShowWelcome();
@@ -296,7 +257,7 @@ internal sealed partial class MainWindow : Window
     private void ShowDocument()
     {
         EditorTab? tab = Active;
-        PathStatus.Text = Crumbs((Tabs.SelectedItem as ITab)?.Path);
+        PathStatus.Text = Crumbs(tabBar.Selected?.Path);
         // What the status bar says of the text is read from its start: a large file is not copied for it.
         string? text = tab?.Sample;
         EolStatus.Text = text is null ? string.Empty : Workspace.LineEndings(text);
@@ -318,7 +279,7 @@ internal sealed partial class MainWindow : Window
     {
         CaretStatus.Text = Active is { } tab ? $"{tab.Editor.TextArea.Caret.Line}:{tab.Editor.TextArea.Caret.Column}" : string.Empty;
         // A JSON file's mistake is told where its path is.
-        string? path = Crumbs((Tabs.SelectedItem as ITab)?.Path);
+        string? path = Crumbs(tabBar.Selected?.Path);
         PathStatus.Text = Active?.JsonProblem is { } problem
             ? $"Line {problem.Line}, column {problem.Column}: {problem.Message}"
             : path;
@@ -386,8 +347,8 @@ internal sealed partial class MainWindow : Window
                 Key.E => () => ShowView(ExplorerStrip),
                 Key.G => () => ShowView(GitStrip),
                 Key.V => TogglePreview,
-                Key.T => ReopenClosed,
-                Key.Tab => ReopenClosed,
+                Key.T => tabBar.ReopenClosed,
+                Key.Tab => tabBar.ReopenClosed,
                 Key.N => NewWindow,
                 _ => null,
             };
@@ -405,7 +366,7 @@ internal sealed partial class MainWindow : Window
         Action? action = e.Key switch
         {
             Key.S => () => Active?.Save(),
-            Key.W => () => Close(Tabs.SelectedItem as ITab),
+            Key.W => () => tabBar.Close(tabBar.Selected),
             Key.O => () => OnOpenFile(this, new RoutedEventArgs()),
             Key.K => () => OnOpenFolder(this, new RoutedEventArgs()),
             Key.B => () => ShowSidePanel(!SidePanel.IsVisible),
@@ -414,8 +375,8 @@ internal sealed partial class MainWindow : Window
             Key.Q => () => Active?.Hover.ShowAtCaret(),
             Key.H => () => Active?.Find(replace: true),
             Key.OemComma => ShowSettings,
-            Key.PageDown => () => MoveTab(1),
-            Key.PageUp => () => MoveTab(-1),
+            Key.PageDown => () => tabBar.Move(1),
+            Key.PageUp => () => tabBar.Move(-1),
             _ => null,
         };
         if (action is not null)
@@ -436,19 +397,18 @@ internal sealed partial class MainWindow : Window
 
     private void OpenFolderAt(string path)
     {
-        if (!Directory.Exists(path) || !CanLeave())
+        if (!Directory.Exists(path) || !tabBar.CanLeave())
         {
             return;
         }
         RememberSession();
         restoring = true;
         // Terminals in the tab bar go back to the panel: they belong to no folder.
-        foreach (TerminalTab terminal in tabs.OfType<TerminalTab>().ToList())
+        foreach (TerminalTab terminal in tabBar.All.OfType<TerminalTab>().ToList())
         {
             MoveToPanel(terminal, show: false);
         }
-        tabs.Clear();
-        closed.Clear();
+        tabBar.Clear();
         OpenFolder(path);
         restoring = false;
         ShowActive();
@@ -469,33 +429,9 @@ internal sealed partial class MainWindow : Window
 
     private void OnOverwrite(object? sender, RoutedEventArgs e) => Active?.Overwrite();
 
-    private void SaveAll()
-    {
-        foreach (EditorTab tab in tabs.OfType<EditorTab>())
-        {
-            tab.Save();
-        }
-        foreach (DiffTab diff in tabs.OfType<DiffTab>())
-        {
-            diff.Save();
-        }
-    }
-
-    /// <summary>Saves everything; false when edits could not be saved.</summary>
-    private bool CanLeave()
-    {
-        SaveAll();
-        if (tabs.OfType<EditorTab>().FirstOrDefault(tab => tab.Dirty) is { } unsaved)
-        {
-            Tabs.SelectedItem = unsaved;
-            return false;
-        }
-        return true;
-    }
-
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
-        if (CanLeave())
+        if (tabBar.CanLeave())
         {
             RememberSession();
             return;
@@ -503,61 +439,19 @@ internal sealed partial class MainWindow : Window
         e.Cancel = true;
         if (await Dialogs.ConfirmAsync(this, "Unsaved changes", "Some edits could not be saved. Close and lose them?", "Close anyway"))
         {
-            foreach (EditorTab tab in tabs.OfType<EditorTab>())
-            {
-                tab.Abandon();
-            }
+            tabBar.AbandonAll();
             Close();
         }
     }
 
-    private async void Close(ITab? closing)
-    {
-        switch (closing)
-        {
-            case TerminalTab terminal:
-                CloseTerminalTab(terminal);
-                return;
-            case DiffTab diff:
-                diff.Save();
-                diff.Abandon();
-                RemoveTab(diff);
-                return;
-            case not EditorTab:
-                return;
-        }
-        EditorTab tab = (EditorTab)closing!;
-        tab.Save();
-        if (tab.Dirty && !await Dialogs.ConfirmAsync(this, "Unsaved changes",
-            $"{tab.Name} could not be saved. Close it and lose the edits?", "Close anyway"))
-        {
-            return;
-        }
-        Closed_Remember(tab);
-        Remove(tab);
-    }
-
-    private void Remove(EditorTab tab)
-    {
-        tab.Abandon();
-        int index = tabs.IndexOf(tab);
-        bool active = tab == Active;
-        tabs.Remove(tab);
-        if (active && tabs.Count > 0)
-        {
-            Tabs.SelectedIndex = Math.Min(index, tabs.Count - 1);
-        }
-        ShowActive();
-    }
-
-    private void OnCloseTab(object? sender, RoutedEventArgs e) => Close((sender as Control)?.DataContext as ITab);
+    private void OnCloseTab(object? sender, RoutedEventArgs e) => tabBar.Close((sender as Control)?.DataContext as ITab);
 
 
     private void OnTabPressed(object? sender, PointerPressedEventArgs e)
     {
         if (e.GetCurrentPoint(this).Properties.IsMiddleButtonPressed)
         {
-            Close((sender as Control)?.DataContext as ITab);
+            tabBar.Close((sender as Control)?.DataContext as ITab);
             e.Handled = true;
         }
     }

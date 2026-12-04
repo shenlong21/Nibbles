@@ -13,7 +13,7 @@ internal sealed partial class MainWindow : ILanguageServersHost
 
     EditorTab? ILanguageServersHost.ActiveEditor => Active;
 
-    IEnumerable<ITab> ILanguageServersHost.OpenTabs => tabs;
+    IEnumerable<ITab> ILanguageServersHost.OpenTabs => tabBar.All;
 
     void ILanguageServersHost.OpenFile(string path) => OpenFile(path);
 

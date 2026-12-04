@@ -15,20 +15,13 @@ internal sealed partial class MainWindow : ISourceControlHost
 
     EditorTab? ISourceControlHost.ActiveEditor => Active;
 
-    IEnumerable<ITab> ISourceControlHost.OpenTabs => tabs;
+    IEnumerable<ITab> ISourceControlHost.OpenTabs => tabBar.All;
 
-    bool ISourceControlHost.HasUnsavedEdits => tabs.OfType<EditorTab>().Any(tab => tab.Dirty);
+    bool ISourceControlHost.HasUnsavedEdits => tabBar.All.OfType<EditorTab>().Any(tab => tab.Dirty);
 
-    void ISourceControlHost.Show(ITab tab)
-    {
-        if (!tabs.Contains(tab))
-        {
-            tabs.Add(tab);
-        }
-        Tabs.SelectedItem = tab;
-    }
+    void ISourceControlHost.Show(ITab tab) => tabBar.Show(tab);
 
-    void ISourceControlHost.SaveAll() => SaveAll();
+    void ISourceControlHost.SaveAll() => tabBar.SaveAll();
 
     void ISourceControlHost.OpenFileAt(string path, int line) => OpenFileAt(path, line);
 

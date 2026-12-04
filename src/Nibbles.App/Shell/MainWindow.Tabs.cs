@@ -1,0 +1,28 @@
+using Avalonia.Controls;
+using Nibbles.App.Editors;
+
+namespace Nibbles.App.Shell;
+
+/// <summary>The window as the tab bar sees it (<see cref="ITabsHost"/>).</summary>
+internal sealed partial class MainWindow : ITabsHost
+{
+    Window ITabsHost.Owner => this;
+
+    double ITabsHost.FontSize => settings.FontSize;
+
+    void ITabsHost.Configure(EditorTab tab)
+    {
+        tab.Editor.WordWrap = settings.WordWrap;
+        tab.Editor.TextArea.Caret.PositionChanged += (_, _) => ShowCaret();
+        tab.PropertyChanged += (_, _) => ShowProblem();
+        tab.RunRequested += selection => terminal.Run(tab, selection);
+        tab.FileRequested += OpenFile;
+        tab.ProblemChanged += (_, _) => ShowCaret();
+    }
+
+    void ITabsHost.Opened(EditorTab tab) => languageServers.Attach(tab);
+
+    void ITabsHost.ShowActive() => ShowActive();
+
+    void ITabsHost.Say(string text) => PathStatus.Text = text;
+}

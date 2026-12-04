@@ -40,10 +40,10 @@ internal sealed partial class MainWindow
             Item("New Window", NewWindow, Shortcuts.NewWindow),
             null,
             Item("Save", () => editor?.Save(), Shortcuts.Save, file),
-            Item("Save All", SaveAll, enabled: tabs.Count > 0),
-            Item("Close Tab", () => Close(Tabs.SelectedItem as ITab), Shortcuts.CloseTab, tabs.Count > 0),
-            Item("Close All Tabs", CloseAll, enabled: tabs.Any(tab => tab is not TerminalTab)),
-            Item("Reopen Closed Tab", ReopenClosed, Shortcuts.ReopenTab, closed.Count > 0),
+            Item("Save All", tabBar.SaveAll, enabled: tabBar.Count > 0),
+            Item("Close Tab", () => tabBar.Close(tabBar.Selected), Shortcuts.CloseTab, tabBar.Count > 0),
+            Item("Close All Tabs", tabBar.CloseAll, enabled: tabBar.All.Any(tab => tab is not TerminalTab)),
+            Item("Reopen Closed Tab", tabBar.ReopenClosed, Shortcuts.ReopenTab, tabBar.CanReopen),
             null,
             Item("Settings…", ShowSettings, Shortcuts.Settings),
             Item("Exit", Close)));
@@ -74,8 +74,8 @@ internal sealed partial class MainWindow
             Item("Go to File…", GoToFile, Shortcuts.GoToFile),
             Item("Go to Line…", GoToLine, Shortcuts.GoToLine, file),
             null,
-            Item("Next Tab", () => MoveTab(1), Shortcuts.NextTab, tabs.Count > 1),
-            Item("Previous Tab", () => MoveTab(-1), Shortcuts.PreviousTab, tabs.Count > 1)));
+            Item("Next Tab", () => tabBar.Move(1), Shortcuts.NextTab, tabBar.Count > 1),
+            Item("Previous Tab", () => tabBar.Move(-1), Shortcuts.PreviousTab, tabBar.Count > 1)));
         menu.Items.Add(Sub("Code",
             Item("Quick Information", () => editor?.Hover.ShowAtCaret(), Shortcuts.QuickInfo, source),
             Item("Trigger Completion", () => editor?.Complete(), Shortcuts.Complete, source && editor?.Language?.State == LspState.Ready),
@@ -117,7 +117,7 @@ internal sealed partial class MainWindow
     {
         settings.WordWrap = !settings.WordWrap;
         settings.Save();
-        foreach (EditorTab tab in tabs.OfType<EditorTab>())
+        foreach (EditorTab tab in tabBar.All.OfType<EditorTab>())
         {
             tab.Editor.WordWrap = settings.WordWrap;
         }
@@ -170,11 +170,11 @@ internal sealed partial class MainWindow
     private void SetFontSize(double size)
     {
         settings.FontSize = size;
-        foreach (EditorTab tab in tabs.OfType<EditorTab>())
+        foreach (EditorTab tab in tabBar.All.OfType<EditorTab>())
         {
             tab.Editor.FontSize = size;
         }
-        foreach (DiffTab diff in tabs.OfType<DiffTab>())
+        foreach (DiffTab diff in tabBar.All.OfType<DiffTab>())
         {
             diff.FontSize = size;
         }
@@ -194,23 +194,6 @@ internal sealed partial class MainWindow
         catch (Exception failed) when (failed is Win32Exception or InvalidOperationException)
         {
             PathStatus.Text = $"Could not open a window: {failed.Message}";
-        }
-    }
-
-    private void CloseAll()
-    {
-        // Files and diffs; a terminal in the tab bar has a login running, which one command should not end.
-        foreach (ITab tab in tabs.Where(tab => tab is not TerminalTab).ToList())
-        {
-            Close(tab);
-        }
-    }
-
-    private void MoveTab(int by)
-    {
-        if (tabs.Count > 0)
-        {
-            Tabs.SelectedIndex = (Tabs.SelectedIndex + by + tabs.Count) % tabs.Count;
         }
     }
 

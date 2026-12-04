@@ -7,7 +7,7 @@ internal sealed partial class MainWindow : ITerminalsHost
 {
     double ITerminalsHost.FontSize => settings.FontSize;
 
-    IEnumerable<ITab> ITerminalsHost.OpenTabs => tabs;
+    IEnumerable<ITab> ITerminalsHost.OpenTabs => tabBar.All;
 
     void ITerminalsHost.FocusEditor() => Active?.Editor.TextArea.Focus();
 

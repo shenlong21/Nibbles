@@ -56,9 +56,9 @@ internal sealed partial class MainWindow
             }
         }
         restoring = false;
-        if (tabs.OfType<EditorTab>().FirstOrDefault(tab => tab.Path == state.Active) is { } active)
+        if (tabBar.All.OfType<EditorTab>().FirstOrDefault(tab => tab.Path == state.Active) is { } active)
         {
-            Tabs.SelectedItem = active;
+            tabBar.Selected = active;
         }
         ShowActive();
     }
@@ -70,7 +70,7 @@ internal sealed partial class MainWindow
         {
             return;
         }
-        List<OpenTab> open = [.. tabs.OfType<EditorTab>().Select(tab => new OpenTab(tab.Path, tab.Editor.CaretOffset, tab.Previewing))];
+        List<OpenTab> open = [.. tabBar.All.OfType<EditorTab>().Select(tab => new OpenTab(tab.Path, tab.Editor.CaretOffset, tab.Previewing))];
         session.Remember(Folder, new FolderState(open, Active?.Path));
         bool normal = WindowState == WindowState.Normal;
         session.Layout = new WindowLayout(

@@ -11,13 +11,13 @@ internal sealed partial class MainWindow : IExplorerHost
 
     EditorTab? IExplorerHost.ActiveEditor => Active;
 
-    IEnumerable<ITab> IExplorerHost.OpenTabs => tabs;
+    IEnumerable<ITab> IExplorerHost.OpenTabs => tabBar.All;
 
     void IExplorerHost.OpenFile(string path) => OpenFile(path);
 
-    void IExplorerHost.CloseEditor(EditorTab tab) => Remove(tab);
+    void IExplorerHost.CloseEditor(EditorTab tab) => tabBar.Remove(tab);
 
-    bool IExplorerHost.CanLeave() => CanLeave();
+    bool IExplorerHost.CanLeave() => tabBar.CanLeave();
 
     void IExplorerHost.Try(Action work) => Try(work);
 }

@@ -68,7 +68,7 @@ internal sealed partial class MainWindow
             new("Open Folder…", "Ctrl+K", () => OnOpenFolder(this, none)),
             new("Open File…", "Ctrl+O", () => OnOpenFile(this, none)),
             new("Save", "Ctrl+S", () => Active?.Save()),
-            new("Close Tab", "Ctrl+W", () => Close(Tabs.SelectedItem as ITab)),
+            new("Close Tab", "Ctrl+W", () => tabBar.Close(tabBar.Selected)),
             new("Toggle Side Panel", "Ctrl+B", () => ShowSidePanel(!SidePanel.IsVisible)),
             new("Toggle Terminal", "Ctrl+`", terminal.Toggle),
             new("New PowerShell Terminal", "Ctrl+Shift+`", () => terminal.New(ShellType.PowerShell)),
@@ -112,11 +112,11 @@ internal sealed partial class MainWindow
             commands.Insert(1, new("Rename Symbol…", Shortcuts.RenameSymbol, languageServers.RenameSymbol));
             commands.Insert(2, new("Format Document", Shortcuts.FormatDocument, languageServers.FormatDocument));
         }
-        if (closed.Count > 0)
+        if (tabBar.CanReopen)
         {
-            commands.Add(new("Reopen Closed Tab", "Ctrl+Shift+T", ReopenClosed));
+            commands.Add(new("Reopen Closed Tab", "Ctrl+Shift+T", tabBar.ReopenClosed));
         }
-        if (Tabs.SelectedItem is TerminalTab shown)
+        if (tabBar.Selected is TerminalTab shown)
         {
             commands.Add(new("Terminal: Move to Panel", string.Empty, () => MoveToPanel(shown)));
         }

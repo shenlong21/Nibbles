@@ -1,0 +1,236 @@
+using System.Collections.ObjectModel;
+using Avalonia.Controls;
+using Nibbles.App.Editors;
+using Nibbles.App.SourceControl;
+using Nibbles.App.Terminals;
+
+namespace Nibbles.App.Shell;
+
+/// <summary>The tabs over the editors: a file opened into one (or the tab it is open in brought forward), saving them all,
+/// closing one (an editor, a diff, a terminal moved up from the panel) and taking it back, and the list of all of them.
+/// Showing the tab in front is the window's (<see cref="ITabsHost.ShowActive"/>).</summary>
+internal sealed class TabsController
+{
+    private const int MostClosed = 20;
+
+    private readonly ITabsHost host;
+    private readonly ListBox strip;
+    private readonly Button allTabs;
+    private readonly ObservableCollection<ITab> tabs = [];
+    private readonly List<ClosedTab> closed = [];
+
+    private sealed record ClosedTab(string Path, int Caret, bool Preview);
+
+    public TabsController(ITabsHost host, ListBox strip, Button allTabs)
+    {
+        this.host = host;
+        this.strip = strip;
+        this.allTabs = allTabs;
+        strip.ItemsSource = tabs;
+        tabs.CollectionChanged += (_, _) => allTabs.IsVisible = tabs.Count > 1;
+        allTabs.Click += (_, _) => ShowAll();
+    }
+
+    public IReadOnlyList<ITab> All => tabs;
+
+    public int Count => tabs.Count;
+
+    /// <summary>The tab in front.</summary>
+    public ITab? Selected
+    {
+        get => strip.SelectedItem as ITab;
+        set => strip.SelectedItem = value;
+    }
+
+    /// <summary>The editor in front, if the tab in front is one.</summary>
+    public EditorTab? ActiveEditor => strip.SelectedItem as EditorTab;
+
+    /// <summary>Whether a closed file can be opened again.</summary>
+    public bool CanReopen => closed.Count > 0;
+
+    /// <summary>Opens a file in an editor, or brings forward the one it is open in.</summary>
+    public void Open(string path)
+    {
+        EditorTab? tab = Editors().FirstOrDefault(open => string.Equals(open.Path, path, StringComparison.OrdinalIgnoreCase));
+        if (tab is null)
+        {
+            try
+            {
+                tab = EditorTab.Open(path, host.FontSize);
+            }
+            catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                host.Say($"Could not open {Path.GetFileName(path)}: {failed.Message}");
+                return;
+            }
+            // Hooked before it joins the bar, and its language server started after, as the window always did.
+            host.Configure(tab);
+            tabs.Add(tab);
+            host.Opened(tab);
+        }
+        strip.SelectedItem = tab;
+    }
+
+    /// <summary>Puts a tab in front, adding it first if it is not open.</summary>
+    public void Show(ITab tab)
+    {
+        if (!tabs.Contains(tab))
+        {
+            tabs.Add(tab);
+        }
+        strip.SelectedItem = tab;
+    }
+
+    public void SaveAll()
+    {
+        foreach (EditorTab tab in Editors())
+        {
+            tab.Save();
+        }
+        foreach (DiffTab diff in tabs.OfType<DiffTab>())
+        {
+            diff.Save();
+        }
+    }
+
+    /// <summary>Saves everything; false, with the first editor that could not be saved in front, when one could not.</summary>
+    public bool CanLeave()
+    {
+        SaveAll();
+        if (Editors().FirstOrDefault(tab => tab.Dirty) is { } unsaved)
+        {
+            strip.SelectedItem = unsaved;
+            return false;
+        }
+        return true;
+    }
+
+    /// <summary>Lets every editor's unsaved edits go, as the window closes without them.</summary>
+    public void AbandonAll()
+    {
+        foreach (EditorTab tab in Editors())
+        {
+            tab.Abandon();
+        }
+    }
+
+    /// <summary>Closes a tab: an editor once saved (or once the person lets its edits go), a diff, or a terminal, ending it.</summary>
+    public async void Close(ITab? closing)
+    {
+        switch (closing)
+        {
+            case TerminalTab terminal:
+                Remove(terminal);
+                terminal.Release();
+                _ = terminal.Handle.EndAsync();
+                return;
+            case DiffTab diff:
+                diff.Save();
+                diff.Abandon();
+                Remove(diff);
+                return;
+            case not EditorTab:
+                return;
+        }
+        EditorTab tab = (EditorTab)closing!;
+        tab.Save();
+        if (tab.Dirty && !await Dialogs.ConfirmAsync(host.Owner, "Unsaved changes",
+            $"{tab.Name} could not be saved. Close it and lose the edits?", "Close anyway"))
+        {
+            return;
+        }
+        Remember(tab);
+        Remove(tab);
+    }
+
+    /// <summary>Closes every file and diff; a terminal in the tab bar has a login running, which one command should not end.</summary>
+    public void CloseAll()
+    {
+        foreach (ITab tab in tabs.Where(tab => tab is not TerminalTab).ToList())
+        {
+            Close(tab);
+        }
+    }
+
+    /// <summary>Takes a tab out of the bar without asking (an editor's edits let go), showing its neighbour if it was in front.</summary>
+    public void Remove(ITab tab)
+    {
+        if (tab is EditorTab editor)
+        {
+            editor.Abandon();
+        }
+        int index = tabs.IndexOf(tab);
+        bool shown = strip.SelectedItem == tab;
+        tabs.Remove(tab);
+        if (shown && tabs.Count > 0)
+        {
+            strip.SelectedIndex = Math.Min(index, tabs.Count - 1);
+        }
+        host.ShowActive();
+    }
+
+    /// <summary>Takes every tab away, and what was closed, for another folder.</summary>
+    public void Clear()
+    {
+        tabs.Clear();
+        closed.Clear();
+    }
+
+    /// <summary>Brings forward the next tab (or the previous, with a negative step), round from the end to the start.</summary>
+    public void Move(int by)
+    {
+        if (tabs.Count > 0)
+        {
+            strip.SelectedIndex = (strip.SelectedIndex + by + tabs.Count) % tabs.Count;
+        }
+    }
+
+    /// <summary>Opens the file most recently closed, where its cursor was; one gone, or open again, is passed over.</summary>
+    public void ReopenClosed()
+    {
+        while (closed.Count > 0)
+        {
+            ClosedTab last = closed[^1];
+            closed.RemoveAt(closed.Count - 1);
+            if (!File.Exists(last.Path)
+                || Editors().Any(open => string.Equals(open.Path, last.Path, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+            Open(last.Path);
+            if (ActiveEditor is { } tab && string.Equals(tab.Path, last.Path, StringComparison.OrdinalIgnoreCase))
+            {
+                tab.Editor.CaretOffset = Math.Clamp(last.Caret, 0, tab.Editor.Document.TextLength);
+                tab.Previewing = last.Preview && tab.IsMarkdown;
+                tab.ScrollToCaretWhenShown();
+                tab.Focus();
+            }
+            return;
+        }
+    }
+
+    private IEnumerable<EditorTab> Editors() => tabs.OfType<EditorTab>();
+
+    private void Remember(EditorTab tab)
+    {
+        closed.RemoveAll(entry => string.Equals(entry.Path, tab.Path, StringComparison.OrdinalIgnoreCase));
+        closed.Add(new ClosedTab(tab.Path, tab.Editor.CaretOffset, tab.Previewing));
+        if (closed.Count > MostClosed)
+        {
+            closed.RemoveAt(0);
+        }
+    }
+
+    private void ShowAll()
+    {
+        MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedRight };
+        foreach (ITab tab in tabs)
+        {
+            // In a text block, so that an underscore in a name is not taken for an access key.
+            MenuItem item = new() { Header = new TextBlock { Text = tab == strip.SelectedItem ? $"✓ {tab.Title}" : tab.Title } };
+            item.Click += (_, _) => strip.SelectedItem = tab;
+            menu.Items.Add(item);
+        }
+        menu.ShowAt(allTabs);
+    }
+}
