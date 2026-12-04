@@ -63,6 +63,11 @@
     <Setter Property="Padding" Value="{StaticResource Inset.Button}" />
     <Setter Property="MinHeight" Value="{StaticResource Size.Control}" />
   </Style>
+  <!-- Every kind of button holds its words and icon in its middle, top to bottom: the theme leaves them at the top of one
+       taller than they are (a dialog's Close, Settings' Open themes folder). -->
+  <Style Selector=":is(Button)">
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
   <Style Selector="TextBox">
     <Setter Property="MinHeight" Value="{StaticResource Size.Control}" />
     <Setter Property="Padding" Value="{StaticResource Inset.Field}" />

@@ -333,6 +333,15 @@ public sealed partial class DesignRulesTests
     private static partial Regex TabMade();
 
     [Fact]
+    public void EveryButtonCentresItsContent()
+    {
+        // The theme leaves a button's words at its top when it is taller than they are; the design's base style centres
+        // them for every kind of button at once.
+        string styles = File.ReadAllText(Path.Combine(UiFolder, "Styles.axaml"));
+        Assert.Matches(new Regex(@"<Style Selector="":is\(Button\)"">\s*<Setter Property=""VerticalContentAlignment"" Value=""Center"" />"), styles);
+    }
+
+    [Fact]
     public void ToolWindowsAreDeclaredAndPlacedOnlyThroughTheToolHost()
     {
         string docking = $"{Path.DirectorySeparatorChar}Docking{Path.DirectorySeparatorChar}";

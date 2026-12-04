@@ -41,6 +41,8 @@ internal sealed class ToolHost
         this.bottomGap = bottomGap;
         this.bottomRow = bottomRow;
         column.Width = width;
+        column.MinWidth = Sizes.SideLeast;
+        column.MaxWidth = Sizes.SideMost;
         ShowBottom(null);
     }
 
@@ -169,6 +171,9 @@ internal sealed class ToolHost
             width = column.Width;
         }
         column.Width = shown ? width : new GridLength(0);
+        // Dragged no narrower than its views can be laid out in, nor wider than a saved width is kept to.
+        column.MinWidth = shown ? Sizes.SideLeast : 0;
+        column.MaxWidth = shown ? Sizes.SideMost : double.PositiveInfinity;
         pane.IsVisible = shown;
         splitter.IsVisible = shown;
         foreach (ToolWindow window in windows.Values.Where(window => window.Place == ToolPlace.Side))
