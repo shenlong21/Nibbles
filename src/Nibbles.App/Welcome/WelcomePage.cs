@@ -77,7 +77,7 @@ internal sealed class WelcomePage : ScrollViewer
                 },
             };
             Button row = new() { Classes = { StyleClasses.Flat, StyleClasses.RecentRow }, Content = line };
-            ToolTip.SetTip(row, folder);
+            Tips.Text(row, folder);
             row.Click += (_, _) => Chosen?.Invoke("recent:" + folder);
             recent.Children.Add(row);
         }

@@ -189,6 +189,11 @@
     <Setter Property="Width" Value="{StaticResource Size.Icon}" />
     <Setter Property="Height" Value="{StaticResource Size.Icon}" />
   </Style>
+  <!-- A glyph a step smaller than an icon: a chevron, a ×, on a bar's button or a row's (ToolButtons). -->
+  <Style Selector="PathIcon.glyph">
+    <Setter Property="Width" Value="{StaticResource Size.IconTiny}" />
+    <Setter Property="Height" Value="{StaticResource Size.IconTiny}" />
+  </Style>
   <Style Selector="Button.caption PathIcon">
     <Setter Property="Width" Value="{StaticResource Size.IconTiny}" />
     <Setter Property="Height" Value="{StaticResource Size.IconTiny}" />

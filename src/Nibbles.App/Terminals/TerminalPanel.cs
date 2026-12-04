@@ -22,19 +22,15 @@ internal sealed class TerminalPanel : DockPanel
     {
         this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.TerminalBackground).ToBinding();
 
-        Button add = Flat("＋", "New terminal", Shortcuts.NewTerminal);
-        add.Click += (_, _) => Open(ShellType.PowerShell);
-        Button choose = Flat(null, "New terminal of another shell");
-        choose.Content = new PathIcon { Data = FileLook.Icon(IconKeys.ChevronDown), Width = Sizes.IconTiny, Height = Sizes.IconTiny };
+        Button add = Bar(ToolButtons.Of(IconKeys.Add, "New terminal", () => Open(ShellType.PowerShell), Shortcuts.NewTerminal));
+        Button choose = Bar(ToolButtons.Glyph(IconKeys.ChevronDown, "New terminal of another shell"));
         MenuFlyout menu = new();
         foreach (ShellType type in Enum.GetValues<ShellType>())
         {
             menu.Items.Add(ListMenus.Item(Shells.Name(type), () => Open(type)));
         }
         choose.Flyout = menu;
-        Button hide = Flat(null, "Hide", Shortcuts.Terminal);
-        hide.Content = new PathIcon { Data = FileLook.Icon(IconKeys.Minimize), Width = Sizes.IconTiny, Height = Sizes.IconTiny };
-        hide.Click += (_, _) => HideRequested?.Invoke();
+        Button hide = Bar(ToolButtons.Glyph(IconKeys.Minimize, "Hide", () => HideRequested?.Invoke(), Shortcuts.Terminal));
 
         copy.Click += (_, _) =>
         {
@@ -147,26 +143,25 @@ internal sealed class TerminalPanel : DockPanel
         Task.WaitAll(ending, TimeSpan.FromSeconds(3));
     }
 
-    private static Button Flat(string? text, string tip, string? keys = null)
+    /// <summary>A button of the panel's bar, a hair from the next.</summary>
+    private static Button Bar(Button button)
     {
-        Button button = new() { Classes = { StyleClasses.Flat }, Content = text, Margin = new Thickness(Gaps.Hair, Gaps.Tight) };
-        Tips.Set(button, tip, keys);
+        button.Margin = new Thickness(Gaps.Hair, 0);
         return button;
     }
 
     private Tab Add(TerminalHandle handle, int at)
     {
         Button select = new() { Classes = { StyleClasses.Flat, StyleClasses.TerminalTab }, Content = handle.Title };
-        Button close = Flat(null, "Close terminal");
-        close.Content = new PathIcon { Data = FileLook.Icon(IconKeys.Close), Width = Sizes.IconTiny, Height = Sizes.IconTiny };
-        close.Padding = Insets.Chip;
+        Button close = ToolButtons.Small(IconKeys.Close, "Close terminal");
+        close.Margin = new Thickness(Gaps.Tight, 0);
         Border header = new()
         {
             Margin = new Thickness(Gaps.Tight, Gaps.Hair, 0, 0),
             BorderThickness = Hairlines.Underline,
             Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { select, close } },
         };
-        ToolTip.SetTip(header, "Drag into the editor area to show it as a tab there");
+        Tips.Text(header, "Drag into the editor area to show it as a tab there");
 
         Tab tab = new(handle, header);
         select.Click += (_, _) => Show(tab);

@@ -262,6 +262,35 @@ public sealed partial class DesignRulesTests
         Assert.True(found.Count == 0, "Make a menu's item with ListMenus or MenuChoice (a tick is their style's)" + Environment.NewLine + string.Join(Environment.NewLine, found));
     }
 
+    [Fact]
+    public void IconButtonsAreMadeOnlyByToolButtons()
+    {
+        List<string> found = [.. Files("*.cs").Concat(Files("*.axaml"))
+            .Where(file => Path.GetFileName(file) != "ToolButtons.cs")
+            .SelectMany(file => File.ReadAllLines(file).Select((line, i) => (file, line, i)))
+            .Where(at => IconButtonMade.IsMatch(at.line))
+            .Select(at => $"{Short(at.file)}:{at.i + 1}: {at.line.Trim()}")];
+        Assert.True(found.Count == 0, "Make an icon button with ToolButtons.Of, Glyph, Small or Give (ActionButtons for a command's)"
+            + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    [Fact]
+    public void TipsAreSetOnlyByTips()
+    {
+        List<string> found = [.. Files("*.cs")
+            .Where(file => Path.GetFileName(file) != "Tips.cs")
+            .SelectMany(file => File.ReadAllLines(file).Select((line, i) => (file, line, i)))
+            .Where(at => at.line.Contains("ToolTip.SetTip", StringComparison.Ordinal))
+            .Select(at => $"{Short(at.file)}:{at.i + 1}: {at.line.Trim()}")];
+        Assert.True(found.Count == 0, "Set a tip with Tips.Set (a control that acts, with its keys) or Tips.Text (words about a thing)"
+            + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    private static readonly Regex IconButtonMade = IconButtonMadePattern();
+
+    [GeneratedRegex(@"StyleClasses\.(Tool|Glyph)\b|StyleClasses\.Flat,\s*StyleClasses\.Small\b|Classes=""[^""]*\b(tool|glyph)\b[^""]*""")]
+    private static partial Regex IconButtonMadePattern();
+
     private static readonly Regex MenuItemMade = MenuItemMadePattern();
 
     [GeneratedRegex(@"new\s+MenuItem\b|MenuItem\s+\w+\s*=\s*new\s*\(")]

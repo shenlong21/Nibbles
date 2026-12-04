@@ -41,9 +41,9 @@ internal sealed class GitPanel : DockPanel
         Margin = Insets.ScmInput,
     };
 
-    private readonly ToolButton commitAction = new(IconKeys.Check, "Commit");
-    private readonly ToolButton refresh = new(IconKeys.Rerun, "Refresh");
-    private readonly ToolButton more = new(IconKeys.More, "More actions");
+    private readonly Button commitAction = ToolButtons.Of(IconKeys.Check, "Commit");
+    private readonly Button refresh = ToolButtons.Of(IconKeys.Rerun, "Refresh");
+    private readonly Button more = ToolButtons.Of(IconKeys.More, "More actions");
     private readonly SelectableTextBlock report = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Caption }, IsVisible = false, Margin = Insets.ScmInput };
     private readonly StackPanel lists = new();
     private readonly StackPanel top = new();
@@ -300,7 +300,7 @@ internal sealed class GitPanel : DockPanel
         SetDock(move, Dock.Right);
         row.Children.Add(move);
         Cells(row, change);
-        ToolTip.SetTip(item, change.OldPath is null ? change.Path : $"{change.OldPath} → {change.Path}");
+        Tips.Text(item, change.OldPath is null ? change.Path : $"{change.OldPath} → {change.Path}");
         return item;
     }
 
@@ -340,7 +340,7 @@ internal sealed class GitPanel : DockPanel
         line.Children.Add(when);
         line.Children.Add(title);
         Button head = new() { Classes = { StyleClasses.Flat, StyleClasses.ScmRow }, Content = line };
-        ToolTip.SetTip(head, $"{saved.Name}: {saved.Message}");
+        Tips.Text(head, $"{saved.Name}: {saved.Message}");
         head.Click += (_, _) =>
         {
             if (!open.Remove(saved.Commit))
@@ -369,7 +369,7 @@ internal sealed class GitPanel : DockPanel
             {
                 DockPanel row = new() { Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand), MinHeight = Sizes.ScmRow };
                 Cells(row, change);
-                ToolTip.SetTip(row, change.OldPath is null ? change.Path : $"{change.OldPath} → {change.Path}");
+                Tips.Text(row, change.OldPath is null ? change.Path : $"{change.OldPath} → {change.Path}");
                 row.PointerEntered += (_, _) => row.Background = Theming.Brush(this, BrushKeys.Hover);
                 row.PointerExited += (_, _) => row.Background = Brushes.Transparent;
                 row.PointerReleased += (_, e) =>
@@ -453,24 +453,13 @@ internal sealed class GitPanel : DockPanel
     }
 
     /// <summary>A small square button with an icon, at the end of a row.</summary>
-    private static Button Small(string icon, string tip, Action action)
-    {
-        Button button = new()
-        {
-            Classes = { StyleClasses.Flat, StyleClasses.Small },
-            Content = new PathIcon { Data = FileLook.Icon(icon), Width = Sizes.IconTiny, Height = Sizes.IconTiny },
-        };
-        Avalonia.Automation.AutomationProperties.SetName(button, tip);
-        ToolTip.SetTip(button, tip);
-        button.Click += (_, _) => action();
-        return button;
-    }
+    private static Button Small(string icon, string tip, Action action) => ToolButtons.Small(icon, tip, action);
 
     /// <summary>A small button with words, for what can be done with one thing.</summary>
     private static Button Labelled(string text, string tip, Action action)
     {
         Button button = new() { Content = text, Padding = Insets.Chip, MinHeight = 0, FontSize = TextSizes.Caption };
-        ToolTip.SetTip(button, tip);
+        Tips.Text(button, tip);
         button.Click += (_, _) => action();
         return button;
     }

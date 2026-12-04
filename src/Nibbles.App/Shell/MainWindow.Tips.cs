@@ -6,10 +6,10 @@ internal sealed partial class MainWindow
 {
     private void StartTips()
     {
-        Tips.Set(MenuButton, "Menu");
+        ToolButtons.Give(MenuButton, IconKeys.Menu, "Menu");
         Tips.Set(ProjectButton, "Open another folder", Shortcuts.OpenFolder);
         Tips.Set(BranchButton, "Switch or create a branch");
-        Tips.Set(SettingsButton, "Settings", Shortcuts.Settings);
+        ActionButtons.Give(SettingsButton, IconKeys.Settings, actions.Settings);
         Tips.Set(MinimizeButton, "Minimize");
         Tips.Set(MaximizeButton, "Maximize");
         Tips.Set(CloseButton, "Close");
@@ -17,7 +17,7 @@ internal sealed partial class MainWindow
         Tips.Set(GitStrip, "Source Control", Shortcuts.Git);
         Tips.Set(TerminalStrip, "Terminal", Shortcuts.Terminal);
         Tips.Set(ConnectionsStrip, "Connections");
-        Tips.Set(AllTabs, "All open tabs");
+        ToolButtons.Give(AllTabs, IconKeys.ChevronDown, "All open tabs", glyph: true);
         Tips.Set(PreviewButton, "Switch between source and preview", Shortcuts.Preview);
         Tips.Set(BranchStatusPanel, "Switch or create a branch");
         Tips.Set(ChangesStatus, "Show the changes", Shortcuts.Git);

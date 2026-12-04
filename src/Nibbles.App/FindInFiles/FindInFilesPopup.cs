@@ -213,7 +213,7 @@ internal sealed class FindInFilesPopup : UserControl
         TextBlock where = ListRow.DetailText();
         where.Text = $"{Path.GetFileName(line.File)} {line.Line}";
         DockPanel row = new() { Height = ListRow.Height, Children = { where, text } };
-        ToolTip.SetTip(row, Path.GetRelativePath(folder, line.File));
+        Tips.Text(row, Path.GetRelativePath(folder, line.File));
         return row;
     }
 

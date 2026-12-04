@@ -22,6 +22,7 @@ public static class StyleClasses
     public const string Foot = "foot";
     public const string Footer = "footer";
     public const string FooterBar = "footerBar";
+    public const string Glyph = "glyph";
     public const string Initials = "initials";
     public const string KeyChip = "keyChip";
     public const string Link = "link";

@@ -27,7 +27,7 @@ public class DialogWindow : Window
         TextBlock name = new() { Text = title, Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Wide, 0) };
         Button close = new() { Classes = { StyleClasses.Flat, StyleClasses.Caption, StyleClasses.Close }, Width = Sizes.CaptionButton, CornerRadius = Radii.None };
         close.Content = new PathIcon { Data = Icons.Get(IconKeys.Close) };
-        ToolTip.SetTip(close, "Close");
+        Tips.Set(close, "Close");
         close.Click += (_, _) => Close();
         DockPanel.SetDock(close, Dock.Right);
         DockPanel strip = new() { Height = Sizes.TitleBar, Children = { close, name } };

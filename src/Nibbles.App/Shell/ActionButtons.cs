@@ -1,0 +1,23 @@
+using Avalonia.Controls;
+
+namespace Nibbles.App.Shell;
+
+/// <summary>A button that runs one of the window's commands (<see cref="AppAction"/>), as Passenger's ActionButtons: a click
+/// runs it as its keys do, and its tip names it and its keys, read from the command so the two never differ.</summary>
+internal static class ActionButtons
+{
+    /// <summary>A bar's icon button for the command.</summary>
+    public static Button Of(string icon, AppAction action) => Give(new Button(), icon, action);
+
+    /// <summary>Makes a button a window's XAML declares the command's icon button.</summary>
+    public static T Give<T>(T button, string icon, AppAction action)
+        where T : Button
+    {
+        ToolButtons.Give(button, icon, Tip(action), action.Keys);
+        button.Click += (_, _) => action.Run();
+        return button;
+    }
+
+    /// <summary>The command's name as a tip says it: without the "…" a menu puts after one that asks more.</summary>
+    private static string Tip(AppAction action) => action.Name.TrimEnd('…');
+}

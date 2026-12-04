@@ -57,7 +57,7 @@ public sealed class ErrorStripe : Control, ICustomHitTest
         base.OnPointerMoved(e);
         Point at = e.GetPosition(this);
         Diagnostic? under = Placed().Reverse().Where(placed => placed.Mark.Inflate(Gaps.Hair).Contains(at)).Select(placed => placed.Diagnostic).FirstOrDefault();
-        ToolTip.SetTip(this, under is null ? null : $"Line {under.Line}: {under.Message}");
+        Tips.Text(this, under is null ? null : $"Line {under.Line}: {under.Message}");
         Cursor = under is null ? null : new Cursor(StandardCursorType.Hand);
     }
 

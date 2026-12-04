@@ -150,7 +150,7 @@ public sealed class MarkdownView : ScrollViewer
         {
             string? url = At(e);
             text.Cursor = new Cursor(url is null ? StandardCursorType.Ibeam : StandardCursorType.Hand);
-            ToolTip.SetTip(text, url);
+            Tips.Text(text, url);
         };
         // On release, and with nothing selected, so that dragging across a link selects it. The text block marks the
         // event handled for its selection.
@@ -303,7 +303,7 @@ public sealed class MarkdownView : ScrollViewer
                     StretchDirection = StretchDirection.DownOnly,
                     MaxWidth = Math.Min(Sizes.Reading, bitmap.Size.Width),
                 };
-                ToolTip.SetTip(picture, words.Length > 0 ? words : null);
+                Tips.Text(picture, words.Length > 0 ? words : null);
                 Avalonia.Automation.AutomationProperties.SetName(picture, words);
                 return new InlineUIContainer(picture);
             }

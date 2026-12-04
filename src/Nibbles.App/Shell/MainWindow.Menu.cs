@@ -18,7 +18,6 @@ internal sealed partial class MainWindow
     {
         // Built before it is shown, so that it says what can be done now.
         MenuButton.Click += (_, _) => BuildMenu().ShowAt(MenuButton);
-        SettingsButton.Click += (_, _) => ShowSettings();
     }
 
     private MenuFlyout BuildMenu()

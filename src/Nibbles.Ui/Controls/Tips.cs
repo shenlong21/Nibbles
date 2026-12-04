@@ -1,28 +1,23 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Layout;
 
 namespace Nibbles.Ui;
 
-/// <summary>The tip of a button that does something: its name, and the keys that do the same, as a chip beside it
-/// ("Settings  Ctrl+,"). The keys come from the App's <c>Shortcuts</c>, so a tip never names keys the menu does not. The name
-/// is also what a screen reader says.</summary>
+/// <summary>Every tip, set here. A control's that does something (<see cref="Set"/>): its name, and the keys that do the
+/// same after it as Passenger's tips have them ("Settings (Ctrl+,)"), the keys from the App's <c>Shortcuts</c> so a tip never
+/// names keys the menu does not; the name is also what a screen reader says. And the words a tip shows of a thing, a file's
+/// whole path or a problem (<see cref="Text"/>), which name nothing. A rule test fails a tip set anywhere else.</summary>
 public static class Tips
 {
     public static void Set(Control control, string name, string? keys = null)
     {
         AutomationProperties.SetName(control, name);
-        ToolTip.SetTip(control, keys is null ? name : Content(name, keys));
+        ToolTip.SetTip(control, Named(name, keys));
     }
 
-    private static StackPanel Content(string name, string keys) => new()
-    {
-        Orientation = Orientation.Horizontal,
-        Spacing = Gaps.Normal,
-        Children =
-        {
-            new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center },
-            Tags.Key(keys),
-        },
-    };
+    /// <summary>A tip of words about what the control shows, none where <paramref name="text"/> is null.</summary>
+    public static void Text(Control control, string? text) => ToolTip.SetTip(control, text);
+
+    /// <summary>A name and its keys as a tip says them.</summary>
+    public static string Named(string name, string? keys) => keys is null ? name : $"{name} ({keys})";
 }

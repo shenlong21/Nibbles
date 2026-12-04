@@ -12,7 +12,7 @@ internal sealed class ConnectionsPanel : DockPanel
 
     public ConnectionsPanel()
     {
-        ToolButton add = new(IconKeys.Add, "New connection");
+        Button add = ToolButtons.Of(IconKeys.Add, "New connection");
         add.Click += (_, _) => EditRequested?.Invoke(null);
         Actions = add;
         note.Say("No connections are saved for this folder.", "New connection", () => EditRequested?.Invoke(null));
@@ -55,10 +55,8 @@ internal sealed class ConnectionsPanel : DockPanel
     private ListBoxItem Row(Connection connection)
     {
         DockPanel row = new() { Background = Brushes.Transparent, Margin = Insets.Stacked };
-        ToolButton delete = new(IconKeys.Clear, "Delete");
-        delete.Click += (_, _) => DeleteRequested?.Invoke(connection);
-        ToolButton edit = new(IconKeys.Edit, "Edit");
-        edit.Click += (_, _) => EditRequested?.Invoke(connection);
+        Button delete = ToolButtons.Of(IconKeys.Clear, "Delete", () => DeleteRequested?.Invoke(connection));
+        Button edit = ToolButtons.Of(IconKeys.Edit, "Edit", () => EditRequested?.Invoke(connection));
         SetDock(delete, Dock.Right);
         SetDock(edit, Dock.Right);
         row.Children.Add(delete);
@@ -73,7 +71,7 @@ internal sealed class ConnectionsPanel : DockPanel
         });
 
         ListBoxItem item = new() { Content = row, Tag = connection };
-        ToolTip.SetTip(item, $"Log in to {connection.Address}");
+        Tips.Text(item, $"Log in to {connection.Address}");
         return item;
     }
 }
