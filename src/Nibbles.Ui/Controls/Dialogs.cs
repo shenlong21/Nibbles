@@ -13,7 +13,7 @@ public static class Dialogs
     {
         TextBox box = new() { Text = value };
         DialogWindow dialog = Make(title);
-        Button ok = new() { Content = "OK", IsDefault = true, Classes = { "accent" } };
+        Button ok = new() { Content = "OK", IsDefault = true, Classes = { StyleClasses.Accent } };
         ok.Click += (_, _) => dialog.Close(box.Text?.Trim());
         dialog.Content = Layout(dialog, box, ok);
         dialog.Opened += (_, _) =>
@@ -30,7 +30,7 @@ public static class Dialogs
     public static Task<bool> ConfirmAsync(Window owner, string title, string message, string action)
     {
         DialogWindow dialog = Make(title);
-        Button ok = new() { Content = action, IsDefault = true, Classes = { "accent" } };
+        Button ok = new() { Content = action, IsDefault = true, Classes = { StyleClasses.Accent } };
         ok.Click += (_, _) => dialog.Close(true);
         dialog.Content = Layout(dialog, new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, ok);
         return dialog.ShowDialog<bool>(owner);
@@ -44,7 +44,7 @@ public static class Dialogs
         foreach (string choice in choices)
         {
             Button button = new() { Content = choice, IsDefault = buttons.Count == 0 };
-            button.Classes.Set("accent", buttons.Count == 0);
+            button.Classes.Set(StyleClasses.Accent, buttons.Count == 0);
             button.Click += (_, _) => dialog.Close(choice);
             buttons.Add(button);
         }
@@ -60,7 +60,7 @@ public static class Dialogs
     {
         TextBox box = new() { PasswordChar = '●' };
         DialogWindow dialog = Make(title);
-        Button ok = new() { Content = "OK", IsDefault = true, Classes = { "accent" } };
+        Button ok = new() { Content = "OK", IsDefault = true, Classes = { StyleClasses.Accent } };
         ok.Click += (_, _) => dialog.Close(box.Text ?? string.Empty);
         StackPanel body = new() { Spacing = Gaps.Normal, Children = { new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap }, box } };
         dialog.Content = Layout(dialog, body, ok);
@@ -72,7 +72,7 @@ public static class Dialogs
     public static Task TellAsync(Window owner, string title, string message)
     {
         DialogWindow dialog = Make(title);
-        Button ok = new() { Content = "OK", IsDefault = true, Classes = { "accent" } };
+        Button ok = new() { Content = "OK", IsDefault = true, Classes = { StyleClasses.Accent } };
         ok.Click += (_, _) => dialog.Close();
         dialog.Content = Layout(dialog, new SelectableTextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, ok, cancellable: false);
         return dialog.ShowDialog(owner);
@@ -91,9 +91,9 @@ public static class Dialogs
     /// bar across the window the buttons stand in, at its right, each at least as wide as the buttons' least.</summary>
     public static Control WithFooter(Control page, params Button[] buttons)
     {
-        StackPanel row = new() { Classes = { "footer" }, Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = Gaps.Normal };
+        StackPanel row = new() { Classes = { StyleClasses.Footer }, Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = Gaps.Normal };
         row.Children.AddRange(buttons);
-        Border bar = new() { Classes = { "footerBar" }, Child = row };
+        Border bar = new() { Classes = { StyleClasses.FooterBar }, Child = row };
         DockPanel.SetDock(bar, Dock.Bottom);
         page.Margin = Insets.Group;
         return new DockPanel { Children = { bar, page } };

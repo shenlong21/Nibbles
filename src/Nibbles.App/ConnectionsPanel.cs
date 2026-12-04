@@ -10,12 +10,12 @@ namespace Nibbles.App;
 /// <summary>The folder's saved servers: a click logs in.</summary>
 internal sealed class ConnectionsPanel : DockPanel
 {
-    private readonly ListBox list = new() { Background = Brushes.Transparent, Classes = { "changes" } };
+    private readonly ListBox list = new() { Background = Brushes.Transparent, Classes = { StyleClasses.Rows } };
     private readonly EmptyState note = new();
 
     public ConnectionsPanel()
     {
-        ToolButton add = new("Icon.Add", "New connection");
+        ToolButton add = new(IconKeys.Add, "New connection");
         add.Click += (_, _) => EditRequested?.Invoke(null);
         Actions = add;
         note.Say("No connections are saved for this folder.", "New connection", () => EditRequested?.Invoke(null));
@@ -56,9 +56,9 @@ internal sealed class ConnectionsPanel : DockPanel
     private ListBoxItem Row(Connection connection)
     {
         DockPanel row = new() { Background = Brushes.Transparent, Margin = Insets.Stacked };
-        ToolButton delete = new("Icon.Clear", "Delete");
+        ToolButton delete = new(IconKeys.Clear, "Delete");
         delete.Click += (_, _) => DeleteRequested?.Invoke(connection);
-        ToolButton edit = new("Icon.Edit", "Edit");
+        ToolButton edit = new(IconKeys.Edit, "Edit");
         edit.Click += (_, _) => EditRequested?.Invoke(connection);
         SetDock(delete, Dock.Right);
         SetDock(edit, Dock.Right);

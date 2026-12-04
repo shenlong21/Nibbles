@@ -292,7 +292,7 @@ internal sealed class DiffTab : ITab
             {
                 if (tab.Line(visual.FirstDocumentLine.LineNumber) is { Kind: not DiffKind.Same } line)
                 {
-                    drawingContext.FillRectangle(Theming.Brush(textView, line.Kind == DiffKind.Added ? "DiffAddedBrush" : "DiffRemovedBrush"),
+                    drawingContext.FillRectangle(Theming.Brush(textView, line.Kind == DiffKind.Added ? BrushKeys.DiffAdded : BrushKeys.DiffRemoved),
                         new Rect(0, visual.VisualTop - textView.VerticalOffset, textView.Bounds.Width, visual.Height));
                 }
             }
@@ -336,6 +336,6 @@ internal sealed class DiffTab : ITab
             text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
             new Typeface(GetValue(Avalonia.Controls.Documents.TextElement.FontFamilyProperty)),
             GetValue(Avalonia.Controls.Documents.TextElement.FontSizeProperty),
-            this.TryFindResource("LineNumberBrush", ActualThemeVariant, out object? found) ? found as IBrush : Brushes.Gray);
+            this.TryFindResource(BrushKeys.LineNumber, ActualThemeVariant, out object? found) ? found as IBrush : Brushes.Gray);
     }
 }

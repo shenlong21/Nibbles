@@ -13,27 +13,27 @@ namespace Nibbles.App;
 internal sealed class Welcome : ScrollViewer
 {
     private readonly StackPanel recent = new() { Spacing = Gaps.Hair };
-    private readonly TextBlock recentTitle = new() { Text = "Recent", Classes = { "welcomeSection" }, Margin = new Thickness(0, 0, 0, Gaps.Wide) };
+    private readonly TextBlock recentTitle = new() { Text = "Recent", Classes = { StyleClasses.WelcomeSection }, Margin = new Thickness(0, 0, 0, Gaps.Wide) };
 
     public Welcome()
     {
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
-        this[!BackgroundProperty] = this.GetResourceObservable("EditorBrush").ToBinding();
+        this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.Editor).ToBinding();
 
-        Image mark = new() { Source = new Bitmap(AssetLoader.Open(new Uri("avares://nibbles/Assets/Icon.png"))), Classes = { "welcomeMark" } };
-        TextBlock name = new() { Text = "Nibbles", Classes = { "welcomeTitle" } };
+        Image mark = new() { Source = new Bitmap(AssetLoader.Open(new Uri("avares://nibbles/Assets/Icon.png"))), Classes = { StyleClasses.WelcomeMark } };
+        TextBlock name = new() { Text = "Nibbles", Classes = { StyleClasses.WelcomeTitle } };
         TextBlock about = new() { Text = $"A lightweight IDE for scripts and text files. Version {SettingsWindow.Version}.", TextWrapping = TextWrapping.Wrap };
-        about[!TextBlock.ForegroundProperty] = about.GetResourceObservable("MutedBrush").ToBinding();
-        Grid hero = new() { Classes = { "welcomeHero" }, ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+        about[!TextBlock.ForegroundProperty] = about.GetResourceObservable(BrushKeys.Muted).ToBinding();
+        Grid hero = new() { Classes = { StyleClasses.WelcomeHero }, ColumnDefinitions = new ColumnDefinitions("Auto,*") };
         hero.Children.Add(mark);
         hero.Children.Add(new StackPanel { [Grid.ColumnProperty] = 1, VerticalAlignment = VerticalAlignment.Center, Children = { name, about } });
 
-        WrapPanel actions = new() { Classes = { "welcomeActions" } };
-        actions.Children.Add(Action("Icon.FolderOpen", "Open Folder", Shortcuts.OpenFolder, "folder"));
-        actions.Children.Add(Action("Icon.Search", "Go to File", Shortcuts.GoToFile, "file"));
-        actions.Children.Add(Action("Icon.Menu", "Command Palette", Shortcuts.Commands, "commands"));
-        actions.Children.Add(Action("Icon.Terminal", "Open Terminal", Shortcuts.Terminal, "terminal"));
-        actions.Children.Add(Action("Icon.Server", "New Connection", "A saved SSH login", "connection"));
+        WrapPanel actions = new() { Classes = { StyleClasses.WelcomeActions } };
+        actions.Children.Add(Action(IconKeys.FolderOpen, "Open Folder", Shortcuts.OpenFolder, "folder"));
+        actions.Children.Add(Action(IconKeys.Search, "Go to File", Shortcuts.GoToFile, "file"));
+        actions.Children.Add(Action(IconKeys.Menu, "Command Palette", Shortcuts.Commands, "commands"));
+        actions.Children.Add(Action(IconKeys.Terminal, "Open Terminal", Shortcuts.Terminal, "terminal"));
+        actions.Children.Add(Action(IconKeys.Server, "New Connection", "A saved SSH login", "connection"));
         // As many across as fit whole, in rows as even as they go, so no tile is cut off at its edge or left alone in a row.
         actions.SizeChanged += (_, e) =>
         {
@@ -46,7 +46,7 @@ internal sealed class Welcome : ScrollViewer
 
         Content = new StackPanel
         {
-            Classes = { "welcomePage" },
+            Classes = { StyleClasses.WelcomePage },
             Children = { hero, actions, recentTitle, recent },
         };
     }
@@ -61,13 +61,13 @@ internal sealed class Welcome : ScrollViewer
         foreach (string folder in folders)
         {
             string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
-            Border badge = new() { Classes = { "initials" } };
-            badge[!Border.BackgroundProperty] = badge.GetResourceObservable("BadgeBrush").ToBinding();
+            Border badge = new() { Classes = { StyleClasses.Initials } };
+            badge[!Border.BackgroundProperty] = badge.GetResourceObservable(BrushKeys.Badge).ToBinding();
             TextBlock letters = new() { Text = MainWindow.Initials(name), FontSize = TextSizes.Small, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            letters[!TextBlock.ForegroundProperty] = letters.GetResourceObservable("BadgeTextBrush").ToBinding();
+            letters[!TextBlock.ForegroundProperty] = letters.GetResourceObservable(BrushKeys.BadgeText).ToBinding();
             badge.Child = letters;
             TextBlock where = new() { Text = folder, FontSize = TextSizes.Caption, TextTrimming = TextTrimming.CharacterEllipsis };
-            where[!TextBlock.ForegroundProperty] = where.GetResourceObservable("MutedBrush").ToBinding();
+            where[!TextBlock.ForegroundProperty] = where.GetResourceObservable(BrushKeys.Muted).ToBinding();
             DockPanel.SetDock(badge, Dock.Left);
             DockPanel line = new()
             {
@@ -82,7 +82,7 @@ internal sealed class Welcome : ScrollViewer
                     },
                 },
             };
-            Button row = new() { Classes = { "flat", "recentRow" }, Content = line };
+            Button row = new() { Classes = { StyleClasses.Flat, StyleClasses.RecentRow }, Content = line };
             ToolTip.SetTip(row, folder);
             row.Click += (_, _) => Chosen?.Invoke("recent:" + folder);
             recent.Children.Add(row);
@@ -92,14 +92,14 @@ internal sealed class Welcome : ScrollViewer
     /// <summary>An action's tile: its icon on a chip, its words at its left.</summary>
     private Button Action(string icon, string title, string hint, string id)
     {
-        PathIcon glyph = new() { Data = FileLook.Icon(icon), Classes = { "welcomeActionIcon" } };
-        Border chip = new() { Classes = { "welcomeActionChip" }, Child = glyph, VerticalAlignment = VerticalAlignment.Center };
+        PathIcon glyph = new() { Data = FileLook.Icon(icon), Classes = { StyleClasses.WelcomeActionIcon } };
+        Border chip = new() { Classes = { StyleClasses.WelcomeActionChip }, Child = glyph, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(chip, Dock.Left);
         TextBlock label = new() { Text = title, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
-        TextBlock what = new() { Text = hint, Classes = { "welcomeActionHint" }, TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock what = new() { Text = hint, Classes = { StyleClasses.WelcomeActionHint }, TextTrimming = TextTrimming.CharacterEllipsis };
         Button button = new()
         {
-            Classes = { "welcomeAction" },
+            Classes = { StyleClasses.WelcomeAction },
             Content = new DockPanel { Children = { chip, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { label, what } } } },
         };
         button.Click += (_, _) => Chosen?.Invoke(id);

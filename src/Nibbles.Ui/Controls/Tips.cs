@@ -37,7 +37,7 @@ public static class Tips
             VerticalAlignment = VerticalAlignment.Center,
             Child = new TextBlock { Text = keys, FontSize = TextSizes.Small, Opacity = Fades.Soft },
         };
-        chip.Classes.Add("keyChip");
+        chip.Classes.Add(StyleClasses.KeyChip);
         return chip;
     }
 }

@@ -40,7 +40,7 @@ internal sealed class MarkdownView : ScrollViewer
         Focusable = true;
         HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled;
         Content = body;
-        this[!BackgroundProperty] = this.GetResourceObservable("EditorBrush").ToBinding();
+        this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.Editor).ToBinding();
         // Code colours are made for one theme, so the other draws again.
         ActualThemeVariantChanged += (_, _) => Draw();
         AttachedToVisualTree += (_, _) => Themes.Changed += Draw;
@@ -174,7 +174,7 @@ internal sealed class MarkdownView : ScrollViewer
         void Linked(string words, string url)
         {
             int start = writing.Length;
-            Write(new Run(words.Length > 0 ? words : url) { Foreground = Resource("Syntax.Link"), TextDecorations = TextDecorations.Underline });
+            Write(new Run(words.Length > 0 ? words : url) { Foreground = Resource(BrushKeys.SyntaxLink), TextDecorations = TextDecorations.Underline });
             writing.Links.Add((start, writing.Length, url));
         }
 
@@ -188,7 +188,7 @@ internal sealed class MarkdownView : ScrollViewer
                     Write(new Run(literal.PreviousSibling is TaskList ? words.TrimStart() : words));
                     break;
                 case CodeInline code:
-                    Write(new Run(code.Content) { FontFamily = Font(), Foreground = Resource("MarkdownCodeBrush") });
+                    Write(new Run(code.Content) { FontFamily = Font(), Foreground = Resource(BrushKeys.MarkdownCode) });
                     break;
                 case LineBreakInline broken:
                     if (broken.IsHard)
@@ -326,7 +326,7 @@ internal sealed class MarkdownView : ScrollViewer
         }
         return new Border
         {
-            Background = Resource("PanelBrush"),
+            Background = Resource(BrushKeys.Panel),
             CornerRadius = Radii.Control,
             Padding = new Thickness(Gaps.Group, Gaps.Normal),
             Child = new ScrollViewer
@@ -347,7 +347,7 @@ internal sealed class MarkdownView : ScrollViewer
         }
         return new Border
         {
-            BorderBrush = Resource("AccentBrush"),
+            BorderBrush = Resource(BrushKeys.Accent),
             BorderThickness = Hairlines.Bar,
             Padding = new Thickness(Gaps.Group, Gaps.Hair),
             Child = inside,
@@ -397,8 +397,8 @@ internal sealed class MarkdownView : ScrollViewer
             Height = Sizes.IconSmall,
             CornerRadius = Radii.Small,
             BorderThickness = Hairlines.Round,
-            BorderBrush = Resource(done ? "AccentBrush" : "MutedBrush"),
-            Background = done ? Resource("AccentBrush") : null,
+            BorderBrush = Resource(done ? BrushKeys.Accent : BrushKeys.Muted),
+            Background = done ? Resource(BrushKeys.Accent) : null,
             Margin = new Thickness(Gaps.Small, (size * TextSizes.ProseLeading - Sizes.IconSmall) / 2, Gaps.Normal, 0), // design-rule: drawn (centres the box on the first line)
             VerticalAlignment = VerticalAlignment.Top,
             Child = done
@@ -437,10 +437,10 @@ internal sealed class MarkdownView : ScrollViewer
                 };
                 Border cell = new()
                 {
-                    BorderBrush = Resource("PopupBorderBrush"),
+                    BorderBrush = Resource(BrushKeys.PopupBorder),
                     BorderThickness = new Thickness(c == 0 ? Hairlines.Width : 0, r == 0 ? Hairlines.Width : 0, Hairlines.Width, Hairlines.Width),
                     Padding = new Thickness(Gaps.Normal, Gaps.Small),
-                    Background = rows[r].IsHeader ? Resource("PanelBrush") : null,
+                    Background = rows[r].IsHeader ? Resource(BrushKeys.Panel) : null,
                     Child = content,
                 };
                 Avalonia.Controls.Grid.SetRow(cell, r);
@@ -458,11 +458,11 @@ internal sealed class MarkdownView : ScrollViewer
 
     private Control Ruled(Control heading) => new StackPanel { Spacing = Gaps.Small, Children = { heading, Line(Hairlines.Width) } };
 
-    private Border Line(double thickness) => new() { Height = thickness, Background = Resource("PopupBorderBrush") };
+    private Border Line(double thickness) => new() { Height = thickness, Background = Resource(BrushKeys.PopupBorder) };
 
     private IBrush? Resource(string key) =>
         this.TryFindResource(key, ActualThemeVariant, out object? found) ? found as IBrush : null;
 
     private FontFamily Font() =>
-        this.TryFindResource("CodeFont", out object? found) && found is FontFamily font ? font : FontFamily.Default;
+        this.TryFindResource(ResourceKeys.CodeFont, out object? found) && found is FontFamily font ? font : FontFamily.Default;
 }

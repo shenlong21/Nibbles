@@ -299,7 +299,7 @@ internal sealed partial class MainWindow : Window
         }
         foreach ((string part, string parent) in crumbs)
         {
-            Button crumb = new() { Content = part, Classes = { "flat" }, Padding = Insets.Chip, FontSize = TextSizes.Caption };
+            Button crumb = new() { Content = part, Classes = { StyleClasses.Flat }, Padding = Insets.Chip, FontSize = TextSizes.Caption };
             // Filled before it is shown: a menu filled as it opens stays an empty popup that takes the next click.
             crumb.Click += (_, _) =>
             {
@@ -668,7 +668,7 @@ internal sealed partial class MainWindow : Window
             OnToggleTerminal(this, new RoutedEventArgs());
             return;
         }
-        if (button.Classes.Contains("active") && SidePanel.IsVisible)
+        if (button.Classes.Contains(StyleClasses.Active) && SidePanel.IsVisible)
         {
             ShowSidePanel(false);
             return;
@@ -709,7 +709,7 @@ internal sealed partial class MainWindow : Window
         foreach (Button button in new[] { ExplorerStrip, SearchStrip, GitStrip, ConnectionsStrip })
         {
             // Nothing is picked out while the panel is away.
-            button.Classes.Set("active", shown && button == sideButton);
+            button.Classes.Set(StyleClasses.Active, shown && button == sideButton);
         }
     }
 
@@ -746,7 +746,7 @@ internal sealed partial class MainWindow : Window
         }
         Terminals.IsVisible = shown;
         TerminalSplitter.IsVisible = shown;
-        TerminalStrip.Classes.Set("active", shown);
+        TerminalStrip.Classes.Set(StyleClasses.Active, shown);
     }
 
     /// <summary>Saves, then runs the file, or the selected text where there is some.</summary>

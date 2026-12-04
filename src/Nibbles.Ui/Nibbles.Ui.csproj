@@ -11,5 +11,6 @@
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <ProjectReference Include="../Nibbles.Core/Nibbles.Core.csproj" />
+    <Using Include="Nibbles.Core.Theming" />
   </ItemGroup>
 </Project>

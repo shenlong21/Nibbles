@@ -16,7 +16,7 @@ internal sealed class TerminalHandle
         RunKey = runKey;
         Session = new TerminalSession();
         View = new TerminalView { Session = Session, FontSize = fontSize, CursorBlinking = true };
-        View[!TerminalView.FontFamilyProperty] = View.GetResourceObservable("CodeFont").ToBinding();
+        View[!TerminalView.FontFamilyProperty] = View.GetResourceObservable(ResourceKeys.CodeFont).ToBinding();
         Session.Exited += (_, code) =>
         {
             // A shell the user left goes with its tab; a failure or a run stays to be read.

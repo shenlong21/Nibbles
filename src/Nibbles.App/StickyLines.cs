@@ -29,8 +29,8 @@ internal sealed class StickyLines : Border
         VerticalAlignment = VerticalAlignment.Top;
         BorderThickness = Hairlines.Below;
         ClipToBounds = true;
-        this[!BackgroundProperty] = this.GetResourceObservable("EditorBrush").ToBinding();
-        this[!BorderBrushProperty] = this.GetResourceObservable("PopupBorderBrush").ToBinding();
+        this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.Editor).ToBinding();
+        this[!BorderBrushProperty] = this.GetResourceObservable(BrushKeys.PopupBorder).ToBinding();
         Child = lines;
         editor.TextArea.TextView.ScrollOffsetChanged += (_, _) => Update();
         editor.TextArea.TextView.VisualLinesChanged += (_, _) => Update();
@@ -120,7 +120,7 @@ internal sealed class StickyLines : Border
             TextAlignment = TextAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        count[!TextBlock.ForegroundProperty] = count.GetResourceObservable("LineNumberBrush").ToBinding();
+        count[!TextBlock.ForegroundProperty] = count.GetResourceObservable(BrushKeys.LineNumber).ToBinding();
         DockPanel row = new() { Height = height, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand) };
         DockPanel.SetDock(count, Dock.Left);
         row.Children.Add(count);

@@ -24,17 +24,16 @@ public class DialogWindow : Window
         ExtendClientAreaToDecorationsHint = true;
         ExtendClientAreaTitleBarHeightHint = 36;
         WindowDecorations = WindowDecorations.BorderOnly;
-        this[!BackgroundProperty] = this.GetResourceObservable("PanelBrush").ToBinding();
+        this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.Panel).ToBinding();
 
         TextBlock name = new() { Text = title, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Wide, 0) };
-        name.Classes.Add("dialogTitle");
-        Button close = new() { Classes = { "flat", "caption", "close" }, Width = Sizes.CaptionButton, CornerRadius = Radii.None };
-        close.Content = new PathIcon { Data = Icons.Get("Icon.Close") };
+        Button close = new() { Classes = { StyleClasses.Flat, StyleClasses.Caption, StyleClasses.Close }, Width = Sizes.CaptionButton, CornerRadius = Radii.None };
+        close.Content = new PathIcon { Data = Icons.Get(IconKeys.Close) };
         ToolTip.SetTip(close, "Close");
         close.Click += (_, _) => Close();
         DockPanel.SetDock(close, Dock.Right);
         DockPanel strip = new() { Height = Sizes.TitleBar, Children = { close, name } };
-        strip.Classes.Add("dialogStrip");
+        strip.Classes.Add(StyleClasses.DialogStrip);
         strip.PointerPressed += (_, e) =>
         {
             if (e.GetCurrentPoint(strip).Properties.IsLeftButtonPressed && e.Source is not Button)

@@ -25,7 +25,7 @@ internal sealed class ConnectionDialog : DialogWindow
     public ConnectionDialog(Connection? connection) : base(connection is null ? "New Connection" : "Edit Connection", PopupFrame.Medium)
     {
         before = connection;
-        problem[!TextBlock.ForegroundProperty] = problem.GetResourceObservable("DiagnosticErrorBrush").ToBinding();
+        problem[!TextBlock.ForegroundProperty] = problem.GetResourceObservable(BrushKeys.DiagnosticError).ToBinding();
         if (connection is not null)
         {
             name.Text = connection.Name;
@@ -72,7 +72,7 @@ internal sealed class ConnectionDialog : DialogWindow
         method.SelectionChanged += (_, _) => Fit();
         Fit();
 
-        Button save = new() { Content = "Save", IsDefault = true, Classes = { "accent" } };
+        Button save = new() { Content = "Save", IsDefault = true, Classes = { StyleClasses.Accent } };
         save.Click += (_, _) => Accept();
         Button cancel = new() { Content = "Cancel" };
         cancel.Click += (_, _) => Close();

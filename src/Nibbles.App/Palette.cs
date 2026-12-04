@@ -32,7 +32,7 @@ internal sealed class Palette : Border
         HorizontalAlignment = HorizontalAlignment.Center;
         VerticalAlignment = VerticalAlignment.Top;
         Padding = Insets.Small;
-        Classes.Add("popup");
+        Classes.Add(StyleClasses.Popup);
         Child = new StackPanel { Spacing = Gaps.Tight, Children = { typed, list } };
 
         list.ItemTemplate = new FuncDataTemplate<Choice>((choice, _) =>

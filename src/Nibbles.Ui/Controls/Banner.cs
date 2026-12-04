@@ -33,9 +33,8 @@ public sealed class Banner : Border
     public void Show(string? text, BannerKind kind = BannerKind.Warning, params (string Label, Action Do)[] choices)
     {
         IsVisible = text is not null;
-        this.Bind(BackgroundProperty, this.GetResourceObservable(kind == BannerKind.Warning ? "WarningBrush" : "NoticeBrush"));
+        this.Bind(BackgroundProperty, this.GetResourceObservable(kind == BannerKind.Warning ? BrushKeys.Warning : BrushKeys.Notice));
         words.Text = text;
-        words.Classes.Set("warning", kind == BannerKind.Warning);
         actions.Children.Clear();
         foreach ((string label, Action act) in choices)
         {

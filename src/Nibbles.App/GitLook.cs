@@ -11,10 +11,10 @@ internal static class GitLook
     /// <summary>Takes the colours of the theme in place; the brushes are kept, so what holds one follows the theme.</summary>
     public static void Use(ThemeColours theme)
     {
-        Added.Color = Themes.Avalonia(theme.Solid("GitAddedBrush"));
-        Modified.Color = Themes.Avalonia(theme.Solid("GitModifiedBrush"));
-        Deleted.Color = Themes.Avalonia(theme.Solid("GitDeletedBrush"));
-        Conflict.Color = Themes.Avalonia(theme.Solid("GitConflictBrush"));
+        Added.Color = Themes.Avalonia(theme.Solid(BrushKeys.GitAdded));
+        Modified.Color = Themes.Avalonia(theme.Solid(BrushKeys.GitModified));
+        Deleted.Color = Themes.Avalonia(theme.Solid(BrushKeys.GitDeleted));
+        Conflict.Color = Themes.Avalonia(theme.Solid(BrushKeys.GitConflict));
     }
 
     public static IBrush Of(char letter) => letter switch

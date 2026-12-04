@@ -20,12 +20,12 @@ internal sealed class TerminalPanel : DockPanel
 
     public TerminalPanel()
     {
-        this[!BackgroundProperty] = this.GetResourceObservable("Terminal.Background").ToBinding();
+        this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.TerminalBackground).ToBinding();
 
         Button add = Flat("＋", "New terminal (Ctrl+Shift+`)");
         add.Click += (_, _) => Open(ShellType.PowerShell);
         Button choose = Flat(null, "New terminal of another shell");
-        choose.Content = new PathIcon { Data = FileLook.Icon("Icon.ChevronDown"), Width = Sizes.IconTiny, Height = Sizes.IconTiny };
+        choose.Content = new PathIcon { Data = FileLook.Icon(IconKeys.ChevronDown), Width = Sizes.IconTiny, Height = Sizes.IconTiny };
         MenuFlyout menu = new();
         foreach (ShellType type in Enum.GetValues<ShellType>())
         {
@@ -35,7 +35,7 @@ internal sealed class TerminalPanel : DockPanel
         }
         choose.Flyout = menu;
         Button hide = Flat(null, "Hide (Ctrl+`)");
-        hide.Content = new PathIcon { Data = FileLook.Icon("Icon.Minimize"), Width = Sizes.IconTiny, Height = Sizes.IconTiny };
+        hide.Content = new PathIcon { Data = FileLook.Icon(IconKeys.Minimize), Width = Sizes.IconTiny, Height = Sizes.IconTiny };
         hide.Click += (_, _) => HideRequested?.Invoke();
 
         copy.Click += (_, _) =>
@@ -151,16 +151,16 @@ internal sealed class TerminalPanel : DockPanel
 
     private static Button Flat(string? text, string tip)
     {
-        Button button = new() { Classes = { "flat" }, Content = text, Margin = new Thickness(Gaps.Hair, Gaps.Tight) };
+        Button button = new() { Classes = { StyleClasses.Flat }, Content = text, Margin = new Thickness(Gaps.Hair, Gaps.Tight) };
         ToolTip.SetTip(button, tip);
         return button;
     }
 
     private Tab Add(TerminalHandle handle, int at)
     {
-        Button select = new() { Classes = { "flat", "terminalTab" }, Content = handle.Title };
+        Button select = new() { Classes = { StyleClasses.Flat, StyleClasses.TerminalTab }, Content = handle.Title };
         Button close = Flat(null, "Close terminal");
-        close.Content = new PathIcon { Data = FileLook.Icon("Icon.Close"), Width = Sizes.IconTiny, Height = Sizes.IconTiny };
+        close.Content = new PathIcon { Data = FileLook.Icon(IconKeys.Close), Width = Sizes.IconTiny, Height = Sizes.IconTiny };
         close.Padding = Insets.Chip;
         Border header = new()
         {
@@ -225,8 +225,8 @@ internal sealed class TerminalPanel : DockPanel
         {
             other.Handle.View.IsVisible = other == tab;
             other.Header[!Border.BorderBrushProperty] = other == tab
-                ? other.Header.GetResourceObservable("AccentBrush").ToBinding()
-                : other.Header.GetResourceObservable("Terminal.Background").ToBinding();
+                ? other.Header.GetResourceObservable(BrushKeys.Accent).ToBinding()
+                : other.Header.GetResourceObservable(BrushKeys.TerminalBackground).ToBinding();
         }
         FocusActive();
     }

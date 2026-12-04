@@ -18,7 +18,7 @@ public sealed class EmptyState : StackPanel
         MaxWidth = PopupFrame.Narrow,
     };
 
-    private readonly Button link = new() { Classes = { "flat", "link" }, HorizontalAlignment = HorizontalAlignment.Center, IsVisible = false };
+    private readonly Button link = new() { Classes = { StyleClasses.Flat, StyleClasses.Link }, HorizontalAlignment = HorizontalAlignment.Center, IsVisible = false };
     private Action? offered;
 
     public EmptyState()
@@ -28,8 +28,8 @@ public sealed class EmptyState : StackPanel
         VerticalAlignment = VerticalAlignment.Center;
         Children.Add(words);
         Children.Add(link);
-        words.Bind(TextBlock.ForegroundProperty, words.GetResourceObservable("MutedBrush"));
-        link.Bind(TemplatedControl.ForegroundProperty, link.GetResourceObservable("Syntax.Link"));
+        words.Bind(TextBlock.ForegroundProperty, words.GetResourceObservable(BrushKeys.Muted));
+        link.Bind(TemplatedControl.ForegroundProperty, link.GetResourceObservable(BrushKeys.SyntaxLink));
         link.Click += (_, _) => offered?.Invoke();
     }
 

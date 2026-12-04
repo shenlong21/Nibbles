@@ -12,7 +12,7 @@ public sealed class CopyButton : Button
 
     public CopyButton()
     {
-        Classes.Add("flat");
+        Classes.Add(StyleClasses.Flat);
         FontSize = TextSizes.Caption;
         Content = label;
         reset.Tick += (_, _) =>

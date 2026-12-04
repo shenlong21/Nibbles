@@ -35,15 +35,15 @@ internal sealed class GitPanel : DockPanel
 
     private readonly Button commit = new()
     {
-        Classes = { "accent" },
+        Classes = { StyleClasses.Accent },
         HorizontalAlignment = HorizontalAlignment.Stretch,
         HorizontalContentAlignment = HorizontalAlignment.Center,
         Margin = Insets.ScmInput,
     };
 
-    private readonly ToolButton commitAction = new("Icon.Check", "Commit");
-    private readonly ToolButton refresh = new("Icon.Rerun", "Refresh");
-    private readonly ToolButton more = new("Icon.More", "More actions");
+    private readonly ToolButton commitAction = new(IconKeys.Check, "Commit");
+    private readonly ToolButton refresh = new(IconKeys.Rerun, "Refresh");
+    private readonly ToolButton more = new(IconKeys.More, "More actions");
     private readonly SelectableTextBlock report = new() { TextWrapping = TextWrapping.Wrap, FontSize = TextSizes.Caption, IsVisible = false, Margin = Insets.ScmInput };
     private readonly StackPanel lists = new();
     private readonly StackPanel top = new();
@@ -67,7 +67,7 @@ internal sealed class GitPanel : DockPanel
             Spacing = Gaps.Small,
             Children =
             {
-                new PathIcon { Data = FileLook.Icon("Icon.Check"), Width = Sizes.IconSmall, Height = Sizes.IconSmall },
+                new PathIcon { Data = FileLook.Icon(IconKeys.Check), Width = Sizes.IconSmall, Height = Sizes.IconSmall },
                 new TextBlock { Text = "Commit", VerticalAlignment = VerticalAlignment.Center },
             },
         };
@@ -169,7 +169,7 @@ internal sealed class GitPanel : DockPanel
         bool closed = folded.Contains(id);
         PathIcon chevron = new()
         {
-            Data = FileLook.Icon("Icon.ChevronDown"),
+            Data = FileLook.Icon(IconKeys.ChevronDown),
             Width = Sizes.IconTiny,
             Height = Sizes.IconTiny,
             Margin = new Thickness(0, 0, Gaps.Small, 0),
@@ -177,8 +177,8 @@ internal sealed class GitPanel : DockPanel
         };
         TextBlock name = new() { Text = title, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         TextBlock number = new() { Text = count.ToString(System.Globalization.CultureInfo.CurrentCulture), FontSize = TextSizes.Small, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        number.Bind(TextBlock.ForegroundProperty, number.GetResourceObservable("AccentTextBrush"));
-        Border badge = new() { Classes = { "countBadge" }, Child = number, VerticalAlignment = VerticalAlignment.Center };
+        number.Bind(TextBlock.ForegroundProperty, number.GetResourceObservable(BrushKeys.AccentText));
+        Border badge = new() { Classes = { StyleClasses.CountBadge }, Child = number, VerticalAlignment = VerticalAlignment.Center };
         DockPanel line = new() { LastChildFill = true };
         SetDock(chevron, Dock.Left);
         SetDock(badge, Dock.Right);
@@ -191,7 +191,7 @@ internal sealed class GitPanel : DockPanel
             line.Children.Add(all);
         }
         line.Children.Add(name);
-        Border header = new() { Classes = { "scmHeader" }, Child = line };
+        Border header = new() { Classes = { StyleClasses.ScmHeader }, Child = line };
         header.PointerPressed += (_, e) =>
         {
             if (e.Source is Visual source && source.FindAncestorOfType<Button>(true) is not null)
@@ -214,16 +214,16 @@ internal sealed class GitPanel : DockPanel
             return;
         }
         Button all = staged
-            ? Small("Icon.Remove", "Unstage all", () => Do(null, repository => repository.UnstageAllAsync()))
-            : Small("Icon.Add", "Stage all", () => Do(null, repository => repository.StageAllAsync()));
-        all.Classes.Add("rowAction");
+            ? Small(IconKeys.Remove, "Unstage all", () => Do(null, repository => repository.UnstageAllAsync()))
+            : Small(IconKeys.Add, "Stage all", () => Do(null, repository => repository.StageAllAsync()));
+        all.Classes.Add(StyleClasses.RowAction);
         lists.Children.Add(Header(id, title, changes.Count, all));
         if (folded.Contains(id))
         {
             return;
         }
 
-        ListBox list = new() { SelectionMode = SelectionMode.Multiple, Background = Brushes.Transparent, Classes = { "scm" } };
+        ListBox list = new() { SelectionMode = SelectionMode.Multiple, Background = Brushes.Transparent, Classes = { StyleClasses.Scm } };
         ScrollViewer.SetVerticalScrollBarVisibility(list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
         ScrollViewer.SetHorizontalScrollBarVisibility(list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
         foreach (GitChange change in changes)
@@ -278,7 +278,7 @@ internal sealed class GitPanel : DockPanel
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.PrefixCharacterEllipsis,
             };
-            folder.Bind(TextBlock.ForegroundProperty, folder.GetResourceObservable("MutedBrush"));
+            folder.Bind(TextBlock.ForegroundProperty, folder.GetResourceObservable(BrushKeys.Muted));
             row.Children.Add(folder);
         }
     }
@@ -288,14 +288,14 @@ internal sealed class GitPanel : DockPanel
     {
         DockPanel row = new() { Background = Brushes.Transparent };
         ListBoxItem item = new() { Content = row, Tag = change };
-        Button move = Small(staged ? "Icon.Remove" : "Icon.Add", staged ? "Unstage" : "Stage", () =>
+        Button move = Small(staged ? IconKeys.Remove : IconKeys.Add, staged ? "Unstage" : "Stage", () =>
         {
             IReadOnlyList<GitChange> chosen = item.IsSelected
                 ? [.. list.SelectedItems!.OfType<ListBoxItem>().Select(selected => (GitChange)selected.Tag!)]
                 : [change];
             Do(null, repository => staged ? repository.UnstageAsync(chosen) : repository.StageAsync(chosen));
         });
-        move.Classes.Add("rowAction");
+        move.Classes.Add(StyleClasses.RowAction);
         // Pressing the button must not first narrow the selection to this row.
         move.AddHandler(PointerPressedEvent, (_, e) => e.Handled = true, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
         SetDock(move, Dock.Right);
@@ -334,7 +334,7 @@ internal sealed class GitPanel : DockPanel
 
         PathIcon chevron = new()
         {
-            Data = FileLook.Icon("Icon.ChevronDown"),
+            Data = FileLook.Icon(IconKeys.ChevronDown),
             Width = Sizes.IconTiny,
             Height = Sizes.IconTiny,
             Margin = new Thickness(0, 0, Gaps.Small, 0),
@@ -342,14 +342,14 @@ internal sealed class GitPanel : DockPanel
         };
         TextBlock title = new() { Text = saved.Title, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
         TextBlock when = new() { Text = saved.When, FontSize = TextSizes.Caption, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        when.Bind(TextBlock.ForegroundProperty, when.GetResourceObservable("MutedBrush"));
+        when.Bind(TextBlock.ForegroundProperty, when.GetResourceObservable(BrushKeys.Muted));
         DockPanel line = new();
         SetDock(chevron, Dock.Left);
         SetDock(when, Dock.Right);
         line.Children.Add(chevron);
         line.Children.Add(when);
         line.Children.Add(title);
-        Button head = new() { Classes = { "flat", "scmRow" }, Content = line };
+        Button head = new() { Classes = { StyleClasses.Flat, StyleClasses.ScmRow }, Content = line };
         ToolTip.SetTip(head, $"{saved.Name}: {saved.Message}");
         head.Click += (_, _) =>
         {
@@ -380,7 +380,7 @@ internal sealed class GitPanel : DockPanel
                 DockPanel row = new() { Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand), MinHeight = Sizes.ScmRow };
                 Cells(row, change);
                 ToolTip.SetTip(row, change.OldPath is null ? change.Path : $"{change.OldPath} → {change.Path}");
-                row.PointerEntered += (_, _) => row.Background = Theming.Brush(this, "HoverBrush");
+                row.PointerEntered += (_, _) => row.Background = Theming.Brush(this, BrushKeys.Hover);
                 row.PointerExited += (_, _) => row.Background = Brushes.Transparent;
                 row.PointerReleased += (_, e) =>
                 {
@@ -395,7 +395,7 @@ internal sealed class GitPanel : DockPanel
         else
         {
             TextBlock reading = new() { Text = "Reading…", FontSize = TextSizes.Small };
-            reading.Bind(TextBlock.ForegroundProperty, reading.GetResourceObservable("MutedBrush"));
+            reading.Bind(TextBlock.ForegroundProperty, reading.GetResourceObservable(BrushKeys.Muted));
             inside.Children.Add(reading);
         }
         entry.Children.Add(inside);
@@ -470,7 +470,7 @@ internal sealed class GitPanel : DockPanel
     {
         Button button = new()
         {
-            Classes = { "flat", "small" },
+            Classes = { StyleClasses.Flat, StyleClasses.Small },
             Content = new PathIcon { Data = FileLook.Icon(icon), Width = Sizes.IconTiny, Height = Sizes.IconTiny },
         };
         Avalonia.Automation.AutomationProperties.SetName(button, tip);
@@ -517,13 +517,13 @@ internal sealed class GitPanel : DockPanel
         busy = true;
         report.Text = doing;
         report.IsVisible = doing is not null;
-        report.Foreground = Theming.Brush(this, "TextBrush");
+        report.Foreground = Theming.Brush(this, BrushKeys.Text);
         Enable();
         string? failed = await Operate(operation, changesFiles);
         busy = false;
         report.Text = failed;
         report.IsVisible = failed is not null;
-        report.Foreground = Theming.Brush(this, "DiagnosticErrorBrush");
+        report.Foreground = Theming.Brush(this, BrushKeys.DiagnosticError);
         Enable();
         return failed is null;
     }

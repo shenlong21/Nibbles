@@ -40,5 +40,9 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
   severity.
 - A call `src/BannedSymbols.txt` names fails the build, saying what to call instead (a whole file is written only through
   `AtomicFile.Write`).
+- Every key has one home, and C# writes the constant, never the words: a style class is `StyleClasses.X`, an icon
+  `IconKeys.X`, a brush `BrushKeys.X` (Core, beside `ThemeBuilder`, which makes them), any other resource
+  `ResourceKeys.X`. XAML writes the words, which the home must hold. `KeyRulesTests` fails on a literal, on a class XAML
+  names that the home lacks, and on a class no style takes. A new class, icon or brush is added to its home.
 - `LayeringTests` holds what each assembly may stand on: Core never takes Avalonia or the App, no library takes the App. A
   new project adds its row there.

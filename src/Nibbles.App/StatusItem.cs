@@ -7,8 +7,8 @@ internal sealed class StatusItem : Button
 {
     public StatusItem()
     {
-        Classes.Add("flat");
-        Classes.Add("status");
+        Classes.Add(StyleClasses.Flat);
+        Classes.Add(StyleClasses.Status);
         Focusable = false;
     }
 
@@ -21,7 +21,7 @@ internal sealed class StatusItem : Button
         set
         {
             IsHitTestVisible = value;
-            Classes.Set("passive", !value);
+            Classes.Set(StyleClasses.Passive, !value);
         }
     }
 

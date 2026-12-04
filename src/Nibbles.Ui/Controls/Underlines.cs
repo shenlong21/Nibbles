@@ -17,9 +17,9 @@ public static class Underlines
     /// <summary>The brush a severity is drawn in, as the theme has it.</summary>
     public static string BrushKey(Severity severity) => severity switch
     {
-        Severity.Error => "DiagnosticErrorBrush",
-        Severity.Warning => "DiagnosticWarningBrush",
-        _ => "DiagnosticHintBrush",
+        Severity.Error => BrushKeys.DiagnosticError,
+        Severity.Warning => BrushKeys.DiagnosticWarning,
+        _ => BrushKeys.DiagnosticHint,
     };
 
     /// <summary>Draws the underline of a range that is <paramref name="rect"/> on screen.</summary>

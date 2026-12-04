@@ -1,0 +1,35 @@
+namespace Nibbles.Ui;
+
+/// <summary>Every icon of Icons.axaml by its key, the one place each key is written in C# (KeyRulesTests holds this
+/// list and Icons.axaml to each other).</summary>
+public static class IconKeys
+{
+    public const string Add = "Icon.Add";
+    public const string ArrowDown = "Icon.ArrowDown";
+    public const string ArrowUp = "Icon.ArrowUp";
+    public const string Branch = "Icon.Branch";
+    public const string Check = "Icon.Check";
+    public const string ChevronDown = "Icon.ChevronDown";
+    public const string ChevronRight = "Icon.ChevronRight";
+    public const string Clear = "Icon.Clear";
+    public const string Close = "Icon.Close";
+    public const string Copy = "Icon.Copy";
+    public const string Edit = "Icon.Edit";
+    public const string Explorer = "Icon.Explorer";
+    public const string FolderOpen = "Icon.FolderOpen";
+    public const string Menu = "Icon.Menu";
+    public const string Minimize = "Icon.Minimize";
+    public const string More = "Icon.More";
+    public const string Package = "Icon.Package";
+    public const string Remove = "Icon.Remove";
+    public const string Rerun = "Icon.Rerun";
+    public const string Rollback = "Icon.Rollback";
+    public const string Search = "Icon.Search";
+    public const string Server = "Icon.Server";
+    public const string Settings = "Icon.Settings";
+    public const string SolutionFolder = "Icon.SolutionFolder";
+    public const string SolutionFolderOpen = "Icon.SolutionFolderOpen";
+    public const string Terminal = "Icon.Terminal";
+    public const string TreeCollapsed = "Icon.TreeCollapsed";
+    public const string TreeExpanded = "Icon.TreeExpanded";
+}

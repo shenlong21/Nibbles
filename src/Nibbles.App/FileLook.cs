@@ -14,20 +14,20 @@ internal static class FileLook
     /// <summary>Takes the colours of the theme in place.</summary>
     public static void Use(ThemeColours theme)
     {
-        Blue.Color = Themes.Avalonia(theme.Solid("File.blue"));
-        Cyan.Color = Themes.Avalonia(theme.Solid("File.cyan"));
-        Green.Color = Themes.Avalonia(theme.Solid("File.green"));
-        Yellow.Color = Themes.Avalonia(theme.Solid("File.yellow"));
-        Red.Color = Themes.Avalonia(theme.Solid("File.red"));
-        Purple.Color = Themes.Avalonia(theme.Solid("File.purple"));
-        Grey.Color = Themes.Avalonia(theme.Solid("File.grey"));
-        FolderTint.Color = Themes.Avalonia(theme.Solid("File.folder"));
+        Blue.Color = Themes.Avalonia(theme.Solid(BrushKeys.File("blue")));
+        Cyan.Color = Themes.Avalonia(theme.Solid(BrushKeys.File("cyan")));
+        Green.Color = Themes.Avalonia(theme.Solid(BrushKeys.File("green")));
+        Yellow.Color = Themes.Avalonia(theme.Solid(BrushKeys.File("yellow")));
+        Red.Color = Themes.Avalonia(theme.Solid(BrushKeys.File("red")));
+        Purple.Color = Themes.Avalonia(theme.Solid(BrushKeys.File("purple")));
+        Grey.Color = Themes.Avalonia(theme.Solid(BrushKeys.FileGrey));
+        FolderTint.Color = Themes.Avalonia(theme.Solid(BrushKeys.FileFolder));
     }
 
     public static Geometry Icon(string key) => Icons.Get(key);
 
     public static (Geometry Glyph, IBrush Tint) Folder(bool open) =>
-        (Icon(open ? "Icon.FolderOpen" : "Icon.Explorer"), FolderTint);
+        (Icon(open ? IconKeys.FolderOpen : IconKeys.Explorer), FolderTint);
 
     public static (Geometry Glyph, IBrush Tint) File(string path)
     {

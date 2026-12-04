@@ -87,58 +87,58 @@ public static class ThemeBuilder
         Colour[] codeGrounds = [editor, current];
 
         // ---- the window ----
-        b["PanelBrush"] = panel;
-        b["FrameBrush"] = frame;
-        b["EditorBrush"] = editor;
-        b["FieldBrush"] = field;
-        b["FieldBorderBrush"] = fieldBorder;
-        b["ButtonBrush"] = button;
-        b["ButtonHoverBrush"] = buttonHover;
-        b["ButtonPressedBrush"] = buttonPressed;
-        b["PopupBrush"] = popup;
-        b["PopupBorderBrush"] = popupBorder;
+        b[BrushKeys.Panel] = panel;
+        b[BrushKeys.Frame] = frame;
+        b[BrushKeys.Editor] = editor;
+        b[BrushKeys.Field] = field;
+        b[BrushKeys.FieldBorder] = fieldBorder;
+        b[BrushKeys.Button] = button;
+        b[BrushKeys.ButtonHover] = buttonHover;
+        b[BrushKeys.ButtonPressed] = buttonPressed;
+        b[BrushKeys.Popup] = popup;
+        b[BrushKeys.PopupBorder] = popupBorder;
         // The line along a popup's top and round it: the palette's sweep of two colours, or the popup's own edge.
-        b["PopupCrownBrush"] = v.Overrides.TryGetValue("popupCrown", out Fill crown) ? crown : new Fill(popupBorder);
-        b["PopupShadowBrush"] = Solid("popupShadow", dark ? Colour.Parse("#80000000") : Colour.Parse("#2E000000"));
-        b["TabShadowBrush"] = Colour.Parse("#1F000000");
+        b[BrushKeys.PopupCrown] = v.Overrides.TryGetValue("popupCrown", out Fill crown) ? crown : new Fill(popupBorder);
+        b[BrushKeys.PopupShadow] = Solid("popupShadow", dark ? Colour.Parse("#80000000") : Colour.Parse("#2E000000"));
+        b[BrushKeys.TabShadow] = Colour.Parse("#1F000000");
         // The welcome page's action tiles: the tile, its edge, and the chip its icon stands on.
         Colour chip = Solid("chip", row);
-        b["WelcomeTileBrush"] = tile;
-        b["WelcomeTileBorderBrush"] = Solid("tileBorder", tile.Mix(text, 0.12));
-        b["WelcomeChipBrush"] = chip;
-        b["WelcomeChipIconBrush"] = Solid("chipIcon", link.Legible([chip], Marks, dark));
-        b["BorderLineBrush"] = divider;
-        b["TextBrush"] = textOn;
-        b["MutedBrush"] = mutedOn;
-        b["IconBrush"] = icon;
-        b["AccentBrush"] = accent;
-        b["AccentHoverBrush"] = accentHover;
-        b["AccentPressedBrush"] = accentPressed;
-        b["AccentTextBrush"] = accentText;
-        b["HoverBrush"] = hover;
-        b["SelectionBrush"] = row;
-        b["NoticeBrush"] = banner;
-        b["WarningBrush"] = editor.Mix(Hue("yellow"), dark ? 0.2 : 0.3).Legible([textOn], Words, !dark);
-        b["DropHintBrush"] = accent.WithAlpha(dark ? 0.15 : 0.12);
-        b["FocusRingBrush"] = accent.WithAlpha(0.5);
-        b["BadgeBrush"] = glance;
-        b["BadgeTextBrush"] = dark ? field : white;
-        b["ThumbBrush"] = dark ? Colour.Parse("#59808080") : Colour.Parse("#33000000");
-        b["ThumbHoverBrush"] = dark ? Colour.Parse("#8C808080") : Colour.Parse("#80000000");
-        b["CloseHoverBrush"] = Colour.Parse("#E81123");
-        b["ClosePressedBrush"] = Colour.Parse("#C50F1F");
-        b["TabCloseHoverBrush"] = dark ? Colour.Parse("#33FFFFFF") : Colour.Parse("#1A000000");
-        b["DiagnosticErrorBrush"] = error;
-        b["DiagnosticWarningBrush"] = warning;
-        b["DiagnosticHintBrush"] = muted.Legible([editor], Marks, dark);
-        b["RunBrush"] = Hue("green").Legible([panel, frame], Marks, dark);
-        b["MarkdownCodeBrush"] = Hue("string").Legible(codeGrounds, Words, dark);
+        b[BrushKeys.WelcomeTile] = tile;
+        b[BrushKeys.WelcomeTileBorder] = Solid("tileBorder", tile.Mix(text, 0.12));
+        b[BrushKeys.WelcomeChip] = chip;
+        b[BrushKeys.WelcomeChipIcon] = Solid("chipIcon", link.Legible([chip], Marks, dark));
+        b[BrushKeys.BorderLine] = divider;
+        b[BrushKeys.Text] = textOn;
+        b[BrushKeys.Muted] = mutedOn;
+        b[BrushKeys.Icon] = icon;
+        b[BrushKeys.Accent] = accent;
+        b[BrushKeys.AccentHover] = accentHover;
+        b[BrushKeys.AccentPressed] = accentPressed;
+        b[BrushKeys.AccentText] = accentText;
+        b[BrushKeys.Hover] = hover;
+        b[BrushKeys.Selection] = row;
+        b[BrushKeys.Notice] = banner;
+        b[BrushKeys.Warning] = editor.Mix(Hue("yellow"), dark ? 0.2 : 0.3).Legible([textOn], Words, !dark);
+        b[BrushKeys.DropHint] = accent.WithAlpha(dark ? 0.15 : 0.12);
+        b[BrushKeys.FocusRing] = accent.WithAlpha(0.5);
+        b[BrushKeys.Badge] = glance;
+        b[BrushKeys.BadgeText] = dark ? field : white;
+        b[BrushKeys.Thumb] = dark ? Colour.Parse("#59808080") : Colour.Parse("#33000000");
+        b[BrushKeys.ThumbHover] = dark ? Colour.Parse("#8C808080") : Colour.Parse("#80000000");
+        b[BrushKeys.CloseHover] = Colour.Parse("#E81123");
+        b[BrushKeys.ClosePressed] = Colour.Parse("#C50F1F");
+        b[BrushKeys.TabCloseHover] = dark ? Colour.Parse("#33FFFFFF") : Colour.Parse("#1A000000");
+        b[BrushKeys.DiagnosticError] = error;
+        b[BrushKeys.DiagnosticWarning] = warning;
+        b[BrushKeys.DiagnosticHint] = muted.Legible([editor], Marks, dark);
+        b[BrushKeys.Run] = Hue("green").Legible([panel, frame], Marks, dark);
+        b[BrushKeys.MarkdownCode] = Hue("string").Legible(codeGrounds, Words, dark);
 
         // The title bar: the frame, or what the palette fixes (a sweep from one colour to another).
         Fill bar = v.Overrides.TryGetValue("titleBar", out Fill fixedBar) ? fixedBar : new Fill(frame);
         Colour[] bars = bar.Second is { } last ? [bar.First, last] : [bar.First];
         Colour barHover = dark ? Colour.Parse("#26FFFFFF") : Colour.Parse("#2E06143A");
-        b["TitleBrush"] = bar;
+        b[BrushKeys.Title] = bar;
         // Its words are the window's own, or white or near black where the bar's colours need that to read.
         Colour barText = text.Legible(bars, Words, dark);
         if (bars.Any(stop => barText.Contrast(stop) < Words))
@@ -146,15 +146,15 @@ public static class ThemeBuilder
             Colour near = Colour.Rgb(0x14, 0x14, 0x14);
             barText = bars.Min(stop => white.Contrast(stop)) >= bars.Min(stop => near.Contrast(stop)) ? white : near;
         }
-        b["TitleTextBrush"] = barText;
-        b["TitleHoverBrush"] = barHover;
+        b[BrushKeys.TitleText] = barText;
+        b[BrushKeys.TitleHover] = barHover;
 
         Colour stripe = frame.Mix(accent, dark ? 0.28 : 0.2);
-        b["StripeSelectedBrush"] = stripe;
-        b["StripeSelectedIconBrush"] = text.Mix(accent, 0.55).Legible([stripe, row], Marks, dark);
+        b[BrushKeys.StripeSelected] = stripe;
+        b[BrushKeys.StripeSelectedIcon] = text.Mix(accent, 0.55).Legible([stripe, row], Marks, dark);
         Colour tab = palette.FlatTabs || !dark ? editor : panel.Mix(accent, 0.14);
-        b["TabActiveBrush"] = tab;
-        b["ChosenMarkBrush"] = Solid("chosenMark", accent.Legible([panel, frame, tab], Marks, dark));
+        b[BrushKeys.TabActive] = tab;
+        b[BrushKeys.ChosenMark] = Solid("chosenMark", accent.Legible([panel, frame, tab], Marks, dark));
 
         // ---- Fluent's own keys, which the controls read ----
         void Set(Fill fill, params string[] keys)
@@ -183,54 +183,54 @@ public static class ThemeBuilder
         Set(hover, "CheckBoxCheckBackgroundFillUncheckedPointerOver", "MenuFlyoutItemBackgroundPointerOver", "TreeViewItemBackgroundPointerOver");
         Set(popup, "ComboBoxDropDownBackground", "MenuFlyoutPresenterBackground", "FlyoutPresenterBackground", "ToolTipBackground");
         Set(popupBorder, "MenuFlyoutPresenterBorderBrush", "FlyoutBorderThemeBrush", "ToolTipBorderBrush", "ComboBoxDropDownBorderBrush");
-        Set(b["ThumbBrush"], "ScrollBarThumbFill");
-        Set(b["ThumbHoverBrush"], "ScrollBarThumbFillPointerOver", "ScrollBarThumbFillPressed");
+        Set(b[BrushKeys.Thumb], "ScrollBarThumbFill");
+        Set(b[BrushKeys.ThumbHover], "ScrollBarThumbFillPointerOver", "ScrollBarThumbFillPressed");
         Set(row, "MenuFlyoutItemBackgroundPressed", "TreeViewItemBackgroundSelected", "TreeViewItemBackgroundSelectedPointerOver",
             "TreeViewItemBackgroundSelectedPressed");
         Set(textOn, "MenuFlyoutItemForeground", "MenuFlyoutItemForegroundPointerOver");
 
         // ---- the editor ----
         Colour editorText = text.Legible([editor, current, selection], Words, dark);
-        b["EditorTextBrush"] = editorText;
-        b["LineNumberBrush"] = muted.Mix(editor, 0.25).Legible([editor], Words, dark);
-        b["LineNumberCurrentBrush"] = glance.Legible([editor], Words, dark);
-        b["LineBrush"] = current;
-        b["EditorSelectionBrush"] = selection;
-        b["CaretBrush"] = glance.Legible(codeGrounds, Marks, dark);
-        b["Syntax.Link"] = link;
-        b["Editor.LinkUnderline"] = Hue("blue");
+        b[BrushKeys.EditorText] = editorText;
+        b[BrushKeys.LineNumber] = muted.Mix(editor, 0.25).Legible([editor], Words, dark);
+        b[BrushKeys.LineNumberCurrent] = glance.Legible([editor], Words, dark);
+        b[BrushKeys.Line] = current;
+        b[BrushKeys.EditorSelection] = selection;
+        b[BrushKeys.Caret] = glance.Legible(codeGrounds, Marks, dark);
+        b[BrushKeys.SyntaxLink] = link;
+        b[BrushKeys.EditorLinkUnderline] = Hue("blue");
 
         // ---- the terminal, on the editor's ground, its colours the palette's hues ----
-        b["Terminal.Background"] = editor;
-        b["Terminal.Foreground"] = text.Legible([editor], Words, dark);
-        b["Terminal.Cursor"] = glance.Legible([editor], Marks, dark);
-        b["Terminal.Selection"] = selection;
+        b[BrushKeys.TerminalBackground] = editor;
+        b[BrushKeys.TerminalForeground] = text.Legible([editor], Words, dark);
+        b[BrushKeys.TerminalCursor] = glance.Legible([editor], Marks, dark);
+        b[BrushKeys.TerminalSelection] = selection;
         string[] ansi = ["red", "green", "yellow", "blue", "purple", "cyan"];
         double up = dark ? 0.07 : -0.07 * 0.6;
-        b["Terminal.Ansi0"] = dark ? editor.Mix(text, 0.2) : text.Shift(-0.1);
+        b[BrushKeys.TerminalAnsi0] = dark ? editor.Mix(text, 0.2) : text.Shift(-0.1);
         for (int i = 0; i < ansi.Length; i++)
         {
             Colour basic = dark ? Hue(ansi[i]) : Hue(ansi[i]).Legible([editor], Marks - 0.1, dark);
             b[$"Terminal.Ansi{i + 1}"] = basic;
             b[$"Terminal.Ansi{i + 9}"] = basic.Shift(up);
         }
-        b["Terminal.Ansi7"] = muted.Mix(text, 0.3);
-        b["Terminal.Ansi8"] = editor.Mix(text, 0.42);
-        b["Terminal.Ansi15"] = dark ? text.Shift(0.08) : editor.Mix(text, 0.32);
+        b[BrushKeys.TerminalAnsi7] = muted.Mix(text, 0.3);
+        b[BrushKeys.TerminalAnsi8] = editor.Mix(text, 0.42);
+        b[BrushKeys.TerminalAnsi15] = dark ? text.Shift(0.08) : editor.Mix(text, 0.32);
 
         // ---- Git, diffs and files ----
-        b["DiffAddedBrush"] = editor.Mix(Hue("green"), dark ? 0.15 : 0.14).Legible([editorText], Words, !dark);
-        b["DiffRemovedBrush"] = editor.Mix(Hue("red"), dark ? 0.15 : 0.14).Legible([editorText], Words, !dark);
-        b["GitAddedBrush"] = Hue("green").Legible([editor], Marks, dark);
-        b["GitModifiedBrush"] = Hue("blue").Legible([editor], Marks, dark);
-        b["GitDeletedBrush"] = muted.Mix(panel, 0.15).Legible([editor], Marks, dark);
-        b["GitConflictBrush"] = Hue("red").Legible([editor], Marks, dark);
+        b[BrushKeys.DiffAdded] = editor.Mix(Hue("green"), dark ? 0.15 : 0.14).Legible([editorText], Words, !dark);
+        b[BrushKeys.DiffRemoved] = editor.Mix(Hue("red"), dark ? 0.15 : 0.14).Legible([editorText], Words, !dark);
+        b[BrushKeys.GitAdded] = Hue("green").Legible([editor], Marks, dark);
+        b[BrushKeys.GitModified] = Hue("blue").Legible([editor], Marks, dark);
+        b[BrushKeys.GitDeleted] = muted.Mix(panel, 0.15).Legible([editor], Marks, dark);
+        b[BrushKeys.GitConflict] = Hue("red").Legible([editor], Marks, dark);
         foreach (string name in new[] { "red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink" })
         {
             b[$"File.{name}"] = Hue(name).Legible([panel], Marks, dark);
         }
-        b["File.grey"] = text.Mix(muted, 0.8).Legible([panel], Marks, dark);
-        b["File.folder"] = text.Mix(muted, 0.6).Legible([panel], Marks, dark);
+        b[BrushKeys.FileGrey] = text.Mix(muted, 0.8).Legible([panel], Marks, dark);
+        b[BrushKeys.FileFolder] = text.Mix(muted, 0.6).Legible([panel], Marks, dark);
 
         // ---- the code's colours ----
         Colour Code(string role) => palette.Code[role] == "text" ? text : Hue(palette.Code[role]);

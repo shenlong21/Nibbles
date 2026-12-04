@@ -48,7 +48,7 @@ internal sealed class TerminalTab : ITab
 
     public string Path => Handle.Title;
 
-    public Geometry Glyph => FileLook.Icon(Handle.Server is null ? "Icon.Terminal" : "Icon.Server");
+    public Geometry Glyph => FileLook.Icon(Handle.Server is null ? IconKeys.Terminal : IconKeys.Server);
 
     public IBrush Tint => Brushes.Gray;
 

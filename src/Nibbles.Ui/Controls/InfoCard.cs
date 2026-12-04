@@ -18,8 +18,8 @@ public sealed class InfoCard : Border
 
     public InfoCard()
     {
-        Classes.Add("popup");
-        Classes.Add("card");
+        Classes.Add(StyleClasses.Popup);
+        Classes.Add(StyleClasses.Card);
         Child = parts;
     }
 
@@ -44,7 +44,7 @@ public sealed class InfoCard : Border
         words.Inlines!.Add(new Run(problem.Message));
         if (problem.Source is { } source)
         {
-            words.Inlines.Add(new Run($"  {source}") { FontSize = TextSizes.Small, Foreground = Theming.Brush(this, "MutedBrush") });
+            words.Inlines.Add(new Run($"  {source}") { FontSize = TextSizes.Small, Foreground = Theming.Brush(this, BrushKeys.Muted) });
         }
         DockPanel row = new() { LastChildFill = true };
         DockPanel.SetDock(mark, Dock.Left);
@@ -73,8 +73,8 @@ public sealed class InfoCard : Border
                 Run run = new(span.Text);
                 if (span.Code)
                 {
-                    run.FontFamily = Theming.Find<FontFamily>(this, "CodeFont") ?? FontFamily.Default;
-                    run.Foreground = Theming.Brush(this, "MarkdownCodeBrush");
+                    run.FontFamily = Theming.Find<FontFamily>(this, ResourceKeys.CodeFont) ?? FontFamily.Default;
+                    run.Foreground = Theming.Brush(this, BrushKeys.MarkdownCode);
                 }
                 if (span.Strong)
                 {
@@ -93,10 +93,10 @@ public sealed class InfoCard : Border
     private Border Code(string text)
     {
         SelectableTextBlock block = new() { Text = text, FontSize = TextSizes.Caption };
-        block.Bind(TextBlock.FontFamilyProperty, block.GetResourceObservable("CodeFont"));
-        block.Bind(TextBlock.ForegroundProperty, block.GetResourceObservable("EditorTextBrush"));
+        block.Bind(TextBlock.FontFamilyProperty, block.GetResourceObservable(ResourceKeys.CodeFont));
+        block.Bind(TextBlock.ForegroundProperty, block.GetResourceObservable(BrushKeys.EditorText));
         Border box = new() { CornerRadius = Radii.Control, Padding = Insets.Small, Child = block };
-        box.Bind(BackgroundProperty, box.GetResourceObservable("EditorBrush"));
+        box.Bind(BackgroundProperty, box.GetResourceObservable(BrushKeys.Editor));
         return box;
     }
 }

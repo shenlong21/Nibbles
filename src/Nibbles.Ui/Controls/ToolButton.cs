@@ -11,8 +11,8 @@ public sealed class ToolButton : Button
 
     public ToolButton(string icon, string tip)
     {
-        Classes.Add("flat");
-        Classes.Add("tool");
+        Classes.Add(StyleClasses.Flat);
+        Classes.Add(StyleClasses.Tool);
         // As wide as the icon's square, wider where a count stands beside the icon.
         Width = double.NaN;
         MinWidth = Sizes.Control;

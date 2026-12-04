@@ -88,8 +88,8 @@ internal sealed class Gutter : AbstractMargin
         {
             return;
         }
-        IBrush plain = Brush("LineNumberBrush");
-        IBrush current = Brush("LineNumberCurrentBrush");
+        IBrush plain = Brush(BrushKeys.LineNumber);
+        IBrush current = Brush(BrushKeys.LineNumberCurrent);
         Pen chevron = new(plain, 1.2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
         foreach (VisualLine line in view.VisualLines)
         {
@@ -128,7 +128,7 @@ internal sealed class Gutter : AbstractMargin
                     path.LineTo(new Point(8, centre + 5));
                     path.EndFigure(true);
                 }
-                context.DrawGeometry(Brush("RunBrush"), null, play);
+                context.DrawGeometry(Brush(BrushKeys.Run), null, play);
             }
 
             if (FoldOn(first.LineNumber) is { } fold && (fold.IsFolded || hovered))

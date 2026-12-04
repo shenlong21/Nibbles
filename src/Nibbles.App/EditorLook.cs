@@ -19,9 +19,9 @@ internal static class EditorLook
     public static void Apply(TextEditor editor)
     {
         editor.Options.LineHeightFactor = TextSizes.EditorLeading;
-        editor[!TextEditor.FontFamilyProperty] = editor.GetResourceObservable("CodeFont").ToBinding();
-        editor[!TextEditor.BackgroundProperty] = editor.GetResourceObservable("EditorBrush").ToBinding();
-        editor[!TextEditor.ForegroundProperty] = editor.GetResourceObservable("EditorTextBrush").ToBinding();
+        editor[!TextEditor.FontFamilyProperty] = editor.GetResourceObservable(ResourceKeys.CodeFont).ToBinding();
+        editor[!TextEditor.BackgroundProperty] = editor.GetResourceObservable(BrushKeys.Editor).ToBinding();
+        editor[!TextEditor.ForegroundProperty] = editor.GetResourceObservable(BrushKeys.EditorText).ToBinding();
     }
 
     /// <summary>Highlights by the file's extension, following the theme; returns the language's name.</summary>
@@ -59,11 +59,11 @@ internal static class EditorLook
     private static void Theme(TextEditor editor, TextMate.Installation? textMate)
     {
         textMate?.SetTheme(Themes.Syntax(editor.ActualThemeVariant));
-        editor.TextArea.TextView.CurrentLineBackground = Find(editor, "LineBrush");
+        editor.TextArea.TextView.CurrentLineBackground = Find(editor, BrushKeys.Line);
         editor.TextArea.TextView.CurrentLineBorder = new Pen(Brushes.Transparent);
-        editor.TextArea.SelectionBrush = Find(editor, "EditorSelectionBrush");
+        editor.TextArea.SelectionBrush = Find(editor, BrushKeys.EditorSelection);
         editor.TextArea.SelectionForeground = null;
-        editor.TextArea.Caret.CaretBrush = Find(editor, "CaretBrush");
+        editor.TextArea.Caret.CaretBrush = Find(editor, BrushKeys.Caret);
         editor.TextArea.TextView.Redraw();
     }
 

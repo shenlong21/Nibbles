@@ -30,6 +30,7 @@
     <ProjectReference Include="../Nibbles.Core/Nibbles.Core.csproj" />
     <ProjectReference Include="../Nibbles.Ui/Nibbles.Ui.csproj" />
     <Using Include="Nibbles.Ui" />
+    <Using Include="Nibbles.Core.Theming" />
     <ProjectReference Include="../Nibbles.Terminal/Nibbles.Terminal.csproj" />
   </ItemGroup>
 </Project>

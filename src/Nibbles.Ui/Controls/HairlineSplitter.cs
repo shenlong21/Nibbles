@@ -48,7 +48,7 @@ public sealed class HairlineSplitter : GridSplitter
     {
         base.Render(context);
         bool lit = dragging || IsPointerOver;
-        IBrush line = Theming.Brush(this, lit ? "AccentBrush" : "BorderLineBrush");
+        IBrush line = Theming.Brush(this, lit ? BrushKeys.Accent : BrushKeys.BorderLine);
         bool vertical = Bounds.Height > Bounds.Width;
         Rect rect = vertical
             ? new Rect((Bounds.Width - Hairlines.Width) / 2, 0, lit ? Hairlines.Thick : Hairlines.Width, Bounds.Height)
