@@ -3,6 +3,7 @@
 A lightweight IDE for scripts and text files (C#, .NET 10, Avalonia).
 Scope and milestones are in `REQUIREMENTS.md`.
 What is done, what is wrong and what is planned, and how to pick the work up, is in `docs/STATUS.md` (read its Handover section first).
+How the code is put together (projects, feature folders, controllers, the rules that hold them) is in `docs/architecture.md`.
 
 The visual reference is `reference/passenger-look.png` (local only, ignored by Git).
 
@@ -20,14 +21,14 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
   opacity is a token from `src/Nibbles.Ui/Design` (`Gaps`, `Sizes`, `Radii`, `TextSizes`, `Fades`, `Hairlines`, `Insets`,
   `PopupFrame`). XAML takes the same from `Design/Tokens.axaml` (`{StaticResource Gap.Normal}`). A new step is added to both.
   A line that draws by pixels may say `// design-rule: drawn`.
-- Colours come from a theme's palette (`Themes/palettes`, worked out in `Nibbles.Core/Theming`, see `docs/themes.md`) and are
+- Colours come from a theme's palette (`src/Nibbles.App/Themes/palettes`, worked out in `Nibbles.Core/Theming`, see `docs/themes.md`) and are
   used by brush name, never written in a style, a window or code. A new brush is made in `ThemeBuilder`.
 - Shortcuts are named once in `Ui/Shortcuts.cs`; the menu, the tips and the welcome screen take them from there.
 - Use what exists before making another. `src/Nibbles.Ui` is the design system: the tokens, `Icons.axaml`, `Styles.axaml`
   (what every control takes) and the shared controls: `Tips.Set` for a button's tip, `EmptyState` for an empty panel,
   `Banner` for a notice over an editor, `InfoCard` for a card, `ToolButton`, `CopyButton`, `HairlineSplitter`,
   `DialogWindow` and `Dialogs` (with `Dialogs.WithFooter`), `Icons.Get`. A style only one feature uses stays in the App's
-  `App.axaml`. In the App: `HoverHost` for hover, `DiagnosticMarks` for problems.
+  `App.axaml`. In the App's `Editors/`: `HoverHost` for hover, `DiagnosticMarks` for problems.
 - `Nibbles.Ui` never takes the App, the Terminal or AvaloniaEdit (`LayeringTests`); something shared that needs them
   belongs elsewhere.
 - `dotnet test Nibbles.slnx` runs them all: `tests/Nibbles.UnitTests` (Core's logic, no window) and `tests/Nibbles.Tests`
@@ -52,3 +53,5 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
   controller. A folder is not named as a type is (`Git`, `Search`, `Settings`, `Terminal`): the namespace would hide it.
 - `LayeringTests` holds what each assembly may stand on: Core never takes Avalonia or the App, no library takes the App. A
   new project adds its row there.
+- Moving, extracting or renaming code: load the `dotnet:csharp-refactoring` skill first, and keep the order of what runs
+  and every name read from outside the code (XAML, JSON, resource paths).

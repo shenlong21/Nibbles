@@ -121,7 +121,8 @@ tool, blame, a branch graph, WSL, Explorer right-click, auto-update.
 
 ## Handover: for the next agent
 
-Read this, then `CLAUDE.md` (the project rules), `REQUIREMENTS.md` (what it should do) and `docs/themes.md` (how a look is made).
+Read this, then `CLAUDE.md` (the project rules), `docs/architecture.md` (how the code is put together), `REQUIREMENTS.md`
+(what it should do) and `docs/themes.md` (how a look is made).
 
 ### What the owner wants, and how
 - **Ask when in doubt; do not assume.** This is a standing instruction. Use the question tool for choices that are the owner's
@@ -162,17 +163,10 @@ Read this, then `CLAUDE.md` (the project rules), `REQUIREMENTS.md` (what it shou
 - Test material: a scratch folder with a `.ps1`, a `.sh` and a small Git repo with one modified file in the temp directory.
 
 ### Where things are
-- `src/Nibbles.Core`: no UI. `Theming/` (`Colour`, `ThemePalette`, `ThemeBuilder`: palette to every colour), `Lsp/` (JSON-RPC
-  connection, session, server registry and install, readers of server answers), `Git.cs`, `Json.cs`, `LargeText.cs`,
-  `Diagnostics.cs`, `HoverMarkdown.cs`, `TextFile.cs`, `Workspace.cs`.
-- `src/Nibbles.Ui`: the design system. `Design/` (tokens, mirrored by `Design/Tokens.axaml`), `Icons.axaml`, `Styles.axaml`
-  (the styles every control takes), `Controls/` (the shared controls and dialogs).
-- `src/Nibbles.App`: the window. `Ui/Themes.cs` (loads palettes, builds each variant's resources, TextMate colours),
-  `Ui/` (what is still the App's: themes, shortcuts, hover and problem marks), `App.axaml` (the features' own styles), `Lsp/` (the hub, a file's sync, typing,
-  hover, the window's side), `EditorTab*.cs`, `DiffTab.cs`, `GitPanel.cs`, `MainWindow*.cs`, `Themes/palettes/*.json`.
-- `src/Nibbles.Terminal`: the terminal (from Passenger's).
-- Brushes are looked up by key (`PanelBrush`, `TextBrush`, ...). To add a colour: make it in `ThemeBuilder.Build`, use it by key.
-  To add a theme: a palette JSON (`docs/themes.md`); built-ins go in `Themes/palettes` (embedded by a glob in the csproj).
+- `docs/architecture.md`: the projects, the Core and App feature folders, the controllers and their seams, and the rules
+  that hold them. Read it before moving or adding code.
+- Brushes are looked up by key (`BrushKeys`). To add a colour: make it in `ThemeBuilder.Build`, add its key to `BrushKeys`.
+  To add a theme: a palette JSON (`docs/themes.md`); built-ins go in `src/Nibbles.App/Themes/palettes` (embedded by a glob).
 
 ### Things learned the hard way
 - **PowerShell Editor Services does not answer over its standard streams** when started as here; it works over a **named pipe**

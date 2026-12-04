@@ -1,0 +1,81 @@
+# Architecture
+
+How Nibbles is put together, and the rules that keep it that way. Its shape follows Passenger's (MIT): a project where a
+boundary needs holding, a feature folder with a controller in the App, one home for each kind of key. It is kept smaller,
+as Nibbles is.
+
+## Projects
+
+| Project | What it is | May stand on |
+|---|---|---|
+| `src/Nibbles.Core` | The logic that needs no window: files, text, Git, LSP, SSH, sessions, themes worked out from palettes. | nothing of ours, no Avalonia |
+| `src/Nibbles.Ui` | The design system: the tokens, the icons, the styles every control takes, and the controls shared across features. | Core |
+| `src/Nibbles.Terminal` | The terminal control (from Passenger's). | Avalonia only |
+| `src/Nibbles.App` | The window: the features, and the shell that puts them together. | everything above |
+| `tests/Nibbles.UnitTests` | Core's logic, with no window. | Core |
+| `tests/Nibbles.Tests` | The rules (design, theme, keys, layering), and what needs the built app. | everything |
+
+`LayeringTests` fails when an assembly takes what its row forbids. A new project adds its row there.
+
+## Core: feature folders
+
+Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type is (a namespace `Git` would hide the class
+`Git`).
+
+| Folder | Holds |
+|---|---|
+| `Text/` | a file's text and encoding (`TextFile`), very long lines (`LargeText`), folds, JSON, problems (`Diagnostics`) |
+| `Files/` | the one whole-file writer (`AtomicFile`), the folder's files (`Workspace`), find in files (`Search`) |
+| `SourceControl/` | Git, through the person's `git` |
+| `Remote/` | saved connections, SSH and its password helper, the private clipboard |
+| `Scripts/` | the shells a script or a terminal runs in |
+| `State/` | the session: the window's layout and each folder's tabs |
+| `Lsp/` | the language servers: the connection, the session, the servers and their install, a hover's Markdown |
+| `Theming/` | palettes, the colours worked out from them (`ThemeBuilder`), and `BrushKeys` |
+
+## Ui: the design system
+
+- `Design/`: the tokens (`Gaps`, `Sizes`, `Radii`, `TextSizes`, `Fades`, `Hairlines`, `Insets`, `PopupFrame`, `Shadows`),
+  mirrored for XAML in `Design/Tokens.axaml`.
+- `Icons.axaml`, and `Styles.axaml`: the styles every control takes, whichever feature it is in.
+- `Keys/`: `StyleClasses`, `IconKeys`, `ResourceKeys` (the brushes' home, `BrushKeys`, is in Core beside `ThemeBuilder`).
+- `Controls/`: `Banner`, `CopyButton`, `DialogWindow` and `Dialogs` (with `WithFooter`), `Draggable`, `EmptyState`,
+  `HairlineSplitter`, `Icons`, `InfoCard`, `StatusItem`, `Theming`, `Tips`, `ToolButton`, `Underlines`.
+
+## App: features and the shell
+
+A feature is a folder and a namespace, `Nibbles.App.<Feature>`. One that does work has a controller, and the window answers
+what the controller asks through one interface, which it implements in a file of its own (`Shell/MainWindow.<Feature>.cs`).
+The window does none of a feature's work. A feature that is only a view (`Welcome/`, `Preferences/`) has no controller.
+
+| Folder | Controller | Seam | Holds |
+|---|---|---|---|
+| `SourceControl/` | `SourceControlController` | `ISourceControlHost` | the Source Control view (as VS Code's), diffs, branches |
+| `Terminals/` | `TerminalsController` | `ITerminalsHost` | the terminal panel, running a script, a login's terminal |
+| `Connections/` | `ConnectionsController` | `IConnectionsHost` | saved servers, logging in, a password on the clipboard |
+| `FindInFiles/` | `SearchController` | `ISearchHost` | find in files |
+| `Explorer/` | `ExplorerController` | `IExplorerHost` | the tree, its filter, new, rename and delete |
+| `Editors/` | (the tab is the editor) | | the editor tab, gutter, sticky lines, colours, Markdown, hover and problem marks |
+| `Editors/LanguageServers/` | `LanguageServersController` | `ILanguageServersHost` | a file's server, installing one, definitions, rename, format |
+| `Shell/` | `TabsController` | `ITabsHost` | the window: layout, the tab bar, menus, the command palette, the status bar, session |
+| `Welcome/`, `Preferences/` | | | the welcome page, the settings window |
+
+A controller takes another feature's controller where it needs it (Connections takes Terminals to log in), never its
+controls. What several features share but is not the design system stays at the App's root: `ITab`, `FileLook`,
+`GitLook`, `Settings`, `Product`, `ProjectNames`, `Ui/Themes.cs`, `Ui/Shortcuts.cs`.
+
+## Rules the build and the tests hold
+
+| Rule | Held by |
+|---|---|
+| A warning is an error, the code style's included, and is fixed at its cause. | `Directory.Build.props` |
+| A banned call fails the build, saying what to call instead (a whole file is written only through `AtomicFile`). | `src/BannedSymbols.txt` |
+| What each assembly may stand on. | `LayeringTests` |
+| No number of its own where a token stands; no colour outside the themes. | `DesignRulesTests`, `ThemeTests` |
+| Every key in its home: C# writes the constant, XAML the words the home holds; no class without a style. | `KeyRulesTests` |
+
+## Moving code
+
+Use the `dotnet:csharp-refactoring` skill for a move, an extraction or a rename: classify it, find the bindings, keep the
+order of what runs and every name read from outside the code (XAML, JSON, resource paths), then build and test. A
+refactor changes structure only.
