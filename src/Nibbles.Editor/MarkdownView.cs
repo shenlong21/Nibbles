@@ -324,11 +324,14 @@ public sealed class MarkdownView : ScrollViewer
         {
             block.Inlines!.Add(run);
         }
+        // As Passenger's: in a box of the field's edge, rounded as a control, on the editor's ground its colours are read on.
         return new Border
         {
-            Background = Resource(BrushKeys.Panel),
+            Background = Resource(BrushKeys.Editor),
+            BorderBrush = Resource(BrushKeys.FieldBorder),
+            BorderThickness = new Thickness(Hairlines.Width),
             CornerRadius = Radii.Control,
-            Padding = new Thickness(Gaps.Group, Gaps.Normal),
+            Padding = new Thickness(Gaps.Normal, Gaps.Small),
             Child = new ScrollViewer
             {
                 HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
@@ -345,9 +348,10 @@ public sealed class MarkdownView : ScrollViewer
         {
             Add(inside.Children, child, depth + 1);
         }
+        // As Passenger's: a bar in the rules' colour, the words set back.
         return new Border
         {
-            BorderBrush = Resource(BrushKeys.Accent),
+            BorderBrush = Resource(BrushKeys.PopupBorder),
             BorderThickness = Hairlines.Bar,
             Padding = new Thickness(Gaps.Group, Gaps.Hair),
             Child = inside,
@@ -435,12 +439,17 @@ public sealed class MarkdownView : ScrollViewer
                     TableColumnAlign.Right => HorizontalAlignment.Right,
                     _ => HorizontalAlignment.Left,
                 };
+                if (rows[r].IsHeader)
+                {
+                    content.SetValue(TextElement.FontWeightProperty, FontWeight.SemiBold);
+                }
+                // The rules between cells only: the table's frame draws its edges.
                 Border cell = new()
                 {
                     BorderBrush = Resource(BrushKeys.PopupBorder),
-                    BorderThickness = new Thickness(c == 0 ? Hairlines.Width : 0, r == 0 ? Hairlines.Width : 0, Hairlines.Width, Hairlines.Width),
+                    BorderThickness = new Thickness(0, 0, c < columns - 1 ? Hairlines.Width : 0, r < rows.Count - 1 ? Hairlines.Width : 0),
                     Padding = new Thickness(Gaps.Normal, Gaps.Small),
-                    Background = rows[r].IsHeader ? Resource(BrushKeys.Panel) : null,
+                    Background = rows[r].IsHeader ? Resource(BrushKeys.Hover) : null,
                     Child = content,
                 };
                 Avalonia.Controls.Grid.SetRow(cell, r);
@@ -452,7 +461,16 @@ public sealed class MarkdownView : ScrollViewer
         {
             HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
-            Content = grid,
+            // As Passenger's: a frame round the table, rounded as a control, its header row on the hover's tint.
+            Content = new Border
+            {
+                BorderBrush = Resource(BrushKeys.PopupBorder),
+                BorderThickness = new Thickness(Hairlines.Width),
+                CornerRadius = Radii.Control,
+                ClipToBounds = true,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Child = grid,
+            },
         };
     }
 
