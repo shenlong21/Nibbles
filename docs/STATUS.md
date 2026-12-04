@@ -1,7 +1,7 @@
 # Status
 
 Where Nibbles stands: what is built, what is known to be wrong or unchecked, and what is planned. `REQUIREMENTS.md` says
-what it should do; this says how far it has got. Version 0.1.0, not yet released. Updated 2026-12-02.
+what it should do; this says how far it has got. Version 0.1.0, not yet released. Updated 2026-12-04.
 
 ## How this is being worked
 
@@ -24,19 +24,24 @@ here:
 - Very long lines: a JSON line over a million characters opens laid out in lines; any other is shown in pieces, read only.
   Files over 1 MB, or with a line over 10,000 characters, are shown without colours.
 - Problems underlined (wave, dashes, dots by severity), marked down the scrollbar, told on a hover card (Ctrl+Q at the caret).
-- Markdown preview (tables, task lists, images).
+- Markdown preview (tables, task lists, images), as Passenger's: text 14 on a 21 line, headings 20 and 17, code blocks in a
+  box of the field's edge on the editor's ground, tables framed and rounded with the header row on the hover's tint, quotes on a
+  grey bar.
 
 ### Language servers
 - PowerShell (PowerShell Editor Services, over a named pipe), Bash, YAML and JSON: problems, hover, completion, signature help,
-  Go to Definition (F12), Rename (F2), Format Document. Found on the path or in `%LOCALAPPDATA%\Nibbles\servers`; if missing, a
+  Go to Definition (F12), Rename (F2), Format Document. The completion list is Passenger's: a kind badge per row (`KindBadges`),
+  the name in the code font, the server's detail at the row's end, the documentation in a card beside the list. Found on the path or in `%LOCALAPPDATA%\Nibbles\servers`; if missing, a
   banner offers to install it after saying what it will run. A server's questions reach the user in a dialog. A server's fault
   is told in the status bar and never ends the window.
 
 ### Git
+- The view follows VS Code's Source Control (the owner's choice): the message and Commit at the top; Staged Changes, Changes
+  and Stashes as sections that fold, with counts; stage all, unstage all, several rows picked with Ctrl or Shift.
 - Changes, stage and unstage, commit, fetch, pull, push, branches, change marks in the margin, through the user's `git`.
 - Inline diff; the working tree's changes can be **edited in the diff** (removed lines locked) and are saved to the file as you
   type; staged and stash diffs are read only. An Open file button on every diff.
-- A separate Stash pane: open a stash to its files and diffs; apply, pop, drop.
+- Stashes are a section of the view: open a stash to its files and diffs; apply, pop, drop.
 
 ### Terminal and connections
 - PowerShell and Git Bash terminals in the panel or among the tabs; run a script or the selected lines from the gutter.
@@ -55,6 +60,11 @@ here:
 - Design tokens (`Design/`) for every size, gap, radius, text size and fade, with tests that fail on a number or a colour written
   in a style or window; shared components (hover card, banner, tips, empty states, splitter, copy button, error stripe).
 - Bundled fonts (JetBrains Mono, Inter), own dialog chrome, welcome screen, icon.
+- **Built from components, as Passenger is** (`docs/architecture.md`, `docs/passenger-diff.md`): tool windows declared once
+  (`ToolWindow`, `ToolHost`, `Stripe`, `ToolPane`); every bar a `ToolbarRow` of `ShrinkingRow`s whose parts give way in turn as
+  the window narrows (title bar, headers, terminal bar, dialog strip); the status bar a `StatusBar` whose items are declared;
+  every icon button from `ToolButtons`, every tip from `Tips` (keys in parentheses), every command an `AppAction`. Rule tests
+  refuse a hand-made copy of each.
 
 ### Measured (Release, Windows 11, 2026-12-02)
 - Starts in 0.56 to 0.89 s; 115 MB private working set (190 to 215 MB with shared pages); a 10 MB log opens in about 1 s.
@@ -69,14 +79,16 @@ here:
 - **Contrast and colour choices are not settled.** Passenger's look is reproduced from its own colours; Dracula is the official
   Dracula palette placed in Passenger's layering (its side panel is lighter than its editor, which Dracula's own is not).
 - **Light variants have not been looked at since the move to palettes.** Dracula has no light variant of its own and borrows Passenger's.
+- **A long signature in a card is cut, not wrapped** (the InfoCard's code boxes: the completion card and the hover alike).
 
 ## Not yet checked
 
 Built or tested, but not seen running:
 - Light themes (both); the terminal's recolouring when the theme changes in the same variant; a user-made palette file; the
   settings migration from a file that names "Dark" or "Light" as the theme.
-- YAML and JSON language servers (the install and launch code is shared with Bash, which works); signature help on screen;
-  Bash hover (the server may have no documentation for most words).
+- YAML and JSON language servers (the install and launch code is shared with Bash, which works; the YAML server is not
+  installed on the owner's machine); signature help on screen; Bash hover (the server may have no documentation for most words).
+- Restarting with the side panel hidden; a status bar message long enough to be cut beside its items.
 - The banner's Overwrite and Reload buttons, the splitter's hover colour, the copy button's "Copied" state, the stash Drop dialog.
 - Editing a line that already existed in the file, in the diff (typing on an added line and the locked removed line were checked).
 
@@ -91,7 +103,13 @@ Built or tested, but not seen running:
 3. **Check everything under *Not yet checked*.**
 4. **Fix what is under *Known to be wrong*** that can be fixed (menu shadows, wrapped-line indentation).
 
+### Not built, from REQUIREMENTS (both optional)
+- A side-by-side diff (only the inline one exists).
+- A side-by-side Markdown split (only full-width preview or source, with a toggle).
+
 ### Then
+- **Inlay hints** (a call's parameter names before its arguments, as Rider's): none of the four servers offers them; PowerShell's
+  could be made from its signature help. Deferred by the owner.
 - **First release, 0.1.0:** when the polish pass is done and the number is announced. No tag or release before.
 - **More of the language server protocol:** code actions and quick fixes, find usages, workspace symbols, semantic colours,
   ShellCheck as the Bash linter (needs `shellcheck`), TOML and other servers.
@@ -119,6 +137,7 @@ tool, blame, a branch graph, WSL, Explorer right-click, auto-update.
 | 13 | language servers (PowerShell, Bash, YAML, JSON); editing in the Git diff |
 | 14 | themes made from palettes (Passenger, Dracula, the user's own) |
 | 15 | Passenger's shared pieces: search box, option toggles, list rows and keys, menus, tags, text roles, the popup layer, the action registry, the working ring (`docs/passenger-diff.md`) |
+| 16 | Passenger's architecture: tool buttons and tips, tool windows, toolbar rows that give way, the status bar component; completion with kind badges and a card; Markdown's boxes |
 
 `git log` has each step.
 

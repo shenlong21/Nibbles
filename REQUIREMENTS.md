@@ -20,13 +20,14 @@ with a JetBrains-like feel
 
 ### Look
 Modelled on Passenger's dark UI. Every spacing, size, radius, type size and popup width is a named token
-(`src/Nibbles.App/Design`, repeated for XAML in `Tokens.axaml`), and `DesignRulesTests` fails on a number written in its
+(`src/Nibbles.Ui/Design`, repeated for XAML in `Tokens.axaml`), and `DesignRulesTests` fails on a number written in its
 place, so the look stays alike from one window to the next.
 - **Title bar:** menu, project (folder) switcher, Git branch switcher, settings button,
   window controls. Nothing else.
 - **Menu:** opens from the title bar's menu button, laid out as Passenger's: File, Edit,
   View, Navigate, Code, Run, Tools, Git, Window, Help. Only items that work.
-- **Left strip:** Explorer, Search, Git, Terminal, Connections. No right strip.
+- **Left strip:** Explorer, Git, Connections, then a rule and the Terminal. No right strip. Search is Find in Files, a popup
+  over the window (Ctrl+Shift+F), as Passenger's.
 - **Explorer:** filter box on top, file tree with icons, indentation and a clear
   selection highlight, with Passenger's row spacing. Changed files are coloured and marked with their Git status
   letter (M, A, R and so on).
@@ -82,15 +83,16 @@ place, so the look stays alike from one window to the next.
   selection (first selected line). Saves first, runs in a terminal tab.
 
 ### Git
-- Minimal panel, like VS Code's source control view, in two panes kept apart: **Git** (changes, commit) and **Stash**,
-  chosen from a dropdown in the panel's header.
+- Minimal panel, like VS Code's Source Control view: the message and Commit at the top; Staged Changes, Changes and
+  Stashes as sections that fold, each with its count; the header holds Commit, Refresh and a menu (Pull, Push, Fetch,
+  Stash Changes).
 - Status, diff, stage, commit, fetch, pull, push; switch and create branches.
 - Stash (new files included, with an optional name). A stash opens to the files it holds, each shown as a diff, and is
   applied (kept), popped or dropped.
 - Diffs are inline by default. Side-by-side is optional.
 - Change marks in the editor margin.
-- In the panel, the status letter comes first on each row, rows highlight on hover, there
-  are Stage all and Unstage all, and Ctrl or Shift+click picks several files.
+- In the panel, a row is the file's icon, its name, its folder set back and its status letter at the end, as VS Code's;
+  rows highlight on hover, there are Stage all and Unstage all, and Ctrl or Shift+click picks several files.
 
 ### Session
 - One folder per window; multiple windows allowed.
