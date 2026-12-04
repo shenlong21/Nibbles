@@ -1,0 +1,45 @@
+using Avalonia.Input;
+
+namespace Nibbles.App.Shell;
+
+/// <summary>A command of the window, declared once (<see cref="MainWindow"/>'s Actions): its name, the keys that run it (from
+/// <see cref="Shortcuts"/>), what it does and when it can. The menu shows it (greyed while it cannot run, ticked while it is
+/// on), the command palette lists it while it can run, and the window hears its keys; a tip names its keys.</summary>
+internal sealed class AppAction(string name, string? keys, Action run)
+{
+    private KeyGesture? gesture;
+    private KeyGesture? also;
+
+    public string Name { get; } = name;
+
+    public string? Keys { get; } = keys;
+
+    /// <summary>Whether it can run now: the menu greys it and the palette leaves it out while it cannot.</summary>
+    public Func<bool> Can { get; init; } = () => true;
+
+    /// <summary>The palette's words for it, where they say more than the menu's ("Show Explorer", "Git: Fetch").</summary>
+    public string? Palette { get; init; }
+
+    /// <summary>Whether the window hears its keys; false where the editor, a language server or the terminal hears them.</summary>
+    public bool Heard { get; init; } = true;
+
+    /// <summary>Other keys the window hears for it, not shown.</summary>
+    public string? AlsoKeys { get; init; }
+
+    /// <summary>For one that turns something on and off, whether it is on: the menu ticks it.</summary>
+    public Func<bool>? On { get; init; }
+
+    public void Run() => run();
+
+    /// <summary>Whether a press is its keys, where the window hears them.</summary>
+    public bool Matches(KeyEventArgs e)
+    {
+        if (!Heard || Keys is null)
+        {
+            return false;
+        }
+        gesture ??= KeyWords.Gesture(Keys);
+        also ??= AlsoKeys is null ? null : KeyWords.Gesture(AlsoKeys);
+        return gesture.Matches(e) || also?.Matches(e) == true;
+    }
+}

@@ -65,6 +65,7 @@ internal sealed partial class MainWindow : Window
         // A password does not outlive the window that put it on the clipboard.
         Closed += (_, _) => connections.ClearCopiedSecret();
         scm = new SourceControlController(this, GitChanges, BranchButton, BranchName, BranchStatusPanel, BranchStatus, ChangesStatus);
+        StartActions();
         StartCommands();
         StartMenu();
         StartMoving();
@@ -329,63 +330,9 @@ internal sealed partial class MainWindow : Window
                 return;
             }
         }
-        if (e.Key == Key.Z && e.KeyModifiers == KeyModifiers.Alt && e.Source is not TerminalView)
+        if (e.Source is not TerminalView)
         {
-            e.Handled = true;
-            ToggleWordWrap();
-            return;
-        }
-        if (e.Key == Key.F && e.KeyModifiers == (KeyModifiers.Shift | KeyModifiers.Alt) && e.Source is not TerminalView)
-        {
-            e.Handled = true;
-            languageServers.FormatDocument();
-            return;
-        }
-        if (e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift) && e.Source is not TerminalView)
-        {
-            Action? view = e.Key switch
-            {
-                Key.P => ShowCommands,
-                Key.F => FindInFiles,
-                Key.E => () => ShowView(ExplorerStrip),
-                Key.G => () => ShowView(GitStrip),
-                Key.V => TogglePreview,
-                Key.T => tabBar.ReopenClosed,
-                Key.Tab => tabBar.ReopenClosed,
-                Key.N => NewWindow,
-                _ => null,
-            };
-            if (view is not null)
-            {
-                e.Handled = true;
-                view();
-                return;
-            }
-        }
-        if (e.KeyModifiers != KeyModifiers.Control || e.Source is TerminalView)
-        {
-            return;
-        }
-        Action? action = e.Key switch
-        {
-            Key.S => () => Active?.Save(),
-            Key.W => () => tabBar.Close(tabBar.Selected),
-            Key.O => () => OnOpenFile(this, new RoutedEventArgs()),
-            Key.K => () => OnOpenFolder(this, new RoutedEventArgs()),
-            Key.B => () => ShowSidePanel(!SidePanel.IsVisible),
-            Key.P => GoToFile,
-            Key.G => GoToLine,
-            Key.Q => () => Active?.Hover.ShowAtCaret(),
-            Key.H => () => Active?.Find(replace: true),
-            Key.OemComma => ShowSettings,
-            Key.PageDown => () => tabBar.Move(1),
-            Key.PageUp => () => tabBar.Move(-1),
-            _ => null,
-        };
-        if (action is not null)
-        {
-            e.Handled = true;
-            action();
+            HearAction(e);
         }
     }
 

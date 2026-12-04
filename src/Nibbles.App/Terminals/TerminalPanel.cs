@@ -22,7 +22,7 @@ internal sealed class TerminalPanel : DockPanel
     {
         this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.TerminalBackground).ToBinding();
 
-        Button add = Flat("＋", "New terminal (Ctrl+Shift+`)");
+        Button add = Flat("＋", "New terminal", Shortcuts.NewTerminal);
         add.Click += (_, _) => Open(ShellType.PowerShell);
         Button choose = Flat(null, "New terminal of another shell");
         choose.Content = new PathIcon { Data = FileLook.Icon(IconKeys.ChevronDown), Width = Sizes.IconTiny, Height = Sizes.IconTiny };
@@ -32,7 +32,7 @@ internal sealed class TerminalPanel : DockPanel
             menu.Items.Add(ListMenus.Item(Shells.Name(type), () => Open(type)));
         }
         choose.Flyout = menu;
-        Button hide = Flat(null, "Hide (Ctrl+`)");
+        Button hide = Flat(null, "Hide", Shortcuts.Terminal);
         hide.Content = new PathIcon { Data = FileLook.Icon(IconKeys.Minimize), Width = Sizes.IconTiny, Height = Sizes.IconTiny };
         hide.Click += (_, _) => HideRequested?.Invoke();
 
@@ -147,10 +147,10 @@ internal sealed class TerminalPanel : DockPanel
         Task.WaitAll(ending, TimeSpan.FromSeconds(3));
     }
 
-    private static Button Flat(string? text, string tip)
+    private static Button Flat(string? text, string tip, string? keys = null)
     {
         Button button = new() { Classes = { StyleClasses.Flat }, Content = text, Margin = new Thickness(Gaps.Hair, Gaps.Tight) };
-        ToolTip.SetTip(button, tip);
+        Tips.Set(button, tip, keys);
         return button;
     }
 

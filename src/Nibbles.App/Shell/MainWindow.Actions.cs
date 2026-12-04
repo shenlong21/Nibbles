@@ -1,0 +1,233 @@
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Nibbles.App.Terminals;
+using Nibbles.Editor.LanguageServers;
+using Nibbles.Core.Scripts;
+
+namespace Nibbles.App.Shell;
+
+/// <summary>The window's commands, each declared once (<see cref="AppAction"/>): the menu, the command palette, the keys the
+/// window hears and the tips all read them from here.</summary>
+internal sealed partial class MainWindow
+{
+    private Actions actions = null!;
+
+    private void StartActions() => actions = new Actions(this);
+
+    /// <summary>Runs the command whose keys a press is, where the window hears them: as before the registry, a command's keys
+    /// run it whether or not the menu would grey it (it does nothing where there is nothing to do).</summary>
+    private bool HearAction(KeyEventArgs e)
+    {
+        foreach (AppAction action in actions.All)
+        {
+            if (action.Matches(e))
+            {
+                e.Handled = true;
+                action.Run();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>A command's item in the menu: its keys at its end, greyed while it cannot run, ticked while it is on.</summary>
+    private static MenuItem Entry(AppAction action) => action.On is { } on
+        ? ListMenus.Toggle(action.Name, on(), action.Run, action.Keys)
+        : ListMenus.Item(action.Name, action.Run, action.Keys, action.Can());
+
+    /// <summary>Every command, in the order the palette lists them: those of the file shown first.</summary>
+    private sealed class Actions(MainWindow w)
+    {
+        private static readonly RoutedEventArgs None = new();
+
+        private bool File => w.Active is not null;
+
+        private bool Source => w.Active is { Previewing: false };
+
+        private bool Ready => Source && w.Active?.Language?.State == LspState.Ready;
+
+        private bool Repository => w.scm.Repository is not null;
+
+        // The file shown.
+        public AppAction RunScript { get; } = new("Run Script or Selection", null, () => w.terminal.Run(w.Active!, w.Active!.Selection))
+        {
+            Can = () => w.Active is { } tab && Shells.ForScript(tab.Path) is not null,
+        };
+
+        public AppAction MarkdownPreview { get; } = new("Markdown Preview", Shortcuts.Preview, w.TogglePreview)
+        {
+            Can = () => w.Active?.IsMarkdown == true,
+            Palette = "Markdown: Toggle Preview",
+        };
+
+        public AppAction FormatJson { get; } = new("JSON: Format Document", Shortcuts.FormatDocument, () => w.Active?.FormatJson())
+        {
+            Can = () => w.Active is { IsJson: true },
+            Heard = false,
+        };
+
+        public AppAction GoToDefinition { get; } = new("Go to Definition", Shortcuts.GoToDefinition, w.languageServers.GoToDefinition)
+        {
+            Can = () => w.actions.Ready,
+            Heard = false,
+        };
+
+        public AppAction RenameSymbol { get; } = new("Rename Symbol…", Shortcuts.RenameSymbol, w.languageServers.RenameSymbol)
+        {
+            Can = () => w.actions.Ready,
+            Heard = false,
+        };
+
+        public AppAction FormatDocument { get; } = new("Format Document", Shortcuts.FormatDocument, w.languageServers.FormatDocument)
+        {
+            Can = () => w.actions.Source && (w.Active?.IsJson == true || w.actions.Ready),
+        };
+
+        // Files and the window.
+        public AppAction GoToFile { get; } = new("Go to File…", Shortcuts.GoToFile, w.GoToFile);
+
+        public AppAction FindInFiles { get; } = new("Find in Files", Shortcuts.FindInFiles, w.FindInFiles);
+
+        public AppAction OpenFolder { get; } = new("Open Folder…", Shortcuts.OpenFolder, () => w.OnOpenFolder(w, None));
+
+        public AppAction OpenFile { get; } = new("Open File…", Shortcuts.OpenFile, () => w.OnOpenFile(w, None));
+
+        public AppAction NewFile { get; } = new("New File…", null, () => w.explorer.Create(folder: false));
+
+        public AppAction Save { get; } = new("Save", Shortcuts.Save, () => w.Active?.Save()) { Can = () => w.actions.File };
+
+        public AppAction SaveAll { get; } = new("Save All", null, () => w.tabBar.SaveAll()) { Can = () => w.tabBar.Count > 0 };
+
+        public AppAction CloseTab { get; } = new("Close Tab", Shortcuts.CloseTab, () => w.tabBar.Close(w.tabBar.Selected)) { Can = () => w.tabBar.Count > 0 };
+
+        public AppAction CloseAll { get; } = new("Close All Tabs", null, () => w.tabBar.CloseAll())
+        {
+            Can = () => w.tabBar.All.Any(tab => tab is not TerminalTab),
+        };
+
+        public AppAction ReopenClosed { get; } = new("Reopen Closed Tab", Shortcuts.ReopenTab, () => w.tabBar.ReopenClosed())
+        {
+            Can = () => w.tabBar.CanReopen,
+            AlsoKeys = "Ctrl+Shift+Tab",
+        };
+
+        public AppAction SidePanel { get; } = new("Side Panel", Shortcuts.SidePanel, () => w.ShowSidePanel(!w.SidePanel.IsVisible))
+        {
+            Palette = "Toggle Side Panel",
+        };
+
+        public AppAction Terminal { get; } = new("Terminal", Shortcuts.Terminal, () => w.terminal.Toggle())
+        {
+            Palette = "Toggle Terminal",
+            Heard = false,
+        };
+
+        public AppAction NewPowerShell { get; } = new("New PowerShell Terminal", Shortcuts.NewTerminal, () => w.terminal.New(ShellType.PowerShell))
+        {
+            Heard = false,
+        };
+
+        public AppAction NewGitBash { get; } = new("New Git Bash Terminal", null, () => w.terminal.New(ShellType.GitBash));
+
+        public AppAction Explorer { get; } = new("Explorer", Shortcuts.Explorer, () => w.ShowView(w.ExplorerStrip)) { Palette = "Show Explorer" };
+
+        public AppAction Git { get; } = new("Git", Shortcuts.Git, () => w.ShowView(w.GitStrip)) { Palette = "Show Git" };
+
+        public AppAction Connections { get; } = new("Connections", null, () => w.ShowView(w.ConnectionsStrip)) { Palette = "Show Connections" };
+
+        public AppAction Settings { get; } = new("Settings…", Shortcuts.Settings, w.ShowSettings);
+
+        public AppAction GoToLine { get; } = new("Go to Line…", Shortcuts.GoToLine, w.GoToLine) { Can = () => w.actions.File };
+
+        public AppAction NewWindow { get; } = new("New Window", Shortcuts.NewWindow, w.NewWindow);
+
+        public AppAction Exit { get; } = new("Exit", null, w.Close);
+
+        // Git.
+        public AppAction Commit { get; } = new("Commit…", null, () => w.ShowView(w.GitStrip)) { Can = () => w.actions.Repository, Palette = "Git: Commit…" };
+
+        public AppAction Fetch { get; } = new("Fetch", null, () => w.scm.Run(r => r.FetchAsync(), false)) { Can = () => w.actions.Repository, Palette = "Git: Fetch" };
+
+        public AppAction Pull { get; } = new("Pull", null, () => w.scm.Run(r => r.PullAsync(), true)) { Can = () => w.actions.Repository, Palette = "Git: Pull" };
+
+        public AppAction Push { get; } = new("Push", null, () => w.scm.Run(r => r.PushAsync(w.scm.Status!), false))
+        {
+            Can = () => w.scm.Status is not null,
+            Palette = "Git: Push",
+        };
+
+        public AppAction StashAll { get; } = new("Stash All Changes", null, () => w.scm.Run(r => r.StashAsync(string.Empty), true))
+        {
+            Can = () => w.scm.Status is { } s && s.Staged.Count + s.Unstaged.Count > 0,
+            Palette = "Git: Stash All Changes",
+        };
+
+        public AppAction PopStash { get; } = new("Pop Latest Stash", null, () => w.scm.Run(r => r.PopAsync(w.scm.Stashes[0]), true))
+        {
+            Can = () => w.scm.Stashes.Count > 0,
+            Palette = "Git: Pop Latest Stash",
+        };
+
+        public AppAction Branches { get; } = new("Branches…", null, () => w.scm.ShowBranches()) { Can = () => w.actions.Repository, Palette = "Git: Branches…" };
+
+        // Editing, the editor's own keys.
+        public AppAction Undo { get; } = new("Undo", Shortcuts.Undo, () => w.Active?.Editor.Undo())
+        {
+            Can = () => w.actions.Source && w.Active!.Editor.CanUndo,
+            Heard = false,
+        };
+
+        public AppAction Redo { get; } = new("Redo", Shortcuts.Redo, () => w.Active?.Editor.Redo())
+        {
+            Can = () => w.actions.Source && w.Active!.Editor.CanRedo,
+            Heard = false,
+        };
+
+        public AppAction Cut { get; } = new("Cut", Shortcuts.Cut, () => w.Active?.Editor.Cut()) { Can = () => w.actions.Source, Heard = false };
+
+        public AppAction Copy { get; } = new("Copy", Shortcuts.Copy, () => w.Active?.Editor.Copy()) { Can = () => w.actions.Source, Heard = false };
+
+        public AppAction Paste { get; } = new("Paste", Shortcuts.Paste, () => w.Active?.Editor.Paste()) { Can = () => w.actions.Source, Heard = false };
+
+        public AppAction SelectAll { get; } = new("Select All", Shortcuts.SelectAll, () => w.Active?.Editor.SelectAll()) { Can = () => w.actions.Source, Heard = false };
+
+        public AppAction Find { get; } = new("Find", Shortcuts.Find, () => w.Active?.Find(replace: false)) { Can = () => w.actions.Source, Heard = false };
+
+        public AppAction Replace { get; } = new("Replace", Shortcuts.Replace, () => w.Active?.Find(replace: true)) { Can = () => w.actions.Source };
+
+        public AppAction WordWrap { get; } = new("Word Wrap", Shortcuts.WordWrap, w.ToggleWordWrap) { On = () => w.settings.WordWrap };
+
+        public AppAction CommandPalette { get; } = new("Command Palette…", Shortcuts.Commands, w.ShowCommands);
+
+        public AppAction NextTab { get; } = new("Next Tab", Shortcuts.NextTab, () => w.tabBar.Move(1)) { Can = () => w.tabBar.Count > 1 };
+
+        public AppAction PreviousTab { get; } = new("Previous Tab", Shortcuts.PreviousTab, () => w.tabBar.Move(-1)) { Can = () => w.tabBar.Count > 1 };
+
+        public AppAction QuickInfo { get; } = new("Quick Information", Shortcuts.QuickInfo, () => w.Active?.Hover.ShowAtCaret()) { Can = () => w.actions.Source };
+
+        public AppAction Complete { get; } = new("Trigger Completion", Shortcuts.Complete, () => w.Active?.Complete()) { Can = () => w.actions.Ready, Heard = false };
+
+        public AppAction FoldAll { get; } = new("Fold All", null, () => w.Active?.FoldAll(true)) { Can = () => w.actions.Source };
+
+        public AppAction UnfoldAll { get; } = new("Unfold All", null, () => w.Active?.FoldAll(false)) { Can = () => w.actions.Source };
+
+        public AppAction NewConnection { get; } = new("New Connection…", null, () => w.connections.Edit(null));
+
+        public AppAction About { get; } = new("About Nibbles", null, async () => await Dialogs.TellAsync(w, "About Nibbles",
+            $"Nibbles {Product.Version}\nA lightweight IDE for scripts and text files.\nMIT licence."));
+
+        /// <summary>Every command, the palette's order.</summary>
+        public IReadOnlyList<AppAction> All => all ??=
+        [
+            RunScript, MarkdownPreview, FormatJson, GoToDefinition, RenameSymbol, FormatDocument,
+            GoToFile, FindInFiles, OpenFolder, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, ReopenClosed,
+            SidePanel, Terminal, NewPowerShell, NewGitBash, Explorer, Git, Connections, Settings, GoToLine, NewWindow,
+            Commit, Fetch, Pull, Push, StashAll, PopStash, Branches,
+            Undo, Redo, Cut, Copy, Paste, SelectAll, Find, Replace, WordWrap, CommandPalette, NextTab, PreviousTab,
+            QuickInfo, Complete, FoldAll, UnfoldAll, NewConnection, About, Exit,
+        ];
+
+        private IReadOnlyList<AppAction>? all;
+    }
+}

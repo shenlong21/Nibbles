@@ -3,14 +3,10 @@ using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Nibbles.Editor;
-using Nibbles.Editor.LanguageServers;
 
 using Nibbles.App.SourceControl;
-using Nibbles.App.Terminals;
 
 using Nibbles.App.Preferences;
-using Nibbles.Core.Scripts;
-using Nibbles.Core.SourceControl;
 using static Nibbles.Ui.ListMenus;
 
 namespace Nibbles.App.Shell;
@@ -27,88 +23,47 @@ internal sealed partial class MainWindow
 
     private MenuFlyout BuildMenu()
     {
-        EditorTab? editor = Active;
-        bool file = editor is not null;
-        bool source = editor is { Previewing: false };
-        bool repository = scm.Repository is not null;
-        RoutedEventArgs none = new();
-
+        Actions a = actions;
         MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
         menu.Items.Add(Sub("File",
-            Item("New File…", () => explorer.Create(folder: false)),
-            Item("Open Folder…", () => OnOpenFolder(this, none), Shortcuts.OpenFolder),
-            Item("Open File…", () => OnOpenFile(this, none), Shortcuts.OpenFile),
-            Item("New Window", NewWindow, Shortcuts.NewWindow),
+            Entry(a.NewFile), Entry(a.OpenFolder), Entry(a.OpenFile), Entry(a.NewWindow),
             null,
-            Item("Save", () => editor?.Save(), Shortcuts.Save, file),
-            Item("Save All", tabBar.SaveAll, enabled: tabBar.Count > 0),
-            Item("Close Tab", () => tabBar.Close(tabBar.Selected), Shortcuts.CloseTab, tabBar.Count > 0),
-            Item("Close All Tabs", tabBar.CloseAll, enabled: tabBar.All.Any(tab => tab is not TerminalTab)),
-            Item("Reopen Closed Tab", tabBar.ReopenClosed, Shortcuts.ReopenTab, tabBar.CanReopen),
+            Entry(a.Save), Entry(a.SaveAll), Entry(a.CloseTab), Entry(a.CloseAll), Entry(a.ReopenClosed),
             null,
-            Item("Settings…", ShowSettings, Shortcuts.Settings),
-            Item("Exit", Close)));
+            Entry(a.Settings), Entry(a.Exit)));
         menu.Items.Add(Sub("Edit",
-            Item("Undo", () => editor?.Editor.Undo(), Shortcuts.Undo, source && editor!.Editor.CanUndo),
-            Item("Redo", () => editor?.Editor.Redo(), Shortcuts.Redo, source && editor!.Editor.CanRedo),
+            Entry(a.Undo), Entry(a.Redo),
             null,
-            Item("Cut", () => editor?.Editor.Cut(), Shortcuts.Cut, source),
-            Item("Copy", () => editor?.Editor.Copy(), Shortcuts.Copy, source),
-            Item("Paste", () => editor?.Editor.Paste(), Shortcuts.Paste, source),
-            Item("Select All", () => editor?.Editor.SelectAll(), Shortcuts.SelectAll, source),
+            Entry(a.Cut), Entry(a.Copy), Entry(a.Paste), Entry(a.SelectAll),
             null,
-            Item("Find", () => editor?.Find(replace: false), Shortcuts.Find, source),
-            Item("Replace", () => editor?.Find(replace: true), Shortcuts.Replace, source),
-            Item("Find in Files", FindInFiles, Shortcuts.FindInFiles)));
+            Entry(a.Find), Entry(a.Replace), Entry(a.FindInFiles)));
         menu.Items.Add(Sub("View",
-            Item("Explorer", () => ShowView(ExplorerStrip), Shortcuts.Explorer),
-            Item("Git", () => ShowView(GitStrip), Shortcuts.Git),
-            Item("Connections", () => ShowView(ConnectionsStrip)),
-            Item("Terminal", terminal.Toggle, Shortcuts.Terminal),
-            Item("Side Panel", () => ShowSidePanel(!SidePanel.IsVisible), Shortcuts.SidePanel),
-            Toggle("Word Wrap", settings.WordWrap, ToggleWordWrap, Shortcuts.WordWrap),
+            Entry(a.Explorer), Entry(a.Git), Entry(a.Connections), Entry(a.Terminal), Entry(a.SidePanel), Entry(a.WordWrap),
             null,
-            Item("Command Palette…", ShowCommands, Shortcuts.Commands),
-            Item("Markdown Preview", TogglePreview, Shortcuts.Preview, editor?.IsMarkdown == true)));
+            Entry(a.CommandPalette), Entry(a.MarkdownPreview)));
         menu.Items.Add(Sub("Navigate",
-            Item("Go to File…", GoToFile, Shortcuts.GoToFile),
-            Item("Go to Line…", GoToLine, Shortcuts.GoToLine, file),
+            Entry(a.GoToFile), Entry(a.GoToLine),
             null,
-            Item("Next Tab", () => tabBar.Move(1), Shortcuts.NextTab, tabBar.Count > 1),
-            Item("Previous Tab", () => tabBar.Move(-1), Shortcuts.PreviousTab, tabBar.Count > 1)));
+            Entry(a.NextTab), Entry(a.PreviousTab)));
         menu.Items.Add(Sub("Code",
-            Item("Quick Information", () => editor?.Hover.ShowAtCaret(), Shortcuts.QuickInfo, source),
-            Item("Trigger Completion", () => editor?.Complete(), Shortcuts.Complete, source && editor?.Language?.State == LspState.Ready),
-            Item("Go to Definition", languageServers.GoToDefinition, Shortcuts.GoToDefinition, source && editor?.Language?.State == LspState.Ready),
-            Item("Rename Symbol…", languageServers.RenameSymbol, Shortcuts.RenameSymbol, source && editor?.Language?.State == LspState.Ready),
-            Item("Format Document", languageServers.FormatDocument, Shortcuts.FormatDocument, source && (editor?.IsJson == true || editor?.Language?.State == LspState.Ready)),
+            Entry(a.QuickInfo), Entry(a.Complete), Entry(a.GoToDefinition), Entry(a.RenameSymbol), Entry(a.FormatDocument),
             null,
-            Item("Fold All", () => editor?.FoldAll(true), enabled: source),
-            Item("Unfold All", () => editor?.FoldAll(false), enabled: source)));
-        menu.Items.Add(Sub("Run",
-            Item("Run Script or Selection", () => terminal.Run(editor!, editor!.Selection), enabled: file && Shells.ForScript(editor!.Path) is not null)));
+            Entry(a.FoldAll), Entry(a.UnfoldAll)));
+        menu.Items.Add(Sub("Run", Entry(a.RunScript)));
         menu.Items.Add(Sub("Tools",
-            Item("New PowerShell Terminal", () => terminal.New(ShellType.PowerShell), Shortcuts.NewTerminal),
-            Item("New Git Bash Terminal", () => terminal.New(ShellType.GitBash)),
+            Entry(a.NewPowerShell), Entry(a.NewGitBash),
             null,
-            Item("New Connection…", () => connections.Edit(null))));
-        GitStatus? status = scm.Status;
+            Entry(a.NewConnection)));
         menu.Items.Add(Sub("Git",
-            Item("Commit…", () => ShowView(GitStrip), enabled: repository),
-            Item("Fetch", () => scm.Run(r => r.FetchAsync(), false), enabled: repository),
-            Item("Pull", () => scm.Run(r => r.PullAsync(), true), enabled: repository),
-            Item("Push", () => scm.Run(r => r.PushAsync(status!), false), enabled: status is not null),
+            Entry(a.Commit), Entry(a.Fetch), Entry(a.Pull), Entry(a.Push),
             null,
-            Item("Stash All Changes", () => scm.Run(r => r.StashAsync(string.Empty), true), enabled: status is { } s && s.Staged.Count + s.Unstaged.Count > 0),
-            Item("Pop Latest Stash", () => scm.Run(r => r.PopAsync(scm.Stashes[0]), true), enabled: scm.Stashes.Count > 0),
+            Entry(a.StashAll), Entry(a.PopStash),
             null,
-            Item("Branches…", scm.ShowBranches, enabled: repository)));
+            Entry(a.Branches)));
         menu.Items.Add(Sub("Window",
             Item("Minimize", () => WindowState = WindowState.Minimized),
-            Item(WindowState == WindowState.Maximized ? "Restore" : "Maximize", () => OnMaximize(this, none))));
-        menu.Items.Add(Sub("Help",
-            Item("About Nibbles", async () => await Dialogs.TellAsync(this, "About Nibbles",
-                $"Nibbles {Product.Version}\nA lightweight IDE for scripts and text files.\nMIT licence."))));
+            Item(WindowState == WindowState.Maximized ? "Restore" : "Maximize", () => OnMaximize(this, new RoutedEventArgs()))));
+        menu.Items.Add(Sub("Help", Entry(a.About)));
         return menu;
     }
 
