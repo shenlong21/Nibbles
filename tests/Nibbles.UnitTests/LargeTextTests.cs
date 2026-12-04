@@ -1,6 +1,6 @@
 using System.Text;
-using Nibbles.Core;
 using Xunit;
+using Nibbles.Core.Text;
 
 namespace Nibbles.UnitTests;
 

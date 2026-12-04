@@ -5,7 +5,6 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
-using Nibbles.Core.Theming;
 using TextMateSharp.Internal.Themes.Reader;
 using TextMateSharp.Themes;
 

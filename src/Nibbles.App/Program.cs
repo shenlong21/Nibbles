@@ -1,5 +1,5 @@
 using Avalonia;
-using Nibbles.Core;
+using Nibbles.Core.Remote;
 
 namespace Nibbles.App;
 

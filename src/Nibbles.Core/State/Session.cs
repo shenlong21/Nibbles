@@ -1,6 +1,7 @@
 using System.Text.Json;
+using Nibbles.Core.Files;
 
-namespace Nibbles.Core;
+namespace Nibbles.Core.State;
 
 public sealed record OpenTab(string Path, int Caret, bool Preview = false);
 

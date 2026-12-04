@@ -1,6 +1,6 @@
 using Avalonia;
 using Avalonia.Media;
-using Nibbles.Core;
+using Nibbles.Core.Text;
 
 namespace Nibbles.Ui;
 

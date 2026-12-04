@@ -1,6 +1,7 @@
 using Avalonia.Controls;
-using Nibbles.Core;
 using Nibbles.App.Editors;
+using Nibbles.Core.Remote;
+using Nibbles.Core.Scripts;
 
 namespace Nibbles.App.Terminals;
 

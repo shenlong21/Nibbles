@@ -3,7 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Nibbles.Core;
+using Nibbles.Core.Remote;
 
 namespace Nibbles.App.Terminals;
 

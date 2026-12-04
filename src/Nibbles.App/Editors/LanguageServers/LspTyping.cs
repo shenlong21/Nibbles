@@ -8,7 +8,6 @@ using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
 using Nibbles.Core.Lsp;
-using Nibbles.App.Editors;
 
 namespace Nibbles.App.Editors.LanguageServers;
 

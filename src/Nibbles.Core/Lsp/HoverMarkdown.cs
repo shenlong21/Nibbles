@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Nibbles.Core;
+namespace Nibbles.Core.Lsp;
 
 /// <summary>A block of what a hover says: fenced code, or a paragraph of prose.</summary>
 public sealed record HoverBlock(bool Code, string Text, string? Language = null);

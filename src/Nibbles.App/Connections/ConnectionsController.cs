@@ -1,9 +1,8 @@
 using System.ComponentModel;
 using System.Security.Cryptography;
 using Avalonia.Threading;
-using Avalonia.Controls;
 using Nibbles.App.Terminals;
-using Nibbles.Core;
+using Nibbles.Core.Remote;
 
 namespace Nibbles.App.Connections;
 

@@ -1,4 +1,4 @@
-namespace Nibbles.Core;
+namespace Nibbles.Core.Text;
 
 /// <summary>A block that folds: the line that heads it stays, and the lines after it down to the last one go.
 /// Lines count from one.</summary>

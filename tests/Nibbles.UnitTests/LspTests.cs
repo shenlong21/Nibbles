@@ -1,9 +1,9 @@
 using System.IO.Pipelines;
 using System.Text;
 using System.Text.Json.Nodes;
-using Nibbles.Core;
 using Nibbles.Core.Lsp;
 using Xunit;
+using Nibbles.Core.Text;
 
 namespace Nibbles.UnitTests;
 

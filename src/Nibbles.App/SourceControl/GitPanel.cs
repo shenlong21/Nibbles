@@ -4,7 +4,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.VisualTree;
-using Nibbles.Core;
+using Nibbles.Core.SourceControl;
 
 namespace Nibbles.App.SourceControl;
 

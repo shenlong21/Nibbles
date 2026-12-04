@@ -2,8 +2,9 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using Nibbles.Core.Scripts;
 
-namespace Nibbles.Core;
+namespace Nibbles.Core.SourceControl;
 
 /// <summary>A stash: its place in the list, the commit it is, what it was saved from, and how long ago.</summary>
 public sealed record GitStash(string Name, string Commit, string Message, string When = "")

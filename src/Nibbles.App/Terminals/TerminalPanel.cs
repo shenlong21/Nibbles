@@ -2,9 +2,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Nibbles.Core;
+using Nibbles.Core.Remote;
+using Nibbles.Core.Scripts;
 
 namespace Nibbles.App.Terminals;
 

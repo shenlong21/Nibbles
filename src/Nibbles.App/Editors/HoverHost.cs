@@ -7,7 +7,7 @@ using Avalonia.Threading;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
-using Nibbles.Core;
+using Nibbles.Core.Text;
 
 namespace Nibbles.App.Editors;
 

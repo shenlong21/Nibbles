@@ -1,7 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
+using Nibbles.Core.Files;
 
-namespace Nibbles.Core;
+namespace Nibbles.Core.Text;
 
 public enum SaveResult
 {

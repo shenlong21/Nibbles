@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 
-namespace Nibbles.Core;
+namespace Nibbles.Core.Remote;
 
 /// <summary>
 /// Puts a secret on Windows' clipboard marked to be kept out of the clipboard's history and its cloud, and takes it

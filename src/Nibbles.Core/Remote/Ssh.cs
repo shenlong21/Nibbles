@@ -1,8 +1,9 @@
 using System.IO.Pipes;
 using System.Security.Cryptography;
 using System.Text;
+using Nibbles.Core.Scripts;
 
-namespace Nibbles.Core;
+namespace Nibbles.Core.Remote;
 
 /// <summary>What ssh is asking for.</summary>
 public enum PromptKind

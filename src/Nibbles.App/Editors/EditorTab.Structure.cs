@@ -1,9 +1,7 @@
-using Avalonia;
-using Avalonia.Media;
 using Avalonia.Threading;
 using AvaloniaEdit.Folding;
-using AvaloniaEdit.Rendering;
-using Nibbles.Core;
+using Nibbles.Core.Files;
+using Nibbles.Core.Text;
 
 namespace Nibbles.App.Editors;
 

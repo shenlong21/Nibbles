@@ -1,5 +1,6 @@
-using Nibbles.Core;
 using Xunit;
+using Nibbles.Core.Lsp;
+using Nibbles.Core.Text;
 
 namespace Nibbles.UnitTests;
 

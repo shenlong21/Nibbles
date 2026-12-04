@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Nibbles.Core;
 using Nibbles.App.Editors;
+using Nibbles.Core.State;
 
 namespace Nibbles.App.Shell;
 

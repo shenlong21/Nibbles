@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 
-namespace Nibbles.Core;
+namespace Nibbles.Core.Text;
 
 /// <summary>What is wrong with a JSON text, and where, counted from one.</summary>
 public sealed record JsonProblem(int Line, int Column, string Message);

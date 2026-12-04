@@ -1,6 +1,6 @@
 using System.Diagnostics;
-using Nibbles.Core;
 using Xunit;
+using Nibbles.Core.Remote;
 
 namespace Nibbles.Tests;
 

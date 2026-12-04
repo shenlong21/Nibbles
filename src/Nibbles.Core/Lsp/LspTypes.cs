@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using Nibbles.Core.Text;
 
 namespace Nibbles.Core.Lsp;
 

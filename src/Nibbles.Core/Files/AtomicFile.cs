@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Nibbles.Core;
+namespace Nibbles.Core.Files;
 
 /// <summary>The one way a whole file is written: beside it first, then swapped in, so that a crash or a full disk never
 /// leaves half a file where a whole one was. <c>File.WriteAll*</c> is banned everywhere else (src/BannedSymbols.txt).</summary>

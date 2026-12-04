@@ -1,8 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
-using Nibbles.Core;
 using Nibbles.Terminal;
+using Nibbles.Core.Remote;
 
 namespace Nibbles.App.Terminals;
 

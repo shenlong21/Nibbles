@@ -1,13 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Platform;
-using Avalonia.Styling;
 using AvaloniaEdit;
 using AvaloniaEdit.TextMate;
 using TextMateSharp.Grammars;
-using TextMateSharp.Internal.Themes.Reader;
-using TextMateSharp.Themes;
 
 namespace Nibbles.App.Editors;
 

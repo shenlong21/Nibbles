@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using Avalonia.Media;
-using Nibbles.Core;
+using Nibbles.Core.Files;
 
 namespace Nibbles.App.Explorer;
 

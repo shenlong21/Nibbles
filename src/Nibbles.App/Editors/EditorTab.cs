@@ -5,7 +5,10 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
 using AvaloniaEdit;
-using Nibbles.Core;
+using Nibbles.Core.Files;
+using Nibbles.Core.Scripts;
+using Nibbles.Core.SourceControl;
+using Nibbles.Core.Text;
 
 namespace Nibbles.App.Editors;
 

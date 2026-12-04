@@ -1,4 +1,5 @@
 using Xunit;
+using Nibbles.Core.State;
 
 namespace Nibbles.UnitTests;
 

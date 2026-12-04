@@ -1,10 +1,10 @@
-using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nibbles.Core.Files;
 
-namespace Nibbles.Core;
+namespace Nibbles.Core.Remote;
 
 /// <summary>A server to log in to. <see cref="Secret"/> is the password, or the key file's passphrase, as Windows
 /// encrypted it for this user; null where there is none.</summary>

@@ -1,10 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
-using Nibbles.Core;
+using Nibbles.Core.Remote;
 
 namespace Nibbles.App.Connections;
 

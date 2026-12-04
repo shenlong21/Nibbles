@@ -3,9 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Styling;
 using AvaloniaEdit;
-using Nibbles.Core;
+using Nibbles.Core.Text;
 
 namespace Nibbles.App.Editors;
 

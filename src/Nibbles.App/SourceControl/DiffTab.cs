@@ -9,8 +9,9 @@ using Avalonia.Threading;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
-using Nibbles.Core;
 using Nibbles.App.Editors;
+using Nibbles.Core.SourceControl;
+using Nibbles.Core.Text;
 
 namespace Nibbles.App.SourceControl;
 

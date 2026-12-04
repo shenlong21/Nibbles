@@ -1,6 +1,7 @@
 using System.Text;
+using Nibbles.Core.Files;
 
-namespace Nibbles.Core;
+namespace Nibbles.Core.Scripts;
 
 public enum ShellType
 {

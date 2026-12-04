@@ -2,8 +2,8 @@ using System.Text.Json.Nodes;
 using Avalonia.Threading;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
-using Nibbles.Core;
 using Nibbles.Core.Lsp;
+using Nibbles.Core.Text;
 
 namespace Nibbles.App.Editors.LanguageServers;
 

@@ -1,5 +1,5 @@
 using Avalonia.Controls;
-using Nibbles.Core;
+using Nibbles.Core.Files;
 
 namespace Nibbles.App.Shell;
 

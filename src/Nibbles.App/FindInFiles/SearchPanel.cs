@@ -2,10 +2,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Input;
-using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
-using Nibbles.Core;
+using Nibbles.Core.Files;
 
 namespace Nibbles.App.FindInFiles;
 

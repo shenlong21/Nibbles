@@ -7,7 +7,7 @@ using Avalonia.Media;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Folding;
 using AvaloniaEdit.Rendering;
-using Nibbles.Core;
+using Nibbles.Core.SourceControl;
 
 namespace Nibbles.App.Editors;
 

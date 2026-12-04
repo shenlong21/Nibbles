@@ -5,8 +5,8 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Microsoft.VisualBasic.FileIO;
-using Nibbles.Core;
 using Nibbles.App.Editors;
+using Nibbles.Core.Files;
 
 namespace Nibbles.App.Explorer;
 

@@ -1,4 +1,4 @@
-namespace Nibbles.Core;
+namespace Nibbles.Core.Files;
 
 /// <summary>What the app reads about the open folder.</summary>
 public static class Workspace

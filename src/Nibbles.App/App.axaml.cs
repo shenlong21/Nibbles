@@ -1,8 +1,8 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Nibbles.Core;
 using Nibbles.App.Shell;
+using Nibbles.Core.State;
 
 namespace Nibbles.App;
 

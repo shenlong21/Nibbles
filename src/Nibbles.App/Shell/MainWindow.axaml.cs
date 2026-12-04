@@ -1,14 +1,11 @@
-using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Nibbles.Core;
 using Nibbles.Terminal;
 using Nibbles.App.Editors;
 using Nibbles.App.Editors.LanguageServers;
@@ -22,6 +19,7 @@ using Nibbles.App.Connections;
 using Nibbles.App.FindInFiles;
 
 using Nibbles.App.Explorer;
+using Nibbles.Core.Files;
 
 namespace Nibbles.App.Shell;
 
@@ -426,7 +424,6 @@ internal sealed partial class MainWindow : Window
         }
     }
 
-
     private void OnReload(object? sender, RoutedEventArgs e) => Active?.Reload();
 
     private void OnOverwrite(object? sender, RoutedEventArgs e) => Active?.Overwrite();
@@ -447,7 +444,6 @@ internal sealed partial class MainWindow : Window
     }
 
     private void OnCloseTab(object? sender, RoutedEventArgs e) => tabBar.Close((sender as Control)?.DataContext as ITab);
-
 
     private void OnTabPressed(object? sender, PointerPressedEventArgs e)
     {

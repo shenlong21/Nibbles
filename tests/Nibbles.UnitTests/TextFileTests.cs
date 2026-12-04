@@ -1,5 +1,7 @@
 using System.Text;
 using Xunit;
+using Nibbles.Core.Files;
+using Nibbles.Core.Text;
 
 namespace Nibbles.UnitTests;
 

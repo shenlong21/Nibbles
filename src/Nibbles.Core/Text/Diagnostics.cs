@@ -1,4 +1,4 @@
-namespace Nibbles.Core;
+namespace Nibbles.Core.Text;
 
 /// <summary>How serious a diagnostic is: told apart in the editor by the shape of its underline as well as its colour.</summary>
 public enum Severity

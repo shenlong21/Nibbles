@@ -1,9 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
-using Nibbles.Core;
 using Nibbles.App.Editors;
 using Nibbles.App.Editors.LanguageServers;
 
@@ -11,6 +9,8 @@ using Nibbles.App.SourceControl;
 using Nibbles.App.Terminals;
 
 using Nibbles.App.Preferences;
+using Nibbles.Core.Scripts;
+using Nibbles.Core.SourceControl;
 
 namespace Nibbles.App.Shell;
 
@@ -181,7 +181,6 @@ internal sealed partial class MainWindow
         terminal.FontSize = size;
         settings.Save();
     }
-
 
     private void NewWindow()
     {

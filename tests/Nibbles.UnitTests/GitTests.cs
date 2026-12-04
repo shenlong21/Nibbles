@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Xunit;
+using Nibbles.Core.SourceControl;
 
 namespace Nibbles.UnitTests;
 

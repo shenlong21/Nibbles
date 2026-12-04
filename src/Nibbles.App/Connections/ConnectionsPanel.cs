@@ -3,7 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
-using Nibbles.Core;
+using Nibbles.Core.Remote;
 
 namespace Nibbles.App.Connections;
 

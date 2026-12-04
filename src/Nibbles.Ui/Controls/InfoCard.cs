@@ -4,7 +4,8 @@ using Avalonia.Controls.Documents;
 using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Nibbles.Core;
+using Nibbles.Core.Lsp;
+using Nibbles.Core.Text;
 
 namespace Nibbles.Ui;
 

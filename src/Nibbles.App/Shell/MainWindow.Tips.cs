@@ -1,5 +1,3 @@
-using Avalonia.Controls;
-
 namespace Nibbles.App.Shell;
 
 /// <summary>The tips of the window's buttons: each names what the button does and, where there are keys, the keys that do the

@@ -1,4 +1,6 @@
-namespace Nibbles.Core;
+using Nibbles.Core.Text;
+
+namespace Nibbles.Core.Files;
 
 /// <summary>A line holding what was searched for: where, and the line cut short around it.</summary>
 public sealed record TextMatch(string File, int Line, int Column, int Length, string Preview);

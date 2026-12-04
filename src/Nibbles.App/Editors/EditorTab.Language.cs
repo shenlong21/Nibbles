@@ -1,7 +1,8 @@
 using Avalonia.Threading;
-using Nibbles.Core;
 using Nibbles.Core.Lsp;
 using Nibbles.App.Editors.LanguageServers;
+using Nibbles.Core.Files;
+using Nibbles.Core.Text;
 
 namespace Nibbles.App.Editors;
 

@@ -1,6 +1,7 @@
 using System.Text;
+using Nibbles.Core.Files;
 
-namespace Nibbles.Core;
+namespace Nibbles.Core.Text;
 
 /// <summary>How a text with a very long line is shown.</summary>
 public enum LargeMode

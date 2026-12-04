@@ -1,6 +1,4 @@
-using Avalonia;
 using Avalonia.Media;
-using Nibbles.Core.Theming;
 
 namespace Nibbles.App;
 

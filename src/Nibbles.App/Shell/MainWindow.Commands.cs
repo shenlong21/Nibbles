@@ -1,10 +1,10 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Threading;
-using Nibbles.Core;
 using Nibbles.App.Editors.LanguageServers;
 
 using Nibbles.App.Terminals;
+using Nibbles.Core.Files;
+using Nibbles.Core.Scripts;
 
 namespace Nibbles.App.Shell;
 
