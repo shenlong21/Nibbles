@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.Media;
 
 namespace Nibbles.Ui;
 
@@ -30,7 +31,8 @@ public class DialogWindow : Window
         Tips.Set(close, "Close");
         close.Click += (_, _) => Close();
         DockPanel.SetDock(close, Dock.Right);
-        DockPanel strip = new() { Height = Sizes.TitleBar, Children = { close, name } };
+        name.TextTrimming = TextTrimming.CharacterEllipsis;
+        ToolbarRow strip = new() { Height = Sizes.TitleBar, Children = { close, new ShrinkingRow { Children = { name } } } };
         strip.Classes.Add(StyleClasses.DialogStrip);
         strip.PointerPressed += (_, e) =>
         {

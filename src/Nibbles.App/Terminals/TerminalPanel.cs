@@ -39,17 +39,22 @@ internal sealed class TerminalPanel : DockPanel
                 CopyRequested?.Invoke(server);
             }
         };
-        DockPanel bar = new() { Height = Sizes.Header };
-        SetDock(hide, Dock.Right);
-        bar.Children.Add(hide);
-        SetDock(copy, Dock.Right);
-        bar.Children.Add(copy);
-        bar.Children.Add(new ScrollViewer
+        // The bar's own buttons keep their room; the terminals' headers give way, scrolled, before the buttons that add one.
+        ScrollViewer shown = new()
         {
             HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden,
             VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
-            Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { headers, add, choose } },
-        });
+            Content = headers,
+        };
+        ToolbarRow bar = new()
+        {
+            Height = Sizes.Header,
+            Children =
+            {
+                new StackPanel { Orientation = Orientation.Horizontal, [DockProperty] = Dock.Right, Children = { copy, hide } },
+                new ShrinkingRow { HorizontalAlignment = HorizontalAlignment.Left, Children = { shown, add, choose } },
+            },
+        };
         SetDock(bar, Dock.Top);
         Children.Add(bar);
         Children.Add(views);

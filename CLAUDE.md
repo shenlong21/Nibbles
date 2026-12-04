@@ -32,7 +32,7 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
   `Banner` for a notice over an editor, `InfoCard` for a card, `SearchBox` for a search field, `OptionToggles` for a search's options, `ListRow` for a row laid out by hand,
   `ListKeys` for a list's keys and clicks, `ListMenus` and `MenuChoice` for any menu's items, `Tags` for a badge or a key chip,
   `WorkingRing` beside words that say something is being worked on, the text classes (`caption`, `small`, `muted`, `strong`,
-  `paneTitle`, `code`) for a text's role, `ToolButtons` for every icon button (`ActionButtons` in the App for one that runs a
+  `paneTitle`, `code`) for a text's role, `ToolbarRow` of `ShrinkingRow`s for every bar (the title bar, a header), `ToolButtons` for every icon button (`ActionButtons` in the App for one that runs a
   command), `Tips.Set` and `Tips.Text` for every tip, `CopyButton`, `HairlineSplitter`,
   `DialogWindow` and `Dialogs` (with `Dialogs.WithFooter`), `Icons.Get`. A style only one feature uses stays in the App's
   `App.axaml`. In `src/Nibbles.Editor`: `HoverHost` for hover, `DiagnosticMarks` for problems.

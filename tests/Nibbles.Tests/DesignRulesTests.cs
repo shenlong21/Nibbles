@@ -286,7 +286,31 @@ public sealed partial class DesignRulesTests
             + Environment.NewLine + string.Join(Environment.NewLine, found));
     }
 
+    [Fact]
+    public void BarsAreMadeOnlyByToolbarRow()
+    {
+        List<string> found = [.. Files("*.cs").Concat(Files("*.axaml"))
+            .SelectMany(file => File.ReadAllLines(file).Select((line, i) => (file, line, i)))
+            .Where(at => BarMade.IsMatch(at.line))
+            .Select(at => $"{Short(at.file)}:{at.i + 1}: {at.line.Trim()}")];
+        string window = File.ReadAllText(Files("MainWindow.axaml").Single());
+        if (!TitleBarRow().IsMatch(window))
+        {
+            found.Add("MainWindow.axaml: the title bar's row is not a ui:ToolbarRow");
+        }
+        Assert.True(found.Count == 0, "Lay out a bar (the title bar, a header) as a ToolbarRow of ShrinkingRows, so its parts give way in turn"
+            + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
     private static readonly Regex IconButtonMade = IconButtonMadePattern();
+
+    private static readonly Regex BarMade = BarMadePattern();
+
+    [GeneratedRegex(@"(new\s+(DockPanel|StackPanel|Grid)|(DockPanel|StackPanel|Grid)\s+\w+\s*=\s*new)\s*(\(\s*\))?\s*\{[^}]*Height\s*=\s*Sizes\.(Header|TitleBar)\b|<(DockPanel|StackPanel|Grid)\b[^>]*Size\.(Header|TitleBar)\b")]
+    private static partial Regex BarMadePattern();
+
+    [GeneratedRegex(@"x:Name=""TitleBar""[^>]*>\s*(<!--.*?-->\s*)*<ui:ToolbarRow\b", RegexOptions.Singleline)]
+    private static partial Regex TitleBarRow();
 
     [GeneratedRegex(@"StyleClasses\.(Tool|Glyph|Strip)\b|StyleClasses\.Flat,\s*StyleClasses\.Small\b|Classes=""[^""]*\b(tool|glyph|strip)\b[^""]*""")]
     private static partial Regex IconButtonMadePattern();

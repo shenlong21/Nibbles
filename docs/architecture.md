@@ -43,7 +43,7 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
 - `Controls/`: `Banner`, `CopyButton`, `DialogWindow` and `Dialogs` (with `WithFooter`), `Draggable`, `EmptyState`,
   `HairlineSplitter`, `Icons`, `InfoCard`, `ITab` (what the tab bar shows), `KeyWords` (shown keys to a gesture), `ListKeys`
   (a list's keys and clicks), `ListMenus` and `MenuChoice` (every menu's items), `ListRow`, `OptionToggles`, `SearchBox`,
-  `StatusItem`, `Tags` (count, initials, key chip), `Theming`, `Tips` (every tip), `ToolButtons` (every icon button), `Underlines`, `WorkingRing`.
+  `StatusItem`, `Tags` (count, initials, key chip), `Theming`, `Tips` (every tip), `ToolButtons` (every icon button), `ToolbarRow` and `ShrinkingRow` (every bar: the title bar, a tool window's header, the terminal's bar, whose parts give way in turn as it narrows), `Underlines`, `WorkingRing`.
 - Text takes its role by class (`caption`, `small`, `muted`, `strong`, `paneTitle`, `code`), never a size or weight by hand.
 - `Looks/`: `FileLook` (a file's icon and its colour) and `GitLook` (a change's colour), recoloured with the theme.
 

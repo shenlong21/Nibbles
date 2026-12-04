@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:converters="using:Avalonia.Controls.Converters">
+        xmlns:converters="using:Avalonia.Controls.Converters"
+        xmlns:ui="using:Nibbles.Ui">
   <!-- The design system's styles: what every control takes, whichever feature it is in. A feature's own styles stay in
        the App (App.axaml). -->
   <Styles.Resources>
@@ -37,7 +38,7 @@
   <Style Selector="Button.caption.close:pressed /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ClosePressedBrush}" />
   </Style>
-  <Style Selector="DockPanel.dialogStrip">
+  <Style Selector="ui|ToolbarRow.dialogStrip">
     <Setter Property="Background" Value="{DynamicResource FrameBrush}" />
   </Style>
 

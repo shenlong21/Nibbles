@@ -17,31 +17,10 @@
 
     <!-- Title bar -->
     <Border x:Name="TitleBar" Classes="titleBar" Background="{DynamicResource TitleBrush}" Height="{StaticResource Size.TitleBar}">
-      <DockPanel>
-        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="{StaticResource Gap.Hair}" Margin="{StaticResource Inset.Lead}">
-          <Button x:Name="MenuButton" />
-          <Button x:Name="ProjectButton" Classes="flat widget" Click="OnOpenFolder"
-                  FontWeight="SemiBold">
-            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Small}">
-              <Border Classes="initials" Width="{StaticResource Size.Badge}" Height="{StaticResource Size.Badge}">
-                <TextBlock x:Name="ProjectInitials" Classes="badgeText" HorizontalAlignment="Center" VerticalAlignment="Center" />
-              </Border>
-              <TextBlock x:Name="ProjectName" VerticalAlignment="Center" />
-              <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="{StaticResource Size.IconTiny}" Height="{StaticResource Size.IconTiny}" />
-            </StackPanel>
-          </Button>
-          <Button x:Name="BranchButton" Classes="flat widget">
-            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Small}">
-              <PathIcon Data="{StaticResource Icon.Branch}" />
-              <TextBlock x:Name="BranchName" VerticalAlignment="Center" />
-              <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="{StaticResource Size.IconTiny}" Height="{StaticResource Size.IconTiny}" />
-            </StackPanel>
-          </Button>
-        </StackPanel>
-
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-          <Button x:Name="SettingsButton" />
-          <StackPanel Orientation="Horizontal" Margin="{StaticResource Inset.Lead}">
+      <!-- The window's buttons and Settings keep their room as the window narrows: the branch's name gives way first,
+           then the project's, each ending in an ellipsis (ToolbarRow, ShrinkingRow). -->
+      <ui:ToolbarRow>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="{StaticResource Inset.Lead}">
           <Button Classes="flat caption" Width="{StaticResource Size.CaptionButton}" CornerRadius="0" Click="OnMinimize" x:Name="MinimizeButton">
             <PathIcon Data="M0,5 H10 V6 H0 Z" />
           </Button>
@@ -51,10 +30,32 @@
           <Button Classes="flat caption close" Width="{StaticResource Size.CaptionButton}" CornerRadius="0" Click="OnClose" x:Name="CloseButton">
             <PathIcon Data="{StaticResource Icon.Close}" />
           </Button>
-          </StackPanel>
         </StackPanel>
-        <Panel />
-      </DockPanel>
+        <ui:ShrinkingRow DockPanel.Dock="Right" VerticalAlignment="Center" Spacing="{StaticResource Gap.Hair}">
+          <Button x:Name="SettingsButton" />
+        </ui:ShrinkingRow>
+
+        <ui:ShrinkingRow HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="{StaticResource Gap.Hair}" Margin="{StaticResource Inset.Lead}">
+          <Button x:Name="MenuButton" />
+          <Button x:Name="ProjectButton" Classes="flat widget" Click="OnOpenFolder" MinWidth="{StaticResource Size.ProjectLeast}"
+                  FontWeight="SemiBold">
+            <DockPanel HorizontalSpacing="{StaticResource Gap.Small}">
+              <Border DockPanel.Dock="Left" Classes="initials" Width="{StaticResource Size.Badge}" Height="{StaticResource Size.Badge}">
+                <TextBlock x:Name="ProjectInitials" Classes="badgeText" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <PathIcon DockPanel.Dock="Right" Data="{StaticResource Icon.ChevronDown}" Width="{StaticResource Size.IconTiny}" Height="{StaticResource Size.IconTiny}" />
+              <TextBlock x:Name="ProjectName" VerticalAlignment="Center" MaxWidth="{StaticResource Size.ProjectNameMost}" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+          </Button>
+          <Button x:Name="BranchButton" Classes="flat widget" MinWidth="{StaticResource Size.BranchLeast}">
+            <DockPanel HorizontalSpacing="{StaticResource Gap.Small}">
+              <PathIcon DockPanel.Dock="Left" Data="{StaticResource Icon.Branch}" />
+              <PathIcon DockPanel.Dock="Right" Data="{StaticResource Icon.ChevronDown}" Width="{StaticResource Size.IconTiny}" Height="{StaticResource Size.IconTiny}" />
+              <TextBlock x:Name="BranchName" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+          </Button>
+        </ui:ShrinkingRow>
+      </ui:ToolbarRow>
     </Border>
 
     <Grid Grid.Row="1" x:Name="Body" ColumnDefinitions="Auto,Auto,Auto,*">
