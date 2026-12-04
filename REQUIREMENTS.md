@@ -105,7 +105,9 @@ place, so the look stays alike from one window to the next.
 - Saved servers: name, host, port, username, and a password or a key file with its
   passphrase. No jump hosts or one-time codes.
 - Kept per folder in the user's Windows profile, never inside the project folder, and not
-  shared between folders or exported. Secrets are protected with Windows' own encryption.
+  shared between folders or exported. Secrets are protected with Windows' own encryption; on Linux the
+  system's keyring (Secret Service) keeps them, and where none runs, a file only the user can read, once
+  the user has agreed to that.
 - One click opens a terminal logged in with Windows' `ssh`; the password or passphrase is
   supplied automatically and never put on a command line.
 - A Copy password button at the top right of that terminal. The clipboard is cleared after
@@ -138,7 +140,7 @@ auto-update.
    colours, ShellCheck as the Bash server's linter (needs `shellcheck` installed), TOML and other servers.
 2. TOML and `.env` highlighting (they open as plain text until then).
 3. Python.
-4. macOS (Linux runs since 2026-12-04; saved SSH passwords there, in the system's keyring, are still to come).
+4. macOS (Linux runs since 2026-12-04).
 
 ## Targets (measured 2026-12-02, Release, ReadyToRun publish, Windows 11)
 

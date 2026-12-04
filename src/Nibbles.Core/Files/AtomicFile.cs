@@ -6,12 +6,22 @@ namespace Nibbles.Core.Files;
 /// leaves half a file where a whole one was. <c>File.WriteAll*</c> is banned everywhere else (src/BannedSymbols.txt).</summary>
 public static class AtomicFile
 {
-    public static void Write(string path, ReadOnlySpan<byte> bytes)
+    /// <param name="path">The file.</param>
+    /// <param name="bytes">All it holds.</param>
+    /// <param name="ownerOnly">Off Windows, the file is made readable and writable by its owner alone (0600), from the moment
+    /// it is created: for a secret. (On Windows a file in the user's profile is the user's already.)</param>
+    public static void Write(string path, ReadOnlySpan<byte> bytes, bool ownerOnly = false)
     {
         string temporary = $"{path}.{Guid.NewGuid():N}.tmp";
+        FileStreamOptions options = new() { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
+        if (ownerOnly && !OperatingSystem.IsWindows())
+        {
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        }
         try
         {
-            using (FileStream stream = new(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            // Swapped in by a rename, so off Windows the file takes the new one's permissions.
+            using (FileStream stream = new(temporary, options))
             {
                 stream.Write(bytes);
                 stream.Flush(flushToDisk: true);

@@ -1,4 +1,5 @@
 using Xunit;
+using Nibbles.Core.Files;
 using Nibbles.Core.Remote;
 
 namespace Nibbles.UnitTests;
@@ -13,18 +14,26 @@ public sealed class ConnectionTests : IDisposable
         new(Guid.NewGuid(), "web", host, port, user, key);
 
     [Fact]
-    public void ConnectionsAreKeptPerFolderWithTheSecretEncrypted()
+    public async Task ConnectionsAreKeptPerFolderWithTheSecretOutOfTheirFile()
     {
         string file = Path.Combine(folder, "store", "connections.json");
         ConnectionStore store = new(file);
-        Connection saved = Server() with { Secret = Secrets.Protect("hunter2-é") };
+        Connection saved = Server() with { Secret = "keyring:" };
+        if (OperatingSystem.IsWindows())
+        {
+            saved = saved with { Secret = await Secrets.SaveAsync(saved, "hunter2-é", SecretPlace.Windows) };
+        }
 
         store.Save(@"C:\work\one", saved);
 
         Assert.DoesNotContain("hunter2", File.ReadAllText(file));
-        Assert.Equal(saved, Assert.Single(new ConnectionStore(file).For(@"c:\WORK\one\")));
+        Assert.Equal(saved, Assert.Single(new ConnectionStore(file).For(@"C:\work\one\")));
+        Assert.Equal(Paths.IgnoreCase, new ConnectionStore(file).For(@"c:\WORK\one").Count == 1);
         Assert.Empty(store.For(@"C:\work\two"));
-        Assert.Equal("hunter2-é", Secrets.Reveal(saved.Secret!));
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Equal("hunter2-é", await Secrets.RevealAsync(saved));
+        }
 
         store.Save(@"C:\work\one", saved with { Name = "renamed" });
         Assert.Equal("renamed", Assert.Single(store.For(@"C:\work\one")).Name);
@@ -54,7 +63,7 @@ public sealed class ConnectionTests : IDisposable
     [Fact]
     public void TheHostFollowsTheEndOfOptionsAndNoSecretIsAnArgument()
     {
-        Connection connection = Server(port: 2222) with { Secret = Secrets.Protect("hunter2") };
+        Connection connection = Server(port: 2222) with { Secret = "keyring:" };
 
         IReadOnlyList<string> arguments = Ssh.Arguments(connection);
 
@@ -74,4 +83,32 @@ public sealed class ConnectionTests : IDisposable
     [InlineData(true, "admin@10.0.0.5's password: ", PromptKind.Other)]
     public void TheSavedSecretGoesOnlyToItsOwnPrompt(bool key, string prompt, PromptKind expected) =>
         Assert.Equal(expected, Ssh.Classify(Server(key ? "id" : null), prompt));
+
+    [Fact]
+    public void AnUnencryptedSecretIsKeptInAFileOnlyItsOwnerCanRead()
+    {
+        SecretFile secrets = new(Path.Combine(folder, "secrets", "secrets.json"));
+        Guid one = Guid.NewGuid(), two = Guid.NewGuid();
+
+        secrets.Write(one, "hunter2");
+        secrets.Write(two, "swordfish");
+        secrets.Remove(two);
+
+        Assert.Equal("hunter2", secrets.Read(one));
+        Assert.Null(secrets.Read(two));
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(secrets.Path));
+        }
+    }
+
+    [Theory]
+    [InlineData("keyring:", SecretPlace.Keyring)]
+    [InlineData("file:", SecretPlace.File)]
+    [InlineData("AQAAANCMnd8BFdERjHoAwE/Cl+s=", SecretPlace.Windows)]
+    public void ASavedSecretSaysWhereItIs(string saved, SecretPlace place)
+    {
+        Assert.Equal(place, Secrets.PlaceOf(saved));
+        Assert.Equal(place != SecretPlace.Windows || OperatingSystem.IsWindows(), Secrets.Readable(saved));
+    }
 }

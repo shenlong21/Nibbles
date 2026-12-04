@@ -20,6 +20,9 @@ internal sealed class Settings
     /// <summary>Whether long lines wrap at the editor's edge instead of running off it.</summary>
     public bool WordWrap { get; set; }
 
+    /// <summary>Whether connections' passwords may be kept unencrypted where no keyring runs; asked the first time one would be.</summary>
+    public bool PlainSecrets { get; set; }
+
     public static Settings Load()
     {
         try

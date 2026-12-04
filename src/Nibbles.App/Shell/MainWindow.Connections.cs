@@ -10,5 +10,15 @@ internal sealed partial class MainWindow : IConnectionsHost
 
     Window IConnectionsHost.Owner => this;
 
+    bool IConnectionsHost.PlainSecretsAllowed
+    {
+        get => settings.PlainSecrets;
+        set
+        {
+            settings.PlainSecrets = value;
+            settings.Save();
+        }
+    }
+
     void IConnectionsHost.Say(string text) => StatusBar.Said = text;
 }

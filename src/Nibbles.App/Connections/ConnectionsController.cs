@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Security.Cryptography;
+using Avalonia.Input.Platform;
 using Avalonia.Threading;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Remote;
@@ -18,7 +19,11 @@ internal sealed class ConnectionsController
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nibbles", "connections.json"));
 
     private readonly DispatcherTimer clearClipboard = new() { Interval = TimeSpan.FromSeconds(30) };
+    /// <summary>Windows: the clipboard's sequence number once the secret was put on it.</summary>
     private uint? copied;
+
+    /// <summary>Elsewhere: the secret put on the clipboard, by which it is known to be still there.</summary>
+    private string? copiedText;
 
     public ConnectionsController(IConnectionsHost host, ConnectionsPanel panel, TerminalsController terminals)
     {
@@ -53,10 +58,44 @@ internal sealed class ConnectionsController
     public async void Edit(Connection? connection)
     {
         string folder = host.Folder;
-        if (await new ConnectionDialog(connection).ShowDialog<Connection?>(host.Owner) is { } saved)
+        SecretPlace place = await Secrets.PlaceAsync();
+        if (await new ConnectionDialog(connection, place).ShowDialog<ConnectionEdit?>(host.Owner) is not { } edit)
         {
-            await ChangeConnections(() => connectionStore.Save(folder, saved));
+            return;
         }
+        Connection saved = edit.Connection;
+        if (edit.NewSecret is { } typed && await MaySaveAsync(place))
+        {
+            try
+            {
+                saved = saved with { Secret = await Secrets.SaveAsync(saved, typed, place) };
+            }
+            catch (CryptographicException failed)
+            {
+                await Dialogs.TellAsync(host.Owner, "Connections", $"The password was not saved: {failed.Message} ssh will ask for it.");
+            }
+        }
+        await ChangeConnections(() => connectionStore.Save(folder, saved));
+        // What was kept before and is not now: another typed in another place, or one removed.
+        if (connection?.Secret is { } before && before != saved.Secret
+            && !(Secrets.PlaceOf(before) == SecretPlace.Keyring && saved.Secret is { } now && Secrets.PlaceOf(now) == SecretPlace.Keyring))
+        {
+            await ForgetAsync(connection.Id, before);
+        }
+    }
+
+    /// <summary>Whether a secret may be saved there: unencrypted only once the user has agreed to it, which is asked once.</summary>
+    private async Task<bool> MaySaveAsync(SecretPlace place)
+    {
+        if (place != SecretPlace.File || host.PlainSecretsAllowed)
+        {
+            return true;
+        }
+        bool agreed = await Dialogs.ConfirmAsync(host.Owner, "Save Passwords Unencrypted?",
+            $"No keyring is running (GNOME Keyring, KWallet or KeePassXC), so a password can only be kept unencrypted, in {Secrets.File.Path}, which only you can read. Anyone who can read your files, or your backups, can read it. Without it, ssh asks for the password each time.",
+            "Save unencrypted");
+        host.PlainSecretsAllowed = agreed;
+        return agreed;
     }
 
     private async void Delete(Connection connection)
@@ -65,6 +104,22 @@ internal sealed class ConnectionsController
         if (await Dialogs.ConfirmAsync(host.Owner, "Delete Connection", $"Delete {connection.Name} ({connection.Address})?", "Delete"))
         {
             await ChangeConnections(() => connectionStore.Delete(folder, connection.Id));
+            if (connection.Secret is { } saved)
+            {
+                await ForgetAsync(connection.Id, saved);
+            }
+        }
+    }
+
+    private async Task ForgetAsync(Guid id, string saved)
+    {
+        try
+        {
+            await Secrets.ForgetAsync(id, saved);
+        }
+        catch (CryptographicException failed)
+        {
+            host.Say($"The old password could not be removed: {failed.Message}");
         }
     }
 
@@ -87,12 +142,11 @@ internal sealed class ConnectionsController
         string? secret = null;
         try
         {
-            secret = connection.HasSavedSecret ? Secrets.Reveal(connection.Secret!) : null;
+            secret = connection.HasSavedSecret ? await Secrets.RevealAsync(connection) : null;
         }
-        catch (CryptographicException)
+        catch (CryptographicException failed)
         {
-            await Dialogs.TellAsync(host.Owner, "Connections",
-                "The saved password cannot be read: it was saved by another Windows user or on another computer. Edit the connection and enter it again.");
+            await Dialogs.TellAsync(host.Owner, "Connections", $"{failed.Message} Edit the connection and enter it again.");
             return;
         }
         if (Ssh.Find() is not { } ssh || Environment.ProcessPath is not { } helper)
@@ -139,7 +193,21 @@ internal sealed class ConnectionsController
         }
         try
         {
-            copied = PrivateClipboard.Set(Secrets.Reveal(connection.Secret!));
+            string secret = await Secrets.RevealAsync(connection);
+            if (OperatingSystem.IsWindows())
+            {
+                // Kept out of Windows' clipboard history and its cloud.
+                copied = PrivateClipboard.Set(secret);
+            }
+            else if (host.Owner.Clipboard is { } clipboard)
+            {
+                await clipboard.SetTextAsync(secret);
+                copiedText = secret;
+            }
+            else
+            {
+                return;
+            }
             clearClipboard.Stop();
             clearClipboard.Start();
             host.Say("Copied. The clipboard is cleared in 30 seconds.");
@@ -154,6 +222,11 @@ internal sealed class ConnectionsController
     public void ClearCopiedSecret()
     {
         clearClipboard.Stop();
+        if (copiedText is { } text)
+        {
+            copiedText = null;
+            _ = ClearIfAsync(text);
+        }
         if (copied is not { } sequence)
         {
             return;
@@ -166,6 +239,14 @@ internal sealed class ConnectionsController
         catch (Win32Exception failed)
         {
             host.Say($"Could not clear the clipboard: {failed.Message}");
+        }
+    }
+
+    private async Task ClearIfAsync(string text)
+    {
+        if (host.Owner.Clipboard is { } clipboard && await clipboard.TryGetTextAsync() == text)
+        {
+            await clipboard.ClearAsync();
         }
     }
 }

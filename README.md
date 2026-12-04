@@ -23,8 +23,9 @@ C# on .NET 10 and Avalonia, for Windows and Linux (macOS later).
 - **Git:** changes, diffs inline, stage, commit, fetch, pull, push, branches, change marks in the margin. A separate Stash pane
   opens each stash to its files, and applies, pops or drops it.
 - **Connections:** saved SSH servers for each folder. One click opens a terminal logged in, with the password supplied for
-  you (kept encrypted by Windows, never in the project folder) and a Copy password button. On Linux no password is
-  saved yet: ssh asks for it on connecting, and keys and ssh-agent work as usual.
+  you and a Copy password button. The password is never in the project folder: Windows encrypts it; on Linux the system's
+  keyring keeps it (GNOME Keyring, KWallet, KeePassXC). Where no keyring runs, Nibbles asks once whether to keep it
+  unencrypted in `~/.config/Nibbles/secrets.json`, which only you can read; otherwise ssh asks for it on connecting.
 - **Navigation:** Go to File (Ctrl+P), Find in Files (Ctrl+Shift+F), the command palette (Ctrl+Shift+P).
 
 ## Build and run

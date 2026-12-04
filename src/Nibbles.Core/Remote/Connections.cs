@@ -1,13 +1,11 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Nibbles.Core.Files;
 
 namespace Nibbles.Core.Remote;
 
-/// <summary>A server to log in to. <see cref="Secret"/> is the password, or the key file's passphrase, as Windows
-/// encrypted it for this user; null where there is none.</summary>
+/// <summary>A server to log in to. <see cref="Secret"/> says where its password, or its key file's passphrase, is kept
+/// (<see cref="Secrets"/>): encrypted by Windows, or a mark for the keyring or the owner-only file; null where none is.</summary>
 public sealed record Connection(
     Guid Id,
     string Name,
@@ -20,9 +18,9 @@ public sealed record Connection(
     [JsonIgnore]
     public bool UsesKey => KeyFile is not null;
 
-    /// <summary>Whether a saved secret can be used here: only Windows saves them (one copied from it elsewhere is not).</summary>
+    /// <summary>Whether a saved secret can be used here: one Windows encrypted is read only on Windows.</summary>
     [JsonIgnore]
-    public bool HasSavedSecret => Secret is not null && Secrets.CanSave;
+    public bool HasSavedSecret => Secret is not null && Secrets.Readable(Secret);
 
     [JsonIgnore]
     public string Address => Port == 22 ? $"{User}@{Host}" : $"{User}@{Host}:{Port}";
@@ -52,35 +50,6 @@ public sealed record Connection(
 
     private static bool IsName(string value) =>
         value.Length > 0 && value[0] != '-' && !value.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c is '"' or '\'');
-}
-
-/// <summary>Windows' own encryption, which only the same Windows user can undo.</summary>
-public static class Secrets
-{
-    /// <summary>Whether secrets can be saved: Windows alone has the encryption they are kept with. Elsewhere ssh asks
-    /// each time.</summary>
-    public static bool CanSave => OperatingSystem.IsWindows();
-
-    public static string Protect(string secret) => OperatingSystem.IsWindows()
-        ? Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(secret), null, DataProtectionScope.CurrentUser))
-        : throw new PlatformNotSupportedException("Saving passwords needs Windows.");
-
-    /// <exception cref="CryptographicException">Saved by another user or on another computer.</exception>
-    public static string Reveal(string saved)
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            throw new PlatformNotSupportedException("Saved passwords need Windows.");
-        }
-        try
-        {
-            return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(saved), null, DataProtectionScope.CurrentUser));
-        }
-        catch (FormatException failed)
-        {
-            throw new CryptographicException("The saved password is damaged.", failed);
-        }
-    }
 }
 
 /// <summary>The saved connections, kept per folder in the user's own profile, never in the folder.</summary>

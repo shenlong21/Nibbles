@@ -47,7 +47,8 @@ here:
 
 ### Terminal and connections
 - PowerShell and Git Bash terminals in the panel or among the tabs; run a script or the selected lines from the gutter.
-- Saved SSH connections per folder, with the password kept encrypted by Windows, supplied on login, and a Copy password button.
+- Saved SSH connections per folder, with the password kept encrypted by Windows (on Linux, in the keyring, or a file only
+  the user can read), supplied on login, and a Copy password button.
 
 ### Problems
 - A Problems window under the editor (Ctrl+Shift+M), as Passenger's: the current file's or every open file's problems (each
@@ -83,8 +84,12 @@ here:
 - Off Windows: the terminal's shell is `$SHELL` (else bash), scripts run in `bash` and `pwsh` from the PATH, `ssh` and `git`
   come from the PATH, a folder opens with the system's opener. Paths are told apart by case (`Files/Paths`), where Windows
   ignores it.
-- Saved SSH passwords are Windows-only (its own encryption): on Linux the dialog has no password box, ssh asks on connecting,
-  and a password saved on Windows is not used.
+- Saved SSH passwords (`Core/Remote/Secrets.cs`): Windows encrypts them; on Linux the keyring keeps them, reached over D-Bus
+  by the Secret Service API (`Keyring.cs`, with Tmds.DBus.Protocol, which Avalonia already carries). Where no keyring answers,
+  they go to `~/.config/Nibbles/secrets.json`, mode 0600, once the user has agreed (asked once, `Settings.PlainSecrets`). The
+  dialog says under the password box where it will be kept. Copy password uses the ordinary clipboard there (Windows' keeps
+  it out of its history), cleared after 30 seconds if unchanged. Checked in WSL with no keyring (2026-12-04): saved, read,
+  replaced and forgotten, the file 0600.
 
 ### Developer tooling
 - CI (`.github/workflows/ci.yml`, GitHub Actions on Windows and Ubuntu): restore, a Release build with warnings as errors, every test, and
@@ -115,7 +120,8 @@ here:
 ## Not yet checked
 
 On Linux, not yet seen (WSL has no .NET 10 SDK, and no tool there presses keys in a window): the terminal and its shell,
-running a script, Git, the language servers, connections over ssh, opening the themes folder; the tests, which CI's Ubuntu
+running a script, Git, the language servers, connections over ssh, a password kept in a real keyring (WSL has none
+running), opening the themes folder; the tests, which CI's Ubuntu
 run will be the first to run. CI itself has not run yet (the repository has no remote).
 
 Built or tested, but not seen running (seen on 2026-12-04: Dracula in light; the terminal recoloured when the theme changes in
@@ -181,7 +187,7 @@ tool, blame, a branch graph, WSL, Explorer right-click, auto-update.
 | 18 | one look for every tool window's tab (`PanelTabs`); one registry of the kinds of file (`Languages`), which alone reads an extension |
 | 19 | JSON and YAML servers checked and their completion fixed; CI on Windows, a packaging script, a rule for the tool windows |
 | 20 | every button centres its content; the side panel's drag limits; a sweep of what was unchecked |
-| 21 | Linux: shells, programs and paths found and compared as Linux has them; a Linux package; CI on Ubuntu |
+| 21 | Linux: shells, programs and paths found and compared as Linux has them; a Linux package; CI on Ubuntu; saved SSH passwords in the keyring, or an owner-only file |
 
 `git log` has each step.
 

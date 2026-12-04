@@ -7,6 +7,10 @@ using Nibbles.Core.Remote;
 
 namespace Nibbles.App.Connections;
 
+/// <summary>What the connection dialog gives back: the connection, with the secret it keeps (null where the user dropped it
+/// or changed how it logs in), and a secret typed to save in its place.</summary>
+internal sealed record ConnectionEdit(Connection Connection, string? NewSecret);
+
 /// <summary>Adds or changes a connection. A saved password is never shown again: an empty box keeps it.</summary>
 internal sealed class ConnectionDialog : DialogWindow
 {
@@ -19,9 +23,12 @@ internal sealed class ConnectionDialog : DialogWindow
     private readonly TextBox secret = new() { PasswordChar = '●' };
     private readonly CheckBox forget = new() { Content = "Remove the saved passphrase" };
     private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false };
+    private readonly TextBlock kept = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Caption, StyleClasses.Muted } };
     private readonly Connection? before;
 
-    public ConnectionDialog(Connection? connection) : base(connection is null ? "New Connection" : "Edit Connection", PopupFrame.Medium)
+    /// <param name="connection">The one to change, or null for a new one.</param>
+    /// <param name="place">Where a typed password would be kept, said under its box.</param>
+    public ConnectionDialog(Connection? connection, SecretPlace place) : base(connection is null ? "New Connection" : "Edit Connection", PopupFrame.Medium)
     {
         before = connection;
         problem[!TextBlock.ForegroundProperty] = problem.GetResourceObservable(BrushKeys.DiagnosticError).ToBinding();
@@ -57,18 +64,24 @@ internal sealed class ConnectionDialog : DialogWindow
 
         StackPanel key = Field("Key file", keyRow);
         StackPanel password = Field("Password", secret);
-        // Where no secret can be saved, ssh asks for it on connecting, and the box would keep nothing.
-        password.IsVisible = Secrets.CanSave;
         TextBlock label = (TextBlock)password.Children[0];
+        kept.Text = place switch
+        {
+            SecretPlace.Keyring => "Kept in your system's keyring.",
+            SecretPlace.File => "No keyring is running: it would be kept unencrypted, in a file only you can read. Nibbles asks before it does.",
+            _ => string.Empty,
+        };
+        kept.IsVisible = kept.Text.Length > 0;
+        password.Children.Add(kept);
         void Fit()
         {
             bool byKey = method.SelectedIndex == 1;
             key.IsVisible = byKey;
             label.Text = byKey ? "Passphrase (if the key has one)" : "Password";
             // The saved secret belongs to the way it was saved for.
-            bool kept = before?.Secret is not null && before.UsesKey == byKey;
-            secret.PlaceholderText = kept ? "Saved. Leave empty to keep it." : string.Empty;
-            forget.IsVisible = byKey && kept && Secrets.CanSave;
+            bool saved = before?.HasSavedSecret == true && before.UsesKey == byKey;
+            secret.PlaceholderText = saved ? "Saved. Leave empty to keep it." : string.Empty;
+            forget.IsVisible = byKey && saved;
         }
         method.SelectionChanged += (_, _) => Fit();
         Fit();
@@ -108,22 +121,17 @@ internal sealed class ConnectionDialog : DialogWindow
             user.Text?.Trim() ?? string.Empty,
             byKey ? keyFile.Text ?? string.Empty : null);
         string? wrong = connection.Problem()
-            ?? (Secrets.CanSave && !byKey && typed.Length == 0 && (before?.Secret is null || before.UsesKey) ? "Enter the password." : null);
+            ?? (!byKey && typed.Length == 0 && (before?.HasSavedSecret != true || before.UsesKey) ? "Enter the password." : null);
         if (wrong is not null)
         {
             problem.Text = wrong;
             problem.IsVisible = true;
             return;
         }
-        string? kept = before is not null && before.UsesKey == byKey && forget.IsChecked != true && Secrets.CanSave ? before.Secret : null;
-        try
-        {
-            Close(connection with { Secret = typed.Length > 0 ? Secrets.Protect(typed) : kept });
-        }
-        catch (System.Security.Cryptography.CryptographicException failed)
-        {
-            problem.Text = $"Windows could not encrypt the password: {failed.Message}";
-            problem.IsVisible = true;
-        }
+        // The saved secret belongs to the way it was saved for, and goes when another is typed or it is removed.
+        string? keep = before is { HasSavedSecret: true } && before.UsesKey == byKey && forget.IsChecked != true && typed.Length == 0
+            ? before.Secret
+            : null;
+        Close(new ConnectionEdit(connection with { Secret = keep }, typed.Length > 0 ? typed : null));
     }
 }
