@@ -171,6 +171,7 @@
   <Thickness x:Key="Inset.StatusGroup">0,0,12,0</Thickness>
   <Thickness x:Key="Inset.Stripe">0,2</Thickness>
   <Thickness x:Key="Inset.StripeFoot">0,0,0,4</Thickness>
+  <Thickness x:Key="Inset.PanelTab">12,0</Thickness>
   <Thickness x:Key="Inset.ToolTitle">14,0,0,0</Thickness>
   <Thickness x:Key="Inset.Footer">16,10</Thickness>
   <Thickness x:Key="Inset.None">0</Thickness>

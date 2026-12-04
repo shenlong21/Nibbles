@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
@@ -12,7 +13,7 @@ namespace Nibbles.App.Terminals;
 internal sealed class TerminalPanel : DockPanel
 {
     private readonly List<Tab> tabs = [];
-    private readonly StackPanel headers = new() { Orientation = Orientation.Horizontal };
+    private readonly PanelTabs headers = new();
     private readonly Panel views = new();
     private Tab? active;
     private readonly CopyButton copy = new() { Margin = new Thickness(Gaps.Hair, Gaps.Tight), IsVisible = false };
@@ -21,6 +22,13 @@ internal sealed class TerminalPanel : DockPanel
     public TerminalPanel()
     {
         this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.TerminalBackground).ToBinding();
+        headers.Chosen += header =>
+        {
+            if (tabs.FirstOrDefault(tab => tab.Header == header) is { } chosen)
+            {
+                Show(chosen);
+            }
+        };
 
         Button add = Bar(ToolButtons.Of(IconKeys.Add, "New terminal", () => Open(ShellType.PowerShell), Shortcuts.NewTerminal));
         Button choose = Bar(ToolButtons.Glyph(IconKeys.ChevronDown, "New terminal of another shell"));
@@ -157,20 +165,12 @@ internal sealed class TerminalPanel : DockPanel
 
     private Tab Add(TerminalHandle handle, int at)
     {
-        Button select = new() { Classes = { StyleClasses.Flat, StyleClasses.TerminalTab }, Content = handle.Title };
-        Button close = ToolButtons.Small(IconKeys.Close, "Close terminal");
-        close.Margin = new Thickness(Gaps.Tight, 0);
-        Border header = new()
-        {
-            Margin = new Thickness(Gaps.Tight, Gaps.Hair, 0, 0),
-            BorderThickness = Hairlines.Underline,
-            Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { select, close } },
-        };
+        Tab? made = null;
+        at = Math.Min(at, tabs.Count);
+        ToggleButton header = headers.Add(handle.Title, () => Close(made!), "Close terminal", at);
         Tips.Text(header, "Drag into the editor area to show it as a tab there");
 
-        Tab tab = new(handle, header);
-        select.Click += (_, _) => Show(tab);
-        close.Click += (_, _) => Close(tab);
+        Tab tab = made = new(handle, header);
         handle.CloseRequested = () => Close(tab);
         header.ContextMenu = Menu(handle, tab);
         // Dragged by its name, not by its close button.
@@ -179,7 +179,6 @@ internal sealed class TerminalPanel : DockPanel
             e => Dragged?.Invoke(handle, e, false),
             e => Dragged?.Invoke(handle, e, true));
         tabs.Insert(at, tab);
-        headers.Children.Insert(at, header);
         handle.View.IsVisible = false;
         views.Children.Add(handle.View);
         Show(tab);
@@ -215,12 +214,10 @@ internal sealed class TerminalPanel : DockPanel
         active = tab;
         copy.IsVisible = tab.Handle.Server?.Secret is not null;
         copy.Label = tab.Handle.Server?.UsesKey == true ? "Copy passphrase" : "Copy password";
+        headers.Open(tab.Header);
         foreach (Tab other in tabs)
         {
             other.Handle.View.IsVisible = other == tab;
-            other.Header[!Border.BorderBrushProperty] = other == tab
-                ? other.Header.GetResourceObservable(BrushKeys.Accent).ToBinding()
-                : other.Header.GetResourceObservable(BrushKeys.TerminalBackground).ToBinding();
         }
         FocusActive();
     }
@@ -242,7 +239,7 @@ internal sealed class TerminalPanel : DockPanel
             return false;
         }
         tabs.RemoveAt(index);
-        headers.Children.Remove(tab.Header);
+        headers.Remove(tab.Header);
         views.Children.Remove(tab.Handle.View);
         if (active == tab)
         {
@@ -260,5 +257,5 @@ internal sealed class TerminalPanel : DockPanel
         return true;
     }
 
-    private sealed record Tab(TerminalHandle Handle, Border Header);
+    private sealed record Tab(TerminalHandle Handle, ToggleButton Header);
 }

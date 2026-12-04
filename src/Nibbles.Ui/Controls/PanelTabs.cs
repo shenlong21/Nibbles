@@ -1,89 +1,123 @@
-using System.Collections.ObjectModel;
+using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Templates;
+using Avalonia.Controls.Primitives;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Media;
 
 namespace Nibbles.Ui;
 
-/// <summary>The tabs along a panel's bar that choose which of its lists it shows (Problems' Current File and Open Files), as
-/// Passenger's: each its title with its count, the chosen one marked along its foot as an editor's tab is. A click or the
-/// arrow keys choose; <see cref="Chosen"/> says which.</summary>
-public sealed class PanelTabs : ListBox
+/// <summary>A tool window's row of tabs (Problems' lists, the terminal's shells), in the one look every such tab has, as
+/// Passenger's ToolTabs: its name in the text's colour, a band under the pointer and the hand, the open one underlined by
+/// the chosen mark; one that closes has a × on the open tab and the one under the pointer, and a middle click closes it.
+/// One tab is open at a time, and a press on the open one leaves it open. An editor's tab is the tab bar's, not one of
+/// these. A rule test fails a tab made anywhere else.</summary>
+public sealed class PanelTabs : StackPanel
 {
-    private readonly ObservableCollection<Tab> tabs = [];
-    private bool setting;
+    private readonly List<ToggleButton> tabs = [];
 
     public PanelTabs()
     {
-        Classes.Add(StyleClasses.PanelTabs);
+        Orientation = Orientation.Horizontal;
         VerticalAlignment = VerticalAlignment.Center;
-        ItemsPanel = new FuncTemplate<Panel?>(() => new StackPanel { Orientation = Orientation.Horizontal });
-        // Made by a template, so each tab's words and mark stand in its row, where the styles find them.
-        ItemTemplate = new FuncDataTemplate<Tab>((tab, _) =>
-        {
-            TextBlock words = new() { VerticalAlignment = VerticalAlignment.Center, Text = tab?.Title };
-            if (tab is not null)
-            {
-                tab.Changed += () => words.Text = tab.Title;
-            }
-            return new Panel { Children = { words, new Border { Classes = { StyleClasses.ChosenMark, StyleClasses.Foot } } } };
-        });
-        ItemsSource = tabs;
-        SelectionChanged += (_, _) =>
-        {
-            if (!setting && SelectedIndex >= 0)
-            {
-                Chosen?.Invoke(SelectedIndex);
-            }
-        };
     }
 
-    protected override Type StyleKeyOverride => typeof(ListBox);
+    /// <summary>Raised when a person opens a tab, with the tab.</summary>
+    public event Action<ToggleButton>? Chosen;
 
-    /// <summary>Raised with a tab's place when a person chooses it.</summary>
-    public event Action<int>? Chosen;
+    /// <summary>The tabs, in their order.</summary>
+    public IReadOnlyList<ToggleButton> Tabs => tabs;
 
-    /// <summary>Adds a tab.</summary>
-    public void Add(string title) => tabs.Add(new Tab { Title = title });
+    /// <summary>A tab's place, -1 for one not here.</summary>
+    public int IndexOf(ToggleButton tab) => tabs.IndexOf(tab);
 
-    /// <summary>A tab's title, its count with it ("Open Files 3").</summary>
-    public void Title(int index, string title) => tabs[index].Title = title;
-
-    /// <summary>The tab shown chosen, without raising <see cref="Chosen"/>.</summary>
+    /// <summary>The open tab's place, -1 for none; setting it opens that tab without raising <see cref="Chosen"/>.</summary>
     public int Choice
     {
-        get => SelectedIndex;
+        get => tabs.FindIndex(tab => tab.IsChecked == true);
         set
         {
-            setting = true;
-            try
+            for (int i = 0; i < tabs.Count; i++)
             {
-                SelectedIndex = value;
-            }
-            finally
-            {
-                setting = false;
+                tabs[i].IsChecked = i == value;
             }
         }
     }
 
-    /// <summary>A tab: its title, which its words follow.</summary>
-    private sealed class Tab
+    /// <summary>Adds a tab named <paramref name="title"/> at <paramref name="at"/> (the end by default), closed; with
+    /// <paramref name="close"/>, a × that runs it.</summary>
+    public ToggleButton Add(string title, Action? close = null, string closeTip = "Close", int at = -1)
     {
-        private string title = string.Empty;
-
-        public event Action? Changed;
-
-        public string Title
+        TextBlock name = new() { Text = title, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        DockPanel inside = new() { Margin = Insets.PanelTab, Children = { name } };
+        ChoiceToggle tab = new()
         {
-            get => title;
-            set
+            Classes = { StyleClasses.PanelTab },
+            Content = new Panel { Children = { inside, new Border { Classes = { StyleClasses.ChosenMark, StyleClasses.Foot } } } },
+        };
+        if (close is not null)
+        {
+            Button button = ToolButtons.Small(IconKeys.Close, closeTip, close);
+            button.Classes.Add(StyleClasses.TabClose);
+            button.Margin = new Thickness(Gaps.Small, 0, 0, 0);
+            DockPanel.SetDock(button, Dock.Right);
+            inside.Children.Insert(0, button);
+            // Heard before the toggle, which takes no press but the left button's.
+            tab.AddHandler(PointerPressedEvent, (_, e) =>
             {
-                if (title != value)
+                if (e.GetCurrentPoint(tab).Properties.IsMiddleButtonPressed)
                 {
-                    title = value;
-                    Changed?.Invoke();
+                    close();
+                    e.Handled = true;
                 }
+            }, RoutingStrategies.Tunnel);
+        }
+        tab.Click += (_, _) =>
+        {
+            Open(tab);
+            Chosen?.Invoke(tab);
+        };
+        at = at < 0 || at > tabs.Count ? tabs.Count : at;
+        tabs.Insert(at, tab);
+        Children.Insert(at, tab);
+        return tab;
+    }
+
+    /// <summary>Takes a tab out.</summary>
+    public void Remove(ToggleButton tab)
+    {
+        tabs.Remove(tab);
+        Children.Remove(tab);
+    }
+
+    /// <summary>Opens a tab, closing the one that was, without raising <see cref="Chosen"/>.</summary>
+    public void Open(ToggleButton tab)
+    {
+        foreach (ToggleButton each in tabs)
+        {
+            each.IsChecked = each == tab;
+        }
+    }
+
+    /// <summary>Names a tab anew ("Open Files 3").</summary>
+    public static void Title(ToggleButton tab, string title)
+    {
+        if (tab.Content is Panel { Children: [DockPanel inside, ..] } && inside.Children.OfType<TextBlock>().FirstOrDefault() is { } name)
+        {
+            name.Text = title;
+        }
+    }
+
+    /// <summary>A toggle a press opens and never closes: the open tab stays open.</summary>
+    private sealed class ChoiceToggle : ToggleButton
+    {
+        protected override Type StyleKeyOverride => typeof(ToggleButton);
+
+        protected override void Toggle()
+        {
+            if (IsChecked != true)
+            {
+                IsChecked = true;
             }
         }
     }

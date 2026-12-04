@@ -118,10 +118,6 @@
       <Setter Property="Width" Value="{StaticResource Size.IconLarge}" />
       <Setter Property="Height" Value="{StaticResource Size.IconLarge}" />
     </Style>
-    <Style Selector="Button.terminalTab">
-      <Setter Property="Padding" Value="{StaticResource Inset.Flat}" />
-      <Setter Property="FontSize" Value="{StaticResource Text.Caption}" />
-    </Style>
     <Style Selector="Button.strip">
       <Setter Property="Width" Value="{StaticResource Size.StripeButton}" />
       <Setter Property="Height" Value="{StaticResource Size.StripeButton}" />
@@ -154,12 +150,6 @@
     </Style>
     <Style Selector="ListBoxItem:pointerover Ellipse.dot">
       <Setter Property="Opacity" Value="0" />
-    </Style>
-    <Style Selector="Button.tabClose">
-      <Setter Property="CornerRadius" Value="{StaticResource Radius.Small}" />
-    </Style>
-    <Style Selector="Button.tabClose:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource TabCloseHoverBrush}" />
     </Style>
 
     <!-- The source control view, as VS Code's: square rows the whole width, a section's header that folds with its count in a
@@ -205,6 +195,7 @@
       <Setter Property="Padding" Value="{StaticResource Inset.TabLabel}" />
       <Setter Property="Margin" Value="{DynamicResource TabInset}" />
       <Setter Property="CornerRadius" Value="{DynamicResource TabCorner}" />
+      <Setter Property="Cursor" Value="Hand" />
     </Style>
     <Style Selector="ListBox.tabs ListBoxItem TextBlock.tabName">
       <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />

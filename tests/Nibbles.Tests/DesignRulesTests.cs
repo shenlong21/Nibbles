@@ -317,6 +317,21 @@ public sealed partial class DesignRulesTests
     [GeneratedRegex(@"StyleClasses\.Status\b|Classes=""[^""]*\bstatus\b[^""]*""|<ui:StatusItem\b")]
     private static partial Regex StatusItemMade();
 
+    [Fact]
+    public void ToolWindowTabsAreMadeOnlyByPanelTabs()
+    {
+        List<string> found = [.. Files("*.cs").Concat(Files("*.axaml"))
+            .Where(file => Path.GetFileName(file) != "PanelTabs.cs")
+            .SelectMany(file => File.ReadAllLines(file).Select((line, i) => (file, line, i)))
+            .Where(at => TabMade().IsMatch(at.line))
+            .Select(at => $"{Short(at.file)}:{at.i + 1}: {at.line.Trim()}")];
+        Assert.True(found.Count == 0, "A tool window's tabs are a PanelTabs (an editor's are the tab bar's), so every tab looks and answers alike"
+            + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    [GeneratedRegex(@"StyleClasses\.PanelTab\b|Classes=""[^""]*\bpanelTab\b[^""]*""|\bTabControl\b|\bTabItem\b")]
+    private static partial Regex TabMade();
+
     private static readonly Regex IconButtonMade = IconButtonMadePattern();
 
     private static readonly Regex BarMade = BarMadePattern();

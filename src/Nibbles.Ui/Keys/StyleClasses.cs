@@ -32,7 +32,7 @@ public static class StyleClasses
     public const string Muted = "muted";
     public const string Option = "option";
     public const string PaneTitle = "paneTitle";
-    public const string PanelTabs = "panelTabs";
+    public const string PanelTab = "panelTab";
     public const string Passive = "passive";
     public const string Popup = "popup";
     public const string RecentRow = "recentRow";
@@ -50,7 +50,6 @@ public static class StyleClasses
     public const string TabClose = "tabClose";
     public const string TabName = "tabName";
     public const string Tabs = "tabs";
-    public const string TerminalTab = "terminalTab";
     public const string TitleBar = "titleBar";
     public const string Tool = "tool";
     public const string TreeChevron = "treeChevron";

@@ -76,6 +76,7 @@ here:
 - Starts in 0.56 to 0.89 s; 115 MB private working set (190 to 215 MB with shared pages); a 10 MB log opens in about 1 s.
 
 ## Known to be wrong
+- A window's keys (Ctrl+Shift+M, Ctrl+Shift+E) are not heard while a terminal has the keys: the terminal takes them.
 
 - **No shadow on menus and flyouts** (a hint to the window manager had no effect).
 - **A wrapped line does not keep its indentation.**

@@ -34,7 +34,7 @@ internal sealed class ProblemsView : DockPanel
         this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.Panel).ToBinding();
         tabs.Add("Current File");
         tabs.Add("Open Files");
-        tabs.Chosen += index => ScopeChosen?.Invoke((ProblemScope)index);
+        tabs.Chosen += tab => ScopeChosen?.Invoke((ProblemScope)tabs.IndexOf(tab));
 
         StackPanel shown = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, VerticalAlignment = VerticalAlignment.Center };
         foreach ((Severity severity, string name, string icon) in Severities)
@@ -114,8 +114,8 @@ internal sealed class ProblemsView : DockPanel
         showing = true;
         try
         {
-            tabs.Title(0, Titled("Current File", file.Serious));
-            tabs.Title(1, Titled("Open Files", open.Serious));
+            PanelTabs.Title(tabs.Tabs[0], Titled("Current File", file.Serious));
+            PanelTabs.Title(tabs.Tabs[1], Titled("Open Files", open.Serious));
             tabs.Choice = (int)scope;
             ProblemCounts counts = scope == ProblemScope.CurrentFile ? file : open;
             foreach ((Severity severity, (ToggleButton toggle, TextBlock count)) in severities)
