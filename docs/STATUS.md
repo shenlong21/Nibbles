@@ -88,8 +88,9 @@ here:
   by the Secret Service API (`Keyring.cs`, with Tmds.DBus.Protocol, which Avalonia already carries). Where no keyring answers,
   they go to `~/.config/Nibbles/secrets.json`, mode 0600, once the user has agreed (asked once, `Settings.PlainSecrets`). The
   dialog says under the password box where it will be kept. Copy password uses the ordinary clipboard there (Windows' keeps
-  it out of its history), cleared after 30 seconds if unchanged. Checked in WSL with no keyring (2026-12-04): saved, read,
-  replaced and forgotten, the file 0600.
+  it out of its history), cleared after 30 seconds if unchanged. Checked in WSL (2026-12-04) against GNOME Keyring: saved,
+  read back, saved again in place of the first (one item, which `secret-tool` reads, labelled "Nibbles: user@host"), and
+  forgotten; and with no keyring: the same through the file, 0600. Not yet seen: a locked keyring's unlock prompt.
 
 ### Developer tooling
 - CI (`.github/workflows/ci.yml`, GitHub Actions on Windows and Ubuntu): restore, a Release build with warnings as errors, every test, and
@@ -120,8 +121,8 @@ here:
 ## Not yet checked
 
 On Linux, not yet seen (WSL has no .NET 10 SDK, and no tool there presses keys in a window): the terminal and its shell,
-running a script, Git, the language servers, connections over ssh, a password kept in a real keyring (WSL has none
-running), opening the themes folder; the tests, which CI's Ubuntu
+running a script, Git, the language servers, connections over ssh, a locked keyring's unlock prompt, opening the themes
+folder; the tests, which CI's Ubuntu
 run will be the first to run. CI itself has not run yet (the repository has no remote).
 
 Built or tested, but not seen running (seen on 2026-12-04: Dracula in light; the terminal recoloured when the theme changes in
