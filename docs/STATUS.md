@@ -43,7 +43,9 @@ here:
 - Saved SSH connections per folder, with the password kept encrypted by Windows, supplied on login, and a Copy password button.
 
 ### Navigation and window
-- Go to File, Find in Files, command palette, Go to Line, menus, settings, tips with keys, session restore (tabs, cursors, layout).
+- Go to File, Find in Files (a popup, as Passenger's, with case, word and regex toggles and a preview), command palette, Go to
+  Line, menus, settings, tips with keys, session restore (tabs, cursors, layout). The palette, the menu and the keys read one
+  list of commands.
 
 ### Look
 - **Themes are palettes.** A palette is a few colours per variant; every colour the window paints is worked out from it and moved
@@ -116,6 +118,7 @@ tool, blame, a branch graph, WSL, Explorer right-click, auto-update.
 | 12 | Git polish; the Git and Stash panes |
 | 13 | language servers (PowerShell, Bash, YAML, JSON); editing in the Git diff |
 | 14 | themes made from palettes (Passenger, Dracula, the user's own) |
+| 15 | Passenger's shared pieces: search box, option toggles, list rows and keys, menus, tags, text roles, the popup layer, the action registry, the working ring (`docs/passenger-diff.md`) |
 
 `git log` has each step.
 

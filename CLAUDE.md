@@ -23,10 +23,14 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
   A line that draws by pixels may say `// design-rule: drawn`.
 - Colours come from a theme's palette (`src/Nibbles.App/Themes/palettes`, worked out in `Nibbles.Core/Theming`, see `docs/themes.md`) and are
   used by brush name, never written in a style, a window or code. A new brush is made in `ThemeBuilder`.
-- Shortcuts are named once in `Ui/Shortcuts.cs`; the menu, the tips and the welcome screen take them from there.
+- Shortcuts are named once in `Ui/Shortcuts.cs`; the menu, the tips and the welcome screen take them from there. A command of
+  the window is one `AppAction` in `Shell/MainWindow.Actions.cs`, which the menu, the palette and the keys all read.
 - Use what exists before making another. `src/Nibbles.Ui` is the design system: the tokens, `Icons.axaml`, `Styles.axaml`
   (what every control takes) and the shared controls: `Tips.Set` for a button's tip, `EmptyState` for an empty panel,
-  `Banner` for a notice over an editor, `InfoCard` for a card, `SearchBox` for a search field, `OptionToggles` for a search's options, `ListRow` for a row laid out by hand, `ToolButton`, `CopyButton`, `HairlineSplitter`,
+  `Banner` for a notice over an editor, `InfoCard` for a card, `SearchBox` for a search field, `OptionToggles` for a search's options, `ListRow` for a row laid out by hand,
+  `ListKeys` for a list's keys and clicks, `ListMenus` and `MenuChoice` for any menu's items, `Tags` for a badge or a key chip,
+  `WorkingRing` beside words that say something is being worked on, the text classes (`caption`, `small`, `muted`, `strong`,
+  `paneTitle`, `code`) for a text's role, `ToolButton`, `CopyButton`, `HairlineSplitter`,
   `DialogWindow` and `Dialogs` (with `Dialogs.WithFooter`), `Icons.Get`. A style only one feature uses stays in the App's
   `App.axaml`. In `src/Nibbles.Editor`: `HoverHost` for hover, `DiagnosticMarks` for problems.
 - `Nibbles.Ui` never takes the App, the Terminal or AvaloniaEdit (`LayeringTests`); something shared that needs them

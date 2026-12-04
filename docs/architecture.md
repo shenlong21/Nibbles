@@ -41,8 +41,10 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
 - `Icons.axaml`, and `Styles.axaml`: the styles every control takes, whichever feature it is in.
 - `Keys/`: `StyleClasses`, `IconKeys`, `ResourceKeys` (the brushes' home, `BrushKeys`, is in Core beside `ThemeBuilder`).
 - `Controls/`: `Banner`, `CopyButton`, `DialogWindow` and `Dialogs` (with `WithFooter`), `Draggable`, `EmptyState`,
-  `HairlineSplitter`, `Icons`, `InfoCard`, `ITab` (what the tab bar shows), `StatusItem`, `Theming`, `Tips`, `ToolButton`,
-  `Underlines`.
+  `HairlineSplitter`, `Icons`, `InfoCard`, `ITab` (what the tab bar shows), `KeyWords` (shown keys to a gesture), `ListKeys`
+  (a list's keys and clicks), `ListMenus` and `MenuChoice` (every menu's items), `ListRow`, `OptionToggles`, `SearchBox`,
+  `StatusItem`, `Tags` (count, initials, key chip), `Theming`, `Tips`, `ToolButton`, `Underlines`, `WorkingRing`.
+- Text takes its role by class (`caption`, `small`, `muted`, `strong`, `paneTitle`, `code`), never a size or weight by hand.
 - `Looks/`: `FileLook` (a file's icon and its colour) and `GitLook` (a change's colour), recoloured with the theme.
 
 ## Editor
@@ -69,6 +71,10 @@ The window does none of a feature's work. A feature that is only a view (`Welcom
 | `LanguageServers/` | `LanguageServersController` | `ILanguageServersHost` | a file's server, installing one, definitions, rename, format |
 | `Shell/` | `TabsController` | `ITabsHost` | the window: layout, the tab bar, menus, the command palette, the status bar, session |
 | `Welcome/`, `Preferences/` | | | the welcome page, the settings window |
+
+The window's commands are declared once, each an `AppAction` (`Shell/MainWindow.Actions.cs`): its name, its keys from
+`Ui/Shortcuts.cs`, what it does and when it can. The menu, the command palette and the window's keys read that one list.
+Popups over the window (the palette, Go to File, Find in Files) stand on its `PopupLayer`, one at a time.
 
 A controller takes another feature's controller where it needs it (Connections takes Terminals to log in), never its
 controls. What several features share but is not the design system stays at the App's root: `Settings`, `Product`,
