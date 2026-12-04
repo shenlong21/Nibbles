@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Nibbles.App.Docking;
 using Nibbles.App.Terminals;
 using Nibbles.Editor.LanguageServers;
 using Nibbles.Core.Scripts;
@@ -112,7 +113,7 @@ internal sealed partial class MainWindow
             AlsoKeys = "Ctrl+Shift+Tab",
         };
 
-        public AppAction SidePanel { get; } = new("Side Panel", Shortcuts.SidePanel, () => w.ShowSidePanel(!w.SidePanel.IsVisible))
+        public AppAction SidePanel { get; } = new("Side Panel", Shortcuts.SidePanel, () => w.tools.ShowSide(!w.tools.SideShown))
         {
             Palette = "Toggle Side Panel",
         };
@@ -130,11 +131,11 @@ internal sealed partial class MainWindow
 
         public AppAction NewGitBash { get; } = new("New Git Bash Terminal", null, () => w.terminal.New(ShellType.GitBash));
 
-        public AppAction Explorer { get; } = new("Explorer", Shortcuts.Explorer, () => w.ShowView(w.ExplorerStrip)) { Palette = "Show Explorer" };
+        public AppAction Explorer { get; } = Showing(w, ToolWindowIds.Explorer);
 
-        public AppAction Git { get; } = new("Git", Shortcuts.Git, () => w.ShowView(w.GitStrip)) { Palette = "Show Git" };
+        public AppAction Git { get; } = Showing(w, ToolWindowIds.Git);
 
-        public AppAction Connections { get; } = new("Connections", null, () => w.ShowView(w.ConnectionsStrip)) { Palette = "Show Connections" };
+        public AppAction Connections { get; } = Showing(w, ToolWindowIds.Connections);
 
         public AppAction Settings { get; } = new("Settings…", Shortcuts.Settings, w.ShowSettings);
 
@@ -145,7 +146,7 @@ internal sealed partial class MainWindow
         public AppAction Exit { get; } = new("Exit", null, w.Close);
 
         // Git.
-        public AppAction Commit { get; } = new("Commit…", null, () => w.ShowView(w.GitStrip)) { Can = () => w.actions.Repository, Palette = "Git: Commit…" };
+        public AppAction Commit { get; } = new("Commit…", null, () => w.tools.Show(ToolWindowIds.Git)) { Can = () => w.actions.Repository, Palette = "Git: Commit…" };
 
         public AppAction Fetch { get; } = new("Fetch", null, () => w.scm.Run(r => r.FetchAsync(), false)) { Can = () => w.actions.Repository, Palette = "Git: Fetch" };
 
@@ -216,6 +217,13 @@ internal sealed partial class MainWindow
 
         public AppAction About { get; } = new("About Nibbles", null, async () => await Dialogs.TellAsync(w, "About Nibbles",
             $"Nibbles {Product.Version}\nA lightweight IDE for scripts and text files.\nMIT licence."));
+
+        /// <summary>The command that brings a tool window into view: named and keyed as the window is.</summary>
+        private static AppAction Showing(MainWindow w, string id)
+        {
+            ToolWindow window = w.tools[id];
+            return new AppAction(window.Title, window.Keys, () => w.tools.Show(id)) { Palette = $"Show {window.Title}" };
+        }
 
         /// <summary>Every command, the palette's order.</summary>
         public IReadOnlyList<AppAction> All => all ??=

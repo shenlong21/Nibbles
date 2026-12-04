@@ -23,6 +23,8 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
   A line that draws by pixels may say `// design-rule: drawn`.
 - Colours come from a theme's palette (`src/Nibbles.App/Themes/palettes`, worked out in `Nibbles.Core/Theming`, see `docs/themes.md`) and are
   used by brush name, never written in a style, a window or code. A new brush is made in `ThemeBuilder`.
+- A tool window (a side view, the terminal) is one `ToolWindow` declared in `Shell/MainWindow.ToolWindows.cs`: the
+  `ToolHost` (`Docking/`) makes its stripe button, its header and its switching. Nothing builds those by hand.
 - Shortcuts are named once in `Ui/Shortcuts.cs`; the menu, the tips and the welcome screen take them from there. A command of
   the window is one `AppAction` in `Shell/MainWindow.Actions.cs`, which the menu, the palette and the keys all read.
 - Use what exists before making another. `src/Nibbles.Ui` is the design system: the tokens, `Icons.axaml`, `Styles.axaml`

@@ -13,10 +13,6 @@ internal sealed partial class MainWindow
         Tips.Set(MinimizeButton, "Minimize");
         Tips.Set(MaximizeButton, "Maximize");
         Tips.Set(CloseButton, "Close");
-        Tips.Set(ExplorerStrip, "Explorer", Shortcuts.Explorer);
-        Tips.Set(GitStrip, "Source Control", Shortcuts.Git);
-        Tips.Set(TerminalStrip, "Terminal", Shortcuts.Terminal);
-        Tips.Set(ConnectionsStrip, "Connections");
         ToolButtons.Give(AllTabs, IconKeys.ChevronDown, "All open tabs", glyph: true);
         Tips.Set(PreviewButton, "Switch between source and preview", Shortcuts.Preview);
         Tips.Set(BranchStatusPanel, "Switch or create a branch");

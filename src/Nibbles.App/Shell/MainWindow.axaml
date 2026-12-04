@@ -2,10 +2,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="using:Nibbles.App.Shell"
         xmlns:ui="using:Nibbles.Ui"
-        xmlns:scm="using:Nibbles.App.SourceControl"
+        xmlns:docking="using:Nibbles.App.Docking"
         xmlns:terminals="using:Nibbles.App.Terminals"
-        xmlns:connections="using:Nibbles.App.Connections"
-        xmlns:explorer="using:Nibbles.App.Explorer"
         xmlns:welcome="using:Nibbles.App.Welcome"
         x:Class="Nibbles.App.Shell.MainWindow"
         Icon="avares://nibbles/Assets/Icon.png"
@@ -60,71 +58,9 @@
     </Border>
 
     <Grid Grid.Row="1" x:Name="Body" ColumnDefinitions="Auto,Auto,Auto,*">
-      <!-- Left strip -->
-      <Border Background="{DynamicResource FrameBrush}" Width="{StaticResource Size.StripeBar}">
-        <StackPanel>
-          <Button x:Name="ExplorerStrip" Classes="flat strip active" Click="OnStrip">
-            <PathIcon Data="{StaticResource Icon.Explorer}" />
-          </Button>
-          <Button x:Name="GitStrip" Classes="flat strip" Click="OnStrip">
-            <PathIcon Data="{StaticResource Icon.Branch}" />
-          </Button>
-          <Button x:Name="ConnectionsStrip" Classes="flat strip" Click="OnStrip">
-            <PathIcon Data="{StaticResource Icon.Server}" />
-          </Button>
-          <!-- The views of the side panel, then the panel under the editor. -->
-          <Border Height="{StaticResource Hairline.Width}" Margin="{StaticResource Inset.StripeRule}" Background="{DynamicResource PopupBorderBrush}" />
-          <Button x:Name="TerminalStrip" Classes="flat strip" Click="OnStrip">
-            <PathIcon Data="{StaticResource Icon.Terminal}" />
-          </Button>
-        </StackPanel>
-      </Border>
-
-      <!-- Side panel -->
-      <Border Grid.Column="1" x:Name="SidePanel" Background="{DynamicResource PanelBrush}">
-        <DockPanel>
-          <DockPanel DockPanel.Dock="Top" Height="{StaticResource Size.Header}">
-            <ContentControl x:Name="PanelActions" DockPanel.Dock="Right" Margin="{StaticResource Inset.PanelActions}" VerticalAlignment="Center" IsVisible="False" />
-            <TextBlock x:Name="PanelTitle" Text="Explorer" FontWeight="SemiBold" FontSize="{StaticResource Text.Title}" Margin="{StaticResource Inset.ToolTitle}" VerticalAlignment="Center"
-                       TextTrimming="CharacterEllipsis" />
-          </DockPanel>
-          <Panel>
-            <DockPanel x:Name="ExplorerView">
-              <Border x:Name="FilterRow" DockPanel.Dock="Top" Height="{StaticResource Size.FilterRow}" BorderThickness="{StaticResource Hairline.Below}" BorderBrush="{DynamicResource BorderLineBrush}">
-                <!-- The filter field, a SearchBox, is put in by the window. -->
-              </Border>
-              <Panel>
-                <TreeView x:Name="Tree" Background="Transparent" Padding="{StaticResource Inset.Tree}">
-                  <TreeView.Styles>
-                    <Style Selector="TreeViewItem" x:DataType="explorer:ExplorerNode">
-                      <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-                    </Style>
-                  </TreeView.Styles>
-                  <TreeView.ItemTemplate>
-                    <TreeDataTemplate x:DataType="explorer:ExplorerNode" ItemsSource="{Binding Children}">
-                      <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Tight}" Background="Transparent">
-                        <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" Margin="{StaticResource Inset.TreeIcon}" />
-                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Classes.changed="{Binding IsChanged}">
-                          <TextBlock.Styles>
-                            <Style Selector="TextBlock.changed" x:DataType="explorer:ExplorerNode">
-                              <Setter Property="Foreground" Value="{Binding NameBrush}" />
-                            </Style>
-                          </TextBlock.Styles>
-                        </TextBlock>
-                        <TextBlock Text="{Binding Letter}" Foreground="{Binding NameBrush}" FontWeight="Bold" FontSize="{StaticResource Text.Caption}"
-                                   VerticalAlignment="Center" />
-                      </StackPanel>
-                    </TreeDataTemplate>
-                  </TreeView.ItemTemplate>
-                </TreeView>
-                <ListBox x:Name="Matches" Background="Transparent" IsVisible="False" />
-              </Panel>
-            </DockPanel>
-            <scm:GitPanel x:Name="GitChanges" IsVisible="False" />
-            <connections:ConnectionsPanel x:Name="Servers" IsVisible="False" />
-          </Panel>
-        </DockPanel>
-      </Border>
+      <!-- The tool windows' stripe and the side panel, made from the tool windows the window declares (Docking/ToolHost). -->
+      <docking:Stripe x:Name="Stripe" />
+      <docking:ToolPane Grid.Column="1" x:Name="SidePanel" />
 
       <ui:HairlineSplitter Grid.Column="2" x:Name="Splitter" Background="{DynamicResource PanelBrush}" ResizeDirection="Columns" />
 

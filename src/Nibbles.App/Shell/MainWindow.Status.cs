@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Nibbles.Core.Files;
 
+using Nibbles.App.Docking;
+
 namespace Nibbles.App.Shell;
 
 /// <summary>The status bar's items that can be changed, and the welcome screen's choices.</summary>
@@ -9,7 +11,7 @@ internal sealed partial class MainWindow
     private void StartStatus()
     {
         CaretStatus.Click += (_, _) => GoToLine();
-        ChangesStatus.Click += (_, _) => ShowView(GitStrip);
+        ChangesStatus.Click += (_, _) => tools.Show(ToolWindowIds.Git);
         EolStatus.Click += (_, _) => ChooseLineEnding();
         IndentStatus.Click += (_, _) => ChooseIndentation();
         Empty.Chosen += OnWelcome;

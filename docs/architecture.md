@@ -67,11 +67,15 @@ The window does none of a feature's work. A feature that is only a view (`Welcom
 | `Terminals/` | `TerminalsController` | `ITerminalsHost` | the terminal panel, running a script, a login's terminal |
 | `Connections/` | `ConnectionsController` | `IConnectionsHost` | saved servers, logging in, a password on the clipboard |
 | `FindInFiles/` | `SearchController` | `ISearchHost` | find in files |
-| `Explorer/` | `ExplorerController` | `IExplorerHost` | the tree, its filter, new, rename and delete |
+| `Explorer/` | `ExplorerController` | `IExplorerHost` | the tree and its filter (`ExplorerView`), new, rename and delete |
+| `Docking/` | `ToolHost` | | the tool windows: each a `ToolWindow` (id in `ToolWindowIds`, title, icon, view, header buttons, place); the `Stripe` and the side panel's `ToolPane` are made from them |
 | `LanguageServers/` | `LanguageServersController` | `ILanguageServersHost` | a file's server, installing one, definitions, rename, format |
 | `Shell/` | `TabsController` | `ITabsHost` | the window: layout, the tab bar, menus, the command palette, the status bar, session |
 | `Welcome/`, `Preferences/` | | | the welcome page, the settings window |
 
+The tool windows are declared once (`Shell/MainWindow.ToolWindows.cs`); the stripe's buttons, the side panel's header, switching
+and hiding, and the commands that show them are made from the declarations, so the window holds no view, title or strip
+button of its own.
 The window's commands are declared once, each an `AppAction` (`Shell/MainWindow.Actions.cs`): its name, its keys from
 `Ui/Shortcuts.cs`, what it does and when it can. The menu, the command palette and the window's keys read that one list.
 Popups over the window (the palette, Go to File, Find in Files) stand on its `PopupLayer`, one at a time.

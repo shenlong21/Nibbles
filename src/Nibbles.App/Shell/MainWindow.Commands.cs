@@ -1,5 +1,3 @@
-using Avalonia.Controls;
-using Avalonia.Interactivity;
 
 using Nibbles.App.Terminals;
 using Nibbles.Core.Files;
@@ -87,14 +85,5 @@ internal sealed partial class MainWindow
         // What is selected on one line is most likely what to look for.
         string? selected = Active?.Selection is { } text && !text.Contains('\n') ? text : null;
         search.Start(selected);
-    }
-
-    /// <summary>Brings a view into the side panel, leaving it there if it already is.</summary>
-    private void ShowView(Button strip)
-    {
-        if (sideButton != strip || !SidePanel.IsVisible)
-        {
-            OnStrip(strip, new RoutedEventArgs());
-        }
     }
 }

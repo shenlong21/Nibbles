@@ -25,12 +25,11 @@ internal sealed partial class MainWindow
         {
             WindowState = WindowState.Maximized;
         }
-        sideWidth = new GridLength(Math.Clamp(layout.SideWidth, Sizes.SideLeast, Sizes.SideMost));
-        Body.ColumnDefinitions[1].Width = sideWidth;
+        tools.SideWidth = layout.SideWidth;
         terminal.Height = layout.TerminalHeight;
         if (!layout.SideShown)
         {
-            ShowSidePanel(false);
+            tools.ShowSide(false);
         }
         RestoreTabs();
     }
@@ -78,8 +77,8 @@ internal sealed partial class MainWindow
             normal ? Bounds.Width : session.Layout.Width,
             normal ? Bounds.Height : session.Layout.Height,
             WindowState == WindowState.Maximized,
-            SidePanel.IsVisible ? Body.ColumnDefinitions[1].Width.Value : sideWidth.Value,
-            SidePanel.IsVisible,
+            tools.SideWidth,
+            tools.SideShown,
             terminal.Height);
         try
         {

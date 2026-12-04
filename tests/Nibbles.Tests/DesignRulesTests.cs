@@ -288,7 +288,7 @@ public sealed partial class DesignRulesTests
 
     private static readonly Regex IconButtonMade = IconButtonMadePattern();
 
-    [GeneratedRegex(@"StyleClasses\.(Tool|Glyph)\b|StyleClasses\.Flat,\s*StyleClasses\.Small\b|Classes=""[^""]*\b(tool|glyph)\b[^""]*""")]
+    [GeneratedRegex(@"StyleClasses\.(Tool|Glyph|Strip)\b|StyleClasses\.Flat,\s*StyleClasses\.Small\b|Classes=""[^""]*\b(tool|glyph|strip)\b[^""]*""")]
     private static partial Regex IconButtonMadePattern();
 
     private static readonly Regex MenuItemMade = MenuItemMadePattern();

@@ -27,6 +27,15 @@ public static class ToolButtons
         return Clicks(button, run);
     }
 
+    /// <summary>A tool window's button on the stripe down the window's edge: its icon a step larger, pressed while its
+    /// window shows (the active class).</summary>
+    public static Button Stripe(string icon, string tip, Action run, string? keys = null)
+    {
+        Button button = new() { Classes = { StyleClasses.Flat, StyleClasses.Strip }, Content = Icon(icon), Focusable = false };
+        Tips.Set(button, tip, keys);
+        return Clicks(button, run);
+    }
+
     /// <summary>Makes a button a window's XAML declares (by its name alone) a bar's icon button: its icon, or with
     /// <paramref name="glyph"/> a glyph, its tip and keys.</summary>
     public static T Give<T>(T button, string icon, string tip, string? keys = null, bool glyph = false)

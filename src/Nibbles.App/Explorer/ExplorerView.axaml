@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:explorer="using:Nibbles.App.Explorer"
+             x:Class="Nibbles.App.Explorer.ExplorerView">
+  <DockPanel>
+    <Border x:Name="FilterRow" DockPanel.Dock="Top" Height="{StaticResource Size.FilterRow}" BorderThickness="{StaticResource Hairline.Below}" BorderBrush="{DynamicResource BorderLineBrush}">
+      <!-- The filter field, a SearchBox, is put in by the code behind. -->
+    </Border>
+    <Panel>
+      <TreeView x:Name="Tree" Background="Transparent" Padding="{StaticResource Inset.Tree}">
+        <TreeView.Styles>
+          <Style Selector="TreeViewItem" x:DataType="explorer:ExplorerNode">
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+          </Style>
+        </TreeView.Styles>
+        <TreeView.ItemTemplate>
+          <TreeDataTemplate x:DataType="explorer:ExplorerNode" ItemsSource="{Binding Children}">
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Tight}" Background="Transparent">
+              <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" Margin="{StaticResource Inset.TreeIcon}" />
+              <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Classes.changed="{Binding IsChanged}">
+                <TextBlock.Styles>
+                  <Style Selector="TextBlock.changed" x:DataType="explorer:ExplorerNode">
+                    <Setter Property="Foreground" Value="{Binding NameBrush}" />
+                  </Style>
+                </TextBlock.Styles>
+              </TextBlock>
+              <TextBlock Text="{Binding Letter}" Foreground="{Binding NameBrush}" FontWeight="Bold" FontSize="{StaticResource Text.Caption}"
+                         VerticalAlignment="Center" />
+            </StackPanel>
+          </TreeDataTemplate>
+        </TreeView.ItemTemplate>
+      </TreeView>
+      <ListBox x:Name="Matches" Background="Transparent" IsVisible="False" />
+    </Panel>
+  </DockPanel>
+</UserControl>

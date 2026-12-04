@@ -1,5 +1,4 @@
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -20,6 +19,7 @@ using Nibbles.App.FindInFiles;
 using Nibbles.App.Explorer;
 using Nibbles.Core.Files;
 using Nibbles.App.LanguageServers;
+using Nibbles.App.Docking;
 
 namespace Nibbles.App.Shell;
 
@@ -39,32 +39,23 @@ internal sealed partial class MainWindow : Window
     /// <summary>The open folder.</summary>
     private string Folder => explorer.Folder;
     private FileSystemWatcher? watcher;
-    private GridLength sideWidth = new(Sizes.SidePanel);
-
-    /// <summary>The strip button of the view the side panel holds.</summary>
-    private Button sideButton = null!;
 
     public MainWindow(Settings settings, string folder)
     {
         this.settings = settings;
         InitializeComponent();
-        sideButton = ExplorerStrip;
-        Body.ColumnDefinitions[1].Width = sideWidth;
         Body.ColumnDefinitions[2].Width = new GridLength(Gaps.Tight);
 
         tabBar = new TabsController(this, Tabs, AllTabs);
-        terminal = new TerminalsController(this, Terminals, TerminalSplitter, TerminalStrip, Work.RowDefinitions[1], Work.RowDefinitions[2]);
-        connections = new ConnectionsController(this, Servers, terminal);
+        StartToolWindows();
+        terminal = new TerminalsController(this, Terminals, TerminalSplitter, tools.Button(ToolWindowIds.Terminal), Work.RowDefinitions[1], Work.RowDefinitions[2]);
+        connections = new ConnectionsController(this, connectionsPanel, terminal);
         search = new SearchController(this);
-        TextBox filter = SearchBox.Of("Filter files");
-        filter.Margin = Insets.Filter;
-        filter.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
-        FilterRow.Child = filter;
-        explorer = new ExplorerController(this, Tree, filter, Matches);
+        explorer = new ExplorerController(this, explorerView.Tree, explorerView.Filter, explorerView.Matches);
         languageServers = new LanguageServersController(this, Notice);
         // A password does not outlive the window that put it on the clipboard.
         Closed += (_, _) => connections.ClearCopiedSecret();
-        scm = new SourceControlController(this, GitChanges, BranchButton, BranchName, BranchStatusPanel, BranchStatus, ChangesStatus);
+        scm = new SourceControlController(this, gitPanel, BranchButton, BranchName, BranchStatusPanel, BranchStatus, ChangesStatus);
         StartActions();
         StartCommands();
         StartMenu();
@@ -401,54 +392,6 @@ internal sealed partial class MainWindow : Window
         {
             tabBar.Close((sender as Control)?.DataContext as ITab);
             e.Handled = true;
-        }
-    }
-
-    private void OnStrip(object? sender, RoutedEventArgs e)
-    {
-        Button button = (Button)sender!;
-        if (button == TerminalStrip)
-        {
-            terminal.Toggle();
-            return;
-        }
-        if (button.Classes.Contains(StyleClasses.Active) && SidePanel.IsVisible)
-        {
-            ShowSidePanel(false);
-            return;
-        }
-        sideButton = button;
-        ShowSidePanel(true);
-        ExplorerView.IsVisible = button == ExplorerStrip;
-        GitChanges.IsVisible = button == GitStrip;
-        Servers.IsVisible = button == ConnectionsStrip;
-        PanelActions.Content = button == ConnectionsStrip ? Servers.Actions : GitChanges.Actions;
-        PanelActions.IsVisible = button == GitStrip || button == ConnectionsStrip;
-        if (button == ConnectionsStrip)
-        {
-            connections.Show();
-        }
-        PanelTitle.Text = AutomationProperties.GetName(button);
-        if (button == GitStrip)
-        {
-            scm.Read();
-        }
-    }
-
-    private void ShowSidePanel(bool shown)
-    {
-        ColumnDefinition column = Body.ColumnDefinitions[1];
-        if (!shown && SidePanel.IsVisible)
-        {
-            sideWidth = column.Width;
-        }
-        column.Width = shown ? sideWidth : new GridLength(0);
-        SidePanel.IsVisible = shown;
-        Splitter.IsVisible = shown;
-        foreach (Button button in new[] { ExplorerStrip, GitStrip, ConnectionsStrip })
-        {
-            // Nothing is picked out while the panel is away.
-            button.Classes.Set(StyleClasses.Active, shown && button == sideButton);
         }
     }
 
