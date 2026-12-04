@@ -1,4 +1,5 @@
 using Xunit;
+using Nibbles.Core.Files;
 using Nibbles.Core.State;
 
 namespace Nibbles.UnitTests;
@@ -7,6 +8,9 @@ public sealed class SessionTests : IDisposable
 {
     private readonly string folder = Directory.CreateTempSubdirectory("nibbles-session-").FullName;
 
+    /// <summary>A path from the file system's root, as this system writes one.</summary>
+    private static string Rooted(params string[] parts) => Path.Combine([Path.GetPathRoot(Path.GetTempPath())!, .. parts]);
+
     private string File_ => Path.Combine(folder, "state", "session.json");
 
     public void Dispose() => Directory.Delete(folder, true);
@@ -14,16 +18,18 @@ public sealed class SessionTests : IDisposable
     [Fact]
     public void WhatWasOpenComesBack()
     {
+        string one = Rooted("work", "one"), file = Path.Combine(one, "a.md");
         Session session = new() { Layout = new WindowLayout(Width: 900, Maximized: true) };
-        session.Remember(@"C:\work\one", new FolderState([new OpenTab(@"C:\work\one\a.md", 12, true)], @"C:\work\one\a.md"));
+        session.Remember(one, new FolderState([new OpenTab(file, 12, true)], file));
         session.Save(File_);
 
         Session back = Session.Load(File_);
 
-        Assert.Equal(@"C:\work\one", back.LastFolder);
+        Assert.Equal(one, back.LastFolder);
         Assert.Equal(session.Layout, back.Layout);
-        // The same folder however its name is written.
-        Assert.Equal(new OpenTab(@"C:\work\one\a.md", 12, true), Assert.Single(back.For(@"c:\WORK\one\")!.Tabs));
+        // The same folder with a separator at its end, and in other letters where the file system ignores case.
+        Assert.Equal(new OpenTab(file, 12, true), Assert.Single(back.For(one + Path.DirectorySeparatorChar)!.Tabs));
+        Assert.Equal(Paths.IgnoreCase, back.For(one.ToUpperInvariant()) is not null);
     }
 
     [Fact]
@@ -32,26 +38,29 @@ public sealed class SessionTests : IDisposable
         Session session = new();
         for (int i = 0; i < 40; i++)
         {
-            session.Remember($@"C:\p\{i}", new FolderState([], null));
+            session.Remember(Rooted("p", $"{i}"), new FolderState([], null));
         }
-        session.Remember(@"C:\p\10", new FolderState([], null));
-        session.Remember(@"C:\p\new", new FolderState([], null));
+        session.Remember(Rooted("p", "10"), new FolderState([], null));
+        session.Remember(Rooted("p", "new"), new FolderState([], null));
 
         Assert.Equal(30, session.Folders.Count);
-        Assert.NotNull(session.For(@"C:\p\10"));
-        Assert.Null(session.For(@"C:\p\11"));
+        Assert.NotNull(session.For(Rooted("p", "10")));
+        Assert.Null(session.For(Rooted("p", "11")));
     }
 
     [Fact]
     public void RecentFoldersAreNewestFirstWithoutRepeats()
     {
         Session session = new();
-        foreach (string folder in new[] { @"C:\a", @"C:\b", @"C:\c", @"c:\A\" })
+        string a = Rooted("a"), b = Rooted("b"), c = Rooted("c");
+        // "a" again, with a separator at its end and in capitals: a repeat only where case is ignored.
+        string again = a.ToUpperInvariant() + Path.DirectorySeparatorChar;
+        foreach (string folder in new[] { a, b, c, again })
         {
             session.Remember(folder, new FolderState([], null));
         }
 
-        Assert.Equal([@"c:\A\", @"C:\c", @"C:\b"], session.Recent);
+        Assert.Equal(Paths.IgnoreCase ? [again, c, b] : [again, c, b, a], session.Recent);
     }
 
     [Theory]

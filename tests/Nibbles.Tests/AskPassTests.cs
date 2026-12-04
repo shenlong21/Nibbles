@@ -4,7 +4,7 @@ using Nibbles.Core.Remote;
 
 namespace Nibbles.Tests;
 
-/// <summary>OpenSSH asking the built app for a passphrase: needs nibbles.exe beside the tests, which only this project has.</summary>
+/// <summary>OpenSSH asking the built app for a passphrase: needs the app (nibbles.exe, nibbles) beside the tests, which only this project has.</summary>
 public sealed class AskPassTests : IDisposable
 {
     private readonly string folder = Directory.CreateTempSubdirectory("nibbles-askpass-").FullName;
@@ -17,7 +17,8 @@ public sealed class AskPassTests : IDisposable
     [InlineData(null, false)]
     public async Task OpenSshGetsThePassphraseThroughTheApp(string? answer, bool unlocks)
     {
-        string keygen = Path.Combine(Path.GetDirectoryName(Ssh.Find())!, "ssh-keygen.exe");
+        // Beside ssh: on Windows its own folder (System32\OpenSSH) need not be on the PATH.
+        string keygen = Path.Combine(Path.GetDirectoryName(Ssh.Find())!, OperatingSystem.IsWindows() ? "ssh-keygen.exe" : "ssh-keygen");
         string key = Path.Combine(folder, "id");
         Assert.Equal(0, await Run(keygen, ["-q", "-t", "ed25519", "-N", "correct horse é", "-C", "test", "-f", key], []));
         List<string> asked = [];
@@ -27,7 +28,7 @@ public sealed class AskPassTests : IDisposable
             return Task.FromResult(answer);
         });
 
-        int exit = await Run(keygen, ["-y", "-f", key], askPass.Variables(Path.Combine(AppContext.BaseDirectory, "nibbles.exe")));
+        int exit = await Run(keygen, ["-y", "-f", key], askPass.Variables(Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "nibbles.exe" : "nibbles")));
 
         Assert.Equal(unlocks, exit == 0);
         Assert.StartsWith("Enter passphrase", asked.First());

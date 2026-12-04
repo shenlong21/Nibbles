@@ -10,6 +10,9 @@ public sealed class ConnectionTests : IDisposable
 
     public void Dispose() => Directory.Delete(folder, true);
 
+    /// <summary>A path from the file system's root, as this system writes one.</summary>
+    private static string Rooted(params string[] parts) => Path.Combine([Path.GetPathRoot(Path.GetTempPath())!, .. parts]);
+
     private static Connection Server(string? key = null, string host = "10.0.0.5", string user = "admin", int port = 22) =>
         new(Guid.NewGuid(), "web", host, port, user, key);
 
@@ -24,21 +27,23 @@ public sealed class ConnectionTests : IDisposable
             saved = saved with { Secret = await Secrets.SaveAsync(saved, "hunter2-é", SecretPlace.Windows) };
         }
 
-        store.Save(@"C:\work\one", saved);
+        string one = Rooted("work", "one");
+        store.Save(one, saved);
 
         Assert.DoesNotContain("hunter2", File.ReadAllText(file));
-        Assert.Equal(saved, Assert.Single(new ConnectionStore(file).For(@"C:\work\one\")));
-        Assert.Equal(Paths.IgnoreCase, new ConnectionStore(file).For(@"c:\WORK\one").Count == 1);
-        Assert.Empty(store.For(@"C:\work\two"));
+        // The same folder with a separator at its end, and in other letters where the file system ignores case.
+        Assert.Equal(saved, Assert.Single(new ConnectionStore(file).For(one + Path.DirectorySeparatorChar)));
+        Assert.Equal(Paths.IgnoreCase, new ConnectionStore(file).For(one.ToUpperInvariant()).Count == 1);
+        Assert.Empty(store.For(Rooted("work", "two")));
         if (OperatingSystem.IsWindows())
         {
             Assert.Equal("hunter2-é", await Secrets.RevealAsync(saved));
         }
 
-        store.Save(@"C:\work\one", saved with { Name = "renamed" });
-        Assert.Equal("renamed", Assert.Single(store.For(@"C:\work\one")).Name);
-        store.Delete(@"C:\work\one", saved.Id);
-        Assert.Empty(store.For(@"C:\work\one"));
+        store.Save(one, saved with { Name = "renamed" });
+        Assert.Equal("renamed", Assert.Single(store.For(one)).Name);
+        store.Delete(one, saved.Id);
+        Assert.Empty(store.For(one));
     }
 
     [Fact]
