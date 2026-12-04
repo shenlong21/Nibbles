@@ -17,7 +17,7 @@ internal sealed partial class MainWindow : ILanguageServersHost
 
     void ILanguageServersHost.OpenFile(string path) => OpenFile(path);
 
-    void ILanguageServersHost.Say(string text) => PathStatus.Text = text;
+    void ILanguageServersHost.Say(string text) => StatusBar.Said = text;
 
     void ILanguageServersHost.ShowProblem() => ShowProblem();
 }

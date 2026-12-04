@@ -75,7 +75,7 @@ internal sealed partial class MainWindow
         {
             tab.Editor.WordWrap = settings.WordWrap;
         }
-        PathStatus.Text = settings.WordWrap ? "Word wrap on" : "Word wrap off";
+        StatusBar.Said = settings.WordWrap ? "Word wrap on" : "Word wrap off";
     }
 
     private void ShowSettings() => _ = new SettingsWindow(settings, SetTheme, SetAppearance, SetFontSize).ShowDialog(this);
@@ -119,7 +119,7 @@ internal sealed partial class MainWindow
         }
         catch (Exception failed) when (failed is Win32Exception or InvalidOperationException)
         {
-            PathStatus.Text = $"Could not open a window: {failed.Message}";
+            StatusBar.Said = $"Could not open a window: {failed.Message}";
         }
     }
 

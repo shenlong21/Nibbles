@@ -125,32 +125,7 @@
 
     <shell:PopupLayer Grid.Row="1" x:Name="Popups" />
 
-    <!-- Status bar -->
-    <Border Grid.Row="2" Background="{DynamicResource FrameBrush}" Height="{StaticResource Size.StatusBar}">
-      <DockPanel Margin="{StaticResource Inset.StatusBar}">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{StaticResource Gap.Tight}" VerticalAlignment="Center">
-          <StackPanel.Styles>
-            <Style Selector="TextBlock">
-              <Setter Property="FontSize" Value="{StaticResource Text.Caption}" />
-              <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
-            </Style>
-          </StackPanel.Styles>
-          <Button x:Name="BranchStatusPanel" Classes="flat status" Margin="{StaticResource Inset.StatusGroup}" IsVisible="False" Focusable="False">
-            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Tight}">
-              <PathIcon Data="{StaticResource Icon.Branch}" Width="{StaticResource Size.IconStatus}" Height="{StaticResource Size.IconStatus}" />
-              <TextBlock x:Name="BranchStatus" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-          <ui:StatusItem x:Name="ChangesStatus" Changes="True" Margin="{StaticResource Inset.StatusGroup}" />
-          <ui:StatusItem x:Name="CaretStatus" Changes="True" />
-          <ui:StatusItem x:Name="EolStatus" Changes="True" />
-          <ui:StatusItem x:Name="EncodingStatus" Changes="False" />
-          <ui:StatusItem x:Name="IndentStatus" Changes="True" />
-          <ui:StatusItem x:Name="LanguageStatus" Changes="False" Margin="{StaticResource Inset.StatusEnd}" />
-        </StackPanel>
-        <TextBlock x:Name="PathStatus" FontSize="{StaticResource Text.Caption}" Foreground="{DynamicResource MutedBrush}"
-                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-      </DockPanel>
-    </Border>
+    <!-- The status bar: its items are declared in MainWindow.Status.cs. -->
+    <ui:StatusBar Grid.Row="2" x:Name="StatusBar" />
   </Grid>
 </Window>

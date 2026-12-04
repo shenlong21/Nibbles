@@ -155,7 +155,8 @@ public sealed class ShrinkingRow : Panel
             // Nothing says how far it may be cut, so it is never cut: whole, or gone.
             return widths[i];
         }
-        return least + child.Margin.Left + child.Margin.Right;
+        // A margin that reaches into a neighbour (the status bar's last item) never makes the least less than nothing.
+        return Math.Max(0, least + child.Margin.Left + child.Margin.Right);
     }
 
     private bool Gone(int i) => i is >= 0 and < Most && (gone & (1UL << i)) != 0;
@@ -175,7 +176,7 @@ public sealed class ShrinkingRow : Panel
                 child.Arrange(default);
                 continue;
             }
-            child.Arrange(new Rect(x, 0, widths[i], finalSize.Height));
+            child.Arrange(new Rect(x, 0, Math.Max(0, widths[i]), finalSize.Height));
             x += widths[i] + (child.IsVisible ? Spacing : 0);
         }
         return finalSize;

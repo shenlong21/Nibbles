@@ -13,8 +13,7 @@ internal sealed class SourceControlController
     private readonly GitPanel panel;
     private readonly Button branchButton;
     private readonly TextBlock branchName;
-    private readonly Button branchStatusPanel;
-    private readonly TextBlock branchStatus;
+    private readonly StatusItem branchStatus;
     private readonly StatusItem changesStatus;
     private readonly MenuFlyout branches = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
     private string? folder;
@@ -22,13 +21,12 @@ internal sealed class SourceControlController
     private bool readAgain;
 
     public SourceControlController(ISourceControlHost host, GitPanel panel, Button branchButton, TextBlock branchName,
-        Button branchStatusPanel, TextBlock branchStatus, StatusItem changesStatus)
+        StatusItem branchStatus, StatusItem changesStatus)
     {
         this.host = host;
         this.panel = panel;
         this.branchButton = branchButton;
         this.branchName = branchName;
-        this.branchStatusPanel = branchStatusPanel;
         this.branchStatus = branchStatus;
         this.changesStatus = changesStatus;
 
@@ -38,7 +36,6 @@ internal sealed class SourceControlController
         panel.Confirm = message => Dialogs.ConfirmAsync(host.Owner, "Git", message, "Delete");
         panel.Ask = (title, value) => Dialogs.AskAsync(host.Owner, title, value);
         branchButton.Click += (_, _) => ShowBranches();
-        branchStatusPanel.Click += (_, _) => ShowBranches();
     }
 
     /// <summary>The folder's repository, or null where there is none.</summary>
@@ -145,7 +142,6 @@ internal sealed class SourceControlController
         panel.Update(Repository, Status, Stashes);
         branchButton.IsVisible = Status is not null;
         branchName.Text = Status?.Branch;
-        branchStatusPanel.IsVisible = Status is not null;
         branchStatus.Text = Status is null ? string.Empty
             : Status.Branch + (Status.Upstream is null ? string.Empty : $"  ↓{Status.Behind} ↑{Status.Ahead}");
         int changed = Status is null ? 0 : Status.Staged.Concat(Status.Unstaged).Select(change => change.Path).Distinct().Count();

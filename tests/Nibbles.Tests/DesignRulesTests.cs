@@ -302,6 +302,21 @@ public sealed partial class DesignRulesTests
             + Environment.NewLine + string.Join(Environment.NewLine, found));
     }
 
+    [Fact]
+    public void StatusItemsAreDeclaredOnlyByStatusBar()
+    {
+        List<string> found = [.. Files("*.cs").Concat(Files("*.axaml"))
+            .Where(file => Path.GetFileName(file) != "StatusItem.cs")
+            .SelectMany(file => File.ReadAllLines(file).Select((line, i) => (file, line, i)))
+            .Where(at => StatusItemMade().IsMatch(at.line))
+            .Select(at => $"{Short(at.file)}:{at.i + 1}: {at.line.Trim()}")];
+        Assert.True(found.Count == 0, "Declare a status bar's item with StatusBar.Add, in the order it stands"
+            + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    [GeneratedRegex(@"StyleClasses\.Status\b|Classes=""[^""]*\bstatus\b[^""]*""|<ui:StatusItem\b")]
+    private static partial Regex StatusItemMade();
+
     private static readonly Regex IconButtonMade = IconButtonMadePattern();
 
     private static readonly Regex BarMade = BarMadePattern();

@@ -10,5 +10,5 @@ internal sealed partial class MainWindow : IConnectionsHost
 
     Window IConnectionsHost.Owner => this;
 
-    void IConnectionsHost.Say(string text) => PathStatus.Text = text;
+    void IConnectionsHost.Say(string text) => StatusBar.Said = text;
 }

@@ -159,22 +159,6 @@
       <Setter Property="Background" Value="{DynamicResource TabCloseHoverBrush}" />
     </Style>
 
-    <!-- The status bar's items. -->
-    <Style Selector="Button.status">
-      <Setter Property="Padding" Value="{StaticResource Inset.StatusItem}" />
-      <Setter Property="Height" Value="{StaticResource Size.StatusItem}" />
-      <Setter Property="MinHeight" Value="0" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="FontSize" Value="{StaticResource Text.Caption}" />
-      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
-      <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
-    </Style>
-    <Style Selector="Button.status:pointerover /template/ ContentPresenter">
-      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-    </Style>
-    <Style Selector="Button.status.passive:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
     <!-- The source control view, as VS Code's: square rows the whole width, a section's header that folds with its count in a
          round badge, and the buttons of a row or a header that show under the pointer. -->
     <Style Selector="ListBox.scm">

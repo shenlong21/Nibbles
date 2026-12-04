@@ -24,5 +24,5 @@ internal sealed partial class MainWindow : ITabsHost
 
     void ITabsHost.ShowActive() => ShowActive();
 
-    void ITabsHost.Say(string text) => PathStatus.Text = text;
+    void ITabsHost.Say(string text) => StatusBar.Said = text;
 }

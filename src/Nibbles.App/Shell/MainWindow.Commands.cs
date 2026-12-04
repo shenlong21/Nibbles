@@ -52,7 +52,7 @@ internal sealed partial class MainWindow
         }
         catch (IOException failed)
         {
-            PathStatus.Text = failed.Message;
+            StatusBar.Said = failed.Message;
         }
     }
 

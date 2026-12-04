@@ -15,12 +15,5 @@ internal sealed partial class MainWindow
         Tips.Set(CloseButton, "Close");
         ToolButtons.Give(AllTabs, IconKeys.ChevronDown, "All open tabs", glyph: true);
         Tips.Set(PreviewButton, "Switch between source and preview", Shortcuts.Preview);
-        Tips.Set(BranchStatusPanel, "Switch or create a branch");
-        Tips.Set(ChangesStatus, "Show the changes", Shortcuts.Git);
-        Tips.Set(CaretStatus, "Go to line", Shortcuts.GoToLine);
-        Tips.Set(EolStatus, "Line endings: click to change");
-        Tips.Set(EncodingStatus, "Encoding the file is saved in");
-        Tips.Set(IndentStatus, "Indentation: click to change");
-        Tips.Set(LanguageStatus, "Language");
     }
 }

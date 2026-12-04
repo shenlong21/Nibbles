@@ -169,4 +169,8 @@ public static class Sizes
     public const double ProjectNameMost = 240;
 
     public const double TitleLeast = 32;
+
+    /// <summary>The room the status bar's words keep beside its items: a sentence of the bar's, so an item that goes whole goes
+    /// before it is cut.</summary>
+    public const double StatusSaidLeast = 300;
 }

@@ -164,6 +164,22 @@
   <Style Selector="Button.flat:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
   </Style>
+  <!-- The status bar's items. -->
+  <Style Selector="Button.status">
+    <Setter Property="Padding" Value="{StaticResource Inset.StatusItem}" />
+    <Setter Property="Height" Value="{StaticResource Size.StatusItem}" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="FontSize" Value="{StaticResource Text.Caption}" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+  </Style>
+  <Style Selector="Button.status:pointerover /template/ ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="Button.status.passive:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
   <!-- A button of the title bar: an icon alone (tool) or with words (widget), 28 high, in the middle of the bar. -->
   <Style Selector="Button.flat.tool, Button.flat.widget">
     <Setter Property="Height" Value="{StaticResource Size.Control}" />

@@ -61,6 +61,7 @@ Where Passenger has one piece that every view takes, Nibbles now has the same, a
 | The action registry (one command: menu, palette, keys) | `AppAction`, the window's `Actions`, `KeyWords` | `KeyWordsTests` |
 | `PopupHost` (one popup at a time over the window) | `PopupLayer`: the palette, Go to File, Find in Files | |
 | `WorkingRing` | `WorkingRing` (Find in Files while it searches) | |
+| `StatusBar` (the words at the left, the items at the right) | `StatusBar`: its items declared with `Add`; the words keep 300 before the branch goes, then are cut | `StatusItemsAreDeclaredOnlyByStatusBar` |
 | `ToolbarRow`, `ShrinkingRow` (a bar whose parts give way in turn) | the same: the title bar (the branch's name, then the project's, before Settings and the window's buttons), a tool window's header (its title before its buttons), the terminal's bar (its tabs before its buttons) | `BarsAreMadeOnlyByToolbarRow` |
 
 Not taken yet, as nothing needs them: reused rows for very long lists, and `Segments`.

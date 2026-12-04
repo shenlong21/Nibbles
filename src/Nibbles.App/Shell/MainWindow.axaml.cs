@@ -55,7 +55,8 @@ internal sealed partial class MainWindow : Window
         languageServers = new LanguageServersController(this, Notice);
         // A password does not outlive the window that put it on the clipboard.
         Closed += (_, _) => connections.ClearCopiedSecret();
-        scm = new SourceControlController(this, gitPanel, BranchButton, BranchName, BranchStatusPanel, BranchStatus, ChangesStatus);
+        StartStatusBar();
+        scm = new SourceControlController(this, gitPanel, BranchButton, BranchName, branchStatus, changesStatus);
         StartActions();
         StartCommands();
         StartMenu();
@@ -252,19 +253,19 @@ internal sealed partial class MainWindow : Window
     private void ShowDocument()
     {
         EditorTab? tab = Active;
-        PathStatus.Text = Crumbs(tabBar.Selected?.Path);
+        StatusBar.Said = Crumbs(tabBar.Selected?.Path);
         // What the status bar says of the text is read from its start: a large file is not copied for it.
         string? text = tab?.Sample;
-        EolStatus.Text = text is null ? string.Empty : Workspace.LineEndings(text);
-        EncodingStatus.Text = tab?.EncodingName;
+        eolStatus.Text = text is null ? string.Empty : Workspace.LineEndings(text);
+        encodingStatus.Text = tab?.EncodingName;
         (bool tabsUsed, int size) = Workspace.Indentation(text ?? string.Empty);
-        IndentStatus.Text = text is null ? string.Empty : tabsUsed ? "Tabs" : $"{size} spaces";
-        LanguageStatus.Text = tab?.LanguageName;
+        indentStatus.Text = text is null ? string.Empty : tabsUsed ? "Tabs" : $"{size} spaces";
+        languageStatus.Text = tab?.LanguageName;
         if (tab is not null)
         {
             // What the status bar's menu chose wins over what the text suggests.
             (bool tabsChosen, int sizeChosen) = tab.IndentOverride ?? (tabsUsed, size);
-            IndentStatus.Text = tabsChosen ? "Tabs" : $"{sizeChosen} spaces";
+            indentStatus.Text = tabsChosen ? "Tabs" : $"{sizeChosen} spaces";
             tab.Editor.Options.IndentationSize = sizeChosen;
             tab.Editor.Options.ConvertTabsToSpaces = !tabsChosen;
         }
@@ -272,10 +273,10 @@ internal sealed partial class MainWindow : Window
 
     private void ShowCaret()
     {
-        CaretStatus.Text = Active is { } tab ? $"{tab.Editor.TextArea.Caret.Line}:{tab.Editor.TextArea.Caret.Column}" : string.Empty;
+        caretStatus.Text = Active is { } tab ? $"{tab.Editor.TextArea.Caret.Line}:{tab.Editor.TextArea.Caret.Column}" : string.Empty;
         // A JSON file's mistake is told where its path is.
         string? path = Crumbs(tabBar.Selected?.Path);
-        PathStatus.Text = Active?.JsonProblem is { } problem
+        StatusBar.Said = Active?.JsonProblem is { } problem
             ? $"Line {problem.Line}, column {problem.Column}: {problem.Message}"
             : path;
     }
@@ -411,7 +412,7 @@ internal sealed partial class MainWindow : Window
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or OperationCanceledException)
         {
-            PathStatus.Text = failed.Message;
+            StatusBar.Said = failed.Message;
         }
     }
 }

@@ -5,17 +5,31 @@ using Nibbles.App.Docking;
 
 namespace Nibbles.App.Shell;
 
-/// <summary>The status bar's items that can be changed, and the welcome screen's choices.</summary>
+/// <summary>The status bar's items, each declared once in the order they stand, and the welcome screen's choices.</summary>
 internal sealed partial class MainWindow
 {
-    private void StartStatus()
+    private StatusItem branchStatus = null!;
+    private StatusItem changesStatus = null!;
+    private StatusItem caretStatus = null!;
+    private StatusItem eolStatus = null!;
+    private StatusItem encodingStatus = null!;
+    private StatusItem indentStatus = null!;
+    private StatusItem languageStatus = null!;
+
+    /// <summary>The status bar's items: the branch (gone first when the bar is narrow) and the changes, set apart, then the
+    /// file's.</summary>
+    private void StartStatusBar()
     {
-        CaretStatus.Click += (_, _) => GoToLine();
-        ChangesStatus.Click += (_, _) => tools.Show(ToolWindowIds.Git);
-        EolStatus.Click += (_, _) => ChooseLineEnding();
-        IndentStatus.Click += (_, _) => ChooseIndentation();
-        Empty.Chosen += OnWelcome;
+        branchStatus = StatusBar.Add("Switch or create a branch", icon: IconKeys.Branch, click: () => scm.ShowBranches(), apart: true, goesWhole: true);
+        changesStatus = StatusBar.Add("Show the changes", Shortcuts.Git, () => tools.Show(ToolWindowIds.Git), apart: true);
+        caretStatus = StatusBar.Add("Go to line", Shortcuts.GoToLine, GoToLine);
+        eolStatus = StatusBar.Add("Line endings: click to change", click: ChooseLineEnding);
+        encodingStatus = StatusBar.Add("Encoding the file is saved in");
+        indentStatus = StatusBar.Add("Indentation: click to change", click: ChooseIndentation);
+        languageStatus = StatusBar.Add("Language");
     }
+
+    private void StartStatus() => Empty.Chosen += OnWelcome;
 
     private void OnWelcome(string choice)
     {
@@ -65,7 +79,7 @@ internal sealed partial class MainWindow
                 ShowDocument();
             }));
         }
-        menu.ShowAt(EolStatus);
+        menu.ShowAt(eolStatus);
     }
 
     private void ChooseIndentation()
@@ -77,12 +91,12 @@ internal sealed partial class MainWindow
         MenuFlyout menu = new() { Placement = PlacementMode.TopEdgeAlignedRight };
         foreach ((string name, bool tabs, int size) in new[] { ("Tabs", true, 4), ("2 spaces", false, 2), ("4 spaces", false, 4), ("8 spaces", false, 8) })
         {
-            menu.Items.Add(MenuChoice.Of(name, name == IndentStatus.Text, () =>
+            menu.Items.Add(MenuChoice.Of(name, name == indentStatus.Text, () =>
             {
                 tab.IndentOverride = (tabs, size);
                 ShowDocument();
             }));
         }
-        menu.ShowAt(IndentStatus);
+        menu.ShowAt(indentStatus);
     }
 }
