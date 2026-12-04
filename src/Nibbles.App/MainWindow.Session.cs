@@ -36,7 +36,7 @@ internal sealed partial class MainWindow
 
     private void RestoreTabs()
     {
-        if (session.For(root.Path) is not { } state)
+        if (session.For(Folder) is not { } state)
         {
             return;
         }
@@ -70,7 +70,7 @@ internal sealed partial class MainWindow
             return;
         }
         List<OpenTab> open = [.. tabs.OfType<EditorTab>().Select(tab => new OpenTab(tab.Path, tab.Editor.CaretOffset, tab.Previewing))];
-        session.Remember(root.Path, new FolderState(open, Active?.Path));
+        session.Remember(Folder, new FolderState(open, Active?.Path));
         bool normal = WindowState == WindowState.Normal;
         session.Layout = new WindowLayout(
             // A maximized window keeps the size it goes back to.

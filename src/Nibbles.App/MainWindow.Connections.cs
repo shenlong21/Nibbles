@@ -6,7 +6,7 @@ namespace Nibbles.App;
 /// <summary>The window as the connections see it (<see cref="IConnectionsHost"/>).</summary>
 internal sealed partial class MainWindow : IConnectionsHost
 {
-    string IConnectionsHost.Folder => root.Path;
+    string IConnectionsHost.Folder => Folder;
 
     Window IConnectionsHost.Owner => this;
 

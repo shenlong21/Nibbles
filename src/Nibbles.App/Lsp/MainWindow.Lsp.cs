@@ -78,7 +78,7 @@ internal sealed partial class MainWindow
         languageServers.Forget(kind);
         foreach (EditorTab tab in tabs.OfType<EditorTab>().Where(tab => tab.Language?.Kind == kind))
         {
-            tab.RestartLanguage(languageServers, root.Path);
+            tab.RestartLanguage(languageServers, Folder);
         }
         ShowProblem();
     }
@@ -191,7 +191,7 @@ internal sealed partial class MainWindow
     /// <summary>Whether a failure is the language server's, or of the files it names: told in the status bar, never allowed to end the window.</summary>
     private static bool IsServerFault(Exception failed) => failed is not OutOfMemoryException;
 
-    private void RestartServersFor(EditorTab tab) => tab.AttachLanguage(languageServers, root.Path);
+    private void RestartServersFor(EditorTab tab) => tab.AttachLanguage(languageServers, Folder);
 
     private void OnServerKey(KeyEventArgs e, out bool handled)
     {

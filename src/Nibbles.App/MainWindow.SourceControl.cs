@@ -6,7 +6,7 @@ namespace Nibbles.App;
 /// <summary>The window as source control sees it (<see cref="ISourceControlHost"/>): nothing of Git is done here.</summary>
 internal sealed partial class MainWindow : ISourceControlHost
 {
-    string ISourceControlHost.Folder => root.Path;
+    string ISourceControlHost.Folder => Folder;
 
     Window ISourceControlHost.Owner => this;
 
@@ -35,7 +35,7 @@ internal sealed partial class MainWindow : ISourceControlHost
 
     void ISourceControlHost.Refresh() => Refresh();
 
-    void ISourceControlHost.Redecorate() => root.Decorate();
+    void ISourceControlHost.Redecorate() => explorer.Redecorate();
 
     /// <summary>Opens a file in an editor tab, on a line.</summary>
     private void OpenFileAt(string path, int line)

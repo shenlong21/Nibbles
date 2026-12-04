@@ -3,7 +3,7 @@ using System.ComponentModel;
 using Avalonia.Media;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Explorer;
 
 /// <summary>A file or folder in the explorer's tree. A folder reads its children when it is first expanded.</summary>
 internal sealed class ExplorerNode : INotifyPropertyChanged

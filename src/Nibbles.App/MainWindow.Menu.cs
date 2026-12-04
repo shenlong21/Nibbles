@@ -30,7 +30,7 @@ internal sealed partial class MainWindow
 
         MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
         menu.Items.Add(Sub("File",
-            Item("New File…", () => Create(folder: false)),
+            Item("New File…", () => explorer.Create(folder: false)),
             Item("Open Folder…", () => OnOpenFolder(this, none), Shortcuts.OpenFolder),
             Item("Open File…", () => OnOpenFile(this, none), Shortcuts.OpenFile),
             Item("New Window", NewWindow, Shortcuts.NewWindow),
@@ -184,7 +184,7 @@ internal sealed partial class MainWindow
         try
         {
             ProcessStartInfo start = new(Environment.ProcessPath!) { UseShellExecute = false };
-            start.ArgumentList.Add(root.Path);
+            start.ArgumentList.Add(Folder);
             Process.Start(start)?.Dispose();
         }
         catch (Exception failed) when (failed is Win32Exception or InvalidOperationException)

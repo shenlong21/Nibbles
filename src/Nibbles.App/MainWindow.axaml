@@ -6,6 +6,7 @@
         xmlns:terminals="using:Nibbles.App.Terminals"
         xmlns:connections="using:Nibbles.App.Connections"
         xmlns:find="using:Nibbles.App.FindInFiles"
+        xmlns:explorer="using:Nibbles.App.Explorer"
         x:Class="Nibbles.App.MainWindow"
         Icon="avares://nibbles/Assets/Icon.png"
         Title="Nibbles" Width="{StaticResource Size.WindowWidth}" Height="{StaticResource Size.WindowHeight}"
@@ -106,17 +107,17 @@
               <Panel>
                 <TreeView x:Name="Tree" Background="Transparent" Padding="{StaticResource Inset.Tree}">
                   <TreeView.Styles>
-                    <Style Selector="TreeViewItem" x:DataType="app:ExplorerNode">
+                    <Style Selector="TreeViewItem" x:DataType="explorer:ExplorerNode">
                       <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
                     </Style>
                   </TreeView.Styles>
                   <TreeView.ItemTemplate>
-                    <TreeDataTemplate x:DataType="app:ExplorerNode" ItemsSource="{Binding Children}">
+                    <TreeDataTemplate x:DataType="explorer:ExplorerNode" ItemsSource="{Binding Children}">
                       <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Tight}" Background="Transparent">
                         <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" Margin="{StaticResource Inset.TreeIcon}" />
                         <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Classes.changed="{Binding IsChanged}">
                           <TextBlock.Styles>
-                            <Style Selector="TextBlock.changed" x:DataType="app:ExplorerNode">
+                            <Style Selector="TextBlock.changed" x:DataType="explorer:ExplorerNode">
                               <Setter Property="Foreground" Value="{Binding NameBrush}" />
                             </Style>
                           </TextBlock.Styles>
@@ -126,15 +127,6 @@
                       </StackPanel>
                     </TreeDataTemplate>
                   </TreeView.ItemTemplate>
-                  <TreeView.ContextMenu>
-                    <ContextMenu>
-                      <MenuItem Header="New File…" Click="OnNewFile" />
-                      <MenuItem Header="New Folder…" Click="OnNewFolder" />
-                      <Separator />
-                      <MenuItem Header="Rename…" Click="OnRename" InputGesture="F2" />
-                      <MenuItem Header="Delete" Click="OnDelete" InputGesture="Delete" />
-                    </ContextMenu>
-                  </TreeView.ContextMenu>
                 </TreeView>
                 <ListBox x:Name="Matches" Background="Transparent" IsVisible="False" />
               </Panel>

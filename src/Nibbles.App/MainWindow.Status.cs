@@ -45,7 +45,7 @@ internal sealed partial class MainWindow
 
     private void ShowWelcome() =>
         Empty.Show([.. session.Recent.Where(folder => Directory.Exists(folder)
-            && !string.Equals(Path.TrimEndingDirectorySeparator(folder), Path.TrimEndingDirectorySeparator(root.Path), StringComparison.OrdinalIgnoreCase)).Take(6)]);
+            && !string.Equals(Path.TrimEndingDirectorySeparator(folder), Path.TrimEndingDirectorySeparator(Folder), StringComparison.OrdinalIgnoreCase)).Take(6)]);
 
     private void ChooseLineEnding()
     {

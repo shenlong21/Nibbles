@@ -8,7 +8,6 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Microsoft.VisualBasic.FileIO;
 using Nibbles.Core;
 using Nibbles.Terminal;
 
@@ -20,22 +19,25 @@ using Nibbles.App.Connections;
 
 using Nibbles.App.FindInFiles;
 
+using Nibbles.App.Explorer;
+
 namespace Nibbles.App;
 
 internal sealed partial class MainWindow : Window
 {
-    private const int MostMatches = 200;
 
     private readonly Settings settings;
     private readonly ObservableCollection<ITab> tabs = [];
     private readonly DispatcherTimer diskChanged = new() { Interval = TimeSpan.FromMilliseconds(300) };
-    private ExplorerNode root = null!;
     private readonly SourceControlController scm;
     private readonly TerminalsController terminal;
     private readonly ConnectionsController connections;
     private readonly SearchController search;
+    private readonly ExplorerController explorer;
+
+    /// <summary>The open folder.</summary>
+    private string Folder => explorer.Folder;
     private FileSystemWatcher? watcher;
-    private CancellationTokenSource? filtering;
     private GridLength sideWidth = new(Sizes.SidePanel);
 
     /// <summary>The strip button of the view the side panel holds.</summary>
@@ -55,6 +57,7 @@ internal sealed partial class MainWindow : Window
         terminal = new TerminalsController(this, Terminals, TerminalSplitter, TerminalStrip, Work.RowDefinitions[1], Work.RowDefinitions[2]);
         connections = new ConnectionsController(this, Servers, terminal);
         search = new SearchController(this, FileSearch);
+        explorer = new ExplorerController(this, Tree, FilterBox, Matches);
         // A password does not outlive the window that put it on the clipboard.
         Closed += (_, _) => connections.ClearCopiedSecret();
         scm = new SourceControlController(this, GitChanges, BranchButton, BranchName, BranchStatusPanel, BranchStatus, ChangesStatus);
@@ -65,49 +68,6 @@ internal sealed partial class MainWindow : Window
         StartTips();
         ConnectServerQuestions();
         Tabs.SelectionChanged += (_, _) => ShowActive();
-        FilterBox.TextChanged += (_, _) => Filter();
-        FilterBox.KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Escape)
-            {
-                e.Handled = true;
-                FilterBox.Text = string.Empty;
-            }
-        };
-        Matches.SelectionChanged += (_, _) =>
-        {
-            if (Matches.SelectedItem is string match)
-            {
-                OpenFile(Path.Combine(root.Path, match));
-            }
-        };
-        // One click opens a file, or opens and closes a folder. The arrow does its own folders.
-        Tree.Tapped += (_, e) =>
-        {
-            if (e.Source is Visual source && source.FindAncestorOfType<ToggleButton>(true) is null
-                && source.FindAncestorOfType<TreeViewItem>(true)?.DataContext is ExplorerNode node)
-            {
-                Activate(node);
-            }
-        };
-        // The tree's own double-click toggle would undo the second click's.
-        Tree.AddHandler(DoubleTappedEvent, (_, e) => e.Handled = true, RoutingStrategies.Tunnel);
-        Tree.KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Enter && Tree.SelectedItem is ExplorerNode selected)
-            {
-                e.Handled = true;
-                Activate(selected);
-            }
-            else if (e.Key == Key.F2)
-            {
-                OnRename(this, new RoutedEventArgs());
-            }
-            else if (e.Key == Key.Delete)
-            {
-                OnDelete(this, new RoutedEventArgs());
-            }
-        };
         TitleBar.PointerPressed += (_, e) =>
         {
             if (e.Source is Visual source && source.FindAncestorOfType<Button>(true) is null
@@ -171,7 +131,7 @@ internal sealed partial class MainWindow : Window
             tab.FileRequested += OpenFile;
             tab.ProblemChanged += (_, _) => ShowCaret();
             tabs.Add(tab);
-            tab.AttachLanguage(languageServers, root.Path);
+            tab.AttachLanguage(languageServers, Folder);
         }
         Tabs.SelectedItem = tab;
     }
@@ -188,9 +148,9 @@ internal sealed partial class MainWindow : Window
     {
         if (path is null)
         {
-            return root.Path;
+            return Folder;
         }
-        string relative = Path.GetRelativePath(root.Path, path);
+        string relative = Path.GetRelativePath(Folder, path);
         return relative.StartsWith("..") || Path.IsPathRooted(relative)
             ? path
             : relative.Replace(Path.DirectorySeparatorChar.ToString(), "  ›  ");
@@ -209,31 +169,16 @@ internal sealed partial class MainWindow : Window
         menu.ShowAt(AllTabs);
     }
 
-    private void Activate(ExplorerNode node)
-    {
-        if (node.IsFolder)
-        {
-            node.IsExpanded = !node.IsExpanded;
-        }
-        else
-        {
-            OpenFile(node.Path);
-        }
-    }
-
     private void OpenFolder(string folder)
     {
-        root = new ExplorerNode(folder, true, scm.Decorations);
+        explorer.Open(folder, scm.Decorations);
         terminal.Folder = folder;
         search.Folder = folder;
         connections.Show();
-        root.IsExpanded = true;
-        Tree.ItemsSource = root.Children;
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
         ProjectName.Text = name.Length > 0 ? name : folder;
         ProjectInitials.Text = Initials(ProjectName.Text);
         Title = $"{name} - Nibbles";
-        FilterBox.Text = string.Empty;
 
         watcher?.Dispose();
         watcher = new FileSystemWatcher(folder) { IncludeSubdirectories = true, InternalBufferSize = 64 * 1024 };
@@ -257,7 +202,7 @@ internal sealed partial class MainWindow : Window
 
     private void Refresh()
     {
-        root.Refresh();
+        explorer.Refresh();
         foreach (EditorTab tab in tabs.OfType<EditorTab>())
         {
             tab.CheckDisk();
@@ -292,15 +237,15 @@ internal sealed partial class MainWindow : Window
     /// <summary>The path from the folder to the file. Each step lists what is beside it, to move to.</summary>
     private void ShowBreadcrumbs(EditorTab tab)
     {
-        string relative = Path.GetRelativePath(root.Path, tab.Path);
+        string relative = Path.GetRelativePath(Folder, tab.Path);
         bool inside = !relative.StartsWith("..") && !Path.IsPathRooted(relative);
-        string current = inside ? root.Path : Path.GetDirectoryName(tab.Path)!;
+        string current = inside ? Folder : Path.GetDirectoryName(tab.Path)!;
         List<(string Name, string Parent)> crumbs = [];
         if (inside)
         {
             // The folder itself first: its menu is what it holds.
-            string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(root.Path));
-            crumbs.Add((name.Length > 0 ? name : root.Path, root.Path));
+            string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(Folder));
+            crumbs.Add((name.Length > 0 ? name : Folder, Folder));
         }
         foreach (string part in Path.GetRelativePath(current, tab.Path).Split(Path.DirectorySeparatorChar))
         {
@@ -403,42 +348,6 @@ internal sealed partial class MainWindow : Window
         else
         {
             Notice.Show(tab?.Notice, BannerKind.Notice);
-        }
-    }
-
-    private async void Filter()
-    {
-        filtering?.Cancel();
-        filtering = new CancellationTokenSource();
-        CancellationToken cancel = filtering.Token;
-        string filter = FilterBox.Text?.Trim() ?? string.Empty;
-        Tree.IsVisible = filter.Length == 0;
-        Matches.IsVisible = filter.Length > 0;
-        if (filter.Length == 0)
-        {
-            Matches.ItemsSource = null;
-            return;
-        }
-        string folder = root.Path;
-        try
-        {
-            List<string> found = await Task.Run(() => Workspace.Find(folder, filter, cancel)
-                .Take(MostMatches)
-                .Select(file => Path.GetRelativePath(folder, file))
-                .Order(StringComparer.OrdinalIgnoreCase)
-                .ToList(), cancel);
-            if (!cancel.IsCancellationRequested)
-            {
-                Matches.ItemsSource = found;
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // A newer filter took over.
-        }
-        catch (IOException)
-        {
-            // A folder went away while being read.
         }
     }
 
@@ -716,126 +625,6 @@ internal sealed partial class MainWindow : Window
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
     private void OnClose(object? sender, RoutedEventArgs e) => Close();
-
-    private void OnNewFile(object? sender, RoutedEventArgs e) => Create(folder: false);
-
-    private void OnNewFolder(object? sender, RoutedEventArgs e) => Create(folder: true);
-
-    /// <summary>The folder new items go in: the selected one, the selected file's, or the open folder.</summary>
-    private string TargetFolder() => Tree.SelectedItem is ExplorerNode node
-        ? node.IsFolder ? node.Path : Path.GetDirectoryName(node.Path)!
-        : root.Path;
-
-    private async void Create(bool folder)
-    {
-        string parent = TargetFolder();
-        string? name = await Dialogs.AskAsync(this, folder ? "New Folder" : "New File", string.Empty);
-        if (string.IsNullOrEmpty(name))
-        {
-            return;
-        }
-        Try(() =>
-        {
-            string path = NewPath(parent, name);
-            if (folder)
-            {
-                Directory.CreateDirectory(path);
-            }
-            else
-            {
-                // CreateNew never empties a file already there.
-                using (new FileStream(path, FileMode.CreateNew))
-                {
-                }
-                OpenFile(path);
-            }
-        });
-    }
-
-    private async void OnRename(object? sender, RoutedEventArgs e)
-    {
-        if (Tree.SelectedItem is not ExplorerNode node)
-        {
-            return;
-        }
-        string? name = await Dialogs.AskAsync(this, "Rename", node.Name);
-        if (string.IsNullOrEmpty(name) || name == node.Name || !CanLeave())
-        {
-            return;
-        }
-        Try(() =>
-        {
-            string path = Path.Combine(Path.GetDirectoryName(node.Path)!, name);
-            // A change of letter case alone names the same file on Windows.
-            if (!string.Equals(path, node.Path, StringComparison.OrdinalIgnoreCase))
-            {
-                path = NewPath(Path.GetDirectoryName(node.Path)!, name);
-            }
-            List<EditorTab> moved = TabsUnder(node.Path);
-            if (node.IsFolder)
-            {
-                Directory.Move(node.Path, path);
-            }
-            else
-            {
-                File.Move(node.Path, path);
-            }
-            string? active = Active?.Path;
-            foreach (EditorTab tab in moved)
-            {
-                string now = path + tab.Path[node.Path.Length..];
-                bool wasActive = tab.Path == active;
-                Remove(tab);
-                OpenFile(now);
-                active = wasActive ? now : active;
-            }
-            if (active is not null && File.Exists(active))
-            {
-                OpenFile(active);
-            }
-        });
-    }
-
-    private async void OnDelete(object? sender, RoutedEventArgs e)
-    {
-        if (Tree.SelectedItem is not ExplorerNode node
-            || !await Dialogs.ConfirmAsync(this, "Delete", $"Move {node.Name} to the Recycle Bin?", "Delete"))
-        {
-            return;
-        }
-        Try(() =>
-        {
-            List<EditorTab> gone = TabsUnder(node.Path);
-            foreach (EditorTab tab in gone)
-            {
-                tab.Save();
-            }
-            // Windows' Recycle Bin, so a delete can be taken back.
-            if (node.IsFolder)
-            {
-                FileSystem.DeleteDirectory(node.Path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
-            }
-            else
-            {
-                FileSystem.DeleteFile(node.Path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
-            }
-            gone.ForEach(Remove);
-        });
-    }
-
-    private List<EditorTab> TabsUnder(string path) => [.. tabs.OfType<EditorTab>().Where(tab =>
-        string.Equals(tab.Path, path, StringComparison.OrdinalIgnoreCase)
-        || tab.Path.StartsWith(path + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))];
-
-    private static string NewPath(string parent, string name)
-    {
-        if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name is "." or "..")
-        {
-            throw new IOException($"\"{name}\" is not a valid name.");
-        }
-        string path = Path.Combine(parent, name);
-        return Path.Exists(path) ? throw new IOException($"{name} already exists.") : path;
-    }
 
     private void Try(Action work)
     {

@@ -30,7 +30,7 @@ internal sealed partial class MainWindow
         listing?.Cancel();
         listing = new CancellationTokenSource();
         CancellationToken cancel = listing.Token;
-        string folder = root.Path;
+        string folder = Folder;
         CommandBox.Open("Go to file", [], searchNote: true);
         try
         {
