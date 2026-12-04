@@ -25,7 +25,7 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
   used by brush name, never written in a style, a window or code. A new brush is made in `ThemeBuilder`.
 - A tool window (a side view; a bottom one: Problems, the terminal) is one `ToolWindow` declared in
   `Shell/MainWindow.ToolWindows.cs`: the `ToolHost` (`Docking/`) makes its stripe button, its header (a side one's), its place
-  and size, and its switching. Nothing builds those by hand.
+  and size, and its switching. Nothing builds those by hand (a rule test fails a panel, splitter or stripe touched elsewhere).
 - A kind of file is one entry in Core's `Files/Languages.cs`: its name, extensions, icon, colour, language server and the
   shell it runs in. Nothing else reads a file's extension (a rule test fails `GetExtension` anywhere else); ask `Languages.Of`.
 - Shortcuts are named once in `Ui/Shortcuts.cs`; the menu, the tips and the welcome screen take them from there. A command of

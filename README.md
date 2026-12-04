@@ -35,7 +35,11 @@ dotnet run --project src/Nibbles.App                 # run
 dotnet run --project src/Nibbles.App -- <folder|file>   # open a folder, or a file and its folder
 dotnet test Nibbles.slnx                             # the tests
 dotnet publish src/Nibbles.App -c Release -r win-x64 # a self-contained, ahead-of-time compiled build
+./scripts/package.ps1                                # the same, zipped: artifacts/package/nibbles-<version>-win-x64.zip
 ```
+
+`.github/workflows/ci.yml` builds and tests every push to main and every pull request on Windows, and checks that the
+package still publishes.
 
 If a copy of Nibbles is running it locks the Debug build; test with `-c Release` meanwhile.
 

@@ -333,6 +333,24 @@ public sealed partial class DesignRulesTests
     private static partial Regex TabMade();
 
     [Fact]
+    public void ToolWindowsAreDeclaredAndPlacedOnlyThroughTheToolHost()
+    {
+        string docking = $"{Path.DirectorySeparatorChar}Docking{Path.DirectorySeparatorChar}";
+        List<string> found = [.. Files("*.cs")
+            .Where(file => !file.Contains(docking) && Path.GetFileName(file) != "MainWindow.ToolWindows.cs")
+            .SelectMany(file => File.ReadAllLines(file).Select((line, i) => (file, line, i)))
+            .Where(at => ToolWindowPlaced().IsMatch(at.line))
+            .Select(at => $"{Short(at.file)}:{at.i + 1}: {at.line.Trim()}")];
+        Assert.True(found.Count == 0, "Declare a tool window in MainWindow.ToolWindows.cs and let the ToolHost show, place and size it"
+            + " (tools.Toggle, Show, Place, ShowSide, BottomHeight), never its stripe, panel, splitter or rows by hand"
+            + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    /// <summary>A tool window made, or the stripe, a panel, the bottom splitter or the rows and column they stand in touched.</summary>
+    [GeneratedRegex(@"new ToolWindow\(|(?<![.\w])(SidePanel|BottomPanel|BottomSplitter|Stripe)\.|\bWork\.RowDefinitions|\bBody\.ColumnDefinitions\[1\]")]
+    private static partial Regex ToolWindowPlaced();
+
+    [Fact]
     public void ExtensionsAreReadOnlyByLanguages()
     {
         List<string> found = [.. Directory.EnumerateFiles(Path.Combine(Root, "src"), "*.cs", SearchOption.AllDirectories)

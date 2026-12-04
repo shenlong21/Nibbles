@@ -74,6 +74,15 @@ here:
   every icon button from `ToolButtons`, every tip from `Tips` (keys in parentheses), every command an `AppAction`. Rule tests
   refuse a hand-made copy of each.
 
+### Developer tooling
+- CI (`.github/workflows/ci.yml`, GitHub Actions on Windows): restore, a Release build with warnings as errors, every test, and
+  the package published (it uploads nothing; a failed run keeps its test results for 7 days). Not yet run: the repository has
+  no remote.
+- `scripts/package.ps1`: publishes self-contained and zips it with the licence and notices, as
+  `artifacts/package/nibbles-<version>-win-x64.zip` (69 MB on 2026-12-04). It tags and releases nothing.
+- Rule tests for the design (tokens, brushes, keys, shared components, tool windows placed only through the ToolHost, extensions
+  read only by `Languages`) and the layering.
+
 ### Measured (Release, Windows 11, 2026-12-02)
 - Starts in 0.56 to 0.89 s; 115 MB private working set (190 to 215 MB with shared pages); a 10 MB log opens in about 1 s.
 
@@ -152,6 +161,7 @@ tool, blame, a branch graph, WSL, Explorer right-click, auto-update.
 | 16 | Passenger's architecture: tool buttons and tips, tool windows, toolbar rows that give way, the status bar component; completion with kind badges and a card; Markdown's boxes |
 | 17 | the bottom panel made by the ToolHost, the terminal moved to the stripe's foot; Problems; Passenger Light's colours |
 | 18 | one look for every tool window's tab (`PanelTabs`); one registry of the kinds of file (`Languages`), which alone reads an extension |
+| 19 | JSON and YAML servers checked and their completion fixed; CI on Windows, a packaging script, a rule for the tool windows |
 
 `git log` has each step.
 
