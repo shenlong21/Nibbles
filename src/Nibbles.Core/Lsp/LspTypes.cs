@@ -156,12 +156,10 @@ public static class LspText
             };
             string message = item?["message"]?.GetValue<string>() ?? string.Empty;
             string? source = item?["source"]?.GetValue<string>();
-            string? code = item?["code"]?.ToString();
-            if (code is { Length: > 0 })
+            found.Add(new Diagnostic(range.Start.Line + 1, range.Start.Character + 1, Math.Max(1, length), severity, message, source)
             {
-                message = $"{message} ({code})";
-            }
-            found.Add(new Diagnostic(range.Start.Line + 1, range.Start.Character + 1, Math.Max(1, length), severity, message, source));
+                Code = item?["code"]?.ToString(),
+            });
         }
         return found;
     }

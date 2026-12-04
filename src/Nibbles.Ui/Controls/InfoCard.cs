@@ -43,9 +43,9 @@ public sealed class InfoCard : Border
         mark.Bind(Shape.FillProperty, mark.GetResourceObservable(Underlines.BrushKey(problem.Severity)));
         SelectableTextBlock words = new() { TextWrapping = TextWrapping.Wrap };
         words.Inlines!.Add(new Run(problem.Message));
-        if (problem.Source is { } source)
+        if (problem.Origin is { } origin)
         {
-            words.Inlines.Add(new Run($"  {source}") { FontSize = TextSizes.Small, Foreground = Theming.Brush(this, BrushKeys.Muted) });
+            words.Inlines.Add(new Run($"  {origin}") { FontSize = TextSizes.Small, Foreground = Theming.Brush(this, BrushKeys.Muted) });
         }
         DockPanel row = new() { LastChildFill = true };
         DockPanel.SetDock(mark, Dock.Left);

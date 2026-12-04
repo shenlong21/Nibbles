@@ -203,7 +203,7 @@ internal sealed class ProblemsView : DockPanel
         icon[!PathIcon.ForegroundProperty] = icon.GetResourceObservable(Underlines.BrushKey(problem.Severity)).ToBinding();
         string message = problem.Message.ReplaceLineEndings("\n");
         words.Text = message.Split('\n')[0];
-        detail.Text = problem.Source is { Length: > 0 } source ? $"{source}  [{problem.Line}, {problem.Column}]" : $"[{problem.Line}, {problem.Column}]";
+        detail.Text = problem.Origin is { } origin ? $"{origin}  [{problem.Line}, {problem.Column}]" : $"[{problem.Line}, {problem.Column}]";
         Tips.Text(panel, message);
         return panel;
     }

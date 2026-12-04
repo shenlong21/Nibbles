@@ -134,6 +134,15 @@ public sealed class LspTyping
             }
         };
         shown.Show();
+        // A row is always chosen, as VS Code's: with nothing typed (an empty line) none was, and Enter took nothing. Chosen
+        // once the list is laid out, so the chosen row's card has a place to stand beside it.
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (window == shown && shown.CompletionList.ListBox is { SelectedIndex: < 0, ItemCount: > 0 } rows)
+            {
+                rows.SelectedIndex = 0;
+            }
+        }, DispatcherPriority.Loaded);
     }
 
     /// <summary>The list in the popups' look, its rows the design's (<c>ListBox.rows</c>), as wide as its rows up to the

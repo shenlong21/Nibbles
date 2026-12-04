@@ -11,7 +11,20 @@ public enum Severity
 /// <summary>Something wrong, or worth saying, about a stretch of a text: where it is (counted from one), how serious it is
 /// and what it says. What the editor underlines, marks on its scrollbar and tells on hover; a language server's
 /// diagnostics are turned into these too.</summary>
-public sealed record Diagnostic(int Line, int Column, int Length, Severity Severity, string Message, string? Source = null);
+public sealed record Diagnostic(int Line, int Column, int Length, Severity Severity, string Message, string? Source = null)
+{
+    /// <summary>The name or number the source gives this kind of problem (<c>PSUseApprovedVerbs</c>, <c>513</c>).</summary>
+    public string? Code { get; init; }
+
+    /// <summary>What said it, as VS Code writes it after a message: the source with its code, <c>yaml-schema(513)</c>.</summary>
+    public string? Origin => (Source, Code) switch
+    {
+        ({ Length: > 0 } source, { Length: > 0 } code) => $"{source}({code})",
+        ({ Length: > 0 } source, _) => source,
+        (_, { Length: > 0 } code) => code,
+        _ => null,
+    };
+}
 
 public static class Diagnostics
 {

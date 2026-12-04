@@ -40,7 +40,8 @@ public class LspTests
              {"range":{"start":{"line":0,"character":1},"end":{"line":1,"character":0}},"severity":1,"message":"Two lines"}]
             """)!;
         IReadOnlyList<Diagnostic> found = LspText.ReadDiagnostics(list, "abcdef\nxyzuvw");
-        Assert.Equal(new Diagnostic(2, 3, 3, Severity.Warning, "Unused (PSUse)", "PSScriptAnalyzer"), found[0]);
+        Assert.Equal(new Diagnostic(2, 3, 3, Severity.Warning, "Unused", "PSScriptAnalyzer") { Code = "PSUse" }, found[0]);
+        Assert.Equal("PSScriptAnalyzer(PSUse)", found[0].Origin);
         Assert.Equal(new Diagnostic(1, 2, 5, Severity.Error, "Two lines"), found[1]);
     }
 

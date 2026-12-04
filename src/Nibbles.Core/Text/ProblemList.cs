@@ -38,7 +38,7 @@ public sealed record ProblemFilter(bool Errors = true, bool Warnings = true, boo
     public bool Holds(string path, Diagnostic problem) =>
         Text.Length == 0
         || problem.Message.Contains(Text, StringComparison.OrdinalIgnoreCase)
-        || problem.Source?.Contains(Text, StringComparison.OrdinalIgnoreCase) == true
+        || problem.Origin?.Contains(Text, StringComparison.OrdinalIgnoreCase) == true
         || Path.GetFileName(path.AsSpan()).Contains(Text, StringComparison.OrdinalIgnoreCase);
 }
 

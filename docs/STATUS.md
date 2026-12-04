@@ -95,9 +95,9 @@ here:
 Built or tested, but not seen running:
 - Dracula in light; the terminal's recolouring when the theme changes in the same variant; a user-made palette file; the
   settings migration from a file that names "Dark" or "Light" as the theme.
-- The YAML language server (the install and launch code is shared with JSON and Bash, which work; it is not installed on
-  the owner's machine); signature help on screen; Bash hover (the server may have no documentation for most words).
-  JSON was checked on 2026-12-04: a local `$schema`'s problems, hover, completion of names and enum values, Format Document.
+- Signature help on screen; Bash hover (the server may have no documentation for most words).
+  JSON and YAML were checked on 2026-12-04 (YAML installed by the banner): a local schema's problems (`$schema` in JSON, the
+  `# yaml-language-server: $schema=` line in YAML), hover, completion of names and enum values, Format Document.
   PowerShell's server answers signature help only for a place inside a command, not at the space after it where typing asks,
   so in practice it shows none (VS Code's extension, on the same server, is the same).
 - Restarting with the side panel hidden; a status bar message long enough to be cut beside its items.
