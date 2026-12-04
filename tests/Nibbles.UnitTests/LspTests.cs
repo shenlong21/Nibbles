@@ -72,6 +72,16 @@ public class LspTests
     }
 
     [Fact]
+    public void A_completion_is_matched_by_its_filter_text_else_its_label()
+    {
+        IReadOnlyList<LspCompletionItem> items = LspText.ReadCompletions(JsonNode.Parse("""
+            [{"label":"name","filterText":"\"name\""},{"label":"size"}]
+            """));
+        Assert.Equal("\"name\"", items[0].FilterText);
+        Assert.Equal("size", items[1].FilterText);
+    }
+
+    [Fact]
     public void Definitions_read_locations_and_links()
     {
         string uri = LspText.ToUri(Path.Combine(Path.GetTempPath(), "a.ps1"));

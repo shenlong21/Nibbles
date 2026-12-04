@@ -112,7 +112,7 @@ public sealed class LspTyping
         foreach (LspCompletionItem item in items.GroupBy(i => i.Label).Select(g => g.First())
             .OrderBy(i => i.SortText, StringComparer.OrdinalIgnoreCase).Take(300))
         {
-            if (typed.Length == 0 || item.Label.Contains(typed, StringComparison.OrdinalIgnoreCase))
+            if (typed.Length == 0 || item.FilterText.Contains(typed, StringComparison.OrdinalIgnoreCase))
             {
                 shown.CompletionList.CompletionData.Add(new LspCompletionData(item, document));
             }
@@ -199,7 +199,8 @@ public sealed class LspCompletionData(LspCompletionItem item, LspDocument docume
 {
     public IImage? Image => null;
 
-    public string Text => item.Label;
+    /// <summary>What the list matches the typed text against as it filters (the row shows the label).</summary>
+    public string Text => item.FilterText;
 
     /// <summary>The row, made for each container that shows it (a control has one parent).</summary>
     public object Content
@@ -253,41 +254,13 @@ public sealed class LspCompletionData(LspCompletionItem item, LspDocument docume
             start = document.OffsetAt(range.Start);
             end = Math.Max(end, document.OffsetAt(range.End));
         }
-        textArea.Document.Replace(start, end - start, Plain(item.InsertText, item.Snippet));
-    }
-
-    /// <summary>A snippet's text with its tab stops taken out (their placeholders stay as the words they hold).</summary>
-    private static string Plain(string text, bool snippet)
-    {
-        if (!snippet)
+        if (!item.Snippet)
         {
-            return text;
+            textArea.Document.Replace(start, end - start, item.InsertText);
+            return;
         }
-        StringBuilder result = new();
-        for (int i = 0; i < text.Length; i++)
-        {
-            if (text[i] == '$' && i + 1 < text.Length)
-            {
-                if (char.IsDigit(text[i + 1]))
-                {
-                    while (i + 1 < text.Length && char.IsDigit(text[i + 1]))
-                    {
-                        i++;
-                    }
-                    continue;
-                }
-                if (text[i + 1] == '{')
-                {
-                    int close = text.IndexOf('}', i);
-                    string inside = close < 0 ? string.Empty : text[(i + 2)..close];
-                    int colon = inside.IndexOf(':');
-                    result.Append(colon >= 0 ? inside[(colon + 1)..] : string.Empty);
-                    i = close < 0 ? text.Length : close;
-                    continue;
-                }
-            }
-            result.Append(text[i]);
-        }
-        return result.ToString();
+        PlainSnippet plain = Snippets.Plain(item.InsertText);
+        textArea.Document.Replace(start, end - start, plain.Text);
+        textArea.Caret.Offset = start + plain.Caret;
     }
 }

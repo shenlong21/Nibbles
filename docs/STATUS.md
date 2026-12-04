@@ -95,8 +95,11 @@ here:
 Built or tested, but not seen running:
 - Dracula in light; the terminal's recolouring when the theme changes in the same variant; a user-made palette file; the
   settings migration from a file that names "Dark" or "Light" as the theme.
-- YAML and JSON language servers (the install and launch code is shared with Bash, which works; the YAML server is not
-  installed on the owner's machine); signature help on screen; Bash hover (the server may have no documentation for most words).
+- The YAML language server (the install and launch code is shared with JSON and Bash, which work; it is not installed on
+  the owner's machine); signature help on screen; Bash hover (the server may have no documentation for most words).
+  JSON was checked on 2026-12-04: a local `$schema`'s problems, hover, completion of names and enum values, Format Document.
+  PowerShell's server answers signature help only for a place inside a command, not at the space after it where typing asks,
+  so in practice it shows none (VS Code's extension, on the same server, is the same).
 - Restarting with the side panel hidden; a status bar message long enough to be cut beside its items.
 - The banner's Overwrite and Reload buttons, the splitter's hover colour, the copy button's "Copied" state, the stash Drop dialog.
 - Editing a line that already existed in the file, in the diff (typing on an added line and the locked removed line were checked).

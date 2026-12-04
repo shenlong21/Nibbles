@@ -17,7 +17,12 @@ public sealed record LspLocation(string Path, LspRange Range);
 
 /// <summary>What the completion list offers. <see cref="Edit"/> is the range the item replaces, where the server says.</summary>
 public sealed record LspCompletionItem(
-    string Label, string? Detail, string? Documentation, int Kind, string InsertText, LspRange? Edit, string SortText, bool Snippet);
+    string Label, string? Detail, string? Documentation, int Kind, string InsertText, LspRange? Edit, string SortText, bool Snippet)
+{
+    /// <summary>What the text typed since the list's start is matched against: the server's, else the label. JSON's
+    /// differ: a property's label is <c>name</c>, its filter text <c>"name"</c>, as its edit starts at the quote.</summary>
+    public string FilterText { get; init; } = Label;
+}
 
 /// <summary>The signature of a call being typed: its label, which parameter is current, and each parameter's label.</summary>
 public sealed record LspSignature(string Label, string? Documentation, IReadOnlyList<string> Parameters, int Active);
@@ -177,7 +182,7 @@ public static class LspText
                 continue;
             }
             JsonNode? edit = item?["textEdit"];
-            LspRange? range = ReadRange(edit?["range"] ?? edit?["replace"]);
+            LspRange? range = ReadRange(edit?["range"] ?? edit?["insert"]);
             string insert = edit?["newText"]?.GetValue<string>() ?? item?["insertText"]?.GetValue<string>() ?? label;
             string? documentation = item?["documentation"] switch
             {
@@ -193,7 +198,10 @@ public static class LspText
                 insert,
                 range,
                 item?["sortText"]?.GetValue<string>() ?? label,
-                item?["insertTextFormat"]?.GetValue<int>() == 2));
+                item?["insertTextFormat"]?.GetValue<int>() == 2)
+            {
+                FilterText = item?["filterText"]?.GetValue<string>() ?? label,
+            });
         }
         return found;
     }

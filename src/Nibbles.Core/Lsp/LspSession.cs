@@ -121,6 +121,8 @@ public sealed class LspSession : IDisposable
                 if (File.Exists(sessionFile)
                     && JsonNode.Parse(File.ReadAllText(sessionFile))?["languageServicePipeName"]?.GetValue<string>() is { Length: > 0 } name)
                 {
+                    // Read once and done with: left, one would pile up for every start.
+                    TryDelete(sessionFile);
                     // The file names the pipe in full (\\.\pipe\name); the client wants its name alone.
                     return name[(name.LastIndexOf('\\') + 1)..];
                 }
@@ -132,6 +134,18 @@ public sealed class LspSession : IDisposable
             await Task.Delay(100, timeout.Token);
         }
         throw new IOException("The language server did not say where its pipe is.");
+    }
+
+    private static void TryDelete(string file)
+    {
+        try
+        {
+            File.Delete(file);
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
+        {
+            // Still held by the server: it is left.
+        }
     }
 
     /// <summary>Introduces the client and the folder; false if the server did not answer in time.</summary>
@@ -155,7 +169,8 @@ public sealed class LspSession : IDisposable
                     {
                         ["completionItem"] = new JsonObject
                         {
-                            ["snippetSupport"] = false,
+                            // Taken as plain text (Snippets.Plain): without it the JSON server offers no completion.
+                            ["snippetSupport"] = true,
                             ["documentationFormat"] = new JsonArray("markdown", "plaintext"),
                         },
                     },
