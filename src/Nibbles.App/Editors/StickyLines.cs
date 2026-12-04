@@ -7,7 +7,7 @@ using Avalonia.Styling;
 using AvaloniaEdit;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Editors;
 
 /// <summary>The heading lines of the blocks the top of the view is inside, kept at the top as VS Code does.</summary>
 internal sealed class StickyLines : Border

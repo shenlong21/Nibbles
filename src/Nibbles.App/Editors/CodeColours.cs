@@ -4,7 +4,7 @@ using Avalonia.Styling;
 using TextMateSharp.Grammars;
 using TextMateSharp.Registry;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Editors;
 
 /// <summary>Colours a block of code as inline runs, with the editor's grammars and themes.</summary>
 internal static class CodeColours

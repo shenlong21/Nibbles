@@ -4,6 +4,8 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Nibbles.Core;
+using Nibbles.App.Editors;
+using Nibbles.App.Editors.LanguageServers;
 
 using Nibbles.App.SourceControl;
 using Nibbles.App.Terminals;

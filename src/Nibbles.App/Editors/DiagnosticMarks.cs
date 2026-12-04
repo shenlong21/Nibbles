@@ -5,7 +5,7 @@ using AvaloniaEdit.Rendering;
 using Avalonia.Media;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Editors;
 
 /// <summary>What is wrong with an editor's text, and the underlines that say where: each diagnostic's range is underlined in
 /// the shape of its severity (<see cref="Underlines"/>). The error stripe and the hover card read the same list, so what is

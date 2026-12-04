@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using Nibbles.Core.Lsp;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Editors.LanguageServers;
 
 /// <summary>The language servers that are running, one for each kind of server and folder, shared by all the files of that
 /// kind that are open. A server starts when the first file of its kind opens, and ends with the window.</summary>

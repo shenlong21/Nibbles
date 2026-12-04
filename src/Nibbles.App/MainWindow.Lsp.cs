@@ -3,6 +3,8 @@ using Avalonia.Threading;
 using Avalonia.Interactivity;
 using Nibbles.Core;
 using Nibbles.Core.Lsp;
+using Nibbles.App.Editors;
+using Nibbles.App.Editors.LanguageServers;
 
 namespace Nibbles.App;
 

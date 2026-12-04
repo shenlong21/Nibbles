@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Nibbles.App.Explorer;
+using Nibbles.App.Editors;
 
 namespace Nibbles.App;
 

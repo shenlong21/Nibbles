@@ -5,7 +5,7 @@ using AvaloniaEdit.Folding;
 using AvaloniaEdit.Rendering;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Editors;
 
 /// <summary>What the editor knows of the text's shape: its folds, its sticky lines and, for JSON, what is wrong.</summary>
 internal sealed partial class EditorTab

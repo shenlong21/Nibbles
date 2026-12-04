@@ -9,7 +9,7 @@ using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Editors;
 
 /// <summary>What a hover says of a range of the text: the problems there, and any documentation (Markdown, as a language
 /// server writes it).</summary>

@@ -7,7 +7,7 @@ using Avalonia.Threading;
 using AvaloniaEdit;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Editors;
 
 /// <summary>An open file: its editor, and the autosave that writes it.</summary>
 internal sealed partial class EditorTab : ITab

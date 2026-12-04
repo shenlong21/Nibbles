@@ -10,6 +10,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nibbles.Core;
 using Nibbles.Terminal;
+using Nibbles.App.Editors;
 
 using Nibbles.App.SourceControl;
 

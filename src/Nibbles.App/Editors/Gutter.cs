@@ -9,7 +9,7 @@ using AvaloniaEdit.Folding;
 using AvaloniaEdit.Rendering;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Editors;
 
 /// <summary>The editor's gutter, laid out as Passenger's: right-aligned line numbers, the current one picked out, and
 /// the folds' chevrons between the numbers and the code. No separator line.</summary>

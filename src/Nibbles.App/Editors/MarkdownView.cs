@@ -14,7 +14,7 @@ using Markdig.Syntax.Inlines;
 using Block = Markdig.Syntax.Block;
 using Inline = Markdig.Syntax.Inlines.Inline;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Editors;
 
 /// <summary>A rendered Markdown document, drawn with the app's own controls: no browser, and no HTML. Nothing is
 /// fetched from a network for being looked at.</summary>

@@ -8,8 +8,9 @@ using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
 using Nibbles.Core.Lsp;
+using Nibbles.App.Editors;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Editors.LanguageServers;
 
 /// <summary>What the language server offers while the user types: a list of completions under the caret (as a word is typed,
 /// after a character the server names, or on Ctrl+Space) and the signature of the call being typed.</summary>

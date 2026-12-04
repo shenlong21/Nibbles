@@ -10,6 +10,7 @@ using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
 using Nibbles.Core;
+using Nibbles.App.Editors;
 
 namespace Nibbles.App.SourceControl;
 

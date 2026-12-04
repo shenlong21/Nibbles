@@ -5,7 +5,7 @@ using AvaloniaEdit.Document;
 using Nibbles.Core;
 using Nibbles.Core.Lsp;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Editors.LanguageServers;
 
 /// <summary>Where a file stands with its language server.</summary>
 internal enum LspState

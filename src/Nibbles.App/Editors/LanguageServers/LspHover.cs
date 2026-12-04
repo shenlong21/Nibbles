@@ -1,6 +1,6 @@
 using Nibbles.Core.Lsp;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Editors.LanguageServers;
 
 /// <summary>What the language server says of the word under an offset, for the hover card.</summary>
 internal sealed class LspHover(LspDocument document, Func<int, (int Start, int Length)> wordAt) : IHoverSource

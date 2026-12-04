@@ -1,8 +1,9 @@
 using Avalonia.Threading;
 using Nibbles.Core;
 using Nibbles.Core.Lsp;
+using Nibbles.App.Editors.LanguageServers;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Editors;
 
 /// <summary>An open file's language server: its diagnostics, its hover, its completion, and the notice when it is missing.</summary>
 internal sealed partial class EditorTab

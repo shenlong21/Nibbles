@@ -9,7 +9,7 @@ using TextMateSharp.Grammars;
 using TextMateSharp.Internal.Themes.Reader;
 using TextMateSharp.Themes;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Editors;
 
 /// <summary>The colours and highlighting every editor has.</summary>
 internal static class EditorLook
