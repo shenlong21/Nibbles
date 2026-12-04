@@ -25,13 +25,12 @@ public static class ListRow
     {
         TextBlock detail = new()
         {
-            FontSize = TextSizes.Caption,
+            Classes = { StyleClasses.Muted, StyleClasses.Caption },
             VerticalAlignment = VerticalAlignment.Center,
             Margin = Detail,
             TextTrimming = TextTrimming.CharacterEllipsis,
             [DockPanel.DockProperty] = Dock.Right,
         };
-        detail.Bind(TextBlock.ForegroundProperty, detail.GetResourceObservable(BrushKeys.Muted));
         return detail;
     }
 }

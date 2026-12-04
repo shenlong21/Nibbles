@@ -1,0 +1,42 @@
+using Avalonia.Controls;
+using Avalonia.Layout;
+
+namespace Nibbles.Ui;
+
+/// <summary>Every badge beside what a row or a bar says, made one way: a count on the accent's round ground
+/// (<c>Border.countBadge</c>), a folder's initials on the badge's ground (<c>Border.initials</c>), each with its letters in
+/// <c>TextBlock.badgeText</c>, and keys in a chip (<see cref="Key"/>).</summary>
+public static class Tags
+{
+    /// <summary>A count in a round badge (a section's changes).</summary>
+    public static Border Count(int count) => new()
+    {
+        Classes = { StyleClasses.CountBadge },
+        VerticalAlignment = VerticalAlignment.Center,
+        Child = Letters(count.ToString(System.Globalization.CultureInfo.CurrentCulture)),
+    };
+
+    /// <summary>A folder's initials on a badge (a recent folder's on the Welcome screen).</summary>
+    public static Border Initials(string initials) => new()
+    {
+        Classes = { StyleClasses.Initials },
+        VerticalAlignment = VerticalAlignment.Center,
+        Child = Letters(initials),
+    };
+
+    /// <summary>Keys in a small box, as the welcome screen and the tips show them.</summary>
+    public static Border Key(string keys) => new()
+    {
+        Classes = { StyleClasses.KeyChip },
+        VerticalAlignment = VerticalAlignment.Center,
+        Child = new TextBlock { Text = keys, Classes = { StyleClasses.Small }, Opacity = Fades.Soft },
+    };
+
+    private static TextBlock Letters(string text) => new()
+    {
+        Text = text,
+        Classes = { StyleClasses.BadgeText },
+        HorizontalAlignment = HorizontalAlignment.Center,
+        VerticalAlignment = VerticalAlignment.Center,
+    };
+}

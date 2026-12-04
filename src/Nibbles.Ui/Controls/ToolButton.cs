@@ -7,7 +7,7 @@ namespace Nibbles.Ui;
 /// <summary>An icon button with a tip, and a count beside the icon where there is one.</summary>
 public sealed class ToolButton : Button
 {
-    private readonly TextBlock count = new() { FontSize = TextSizes.Small, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+    private readonly TextBlock count = new() { Classes = { StyleClasses.Small }, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
 
     public ToolButton(string icon, string tip)
     {

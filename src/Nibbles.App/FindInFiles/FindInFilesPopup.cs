@@ -40,7 +40,7 @@ internal sealed class FindInFilesPopup : UserControl
     private readonly ToggleButton matchCase = OptionToggles.Of(MatchCaseOption);
     private readonly ToggleButton words = OptionToggles.Of(WordsOption);
     private readonly ToggleButton regex = OptionToggles.Of(RegexOption);
-    private readonly TextBlock status = new() { FontSize = TextSizes.Caption, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly TextBlock status = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly ListBox results = new() { Classes = { StyleClasses.Rows }, Height = ResultsHeight, Background = Brushes.Transparent };
     private readonly Border previewFrame = new() { BorderThickness = Hairlines.Above, Padding = new Thickness(0, 0, 0, Gaps.Normal), Height = Sizes.Preview + Gaps.Normal };
     private readonly DispatcherTimer typing = new() { Interval = Timing.Typing };
@@ -58,12 +58,11 @@ internal sealed class FindInFilesPopup : UserControl
         this.saveAll = saveAll;
         Width = PopupFrame.Widest;
 
-        TextBlock title = new() { Text = "Find in Files", FontSize = TextSizes.Title, FontWeight = FontWeight.SemiBold, Margin = new Thickness(Gaps.Wide, Gaps.Normal, Gaps.Wide, Gaps.Small) };
+        TextBlock title = new() { Text = "Find in Files", Classes = { StyleClasses.PaneTitle }, Margin = new Thickness(Gaps.Wide, Gaps.Normal, Gaps.Wide, Gaps.Small) };
         query = SearchBox.InPopup("Find in Files", "Text to find");
         StackPanel toggles = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Children = { matchCase, words, regex } };
         DockPanel.SetDock(toggles, Dock.Right);
         DockPanel find = new() { Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small), Children = { toggles, query } };
-        status.Bind(TextBlock.ForegroundProperty, status.GetResourceObservable(BrushKeys.Muted));
         Border said = new() { Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small), Child = status };
 
         results.ItemTemplate = new FuncDataTemplate<SearchLine>((line, _) => line is null ? new Panel() : Row(line));
@@ -197,8 +196,7 @@ internal sealed class FindInFilesPopup : UserControl
     /// <summary>A line's row: its text in the code's typeface, every match on it bold, and its file and line at its end.</summary>
     private Control Row(SearchLine line)
     {
-        TextBlock text = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = TextSizes.Body };
-        text.Bind(TextBlock.FontFamilyProperty, text.GetResourceObservable(ResourceKeys.CodeFont));
+        TextBlock text = new() { Classes = { StyleClasses.Code }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         int at = 0;
         foreach (SearchSpan span in line.Spans)
         {

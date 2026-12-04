@@ -118,7 +118,31 @@
     <Setter Property="Padding" Value="{StaticResource Inset.Card}" />
     <Setter Property="MaxWidth" Value="{StaticResource Popup.Medium}" />
   </Style>
+  <!-- A badge (Tags): a count on the accent's round ground, a folder's initials on the badge's, the letters bold at the
+       small step. -->
+  <Style Selector="Border.countBadge">
+    <Setter Property="MinWidth" Value="{StaticResource Size.Count}" />
+    <Setter Property="Height" Value="{StaticResource Size.Count}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Count}" />
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="Border.initials">
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="Background" Value="{DynamicResource BadgeBrush}" />
+  </Style>
+  <Style Selector="TextBlock.badgeText">
+    <Setter Property="FontSize" Value="{StaticResource Text.Small}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{DynamicResource BadgeTextBrush}" />
+  </Style>
+  <Style Selector="Border.countBadge TextBlock.badgeText">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+  </Style>
   <Style Selector="Border.keyChip">
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Small}" />
+    <Setter Property="Padding" Value="{StaticResource Inset.Chip}" />
+    <Setter Property="BorderThickness" Value="{StaticResource Hairline.Round}" />
     <Setter Property="BorderBrush" Value="{DynamicResource PopupBorderBrush}" />
   </Style>
   <Style Selector="Button.flat.link">
@@ -302,5 +326,29 @@
   <Style Selector="ToggleButton.option:checked /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+  </Style>
+  <!-- The type ramp by role (TextSizes): what a TextBlock's words are says their size, weight and colour, never a number at
+       the place. Words given none are the body's. -->
+  <!-- Code in a list or a pane, in the code's typeface at the body's size; a smaller role after it (caption) wins. -->
+  <Style Selector=":is(TextBlock).code">
+    <Setter Property="FontFamily" Value="{DynamicResource CodeFont}" />
+    <Setter Property="FontSize" Value="{StaticResource Text.Body}" />
+  </Style>
+  <Style Selector=":is(TextBlock).caption">
+    <Setter Property="FontSize" Value="{StaticResource Text.Caption}" />
+  </Style>
+  <Style Selector=":is(TextBlock).small">
+    <Setter Property="FontSize" Value="{StaticResource Text.Small}" />
+  </Style>
+  <Style Selector=":is(TextBlock).muted">
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+  </Style>
+  <Style Selector=":is(TextBlock).strong">
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <!-- A popup's or a pane's heading (Find in Files). -->
+  <Style Selector=":is(TextBlock).paneTitle">
+    <Setter Property="FontSize" Value="{StaticResource Text.Title}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
 </Styles>

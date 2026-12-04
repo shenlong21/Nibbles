@@ -91,7 +91,7 @@ internal sealed class ConnectionDialog : DialogWindow
     private static StackPanel Field(string title, Control control) => new()
     {
         Spacing = Gaps.Tight,
-        Children = { new TextBlock { Text = title, FontSize = TextSizes.Caption }, control },
+        Children = { new TextBlock { Text = title, Classes = { StyleClasses.Caption } }, control },
     };
 
     private void Accept()

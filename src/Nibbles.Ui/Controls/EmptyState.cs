@@ -14,7 +14,7 @@ public sealed class EmptyState : StackPanel
     {
         TextWrapping = TextWrapping.Wrap,
         TextAlignment = TextAlignment.Center,
-        FontSize = TextSizes.Caption,
+        Classes = { StyleClasses.Muted, StyleClasses.Caption },
         MaxWidth = PopupFrame.Narrow,
     };
 
@@ -28,7 +28,6 @@ public sealed class EmptyState : StackPanel
         VerticalAlignment = VerticalAlignment.Center;
         Children.Add(words);
         Children.Add(link);
-        words.Bind(TextBlock.ForegroundProperty, words.GetResourceObservable(BrushKeys.Muted));
         link.Bind(TemplatedControl.ForegroundProperty, link.GetResourceObservable(BrushKeys.SyntaxLink));
         link.Click += (_, _) => offered?.Invoke();
     }

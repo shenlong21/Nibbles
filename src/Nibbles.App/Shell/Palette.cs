@@ -42,7 +42,7 @@ internal sealed class Palette : Border
             {
                 return row;
             }
-            TextBlock note = new() { Text = choice.Note, Foreground = Brushes.Gray, FontSize = TextSizes.Caption, VerticalAlignment = VerticalAlignment.Center };
+            TextBlock note = new() { Text = choice.Note, Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center };
             DockPanel.SetDock(note, Dock.Right);
             row.Children.Add(note);
             row.Children.Add(new TextBlock { Text = choice.Name, TextTrimming = TextTrimming.CharacterEllipsis });

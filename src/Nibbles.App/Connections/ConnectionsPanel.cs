@@ -69,7 +69,7 @@ internal sealed class ConnectionsPanel : DockPanel
             Children =
             {
                 new TextBlock { Text = connection.Name, TextTrimming = TextTrimming.CharacterEllipsis },
-                new TextBlock { Text = connection.Address, Foreground = Brushes.Gray, FontSize = TextSizes.Small, TextTrimming = TextTrimming.CharacterEllipsis },
+                new TextBlock { Text = connection.Address, Classes = { StyleClasses.Muted, StyleClasses.Small }, TextTrimming = TextTrimming.CharacterEllipsis },
             },
         });
 

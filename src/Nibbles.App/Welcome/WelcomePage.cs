@@ -22,8 +22,7 @@ internal sealed class WelcomePage : ScrollViewer
 
         Image mark = new() { Source = new Bitmap(AssetLoader.Open(new Uri("avares://nibbles/Assets/Icon.png"))), Classes = { StyleClasses.WelcomeMark } };
         TextBlock name = new() { Text = "Nibbles", Classes = { StyleClasses.WelcomeTitle } };
-        TextBlock about = new() { Text = $"A lightweight IDE for scripts and text files. Version {Product.Version}.", TextWrapping = TextWrapping.Wrap };
-        about[!TextBlock.ForegroundProperty] = about.GetResourceObservable(BrushKeys.Muted).ToBinding();
+        TextBlock about = new() { Text = $"A lightweight IDE for scripts and text files. Version {Product.Version}.", Classes = { StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap };
         Grid hero = new() { Classes = { StyleClasses.WelcomeHero }, ColumnDefinitions = new ColumnDefinitions("Auto,*") };
         hero.Children.Add(mark);
         hero.Children.Add(new StackPanel { [Grid.ColumnProperty] = 1, VerticalAlignment = VerticalAlignment.Center, Children = { name, about } });
@@ -61,13 +60,8 @@ internal sealed class WelcomePage : ScrollViewer
         foreach (string folder in folders)
         {
             string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
-            Border badge = new() { Classes = { StyleClasses.Initials } };
-            badge[!Border.BackgroundProperty] = badge.GetResourceObservable(BrushKeys.Badge).ToBinding();
-            TextBlock letters = new() { Text = ProjectNames.Initials(name), FontSize = TextSizes.Small, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            letters[!TextBlock.ForegroundProperty] = letters.GetResourceObservable(BrushKeys.BadgeText).ToBinding();
-            badge.Child = letters;
-            TextBlock where = new() { Text = folder, FontSize = TextSizes.Caption, TextTrimming = TextTrimming.CharacterEllipsis };
-            where[!TextBlock.ForegroundProperty] = where.GetResourceObservable(BrushKeys.Muted).ToBinding();
+            Border badge = Tags.Initials(ProjectNames.Initials(name));
+            TextBlock where = new() { Text = folder, Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextTrimming = TextTrimming.CharacterEllipsis };
             DockPanel.SetDock(badge, Dock.Left);
             DockPanel line = new()
             {
@@ -78,7 +72,7 @@ internal sealed class WelcomePage : ScrollViewer
                     new StackPanel
                     {
                         VerticalAlignment = VerticalAlignment.Center,
-                        Children = { new TextBlock { Text = name, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis }, where },
+                        Children = { new TextBlock { Text = name, Classes = { StyleClasses.Strong }, TextTrimming = TextTrimming.CharacterEllipsis }, where },
                     },
                 },
             };
@@ -95,7 +89,7 @@ internal sealed class WelcomePage : ScrollViewer
         PathIcon glyph = new() { Data = FileLook.Icon(icon), Classes = { StyleClasses.WelcomeActionIcon } };
         Border chip = new() { Classes = { StyleClasses.WelcomeActionChip }, Child = glyph, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(chip, Dock.Left);
-        TextBlock label = new() { Text = title, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock label = new() { Text = title, Classes = { StyleClasses.Strong }, TextTrimming = TextTrimming.CharacterEllipsis };
         TextBlock what = new() { Text = hint, Classes = { StyleClasses.WelcomeActionHint }, TextTrimming = TextTrimming.CharacterEllipsis };
         Button button = new()
         {

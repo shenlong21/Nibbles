@@ -196,6 +196,44 @@ public sealed partial class DesignRulesTests
             + "or mark a line that draws by pixels with // design-rule: drawn" + Environment.NewLine + string.Join(Environment.NewLine, found));
     }
 
+    [Fact]
+    public void WordsTakeTheirRoleByClass()
+    {
+        List<string> found = [];
+        foreach (string file in Files("*.cs"))
+        {
+            string[] lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string code = Code(lines[i]);
+                if (code.Contains("TextBlock", StringComparison.Ordinal) && HandSetWords.IsMatch(code))
+                {
+                    found.Add($"{Short(file)}:{i + 1}: {lines[i].Trim()}");
+                }
+            }
+        }
+        Assert.True(found.Count == 0,
+            "Give the words a role's class (StyleClasses.Caption, Small, Muted, Strong, PaneTitle, Code) or a Tags maker, "
+            + "not a size, weight or grey of their own" + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    [Fact]
+    public void BadgesAreMadeOnlyByTags()
+    {
+        string[] classes = ["StyleClasses.CountBadge", "StyleClasses.Initials", "StyleClasses.BadgeText", "StyleClasses.KeyChip"];
+        List<string> found = [.. Files("*.cs")
+            .Where(file => Path.GetFileName(file) != "Tags.cs")
+            .SelectMany(file => File.ReadAllLines(file).Select((line, i) => (file, line, i)))
+            .Where(at => classes.Any(name => at.line.Contains(name, StringComparison.Ordinal)))
+            .Select(at => $"{Short(at.file)}:{at.i + 1}: {at.line.Trim()}")];
+        Assert.True(found.Count == 0, "Make a badge with Tags.Count, Tags.Initials or Tags.Key" + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    private static readonly Regex HandSetWords = HandSetWordsPattern();
+
+    [GeneratedRegex(@"FontSize\s*=\s*TextSizes\.(Caption|Small|Title)\b|FontWeight\s*=\s*FontWeight\.(SemiBold|Bold)\b|BrushKeys\.Muted\b|Brushes\.Gray\b")]
+    private static partial Regex HandSetWordsPattern();
+
     // ---- XAML ------------------------------------------------------------------------------------------------------
 
     private static readonly Regex Attribute = AttributePattern();

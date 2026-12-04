@@ -22,22 +22,7 @@ public static class Tips
         Children =
         {
             new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center },
-            Chip(keys),
+            Tags.Key(keys),
         },
     };
-
-    /// <summary>A key chip: keys in a small box, as the welcome screen and the tips show them.</summary>
-    public static Border Chip(string keys)
-    {
-        Border chip = new()
-        {
-            CornerRadius = Radii.Small,
-            Padding = Insets.Chip,
-            BorderThickness = Hairlines.Round,
-            VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = keys, FontSize = TextSizes.Small, Opacity = Fades.Soft },
-        };
-        chip.Classes.Add(StyleClasses.KeyChip);
-        return chip;
-    }
 }

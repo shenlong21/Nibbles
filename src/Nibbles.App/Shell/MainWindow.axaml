@@ -27,9 +27,8 @@
           <Button x:Name="ProjectButton" Classes="flat widget" Click="OnOpenFolder"
                   FontWeight="SemiBold">
             <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Small}">
-              <Border Width="{StaticResource Size.Badge}" Height="{StaticResource Size.Badge}" CornerRadius="{StaticResource Radius.Control}" Background="{DynamicResource BadgeBrush}">
-                <TextBlock x:Name="ProjectInitials" Foreground="{DynamicResource BadgeTextBrush}" FontSize="{StaticResource Text.Small}" FontWeight="Bold"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+              <Border Classes="initials" Width="{StaticResource Size.Badge}" Height="{StaticResource Size.Badge}">
+                <TextBlock x:Name="ProjectInitials" Classes="badgeText" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <TextBlock x:Name="ProjectName" VerticalAlignment="Center" />
               <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="{StaticResource Size.IconTiny}" Height="{StaticResource Size.IconTiny}" />

@@ -50,7 +50,7 @@ internal sealed class TerminalTab : ITab
 
     public Geometry Glyph => FileLook.Icon(Handle.Server is null ? IconKeys.Terminal : IconKeys.Server);
 
-    public IBrush Tint => Brushes.Gray;
+    public IBrush Tint => FileLook.Plain;
 
     public Control View => host;
 

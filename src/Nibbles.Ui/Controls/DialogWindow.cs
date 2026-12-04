@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
-using Avalonia.Media;
 
 namespace Nibbles.Ui;
 
@@ -25,7 +24,7 @@ public class DialogWindow : Window
         WindowDecorations = WindowDecorations.BorderOnly;
         this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.Panel).ToBinding();
 
-        TextBlock name = new() { Text = title, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Wide, 0) };
+        TextBlock name = new() { Text = title, Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Wide, 0) };
         Button close = new() { Classes = { StyleClasses.Flat, StyleClasses.Caption, StyleClasses.Close }, Width = Sizes.CaptionButton, CornerRadius = Radii.None };
         close.Content = new PathIcon { Data = Icons.Get(IconKeys.Close) };
         ToolTip.SetTip(close, "Close");

@@ -139,7 +139,7 @@ internal sealed partial class MainWindow
         DockPanel row = new() { MinWidth = Sizes.MenuItem };
         if (keys is not null)
         {
-            TextBlock shown = new() { Text = keys, Opacity = Fades.Dim, FontSize = TextSizes.Caption, Margin = new Avalonia.Thickness(Gaps.Page, 0, 0, 0) };
+            TextBlock shown = new() { Text = keys, Opacity = Fades.Dim, Classes = { StyleClasses.Caption }, Margin = new Avalonia.Thickness(Gaps.Page, 0, 0, 0) };
             DockPanel.SetDock(shown, Dock.Right);
             row.Children.Add(shown);
         }

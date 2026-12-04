@@ -44,7 +44,7 @@ internal sealed class GitPanel : DockPanel
     private readonly ToolButton commitAction = new(IconKeys.Check, "Commit");
     private readonly ToolButton refresh = new(IconKeys.Rerun, "Refresh");
     private readonly ToolButton more = new(IconKeys.More, "More actions");
-    private readonly SelectableTextBlock report = new() { TextWrapping = TextWrapping.Wrap, FontSize = TextSizes.Caption, IsVisible = false, Margin = Insets.ScmInput };
+    private readonly SelectableTextBlock report = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Caption }, IsVisible = false, Margin = Insets.ScmInput };
     private readonly StackPanel lists = new();
     private readonly StackPanel top = new();
     private readonly HashSet<string> open = [];
@@ -176,9 +176,7 @@ internal sealed class GitPanel : DockPanel
             RenderTransform = closed ? new RotateTransform(ClosedAngle) : null,
         };
         TextBlock name = new() { Text = title, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        TextBlock number = new() { Text = count.ToString(System.Globalization.CultureInfo.CurrentCulture), FontSize = TextSizes.Small, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        number.Bind(TextBlock.ForegroundProperty, number.GetResourceObservable(BrushKeys.AccentText));
-        Border badge = new() { Classes = { StyleClasses.CountBadge }, Child = number, VerticalAlignment = VerticalAlignment.Center };
+        Border badge = Tags.Count(count);
         DockPanel line = new() { LastChildFill = true };
         SetDock(chevron, Dock.Left);
         SetDock(badge, Dock.Right);
@@ -273,12 +271,11 @@ internal sealed class GitPanel : DockPanel
             TextBlock folder = new()
             {
                 Text = change.Path[..slash].Replace('/', System.IO.Path.DirectorySeparatorChar),
-                FontSize = TextSizes.Caption,
+                Classes = { StyleClasses.Muted, StyleClasses.Caption },
                 Margin = new Thickness(Gaps.Small, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.PrefixCharacterEllipsis,
             };
-            folder.Bind(TextBlock.ForegroundProperty, folder.GetResourceObservable(BrushKeys.Muted));
             row.Children.Add(folder);
         }
     }
@@ -341,8 +338,7 @@ internal sealed class GitPanel : DockPanel
             RenderTransform = opened ? null : new RotateTransform(ClosedAngle),
         };
         TextBlock title = new() { Text = saved.Title, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-        TextBlock when = new() { Text = saved.When, FontSize = TextSizes.Caption, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        when.Bind(TextBlock.ForegroundProperty, when.GetResourceObservable(BrushKeys.Muted));
+        TextBlock when = new() { Text = saved.When, Classes = { StyleClasses.Muted, StyleClasses.Caption }, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         DockPanel line = new();
         SetDock(chevron, Dock.Left);
         SetDock(when, Dock.Right);
@@ -394,8 +390,7 @@ internal sealed class GitPanel : DockPanel
         }
         else
         {
-            TextBlock reading = new() { Text = "Reading…", FontSize = TextSizes.Small };
-            reading.Bind(TextBlock.ForegroundProperty, reading.GetResourceObservable(BrushKeys.Muted));
+            TextBlock reading = new() { Text = "Reading…", Classes = { StyleClasses.Muted, StyleClasses.Small } };
             inside.Children.Add(reading);
         }
         entry.Children.Add(inside);

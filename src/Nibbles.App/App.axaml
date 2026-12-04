@@ -97,11 +97,10 @@
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
     </Style>
-    <Style Selector="Border.initials">
+    <Style Selector="Button.recentRow Border.initials">
       <Setter Property="Width" Value="{StaticResource Size.Initials}" />
       <Setter Property="Height" Value="{StaticResource Size.Initials}" />
       <Setter Property="Margin" Value="{StaticResource Inset.Chipped}" />
-      <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
     </Style>
 
     <!-- The title bar's gradient takes its own text and hover colours. -->
@@ -200,12 +199,6 @@
     </Style>
     <Style Selector="Border.scmHeader:pointerover">
       <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
-    </Style>
-    <Style Selector="Border.countBadge">
-      <Setter Property="MinWidth" Value="{StaticResource Size.Count}" />
-      <Setter Property="Height" Value="{StaticResource Size.Count}" />
-      <Setter Property="CornerRadius" Value="{StaticResource Radius.Count}" />
-      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="Button.rowAction">
       <Setter Property="Opacity" Value="0" />

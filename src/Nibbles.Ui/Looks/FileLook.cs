@@ -9,6 +9,9 @@ public static class FileLook
     private static readonly SolidColorBrush Blue = new(), Cyan = new(), Green = new(), Yellow = new(), Red = new(), Purple = new(),
         Grey = new(), FolderTint = new();
 
+    /// <summary>The grey of what has no colour of its own (an archive, a terminal's tab).</summary>
+    public static IBrush Plain => Grey;
+
     /// <summary>Takes the colours of the theme in place.</summary>
     public static void Use(ThemeColours theme)
     {

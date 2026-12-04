@@ -26,8 +26,7 @@ public static class OptionToggles
         }
         else
         {
-            TextBlock mark = new() { Text = ".*", FontSize = TextSizes.Caption };
-            mark.Bind(TextBlock.FontFamilyProperty, mark.GetResourceObservable(ResourceKeys.CodeFont));
+            TextBlock mark = new() { Text = ".*", Classes = { StyleClasses.Code, StyleClasses.Caption } };
             toggle.Content = mark;
         }
         Tips.Set(toggle, option.Name, option.Keys);
