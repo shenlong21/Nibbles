@@ -10,7 +10,6 @@ internal sealed partial class MainWindow
     {
         CaretStatus.Click += (_, _) => GoToLine();
         ChangesStatus.Click += (_, _) => ShowView(GitStrip);
-        BranchStatusPanel.Click += (_, _) => BranchButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         EolStatus.Click += (_, _) => ChooseLineEnding();
         IndentStatus.Click += (_, _) => ChooseIndentation();
         Empty.Chosen += OnWelcome;

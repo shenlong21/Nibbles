@@ -12,6 +12,8 @@ using Microsoft.VisualBasic.FileIO;
 using Nibbles.Core;
 using Nibbles.Terminal;
 
+using Nibbles.App.SourceControl;
+
 namespace Nibbles.App;
 
 internal sealed partial class MainWindow : Window
@@ -22,6 +24,7 @@ internal sealed partial class MainWindow : Window
     private readonly ObservableCollection<ITab> tabs = [];
     private readonly DispatcherTimer diskChanged = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private ExplorerNode root = null!;
+    private readonly SourceControlController scm;
     private FileSystemWatcher? watcher;
     private CancellationTokenSource? filtering;
     private GridLength sideWidth = new(Sizes.SidePanel);
@@ -42,7 +45,7 @@ internal sealed partial class MainWindow : Window
         Tabs.ItemsSource = tabs;
         tabs.CollectionChanged += (_, _) => AllTabs.IsVisible = tabs.Count > 1;
         AllTabs.Click += (_, _) => ShowAllTabs();
-        StartGit();
+        scm = new SourceControlController(this, GitChanges, BranchButton, BranchName, BranchStatusPanel, BranchStatus, ChangesStatus);
         StartCommands();
         StartMenu();
         StartConnections();
@@ -212,7 +215,7 @@ internal sealed partial class MainWindow : Window
 
     private void OpenFolder(string folder)
     {
-        root = new ExplorerNode(folder, true, decorations);
+        root = new ExplorerNode(folder, true, scm.Decorations);
         Terminals.Folder = folder;
         FileSearch.Folder = folder;
         FileSearch.Clear();
@@ -233,7 +236,7 @@ internal sealed partial class MainWindow : Window
         watcher.Deleted += changed;
         watcher.Renamed += (_, _) => Dispatcher.UIThread.Post(DiskChanged);
         watcher.EnableRaisingEvents = true;
-        ReadGit();
+        scm.Read();
     }
 
     /// <summary>Refreshes once the changes pause, without waiting for a busy folder to go quiet.</summary>
@@ -252,7 +255,7 @@ internal sealed partial class MainWindow : Window
         {
             tab.CheckDisk();
         }
-        ReadGit();
+        scm.Read();
     }
 
     private void ShowActive()
@@ -270,7 +273,7 @@ internal sealed partial class MainWindow : Window
         {
             ShowBreadcrumbs(tab);
             tab.Focus();
-            _ = ReadMarksAsync(tab);
+            _ = scm.ReadMarksAsync(tab);
         }
         ShowDocument();
         ShowCaret();
@@ -692,7 +695,7 @@ internal sealed partial class MainWindow : Window
         }
         if (button == GitStrip)
         {
-            ReadGit();
+            scm.Read();
         }
     }
 

@@ -11,7 +11,7 @@ using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.App.SourceControl;
 
 /// <summary>An inline diff: the whole file, removed lines in red and added ones in green. The changes of the working tree can
 /// be edited in place (the removed lines, which are not in the file, cannot) and are saved to the file; staged changes and a

@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:app="using:Nibbles.App"
         xmlns:ui="using:Nibbles.Ui"
+        xmlns:scm="using:Nibbles.App.SourceControl"
         x:Class="Nibbles.App.MainWindow"
         Icon="avares://nibbles/Assets/Icon.png"
         Title="Nibbles" Width="{StaticResource Size.WindowWidth}" Height="{StaticResource Size.WindowHeight}"
@@ -135,7 +136,7 @@
                 <ListBox x:Name="Matches" Background="Transparent" IsVisible="False" />
               </Panel>
             </DockPanel>
-            <app:GitPanel x:Name="GitChanges" IsVisible="False" />
+            <scm:GitPanel x:Name="GitChanges" IsVisible="False" />
             <app:SearchPanel x:Name="FileSearch" IsVisible="False" />
             <app:ConnectionsPanel x:Name="Servers" IsVisible="False" />
           </Panel>

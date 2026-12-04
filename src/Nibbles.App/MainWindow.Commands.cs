@@ -90,15 +90,15 @@ internal sealed partial class MainWindow
         {
             commands.Insert(0, new("Run Script or Selection", string.Empty, () => Run(tab, tab.Selection)));
         }
-        if (git is not null && gitStatus is { } status)
+        if (scm.Repository is not null && scm.Status is { } status)
         {
-            commands.Add(new("Git: Fetch", string.Empty, async () => Report(await OperateAsync(repository => repository.FetchAsync(), false))));
-            commands.Add(new("Git: Pull", string.Empty, async () => Report(await OperateAsync(repository => repository.PullAsync(), true))));
-            commands.Add(new("Git: Push", string.Empty, async () => Report(await OperateAsync(repository => repository.PushAsync(status), false))));
-            commands.Add(new("Git: Stash All Changes", string.Empty, async () => Report(await OperateAsync(repository => repository.StashAsync(string.Empty), true))));
-            if (gitStashes is [var latest, ..])
+            commands.Add(new("Git: Fetch", string.Empty, () => scm.Run(repository => repository.FetchAsync(), false)));
+            commands.Add(new("Git: Pull", string.Empty, () => scm.Run(repository => repository.PullAsync(), true)));
+            commands.Add(new("Git: Push", string.Empty, () => scm.Run(repository => repository.PushAsync(status), false)));
+            commands.Add(new("Git: Stash All Changes", string.Empty, () => scm.Run(repository => repository.StashAsync(string.Empty), true)));
+            if (scm.Stashes is [var latest, ..])
             {
-                commands.Add(new("Git: Pop Latest Stash", string.Empty, async () => Report(await OperateAsync(repository => repository.PopAsync(latest), true))));
+                commands.Add(new("Git: Pop Latest Stash", string.Empty, () => scm.Run(repository => repository.PopAsync(latest), true)));
             }
         }
         if (Active?.IsMarkdown == true)

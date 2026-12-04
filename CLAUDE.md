@@ -44,5 +44,9 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
   `IconKeys.X`, a brush `BrushKeys.X` (Core, beside `ThemeBuilder`, which makes them), any other resource
   `ResourceKeys.X`. XAML writes the words, which the home must hold. `KeyRulesTests` fails on a literal, on a class XAML
   names that the home lacks, and on a class no style takes. A new class, icon or brush is added to its home.
+- A feature of the App lives in its own folder and namespace (`SourceControl/`, `Nibbles.App.SourceControl`) with a
+  controller that does its work (`SourceControlController`). The window answers what the controller asks through one
+  interface (`ISourceControlHost`, in `MainWindow.SourceControl.cs`) and does none of the feature's work itself. A feature
+  moved out of `MainWindow` follows the same shape.
 - `LayeringTests` holds what each assembly may stand on: Core never takes Avalonia or the App, no library takes the App. A
   new project adds its row there.

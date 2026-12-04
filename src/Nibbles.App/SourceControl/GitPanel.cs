@@ -6,7 +6,7 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using Nibbles.Core;
 
-namespace Nibbles.App;
+namespace Nibbles.App.SourceControl;
 
 /// <summary>The source control view, laid out as VS Code's is: the message and the Commit button at the top, then the staged
 /// changes, the changes and the stashes, each a section that folds, with its count in a round badge. A file's row is its icon,

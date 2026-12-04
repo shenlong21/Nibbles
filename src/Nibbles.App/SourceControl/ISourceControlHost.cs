@@ -1,0 +1,43 @@
+using Avalonia.Controls;
+
+namespace Nibbles.App.SourceControl;
+
+/// <summary>What source control asks of the window around it: the folder, the tabs, saving, and where to say things. The
+/// window answers; the controller never reaches into it otherwise.</summary>
+internal interface ISourceControlHost
+{
+    /// <summary>The open folder.</summary>
+    string Folder { get; }
+
+    /// <summary>The window a dialog belongs to.</summary>
+    Window Owner { get; }
+
+    /// <summary>The editor's text size, which a diff takes.</summary>
+    double FontSize { get; }
+
+    /// <summary>The editor tab in front, if one is.</summary>
+    EditorTab? ActiveEditor { get; }
+
+    /// <summary>Every open tab.</summary>
+    IEnumerable<ITab> OpenTabs { get; }
+
+    /// <summary>Whether an editor holds edits that could not be saved.</summary>
+    bool HasUnsavedEdits { get; }
+
+    /// <summary>Puts a tab in front, opening it first if it is not open.</summary>
+    void Show(ITab tab);
+
+    void SaveAll();
+
+    /// <summary>Opens a file in an editor, on a line.</summary>
+    void OpenFileAt(string path, int line);
+
+    /// <summary>Says something in the status bar.</summary>
+    void Say(string text);
+
+    /// <summary>Reads the folder again: the explorer and the repository.</summary>
+    void Refresh();
+
+    /// <summary>Marks the explorer's files again from the decorations.</summary>
+    void Redecorate();
+}

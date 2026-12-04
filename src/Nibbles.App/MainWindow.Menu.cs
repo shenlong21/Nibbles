@@ -5,6 +5,8 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Nibbles.Core;
 
+using Nibbles.App.SourceControl;
+
 namespace Nibbles.App;
 
 /// <summary>The menu behind the title bar's button, laid out as Passenger's, and what only it reaches.</summary>
@@ -22,7 +24,7 @@ internal sealed partial class MainWindow
         EditorTab? editor = Active;
         bool file = editor is not null;
         bool source = editor is { Previewing: false };
-        bool repository = git is not null;
+        bool repository = scm.Repository is not null;
         RoutedEventArgs none = new();
 
         MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
@@ -85,17 +87,17 @@ internal sealed partial class MainWindow
             Item("New Git Bash Terminal", () => NewTerminal(ShellType.GitBash)),
             null,
             Item("New Connection…", () => EditConnection(null))));
-        GitStatus? status = gitStatus;
+        GitStatus? status = scm.Status;
         menu.Items.Add(Sub("Git",
             Item("Commit…", () => ShowView(GitStrip), enabled: repository),
-            Item("Fetch", () => RunGit(r => r.FetchAsync(), false), enabled: repository),
-            Item("Pull", () => RunGit(r => r.PullAsync(), true), enabled: repository),
-            Item("Push", () => RunGit(r => r.PushAsync(status!), false), enabled: status is not null),
+            Item("Fetch", () => scm.Run(r => r.FetchAsync(), false), enabled: repository),
+            Item("Pull", () => scm.Run(r => r.PullAsync(), true), enabled: repository),
+            Item("Push", () => scm.Run(r => r.PushAsync(status!), false), enabled: status is not null),
             null,
-            Item("Stash All Changes", () => RunGit(r => r.StashAsync(string.Empty), true), enabled: status is { } s && s.Staged.Count + s.Unstaged.Count > 0),
-            Item("Pop Latest Stash", () => RunGit(r => r.PopAsync(gitStashes[0]), true), enabled: gitStashes.Count > 0),
+            Item("Stash All Changes", () => scm.Run(r => r.StashAsync(string.Empty), true), enabled: status is { } s && s.Staged.Count + s.Unstaged.Count > 0),
+            Item("Pop Latest Stash", () => scm.Run(r => r.PopAsync(scm.Stashes[0]), true), enabled: scm.Stashes.Count > 0),
             null,
-            Item("Branches…", () => BranchButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)), enabled: repository)));
+            Item("Branches…", scm.ShowBranches, enabled: repository)));
         menu.Items.Add(Sub("Window",
             Item("Minimize", () => WindowState = WindowState.Minimized),
             Item(WindowState == WindowState.Maximized ? "Restore" : "Maximize", () => OnMaximize(this, none))));
@@ -179,7 +181,6 @@ internal sealed partial class MainWindow
         settings.Save();
     }
 
-    private async void RunGit(Func<Git, Task> operation, bool changesFiles) => Report(await OperateAsync(operation, changesFiles));
 
     private void NewWindow()
     {
