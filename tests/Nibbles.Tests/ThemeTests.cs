@@ -142,7 +142,7 @@ public partial class ThemeTests
     {
         HashSet<string> made = [.. Colours("Passenger", true).Brushes.Keys];
         HashSet<string> used = [];
-        foreach (string file in new[] { "Nibbles.App", "Nibbles.Ui" }
+        foreach (string file in new[] { "Nibbles.App", "Nibbles.Ui", "Nibbles.Editor" }
             .SelectMany(project => Directory.GetFiles(Path.Combine(Repo(), "src", project), "*.*", SearchOption.AllDirectories))
             .Where(f => f.EndsWith(".axaml") || f.EndsWith(".cs"))
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar)))

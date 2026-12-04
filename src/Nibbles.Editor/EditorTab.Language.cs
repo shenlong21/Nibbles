@@ -1,13 +1,13 @@
 using Avalonia.Threading;
 using Nibbles.Core.Lsp;
-using Nibbles.App.Editors.LanguageServers;
+using Nibbles.Editor.LanguageServers;
 using Nibbles.Core.Files;
 using Nibbles.Core.Text;
 
-namespace Nibbles.App.Editors;
+namespace Nibbles.Editor;
 
 /// <summary>An open file's language server: its diagnostics, its hover, its completion, and the notice when it is missing.</summary>
-internal sealed partial class EditorTab
+public sealed partial class EditorTab
 {
     /// <summary>Servers the user said "not now" to for this run: their notice stays away.</summary>
     private static readonly HashSet<string> Declined = [];

@@ -7,8 +7,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nibbles.Terminal;
-using Nibbles.App.Editors;
-using Nibbles.App.Editors.LanguageServers;
+using Nibbles.Editor;
 
 using Nibbles.App.SourceControl;
 
@@ -20,6 +19,7 @@ using Nibbles.App.FindInFiles;
 
 using Nibbles.App.Explorer;
 using Nibbles.Core.Files;
+using Nibbles.App.LanguageServers;
 
 namespace Nibbles.App.Shell;
 

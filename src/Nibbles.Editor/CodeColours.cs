@@ -4,10 +4,10 @@ using Avalonia.Styling;
 using TextMateSharp.Grammars;
 using TextMateSharp.Registry;
 
-namespace Nibbles.App.Editors;
+namespace Nibbles.Editor;
 
 /// <summary>Colours a block of code as inline runs, with the editor's grammars and themes.</summary>
-internal static class CodeColours
+public static class CodeColours
 {
     private static readonly RegistryOptions Options = new(ThemeName.DarkPlus);
 
@@ -24,7 +24,7 @@ internal static class CodeColours
         }
 
         Registry registry = new(Options);
-        registry.SetTheme(Themes.Syntax(variant));
+        registry.SetTheme(EditorTheme.Syntax(variant));
         var theme = registry.GetTheme();
         var grammar = registry.LoadGrammar(Options.GetScopeByLanguageId(found.Id));
         if (grammar is null)

@@ -6,10 +6,10 @@ using Avalonia.Media;
 using AvaloniaEdit;
 using Nibbles.Core.Text;
 
-namespace Nibbles.App.Editors;
+namespace Nibbles.Editor;
 
 /// <summary>The heading lines of the blocks the top of the view is inside, kept at the top as VS Code does.</summary>
-internal sealed class StickyLines : Border
+public sealed class StickyLines : Border
 {
     private const int Most = 5;
 
@@ -34,8 +34,8 @@ internal sealed class StickyLines : Border
         editor.TextArea.TextView.ScrollOffsetChanged += (_, _) => Update();
         editor.TextArea.TextView.VisualLinesChanged += (_, _) => Update();
         ActualThemeVariantChanged += (_, _) => Recolour();
-        AttachedToVisualTree += (_, _) => Themes.Changed += Recolour;
-        DetachedFromVisualTree += (_, _) => Themes.Changed -= Recolour;
+        AttachedToVisualTree += (_, _) => EditorTheme.Changed += Recolour;
+        DetachedFromVisualTree += (_, _) => EditorTheme.Changed -= Recolour;
     }
 
     private void Recolour()

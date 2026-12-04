@@ -65,6 +65,7 @@ If a copy of Nibbles is running it locks the Debug build; test with `-c Release`
 |---|---|
 | `src/Nibbles.App` | the window: each feature in a folder of its own, and the shell that puts them together |
 | `src/Nibbles.Ui` | the design system: the tokens every part of the look is made from, the icons, the shared styles and controls |
+| `src/Nibbles.Editor` | the editor: a file's tab, its gutter, colours, Markdown preview and its side of the language servers |
 | `src/Nibbles.Core` | what does not need a window: text, files, Git, language servers, connections, themes |
 | `src/Nibbles.Terminal` | the terminal |
 | `tests` | the unit tests, and the rules that keep the look and the layering alike |

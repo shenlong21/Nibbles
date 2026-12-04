@@ -10,10 +10,10 @@ using Nibbles.Core.Scripts;
 using Nibbles.Core.SourceControl;
 using Nibbles.Core.Text;
 
-namespace Nibbles.App.Editors;
+namespace Nibbles.Editor;
 
 /// <summary>An open file: its editor, and the autosave that writes it.</summary>
-internal sealed partial class EditorTab : ITab
+public sealed partial class EditorTab : ITab
 {
     private readonly DispatcherTimer autosave = new() { Interval = Timing.Autosave };
     private readonly Gutter gutter;

@@ -1,9 +1,9 @@
 using Avalonia.Media;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>The icon and colour a file or folder is shown with.</summary>
-internal static class FileLook
+public static class FileLook
 {
     // Brushes that are kept and recoloured when the theme changes, so that every tab and row that holds one follows.
     private static readonly SolidColorBrush Blue = new(), Cyan = new(), Green = new(), Yellow = new(), Red = new(), Purple = new(),
@@ -12,14 +12,14 @@ internal static class FileLook
     /// <summary>Takes the colours of the theme in place.</summary>
     public static void Use(ThemeColours theme)
     {
-        Blue.Color = Themes.Avalonia(theme.Solid(BrushKeys.File("blue")));
-        Cyan.Color = Themes.Avalonia(theme.Solid(BrushKeys.File("cyan")));
-        Green.Color = Themes.Avalonia(theme.Solid(BrushKeys.File("green")));
-        Yellow.Color = Themes.Avalonia(theme.Solid(BrushKeys.File("yellow")));
-        Red.Color = Themes.Avalonia(theme.Solid(BrushKeys.File("red")));
-        Purple.Color = Themes.Avalonia(theme.Solid(BrushKeys.File("purple")));
-        Grey.Color = Themes.Avalonia(theme.Solid(BrushKeys.FileGrey));
-        FolderTint.Color = Themes.Avalonia(theme.Solid(BrushKeys.FileFolder));
+        Blue.Color = Theming.Avalonia(theme.Solid(BrushKeys.File("blue")));
+        Cyan.Color = Theming.Avalonia(theme.Solid(BrushKeys.File("cyan")));
+        Green.Color = Theming.Avalonia(theme.Solid(BrushKeys.File("green")));
+        Yellow.Color = Theming.Avalonia(theme.Solid(BrushKeys.File("yellow")));
+        Red.Color = Theming.Avalonia(theme.Solid(BrushKeys.File("red")));
+        Purple.Color = Theming.Avalonia(theme.Solid(BrushKeys.File("purple")));
+        Grey.Color = Theming.Avalonia(theme.Solid(BrushKeys.FileGrey));
+        FolderTint.Color = Theming.Avalonia(theme.Solid(BrushKeys.FileFolder));
     }
 
     public static Geometry Icon(string key) => Icons.Get(key);

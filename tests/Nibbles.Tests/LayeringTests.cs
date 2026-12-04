@@ -11,7 +11,8 @@ public sealed class LayeringTests
     [
         (typeof(Core.Files.AtomicFile).Assembly, ["Avalonia", "AvaloniaEdit", "Nibbles.App", "Nibbles.Terminal"]),
         (typeof(Terminal.TerminalLine).Assembly, ["Nibbles.App"]),
-        (typeof(Ui.Gaps).Assembly, ["Nibbles.App", "Nibbles.Terminal", "AvaloniaEdit"]),
+        (typeof(Ui.Gaps).Assembly, ["Nibbles.App", "Nibbles.Terminal", "Nibbles.Editor", "AvaloniaEdit"]),
+        (typeof(Editor.EditorTab).Assembly, ["Nibbles.App", "Nibbles.Terminal"]),
     ];
 
     [Fact]

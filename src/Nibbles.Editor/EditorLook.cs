@@ -5,10 +5,10 @@ using AvaloniaEdit;
 using AvaloniaEdit.TextMate;
 using TextMateSharp.Grammars;
 
-namespace Nibbles.App.Editors;
+namespace Nibbles.Editor;
 
 /// <summary>The colours and highlighting every editor has.</summary>
-internal static class EditorLook
+public static class EditorLook
 {
     private static readonly RegistryOptions Grammars = new(ThemeName.DarkPlus);
 
@@ -45,16 +45,16 @@ internal static class EditorLook
     {
         control.AttachedToVisualTree += (_, _) =>
         {
-            Themes.Changed += update;
+            EditorTheme.Changed += update;
             update();
         };
-        control.DetachedFromVisualTree += (_, _) => Themes.Changed -= update;
+        control.DetachedFromVisualTree += (_, _) => EditorTheme.Changed -= update;
         control.ActualThemeVariantChanged += (_, _) => update();
     }
 
     private static void Theme(TextEditor editor, TextMate.Installation? textMate)
     {
-        textMate?.SetTheme(Themes.Syntax(editor.ActualThemeVariant));
+        textMate?.SetTheme(EditorTheme.Syntax(editor.ActualThemeVariant));
         editor.TextArea.TextView.CurrentLineBackground = Find(editor, BrushKeys.Line);
         editor.TextArea.TextView.CurrentLineBorder = new Pen(Brushes.Transparent);
         editor.TextArea.SelectionBrush = Find(editor, BrushKeys.EditorSelection);

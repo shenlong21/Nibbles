@@ -9,21 +9,21 @@ using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
 using Nibbles.Core.Text;
 
-namespace Nibbles.App.Editors;
+namespace Nibbles.Editor;
 
 /// <summary>What a hover says of a range of the text: the problems there, and any documentation (Markdown, as a language
 /// server writes it).</summary>
-internal sealed record HoverInfo(int Start, int Length, IReadOnlyList<Diagnostic> Problems, string? Markdown = null, bool Plain = false);
+public sealed record HoverInfo(int Start, int Length, IReadOnlyList<Diagnostic> Problems, string? Markdown = null, bool Plain = false);
 
 /// <summary>Where a hover's words come from. The editor asks each source in turn and shows the first that has something to
 /// say; a language server is another source.</summary>
-internal interface IHoverSource
+public interface IHoverSource
 {
     Task<HoverInfo?> HoverAsync(int offset, CancellationToken cancel);
 }
 
 /// <summary>The problems under an offset, from the editor's diagnostics.</summary>
-internal sealed class DiagnosticHover(DiagnosticMarks marks) : IHoverSource
+public sealed class DiagnosticHover(DiagnosticMarks marks) : IHoverSource
 {
     public Task<HoverInfo?> HoverAsync(int offset, CancellationToken cancel)
     {
@@ -40,7 +40,7 @@ internal sealed class DiagnosticHover(DiagnosticMarks marks) : IHoverSource
 /// has rested (<see cref="Timing.HoverRest"/>), stays while the pointer is on the word or the card, so the card's words can be
 /// selected and copied, and goes a moment after the pointer leaves both (<see cref="Timing.HoverLeave"/>), at a key, a
 /// scroll or an edit.</summary>
-internal sealed class HoverHost
+public sealed class HoverHost
 {
     private readonly TextEditor editor;
     private readonly TextView view;

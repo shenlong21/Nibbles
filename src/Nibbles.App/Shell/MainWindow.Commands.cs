@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Nibbles.App.Editors.LanguageServers;
+using Nibbles.Editor.LanguageServers;
 
 using Nibbles.App.Terminals;
 using Nibbles.Core.Files;

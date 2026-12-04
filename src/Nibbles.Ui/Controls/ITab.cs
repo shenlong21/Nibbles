@@ -2,10 +2,10 @@ using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Media;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>Something the tab bar shows.</summary>
-internal interface ITab : INotifyPropertyChanged
+public interface ITab : INotifyPropertyChanged
 {
     string Title { get; }
 

@@ -2,8 +2,8 @@ using System.ComponentModel;
 using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Nibbles.App.Editors;
-using Nibbles.App.Editors.LanguageServers;
+using Nibbles.Editor;
+using Nibbles.Editor.LanguageServers;
 
 using Nibbles.App.SourceControl;
 using Nibbles.App.Terminals;

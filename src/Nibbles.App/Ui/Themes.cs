@@ -1,3 +1,4 @@
+using Nibbles.Editor;
 using System.Text;
 using System.Text.Json;
 using Avalonia;
@@ -25,7 +26,13 @@ internal static class Themes
     private static ThemePalette current = null!;
 
     /// <summary>Raised when another theme has been put in place: what is drawn from colours it read once draws again.</summary>
-    public static event Action? Changed;
+    /// <summary>Raised when the theme changes. It is the editor's own event (<see cref="EditorTheme.Changed"/>), so every
+    /// listener, the editor's and the window's, stays in the one list it joined.</summary>
+    public static event Action? Changed
+    {
+        add => EditorTheme.Changed += value;
+        remove => EditorTheme.Changed -= value;
+    }
 
     public static IReadOnlyList<ThemePalette> Palettes => All;
 
@@ -41,6 +48,7 @@ internal static class Themes
     /// <summary>Reads the palettes: those the app carries, then the user's (a user's palette of a built-in's name replaces it).</summary>
     public static void Load()
     {
+        EditorTheme.Syntax = Syntax;
         All.Clear();
         Failed.Clear();
         foreach (Uri asset in AssetLoader.GetAssets(new Uri("avares://nibbles/Themes/palettes/"), null).Where(u => u.AbsolutePath.EndsWith(".json")))
@@ -109,10 +117,10 @@ internal static class Themes
             app.ActualThemeVariantChanged += (_, _) =>
             {
                 UseLive(app);
-                Changed?.Invoke();
+                EditorTheme.RaiseChanged();
             };
         }
-        Changed?.Invoke();
+        EditorTheme.RaiseChanged();
     }
 
     private static bool followingSystem;
@@ -140,7 +148,7 @@ internal static class Themes
         return resources;
     }
 
-    public static Color Avalonia(Colour colour) => Color.FromArgb(colour.A, colour.R, colour.G, colour.B);
+    public static Color Avalonia(Colour colour) => Theming.Avalonia(colour);
 
     private static IBrush Brush(Fill fill)
     {

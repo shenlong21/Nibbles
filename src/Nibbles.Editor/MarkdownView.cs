@@ -14,11 +14,11 @@ using Markdig.Syntax.Inlines;
 using Block = Markdig.Syntax.Block;
 using Inline = Markdig.Syntax.Inlines.Inline;
 
-namespace Nibbles.App.Editors;
+namespace Nibbles.Editor;
 
 /// <summary>A rendered Markdown document, drawn with the app's own controls: no browser, and no HTML. Nothing is
 /// fetched from a network for being looked at.</summary>
-internal sealed class MarkdownView : ScrollViewer
+public sealed class MarkdownView : ScrollViewer
 {
     private const long LargestImage = 10 * 1024 * 1024;
 
@@ -43,8 +43,8 @@ internal sealed class MarkdownView : ScrollViewer
         this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.Editor).ToBinding();
         // Code colours are made for one theme, so the other draws again.
         ActualThemeVariantChanged += (_, _) => Draw();
-        AttachedToVisualTree += (_, _) => Themes.Changed += Draw;
-        DetachedFromVisualTree += (_, _) => Themes.Changed -= Draw;
+        AttachedToVisualTree += (_, _) => EditorTheme.Changed += Draw;
+        DetachedFromVisualTree += (_, _) => EditorTheme.Changed -= Draw;
     }
 
     protected override Type StyleKeyOverride => typeof(ScrollViewer);

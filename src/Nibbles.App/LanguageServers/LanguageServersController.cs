@@ -2,8 +2,10 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Nibbles.Core.Lsp;
 using Nibbles.Core.Text;
+using Nibbles.Editor;
+using Nibbles.Editor.LanguageServers;
 
-namespace Nibbles.App.Editors.LanguageServers;
+namespace Nibbles.App.LanguageServers;
 
 /// <summary>The language servers as the window uses them: starting one for an editor, offering to install a missing one,
 /// putting a server's questions to the person, and the jumps and edits a server makes possible (Go to Definition, Rename

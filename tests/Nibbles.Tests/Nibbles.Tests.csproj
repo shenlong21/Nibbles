@@ -11,6 +11,7 @@
     <ProjectReference Include="../../src/Nibbles.Core/Nibbles.Core.csproj" />
     <ProjectReference Include="../../src/Nibbles.Terminal/Nibbles.Terminal.csproj" />
     <ProjectReference Include="../../src/Nibbles.Ui/Nibbles.Ui.csproj" />
+    <ProjectReference Include="../../src/Nibbles.Editor/Nibbles.Editor.csproj" />
     <ProjectReference Include="../../src/Nibbles.App/Nibbles.App.csproj" />
   </ItemGroup>
 </Project>

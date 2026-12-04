@@ -3,10 +3,10 @@ using AvaloniaEdit.Folding;
 using Nibbles.Core.Files;
 using Nibbles.Core.Text;
 
-namespace Nibbles.App.Editors;
+namespace Nibbles.Editor;
 
 /// <summary>What the editor knows of the text's shape: its folds, its sticky lines and, for JSON, what is wrong.</summary>
-internal sealed partial class EditorTab
+public sealed partial class EditorTab
 {
     /// <summary>Past this, the text is not read through again as it changes.</summary>
     private const int MostStructured = 2 * 1024 * 1024;

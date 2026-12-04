@@ -9,11 +9,11 @@ using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
 using Nibbles.Core.Lsp;
 
-namespace Nibbles.App.Editors.LanguageServers;
+namespace Nibbles.Editor.LanguageServers;
 
 /// <summary>What the language server offers while the user types: a list of completions under the caret (as a word is typed,
 /// after a character the server names, or on Ctrl+Space) and the signature of the call being typed.</summary>
-internal sealed class LspTyping
+public sealed class LspTyping
 {
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(180);
 
@@ -174,7 +174,7 @@ internal sealed class LspTyping
 }
 
 /// <summary>One line of the completion list: what it shows, and what it puts in the text.</summary>
-internal sealed class LspCompletionData(LspCompletionItem item, LspDocument document) : ICompletionData
+public sealed class LspCompletionData(LspCompletionItem item, LspDocument document) : ICompletionData
 {
     public IImage? Image => null;
 

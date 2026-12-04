@@ -1,6 +1,7 @@
 using Avalonia.Controls;
+using Nibbles.Editor;
 
-namespace Nibbles.App.Editors.LanguageServers;
+namespace Nibbles.App.LanguageServers;
 
 /// <summary>What the language servers ask of the window around them.</summary>
 internal interface ILanguageServersHost

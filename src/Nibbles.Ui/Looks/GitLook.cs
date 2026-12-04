@@ -1,19 +1,19 @@
 using Avalonia.Media;
 
-namespace Nibbles.App;
+namespace Nibbles.Ui;
 
 /// <summary>The colour a Git status letter or change mark is shown in, by the theme.</summary>
-internal static class GitLook
+public static class GitLook
 {
     public static readonly SolidColorBrush Added = new(), Modified = new(), Deleted = new(), Conflict = new();
 
     /// <summary>Takes the colours of the theme in place; the brushes are kept, so what holds one follows the theme.</summary>
     public static void Use(ThemeColours theme)
     {
-        Added.Color = Themes.Avalonia(theme.Solid(BrushKeys.GitAdded));
-        Modified.Color = Themes.Avalonia(theme.Solid(BrushKeys.GitModified));
-        Deleted.Color = Themes.Avalonia(theme.Solid(BrushKeys.GitDeleted));
-        Conflict.Color = Themes.Avalonia(theme.Solid(BrushKeys.GitConflict));
+        Added.Color = Theming.Avalonia(theme.Solid(BrushKeys.GitAdded));
+        Modified.Color = Theming.Avalonia(theme.Solid(BrushKeys.GitModified));
+        Deleted.Color = Theming.Avalonia(theme.Solid(BrushKeys.GitDeleted));
+        Conflict.Color = Theming.Avalonia(theme.Solid(BrushKeys.GitConflict));
     }
 
     public static IBrush Of(char letter) => letter switch

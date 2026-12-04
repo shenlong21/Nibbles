@@ -42,8 +42,11 @@ public sealed partial class DesignRulesTests
     /// <summary>The design system's project: the tokens and the shared controls.</summary>
     private static string UiFolder => Path.Combine(Root, "src", "Nibbles.Ui");
 
+    /// <summary>The editor's project, held to the same tokens.</summary>
+    private static string EditorFolder => Path.Combine(Root, "src", "Nibbles.Editor");
+
     private static IEnumerable<string> Files(string pattern) =>
-        new[] { AppFolder, UiFolder }.SelectMany(folder => Directory.EnumerateFiles(folder, pattern, SearchOption.AllDirectories))
+        new[] { AppFolder, UiFolder, EditorFolder }.SelectMany(folder => Directory.EnumerateFiles(folder, pattern, SearchOption.AllDirectories))
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                 && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
 

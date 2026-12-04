@@ -1,6 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:app="using:Nibbles.App"
         xmlns:shell="using:Nibbles.App.Shell"
         xmlns:ui="using:Nibbles.Ui"
         xmlns:scm="using:Nibbles.App.SourceControl"
@@ -158,7 +157,7 @@
             </ItemsPanelTemplate>
           </ListBox.ItemsPanel>
           <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="app:ITab">
+            <DataTemplate x:DataType="ui:ITab">
               <Grid Background="Transparent" Height="{StaticResource Size.Control}" ToolTip.Tip="{Binding Path}" PointerPressed="OnTabPressed">
               <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Small}">
                 <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" Width="{StaticResource Size.IconSmall}" Height="{StaticResource Size.IconSmall}" />

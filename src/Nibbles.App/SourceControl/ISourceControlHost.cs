@@ -1,5 +1,5 @@
 using Avalonia.Controls;
-using Nibbles.App.Editors;
+using Nibbles.Editor;
 
 namespace Nibbles.App.SourceControl;
 

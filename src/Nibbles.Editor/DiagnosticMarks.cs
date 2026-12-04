@@ -5,13 +5,13 @@ using AvaloniaEdit.Rendering;
 using Avalonia.Media;
 using Nibbles.Core.Text;
 
-namespace Nibbles.App.Editors;
+namespace Nibbles.Editor;
 
 /// <summary>What is wrong with an editor's text, and the underlines that say where: each diagnostic's range is underlined in
 /// the shape of its severity (<see cref="Underlines"/>). The error stripe and the hover card read the same list, so what is
 /// underlined, what is marked on the scrollbar and what the card tells are one thing. A language server's diagnostics are
 /// set here the same way a JSON file's are.</summary>
-internal sealed class DiagnosticMarks : IBackgroundRenderer
+public sealed class DiagnosticMarks : IBackgroundRenderer
 {
     private readonly TextEditor editor;
     private IReadOnlyList<Diagnostic> items = [];

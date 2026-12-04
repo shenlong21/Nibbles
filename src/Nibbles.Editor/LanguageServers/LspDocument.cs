@@ -5,10 +5,10 @@ using AvaloniaEdit.Document;
 using Nibbles.Core.Lsp;
 using Nibbles.Core.Text;
 
-namespace Nibbles.App.Editors.LanguageServers;
+namespace Nibbles.Editor.LanguageServers;
 
 /// <summary>Where a file stands with its language server.</summary>
-internal enum LspState
+public enum LspState
 {
     /// <summary>No server serves this kind of file, or the text is not one to send.</summary>
     None,
@@ -25,7 +25,7 @@ internal enum LspState
 /// <summary>An editor's text as its language server knows it: opened with the server, kept in step as it changes (the changed
 /// ranges, or the whole text when the server asks for that), and asked what the server can say of a place in it. What the
 /// server finds wrong comes back as diagnostics.</summary>
-internal sealed class LspDocument : IDisposable
+public sealed class LspDocument : IDisposable
 {
     private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(200);
 
@@ -253,7 +253,7 @@ internal sealed class LspDocument : IDisposable
 }
 
 /// <summary>Edits from a language server, put into a document.</summary>
-internal static class LspEdits
+public static class LspEdits
 {
     /// <summary>Applies edits whose ranges are all of the document as it is now, as one step to undo.</summary>
     public static void Apply(TextDocument document, IEnumerable<LspTextEdit> edits)

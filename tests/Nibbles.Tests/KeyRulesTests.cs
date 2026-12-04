@@ -24,7 +24,7 @@ public sealed partial class KeyRulesTests
         return at ?? throw new InvalidOperationException("The repository was not found above the tests.");
     }
 
-    private static readonly string[] Projects = ["Nibbles.App", "Nibbles.Ui"];
+    private static readonly string[] Projects = ["Nibbles.App", "Nibbles.Ui", "Nibbles.Editor"];
 
     private static IEnumerable<string> Files(string pattern, params string[] projects) =>
         projects.SelectMany(project => Directory.EnumerateFiles(Path.Combine(Root, "src", project), pattern, SearchOption.AllDirectories))

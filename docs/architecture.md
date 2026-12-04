@@ -10,6 +10,7 @@ as Nibbles is.
 |---|---|---|
 | `src/Nibbles.Core` | The logic that needs no window: files, text, Git, LSP, SSH, sessions, themes worked out from palettes. | nothing of ours, no Avalonia |
 | `src/Nibbles.Ui` | The design system: the tokens, the icons, the styles every control takes, and the controls shared across features. | Core |
+| `src/Nibbles.Editor` | The editor: the tab a file is edited in, its gutter, sticky lines, colours, Markdown preview, hover and problem marks, and its side of the language servers. | Core, Ui |
 | `src/Nibbles.Terminal` | The terminal control (from Passenger's). | Avalonia only |
 | `src/Nibbles.App` | The window: the features, and the shell that puts them together. | everything above |
 | `tests/Nibbles.UnitTests` | Core's logic, with no window. | Core |
@@ -40,7 +41,17 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
 - `Icons.axaml`, and `Styles.axaml`: the styles every control takes, whichever feature it is in.
 - `Keys/`: `StyleClasses`, `IconKeys`, `ResourceKeys` (the brushes' home, `BrushKeys`, is in Core beside `ThemeBuilder`).
 - `Controls/`: `Banner`, `CopyButton`, `DialogWindow` and `Dialogs` (with `WithFooter`), `Draggable`, `EmptyState`,
-  `HairlineSplitter`, `Icons`, `InfoCard`, `StatusItem`, `Theming`, `Tips`, `ToolButton`, `Underlines`.
+  `HairlineSplitter`, `Icons`, `InfoCard`, `ITab` (what the tab bar shows), `StatusItem`, `Theming`, `Tips`, `ToolButton`,
+  `Underlines`.
+- `Looks/`: `FileLook` (a file's icon and its colour) and `GitLook` (a change's colour), recoloured with the theme.
+
+## Editor
+
+The editor is its own project, standing on Core and Ui and on nothing of the window. What it takes from the window's theme
+comes through `EditorTheme`: its `Changed` event (the App's `Themes.Changed` is this same event, so every listener is in one
+list) and `Syntax`, the code's colours for a variant, which the App's theme loader gives it. `LanguageServers/` holds the
+editor's side of the servers (`LspHub`, `LspDocument`, `LspTyping`, `LspHover`); the window's side, installing a server and the
+commands, is the App's `LanguageServers/` feature.
 
 ## App: features and the shell
 
@@ -55,14 +66,13 @@ The window does none of a feature's work. A feature that is only a view (`Welcom
 | `Connections/` | `ConnectionsController` | `IConnectionsHost` | saved servers, logging in, a password on the clipboard |
 | `FindInFiles/` | `SearchController` | `ISearchHost` | find in files |
 | `Explorer/` | `ExplorerController` | `IExplorerHost` | the tree, its filter, new, rename and delete |
-| `Editors/` | (the tab is the editor) | | the editor tab, gutter, sticky lines, colours, Markdown, hover and problem marks |
-| `Editors/LanguageServers/` | `LanguageServersController` | `ILanguageServersHost` | a file's server, installing one, definitions, rename, format |
+| `LanguageServers/` | `LanguageServersController` | `ILanguageServersHost` | a file's server, installing one, definitions, rename, format |
 | `Shell/` | `TabsController` | `ITabsHost` | the window: layout, the tab bar, menus, the command palette, the status bar, session |
 | `Welcome/`, `Preferences/` | | | the welcome page, the settings window |
 
 A controller takes another feature's controller where it needs it (Connections takes Terminals to log in), never its
-controls. What several features share but is not the design system stays at the App's root: `ITab`, `FileLook`,
-`GitLook`, `Settings`, `Product`, `ProjectNames`, `Ui/Themes.cs`, `Ui/Shortcuts.cs`.
+controls. What several features share but is not the design system stays at the App's root: `Settings`, `Product`,
+`ProjectNames`, `Ui/Themes.cs` (the theme loader), `Ui/Shortcuts.cs`.
 
 ## Rules the build and the tests hold
 

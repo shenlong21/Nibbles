@@ -7,12 +7,12 @@ using Avalonia.Rendering;
 using AvaloniaEdit;
 using Nibbles.Core.Text;
 
-namespace Nibbles.App.Editors;
+namespace Nibbles.Editor;
 
 /// <summary>The error stripe: a mark down the editor's right edge for each diagnostic, at the place in the file it is, the
 /// worst over the rest where they meet. A mark says what it is on hover and takes the caret there on a click; between the
 /// marks the stripe lets the pointer through to the scrollbar under it.</summary>
-internal sealed class ErrorStripe : Control, ICustomHitTest
+public sealed class ErrorStripe : Control, ICustomHitTest
 {
     private const double MarkHeight = Gaps.Tight;
 

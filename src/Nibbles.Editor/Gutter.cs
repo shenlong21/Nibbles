@@ -9,11 +9,11 @@ using AvaloniaEdit.Folding;
 using AvaloniaEdit.Rendering;
 using Nibbles.Core.SourceControl;
 
-namespace Nibbles.App.Editors;
+namespace Nibbles.Editor;
 
 /// <summary>The editor's gutter, laid out as Passenger's: right-aligned line numbers, the current one picked out, and
 /// the folds' chevrons between the numbers and the code. No separator line.</summary>
-internal sealed class Gutter : AbstractMargin
+public sealed class Gutter : AbstractMargin
 {
     private const double PadLeft = 14;
 
@@ -31,8 +31,8 @@ internal sealed class Gutter : AbstractMargin
         area.Caret.PositionChanged += (_, _) => InvalidateVisual();
         area.SelectionChanged += (_, _) => InvalidateVisual();
         ActualThemeVariantChanged += (_, _) => InvalidateVisual();
-        AttachedToVisualTree += (_, _) => Themes.Changed += InvalidateVisual;
-        DetachedFromVisualTree += (_, _) => Themes.Changed -= InvalidateVisual;
+        AttachedToVisualTree += (_, _) => EditorTheme.Changed += InvalidateVisual;
+        DetachedFromVisualTree += (_, _) => EditorTheme.Changed -= InvalidateVisual;
     }
 
     /// <summary>Whether the file is a script, which has a Run button.</summary>
