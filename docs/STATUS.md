@@ -56,6 +56,8 @@ here:
   errors and warnings and opens it. Problems and the terminal stand at the stripe's foot and take turns in the bottom panel.
 
 ### Navigation and window
+- While a terminal has the keys, the window still hears the commands VS Code lets skip the shell (`AppAction.OverShell`): the
+  tool windows, Ctrl+B, Ctrl+P, the command palette, Find in Files, the tabs, a new window, Settings. Every other key is the shell's.
 - Go to File, Find in Files (a popup, as Passenger's, with case, word and regex toggles and a preview), command palette, Go to
   Line, menus, settings, tips with keys, session restore (tabs, cursors, layout). The palette, the menu and the keys read one
   list of commands.
@@ -87,7 +89,6 @@ here:
 - Starts in 0.56 to 0.89 s; 115 MB private working set (190 to 215 MB with shared pages); a 10 MB log opens in about 1 s.
 
 ## Known to be wrong
-- A window's keys (Ctrl+Shift+M, Ctrl+Shift+E) are not heard while a terminal has the keys: the terminal takes them.
 
 - **No shadow on menus and flyouts** (a hint to the window manager had no effect).
 - **A wrapped line does not keep its indentation.**

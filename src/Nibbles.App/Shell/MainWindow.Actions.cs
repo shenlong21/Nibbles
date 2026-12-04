@@ -17,12 +17,13 @@ internal sealed partial class MainWindow
     private void StartActions() => actions = new Actions(this);
 
     /// <summary>Runs the command whose keys a press is, where the window hears them: as before the registry, a command's keys
-    /// run it whether or not the menu would grey it (it does nothing where there is nothing to do).</summary>
-    private bool HearAction(KeyEventArgs e)
+    /// run it whether or not the menu would grey it (it does nothing where there is nothing to do). A press a terminal has
+    /// runs only a command that goes over the shell (<see cref="AppAction.OverShell"/>); the rest are the shell's.</summary>
+    private bool HearAction(KeyEventArgs e, bool inShell)
     {
         foreach (AppAction action in actions.All)
         {
-            if (action.Matches(e))
+            if ((!inShell || action.OverShell) && action.Matches(e))
             {
                 e.Handled = true;
                 action.Run();
@@ -86,9 +87,9 @@ internal sealed partial class MainWindow
         };
 
         // Files and the window.
-        public AppAction GoToFile { get; } = new("Go to File…", Shortcuts.GoToFile, w.GoToFile);
+        public AppAction GoToFile { get; } = new("Go to File…", Shortcuts.GoToFile, w.GoToFile) { OverShell = true };
 
-        public AppAction FindInFiles { get; } = new("Find in Files", Shortcuts.FindInFiles, w.FindInFiles);
+        public AppAction FindInFiles { get; } = new("Find in Files", Shortcuts.FindInFiles, w.FindInFiles) { OverShell = true };
 
         public AppAction OpenFolder { get; } = new("Open Folder…", Shortcuts.OpenFolder, () => w.OnOpenFolder(w, None));
 
@@ -111,11 +112,13 @@ internal sealed partial class MainWindow
         {
             Can = () => w.tabBar.CanReopen,
             AlsoKeys = "Ctrl+Shift+Tab",
+            OverShell = true,
         };
 
         public AppAction SidePanel { get; } = new("Side Panel", Shortcuts.SidePanel, () => w.tools.ShowSide(!w.tools.SideShown))
         {
             Palette = "Toggle Side Panel",
+            OverShell = true,
         };
 
         public AppAction Terminal { get; } = new("Terminal", Shortcuts.Terminal, () => w.tools.Toggle(ToolWindowIds.Terminal))
@@ -127,6 +130,7 @@ internal sealed partial class MainWindow
         public AppAction Problems { get; } = new("Problems", Shortcuts.Problems, () => w.tools.Toggle(ToolWindowIds.Problems))
         {
             Palette = "Toggle Problems",
+            OverShell = true,
         };
 
         public AppAction NewPowerShell { get; } = new("New PowerShell Terminal", Shortcuts.NewTerminal, () => w.terminal.New(ShellType.PowerShell))
@@ -142,11 +146,11 @@ internal sealed partial class MainWindow
 
         public AppAction Connections { get; } = Showing(w, ToolWindowIds.Connections);
 
-        public AppAction Settings { get; } = new("Settings…", Shortcuts.Settings, w.ShowSettings);
+        public AppAction Settings { get; } = new("Settings…", Shortcuts.Settings, w.ShowSettings) { OverShell = true };
 
         public AppAction GoToLine { get; } = new("Go to Line…", Shortcuts.GoToLine, w.GoToLine) { Can = () => w.actions.File };
 
-        public AppAction NewWindow { get; } = new("New Window", Shortcuts.NewWindow, w.NewWindow);
+        public AppAction NewWindow { get; } = new("New Window", Shortcuts.NewWindow, w.NewWindow) { OverShell = true };
 
         public AppAction Exit { get; } = new("Exit", null, w.Close);
 
@@ -204,11 +208,11 @@ internal sealed partial class MainWindow
 
         public AppAction WordWrap { get; } = new("Word Wrap", Shortcuts.WordWrap, w.ToggleWordWrap) { On = () => w.settings.WordWrap };
 
-        public AppAction CommandPalette { get; } = new("Command Palette…", Shortcuts.Commands, w.ShowCommands);
+        public AppAction CommandPalette { get; } = new("Command Palette…", Shortcuts.Commands, w.ShowCommands) { OverShell = true };
 
-        public AppAction NextTab { get; } = new("Next Tab", Shortcuts.NextTab, () => w.tabBar.Move(1)) { Can = () => w.tabBar.Count > 1 };
+        public AppAction NextTab { get; } = new("Next Tab", Shortcuts.NextTab, () => w.tabBar.Move(1)) { Can = () => w.tabBar.Count > 1, OverShell = true };
 
-        public AppAction PreviousTab { get; } = new("Previous Tab", Shortcuts.PreviousTab, () => w.tabBar.Move(-1)) { Can = () => w.tabBar.Count > 1 };
+        public AppAction PreviousTab { get; } = new("Previous Tab", Shortcuts.PreviousTab, () => w.tabBar.Move(-1)) { Can = () => w.tabBar.Count > 1, OverShell = true };
 
         public AppAction QuickInfo { get; } = new("Quick Information", Shortcuts.QuickInfo, () => w.Active?.Hover.ShowAtCaret()) { Can = () => w.actions.Source };
 
@@ -227,7 +231,7 @@ internal sealed partial class MainWindow
         private static AppAction Showing(MainWindow w, string id)
         {
             ToolWindow window = w.tools[id];
-            return new AppAction(window.Title, window.Keys, () => w.tools.Show(id)) { Palette = $"Show {window.Title}" };
+            return new AppAction(window.Title, window.Keys, () => w.tools.Show(id)) { Palette = $"Show {window.Title}", OverShell = true };
         }
 
         /// <summary>Every command, the palette's order.</summary>

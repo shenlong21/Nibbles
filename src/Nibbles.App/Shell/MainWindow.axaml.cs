@@ -325,10 +325,7 @@ internal sealed partial class MainWindow : Window
                 return;
             }
         }
-        if (e.Source is not TerminalView)
-        {
-            HearAction(e);
-        }
+        HearAction(e, inShell: e.Source is TerminalView);
     }
 
     private async void OnOpenFolder(object? sender, RoutedEventArgs e)
