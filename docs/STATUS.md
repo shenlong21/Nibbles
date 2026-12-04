@@ -91,6 +91,9 @@ here:
   it out of its history), cleared after 30 seconds if unchanged. Checked in WSL (2026-12-04) against GNOME Keyring: saved,
   read back, saved again in place of the first (one item, which `secret-tool` reads, labelled "Nibbles: user@host"), and
   forgotten; and with no keyring: the same through the file, 0600. Not yet seen: a locked keyring's unlock prompt.
+- A program in the terminal gets its arguments apart off Windows (Windows takes one quoted command line): quoted into one, a
+  connection's ssh read "-p" followed by the rest as its port (found on Linux, 2026-12-05). Checked in WSL: ssh started
+  through the pseudo-terminal as a connection starts it reads its port, user, host, options and a key path with a space.
 
 ### Developer tooling
 - CI (`.github/workflows/ci.yml`, GitHub Actions on Windows and Ubuntu): restore, a Release build with warnings as errors, every test, and

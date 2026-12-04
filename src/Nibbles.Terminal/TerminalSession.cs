@@ -106,17 +106,16 @@ public sealed partial class TerminalSession : IAsyncDisposable
             ["TERM_PROGRAM"] = "Nibbles",
         };
         string cwd = Directory.Exists(folder) ? folder : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        bool batch = WindowsCommandLine.IsBatch(app);
+        (string program, string[] commandLine) = Launch(app, args);
         PtyOptions options = new()
         {
             Name = "Nibbles",
             Cols = Screen.Columns,
             Rows = Screen.Rows,
             Cwd = cwd,
-            App = batch ? WindowsCommandLine.Cmd : app,
-            // Quoted as the C runtime splits a command line back, or a batch file's as cmd.exe does, and given whole.
-            CommandLine = [batch ? WindowsCommandLine.ThroughCmd(app, args) : WindowsCommandLine.Of(args)],
-            VerbatimCommandLine = true,
+            App = program,
+            CommandLine = commandLine,
+            VerbatimCommandLine = OperatingSystem.IsWindows(),
             Environment = environment,
         };
         pty = await PseudoTerminals.StartAsync(options);
@@ -132,6 +131,22 @@ public sealed partial class TerminalSession : IAsyncDisposable
         Stream writer = pty.WriterStream;
         StartThread("Terminal output", () => Read(reader, started));
         StartThread("Terminal input", () => Send(writer));
+    }
+
+    /// <summary>What the pseudo-terminal starts for a program and its arguments. Windows hands a program one command line,
+    /// so there they are quoted into one, as the C runtime splits it back (a batch file's run through cmd.exe, as it reads
+    /// one). Elsewhere a program takes its arguments apart, each one whole: quoted into one, ssh read "-p" followed by
+    /// "22 -l user -- host" as its port.</summary>
+    public static (string Program, string[] CommandLine) Launch(string app, IReadOnlyList<string> arguments)
+    {
+        string[] args = [.. arguments];
+        if (!OperatingSystem.IsWindows())
+        {
+            return (app, args);
+        }
+        return WindowsCommandLine.IsBatch(app)
+            ? (WindowsCommandLine.Cmd, [WindowsCommandLine.ThroughCmd(app, args)])
+            : (app, [WindowsCommandLine.Of(args)]);
     }
 
     private static void StartThread(string name, ThreadStart work) => new Thread(work) { IsBackground = true, Name = name }.Start();
