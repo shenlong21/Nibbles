@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The logic with no window: Core's. What needs the App's assembly is in Nibbles.Tests. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <ProjectReference Include="../../src/Nibbles.Core/Nibbles.Core.csproj" />
+    <Using Include="Nibbles.Core" />
+  </ItemGroup>
+</Project>

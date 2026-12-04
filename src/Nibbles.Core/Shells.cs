@@ -64,7 +64,7 @@ public static class Shells
         bool powershell = type == ShellType.PowerShell;
         string path = Path.Combine(folder, $"selection-{Guid.NewGuid():N}{(powershell ? ".ps1" : ".sh")}");
         // Windows PowerShell reads a script without a byte order mark as ANSI; bash reads neither a mark nor CRLF.
-        File.WriteAllText(path, powershell ? text : text.ReplaceLineEndings("\n") + "\n", new UTF8Encoding(powershell));
+        AtomicFile.Write(path, powershell ? text : text.ReplaceLineEndings("\n") + "\n", new UTF8Encoding(powershell));
         return path;
     }
 

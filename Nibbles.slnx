@@ -5,6 +5,7 @@
     <Project Path="src/Nibbles.Terminal/Nibbles.Terminal.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/Nibbles.Core.Tests/Nibbles.Core.Tests.csproj" />
+    <Project Path="tests/Nibbles.Tests/Nibbles.Tests.csproj" />
+    <Project Path="tests/Nibbles.UnitTests/Nibbles.UnitTests.csproj" />
   </Folder>
 </Solution>

@@ -141,7 +141,8 @@ Read this, then `CLAUDE.md` (the project rules), `REQUIREMENTS.md` (what it shou
 
 ### Build, run, test
 - .NET 10 SDK. `dotnet build src/Nibbles.App`, `dotnet run --project src/Nibbles.App -- <folder|file>`,
-  `dotnet test tests/Nibbles.Core.Tests`.
+  `dotnet test Nibbles.slnx` (`tests/Nibbles.UnitTests` for Core, `tests/Nibbles.Tests` for the rules and the app).
+- Warnings are errors; `src/BannedSymbols.txt` and `LayeringTests` hold the build rules (CLAUDE.md lists them).
 - **A running copy of Nibbles locks the Debug build** (`MSB3027` on `nibbles.exe`). Use `-c Release` for tests and builds
   meanwhile, and Release when driving the app for screenshots.
 - The design-rule tests (`DesignRulesTests`) fail on a number written where a token belongs and on a colour written outside the

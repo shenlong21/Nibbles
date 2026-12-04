@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace Nibbles.Core.Tests;
+namespace Nibbles.UnitTests;
 
 public sealed class SessionTests : IDisposable
 {

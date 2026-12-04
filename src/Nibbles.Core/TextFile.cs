@@ -61,17 +61,7 @@ public sealed class TextFile
             return SaveResult.ChangedOnDisk;
         }
 
-        // Written beside the file and then swapped in, so a crash never leaves half a file.
-        string temporary = $"{Path}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            System.IO.File.WriteAllBytes(temporary, bytes);
-            System.IO.File.Replace(temporary, Path, null);
-        }
-        finally
-        {
-            System.IO.File.Delete(temporary);
-        }
+        AtomicFile.Write(Path, bytes);
         hash = SHA256.HashData(bytes);
         return SaveResult.Saved;
     }

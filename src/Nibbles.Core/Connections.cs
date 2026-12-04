@@ -128,9 +128,7 @@ public sealed class ConnectionStore(string path)
     private void Write(Dictionary<string, List<Connection>> all)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        string temporary = $"{path}.{Environment.ProcessId}.tmp";
-        File.WriteAllText(temporary, JsonSerializer.Serialize(all));
-        File.Move(temporary, path, overwrite: true);
+        AtomicFile.Write(path, JsonSerializer.Serialize(all));
     }
 
     private static string Key(string folder) =>

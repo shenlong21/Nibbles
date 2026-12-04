@@ -46,7 +46,7 @@ internal sealed class Settings
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Location)!);
-            File.WriteAllText(Location, JsonSerializer.Serialize(this));
+            Nibbles.Core.AtomicFile.Write(Location, JsonSerializer.Serialize(this));
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
         {

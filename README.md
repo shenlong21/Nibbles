@@ -33,7 +33,7 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), and `git` and
 ```
 dotnet run --project src/Nibbles.App                 # run
 dotnet run --project src/Nibbles.App -- <folder|file>   # open a folder, or a file and its folder
-dotnet test tests/Nibbles.Core.Tests                 # the tests
+dotnet test Nibbles.slnx                             # the tests
 dotnet publish src/Nibbles.App -c Release -r win-x64 # a self-contained, ahead-of-time compiled build
 ```
 

@@ -1,4 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- What needs the window's assembly: the design and theme rules, the layering, and later what drives the app headless.
+       Logic that needs no window is tested in Nibbles.UnitTests. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
@@ -7,6 +9,7 @@
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <ProjectReference Include="../../src/Nibbles.Core/Nibbles.Core.csproj" />
+    <ProjectReference Include="../../src/Nibbles.Terminal/Nibbles.Terminal.csproj" />
     <ProjectReference Include="../../src/Nibbles.App/Nibbles.App.csproj" />
   </ItemGroup>
 </Project>

@@ -5,7 +5,7 @@ using Nibbles.Core;
 using Nibbles.Core.Lsp;
 using Xunit;
 
-namespace Nibbles.Core.Tests;
+namespace Nibbles.UnitTests;
 
 public class LspTests
 {
@@ -145,10 +145,11 @@ public class LspTests
     {
         Pipe toServer = new();
         Pipe fromServer = new();
-        using LspConnection server = new(toServer.Reader.AsStream(), fromServer.Writer.AsStream());
+        // What the client sends is only drained: a connection reading it would answer each request with null itself, racing
+        // the answers written by hand below.
+        Task drained = toServer.Reader.AsStream().CopyToAsync(Stream.Null);
         // A raw reader on the client's side of the wire answers requests: here by echoing a result, or an error for "fail".
         using LspConnection client = new(fromServer.Reader.AsStream(), toServer.Writer.AsStream());
-        server.Notified += (_, _) => { };
         Task<JsonNode?> asked = client.RequestAsync("echo", new JsonObject { ["x"] = 1 });
         // The server end does not answer requests by itself, so the request is answered by writing its response by hand.
         await Respond(fromServer.Writer.AsStream(), 1, """{"jsonrpc":"2.0","id":1,"result":{"ok":true}}""");

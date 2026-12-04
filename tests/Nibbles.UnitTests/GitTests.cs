@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using Xunit;
 
-namespace Nibbles.Core.Tests;
+namespace Nibbles.UnitTests;
 
 /// <summary>Against real repositories in a temporary folder.</summary>
 public sealed class GitTests : IAsyncLifetime

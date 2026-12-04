@@ -6,7 +6,7 @@ using Avalonia;
 using Xunit;
 using Nibbles.App;
 
-namespace Nibbles.Core.Tests;
+namespace Nibbles.Tests;
 
 /// <summary>The rules that keep the look from drifting: every spacing, size, radius, type size, fade and popup width is a
 /// named token (src/Nibbles.App/Design), the XAML tokens say what the C# ones do, and nothing else writes a number of its

@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using Nibbles.Core.Theming;
 using Xunit;
 
-namespace Nibbles.Core.Tests;
+namespace Nibbles.Tests;
 
 public partial class ThemeTests
 {

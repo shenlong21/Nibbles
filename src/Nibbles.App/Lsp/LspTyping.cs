@@ -24,7 +24,6 @@ internal sealed class LspTyping
     private CompletionWindow? window;
     private CancellationTokenSource? asking;
     private char? triggered;
-    private bool manual;
 
     public LspTyping(TextEditor editor, LspDocument document, HoverHost hover)
     {

@@ -6,5 +6,16 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseArtifactsOutput>true</UseArtifactsOutput>
+    <!-- A warning is fixed at its cause: the build fails on one, the code style's included. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- The analysers of this SDK's .NET, so a newer SDK's rules never fail a build that passed. -->
+    <AnalysisLevel>10.0</AnalysisLevel>
   </PropertyGroup>
+  <!-- The calls src/ may not make, each with what to call instead (src/BannedSymbols.txt): warnings as errors make one a
+       failed build. -->
+  <ItemGroup Condition="$(MSBuildProjectDirectory.ToLowerInvariant().StartsWith('$(MSBuildThisFileDirectory.ToLowerInvariant())src'))">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)src/BannedSymbols.txt" />
+  </ItemGroup>
 </Project>

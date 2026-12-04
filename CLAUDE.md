@@ -26,5 +26,15 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
 - Use what exists before making another: `Tips.Set` for a button's tip, `EmptyState` for an empty panel, `Banner` for a
   notice over an editor, `InfoCard` and `HoverHost` for hover, `DiagnosticMarks` for problems, `CopyButton`,
   `HairlineSplitter`, `PopupFrame` widths for popups and dialogs.
-- `dotnet test tests/Nibbles.Core.Tests` runs them all (the design rules too). Use `-c Release` when a copy of the app is
-  running, which locks the Debug build.
+- `dotnet test Nibbles.slnx` runs them all: `tests/Nibbles.UnitTests` (Core's logic, no window) and `tests/Nibbles.Tests`
+  (the design, theme and layering rules, and what needs the built app). Use `-c Release` when a copy of the app is running,
+  which locks the Debug build.
+
+## Build rules
+
+- Warnings are errors, the code style's included. A warning is fixed at its cause, never by NoWarn, a pragma or a lowered
+  severity.
+- A call `src/BannedSymbols.txt` names fails the build, saying what to call instead (a whole file is written only through
+  `AtomicFile.Write`).
+- `LayeringTests` holds what each assembly may stand on: Core never takes Avalonia or the App, no library takes the App. A
+  new project adds its row there.

@@ -344,7 +344,7 @@ internal sealed partial class EditorTab : ITab
             }
             else
             {
-                File.WriteAllBytes(file.Path, []);
+                AtomicFile.Write(file.Path, ReadOnlySpan<byte>.Empty);
                 (file, _) = TextFile.Load(file.Path);
             }
             Dirty = true;
