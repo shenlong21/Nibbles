@@ -7,6 +7,7 @@
         xmlns:connections="using:Nibbles.App.Connections"
         xmlns:find="using:Nibbles.App.FindInFiles"
         xmlns:explorer="using:Nibbles.App.Explorer"
+        xmlns:welcome="using:Nibbles.App.Welcome"
         x:Class="Nibbles.App.MainWindow"
         Icon="avares://nibbles/Assets/Icon.png"
         Title="Nibbles" Width="{StaticResource Size.WindowWidth}" Height="{StaticResource Size.WindowHeight}"
@@ -186,7 +187,7 @@
         <ui:Banner x:Name="Notice" />
 
         <Panel>
-          <app:Welcome x:Name="Empty" />
+          <welcome:WelcomePage x:Name="Empty" />
           <ContentControl x:Name="EditorHost" />
         </Panel>
       </DockPanel>

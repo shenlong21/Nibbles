@@ -8,6 +8,8 @@ using Nibbles.Core;
 using Nibbles.App.SourceControl;
 using Nibbles.App.Terminals;
 
+using Nibbles.App.Preferences;
+
 namespace Nibbles.App;
 
 /// <summary>The menu behind the title bar's button, laid out as Passenger's, and what only it reaches.</summary>
@@ -104,7 +106,7 @@ internal sealed partial class MainWindow
             Item(WindowState == WindowState.Maximized ? "Restore" : "Maximize", () => OnMaximize(this, none))));
         menu.Items.Add(Sub("Help",
             Item("About Nibbles", async () => await Dialogs.TellAsync(this, "About Nibbles",
-                $"Nibbles {SettingsWindow.Version}\nA lightweight IDE for scripts and text files.\nMIT licence."))));
+                $"Nibbles {Product.Version}\nA lightweight IDE for scripts and text files.\nMIT licence."))));
         return menu;
     }
 

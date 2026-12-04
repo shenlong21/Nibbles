@@ -1,17 +1,12 @@
-using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Preferences;
 
 /// <summary>The settings: theme, font size, and which version this is.</summary>
 internal sealed class SettingsWindow : DialogWindow
 {
-    /// <summary>The version in Directory.Build.props, without the commit a build adds after it.</summary>
-    public static string Version { get; } = typeof(SettingsWindow).Assembly
-        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
-
     public SettingsWindow(Settings settings, Action<string> theme, Action<string> appearance, Action<double> fontSize) : base("Settings", PopupFrame.Narrow)
     {
         ComboBox themes = new() { ItemsSource = Themes.Palettes.Select(p => p.Name).ToList(), SelectedItem = Themes.Find(settings.Theme).Name, Width = Sizes.Field };
@@ -48,7 +43,7 @@ internal sealed class SettingsWindow : DialogWindow
                     TextWrapping = Avalonia.Media.TextWrapping.Wrap,
                     Opacity = Fades.Dim,
                 },
-                Row("Font size", size), Row("Version", new TextBlock { Text = Version }),
+                Row("Font size", size), Row("Version", new TextBlock { Text = Product.Version }),
             },
         }, close);
     }

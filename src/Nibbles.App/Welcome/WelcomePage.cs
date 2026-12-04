@@ -6,23 +6,23 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 
-namespace Nibbles.App;
+namespace Nibbles.App.Welcome;
 
 /// <summary>What shows where the editor is while nothing is open, as Passenger's start page does: the mark and the name, the
 /// actions as tiles, then where you were.</summary>
-internal sealed class Welcome : ScrollViewer
+internal sealed class WelcomePage : ScrollViewer
 {
     private readonly StackPanel recent = new() { Spacing = Gaps.Hair };
     private readonly TextBlock recentTitle = new() { Text = "Recent", Classes = { StyleClasses.WelcomeSection }, Margin = new Thickness(0, 0, 0, Gaps.Wide) };
 
-    public Welcome()
+    public WelcomePage()
     {
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
         this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.Editor).ToBinding();
 
         Image mark = new() { Source = new Bitmap(AssetLoader.Open(new Uri("avares://nibbles/Assets/Icon.png"))), Classes = { StyleClasses.WelcomeMark } };
         TextBlock name = new() { Text = "Nibbles", Classes = { StyleClasses.WelcomeTitle } };
-        TextBlock about = new() { Text = $"A lightweight IDE for scripts and text files. Version {SettingsWindow.Version}.", TextWrapping = TextWrapping.Wrap };
+        TextBlock about = new() { Text = $"A lightweight IDE for scripts and text files. Version {Product.Version}.", TextWrapping = TextWrapping.Wrap };
         about[!TextBlock.ForegroundProperty] = about.GetResourceObservable(BrushKeys.Muted).ToBinding();
         Grid hero = new() { Classes = { StyleClasses.WelcomeHero }, ColumnDefinitions = new ColumnDefinitions("Auto,*") };
         hero.Children.Add(mark);
