@@ -40,8 +40,8 @@ Two causes sit under it:
 | 12 | Package versions | Lock files, locked restore in CI | Central versions, no lock files | **Take**, cheap |
 | 13 | Control styles | Restyles Fluent too, mapping Fluent's keys once | Restyles Fluent by selectors | **Keep**; map keys when a Fluent size leaks |
 | 14 | Docking | Many anchors, drag, kept layouts | One side panel, one bottom panel | **Keep**: Nibbles is meant to be small |
-| 15 | Language server client | StreamJsonRpc | Hand-written | **Keep**: ours suits ahead-of-time compiling |
-| 16 | Publishing | Self-contained | Ahead-of-time compiled | **Keep**: start-up is a goal; check it for whatever is taken |
+| 15 | Language server client | StreamJsonRpc | Hand-written | **Keep**: it is small and does what we ask of it |
+| 16 | Publishing | Self-contained, ReadyToRun | The same | No difference (an earlier draft here wrongly said ours was compiled ahead of time) |
 | 17 | Themes | Tokens per theme, a tool makes the others | Made from palettes in code | **Keep** |
 | 18 | Terminal | Has shell marks, accessibility, a macOS pseudo-terminal | A copy of an earlier shape of it, without those | **Keep**; compare when a terminal fault appears |
 | 19 | Git view | Its own | VS Code's, the owner's choice | **Keep** |
@@ -58,8 +58,33 @@ This is the one difference that gets dearer with every feature. Twelve files sta
   would be rebuilt. We would own what we copy.
 - **Not known:** whether it builds on .NET 10, compiles ahead of time, and does better with the huge one-line file.
 
-A trial on a branch answers the three unknowns before anything is moved: open a file in Passenger's editor inside Nibbles,
-publish it, and measure.
+### The trial (2026-12-07, branch `trial/passenger-editor`)
+
+Passenger's editor and text engine **build on .NET 10 with no change to their code**, and publish self-contained with
+ReadyToRun as Nibbles does. Taken: the editor (26,800 lines), the text engine (10,800) and 24 of `Passenger.Core`'s 135
+files (4,000). Added by us: the theme key names Passenger generates, and the editor's theme file.
+
+Both editors in one small window, plain text with no colouring, Windows 11, three runs each:
+
+| File | AvaloniaEdit: shown, private memory | Passenger's: shown, private memory |
+|---|---|---|
+| A short script, wrapped | 133 to 312 ms, 128 MB | 152 to 225 ms, 130 MB |
+| A 10 MB log | 249 to 339 ms, 326 MB | 148 to 180 ms, 169 MB |
+| The same, wrapped | 264 to 302 ms, 325 MB | 224 to 335 ms, 179 MB |
+| 10 MB on one line | not shown within 90 s | 205 to 236 ms, 171 MB |
+| The same, wrapped | not shown within 90 s | 214 to 228 ms, 177 MB |
+
+Typing kept to one frame a key in both, wherever the file showed. A wrapped line kept its indentation in Passenger's and
+not in AvaloniaEdit, with the option for it set. Nibbles lays a huge one-line file out in lines before AvaloniaEdit sees
+it, so its users do not meet the 90 s.
+
+**Not tried:** anything on Linux, and everything Nibbles builds around its editor, which would need writing against the
+new one: colouring (Passenger's lives outside the editor), the Run button in the gutter, sticky lines (Passenger has
+none), problems, folding, hover, completion (Passenger's list is part of its app), find and replace, the diff, the theme.
+Twelve files.
+
+**Recommendation: take it.** The gains are real and the unknowns that could have stopped it did not. Move one editor
+feature at a time on the branch, and merge only when the twelve files are all moved.
 
 ## Proposed order
 
