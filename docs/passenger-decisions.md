@@ -1,0 +1,73 @@
+# Where Nibbles' engineering differs from Passenger's
+
+`passenger-diff.md` compares the look. This compares how things work, and says for each difference whether to take
+Passenger's way. Read from Passenger's source at `91ab762a2` (2026-12-03), mostly its `CLAUDE.md`, which records its rules
+and traps. **Nothing here is decided yet.**
+
+## What went wrong
+
+Nibbles followed Passenger's look and its folder shape, and made its own choice wherever behaviour was concerned: the
+quickest thing Avalonia or a library offered. Passenger's choice was read only once ours broke. The hover card is the
+example: a popup window was the obvious control, and Passenger had already moved its cards inside the window.
+
+Two causes sit under it:
+
+- **Behaviour cannot be tested.** Passenger drives its whole window headless, with real keys, clicks and hover, and takes
+  screenshots from the command line. Nibbles tests logic and design rules only, so a fault like the hover card or the
+  terminal covering the editor is found by the owner, by hand.
+- **No rule said to look first.** A difference was never written down, so it was never a decision.
+
+## The foundations
+
+| # | Subject | Passenger | Nibbles | What it costs | Verdict |
+|---|---|---|---|---|---|
+| 1 | Tests of the window | Headless Avalonia with real Skia and input; `--screenshot` with `--key`, `--click`, `--hover`, `--drag` | None | Faults of hover, focus, drag and layout reach the owner | **Take, first** |
+| 2 | Popups | Cards and lists drawn on a layer in the window, one placer for all | Hover now so. Completion and its card are AvaloniaEdit's popup windows; the signature card shares the hover's | The same class of fault as the hover card, in completion | **Take** |
+| 3 | The editor | Its own `CodeEditor` and rope (`Passenger.Editor`, `Passenger.Text`) | AvaloniaEdit | Wrapped lines lose their indent; a huge one-line file takes 560 MB; every feature is worked around a control we do not own | **Decide after a trial** (below) |
+| 4 | Faults | Unhandled and unobserved exceptions are caught, a crash is kept in `logs/crash.log` and said at the next start | No handler at all | A fault closes the window with nothing to report | **Take** |
+| 5 | Async work | Analyzers fail `async void`, blocking waits and unawaited tasks; background work is counted so tests can wait for it | 31 `async void`, 27 discarded tasks, no rule | Lost errors, work racing a closing tab | **Take** the rules (needed by 1) |
+| 6 | Programs started | All through `ChildProcesses`, with a watchdog, so none outlives the IDE | Four places start them; ended on dispose only | After a crash, language servers can be left running | **Take** a smaller form: one starter, ended with us |
+| 7 | An untrusted folder | Nothing of its code runs until the person trusts it | No trust. Git's `fsmonitor` is off; filters and other programs a repository's own settings name can still run | Opening a downloaded folder could run its program | **Take**, small form. What a language server runs from a folder is not yet checked |
+| 8 | State files | One store: versioned, clamped, debounced, locked across processes, a bad file set aside as `.bad` | Written atomically; a bad settings file is silently replaced by defaults; two windows overwrite each other | Settings lost without a word | **Take** the `.bad` copy and merge on write |
+| 9 | Autosave's safety net | Local History keeps what each save replaced | None, with autosave on | A saved mistake is gone once the tab closes | **Later**: a feature, not a foundation |
+
+## Smaller differences
+
+| # | Subject | Passenger | Nibbles | Verdict |
+|---|---|---|---|---|
+| 10 | Rules about code | Its own Roslyn analyzers | Regex tests over the source | **Keep**; add analyzers only where a regex cannot see (5) |
+| 11 | Colour contrast | A test holds every colour to WCAG AA on what it is read on | None; contrast is a known complaint | **Take** the test |
+| 12 | Package versions | Lock files, locked restore in CI | Central versions, no lock files | **Take**, cheap |
+| 13 | Control styles | Restyles Fluent too, mapping Fluent's keys once | Restyles Fluent by selectors | **Keep**; map keys when a Fluent size leaks |
+| 14 | Docking | Many anchors, drag, kept layouts | One side panel, one bottom panel | **Keep**: Nibbles is meant to be small |
+| 15 | Language server client | StreamJsonRpc | Hand-written | **Keep**: ours suits ahead-of-time compiling |
+| 16 | Publishing | Self-contained | Ahead-of-time compiled | **Keep**: start-up is a goal; check it for whatever is taken |
+| 17 | Themes | Tokens per theme, a tool makes the others | Made from palettes in code | **Keep** |
+| 18 | Terminal | Has shell marks, accessibility, a macOS pseudo-terminal | A copy of an earlier shape of it, without those | **Keep**; compare when a terminal fault appears |
+| 19 | Git view | Its own | VS Code's, the owner's choice | **Keep** |
+| 20 | .NET | 11 | 10 | **Keep** until the trial in 3 says otherwise |
+
+## The editor
+
+This is the one difference that gets dearer with every feature. Twelve files stand on AvaloniaEdit.
+
+- **For taking Passenger's:** it is MIT, and `Passenger.Editor` needs only Avalonia, `Passenger.Text` and parts of
+  `Passenger.Core`. Hover, wrapping, folding, markers, the stripe and the gutter come already made to work together.
+- **Against:** about 25,000 lines of editor and 11,000 of text, about half of the editor being Vim, accessibility and IDE
+  features. Colouring lives elsewhere in Passenger and would be written again. Sticky lines, which Passenger does not have,
+  would be rebuilt. We would own what we copy.
+- **Not known:** whether it builds on .NET 10, compiles ahead of time, and does better with the huge one-line file.
+
+A trial on a branch answers the three unknowns before anything is moved: open a file in Passenger's editor inside Nibbles,
+publish it, and measure.
+
+## Proposed order
+
+1. The headless harness with `--screenshot` and `--hover`, and a test for each fault already found by hand.
+2. Faults, async rules and programs started (4, 5, 6).
+3. The editor trial (3), then decide.
+4. Popups (2), on whichever editor wins.
+5. Trust, state, contrast, lock files (7, 8, 11, 12).
+
+And one rule for `CLAUDE.md` from now: **before building something Passenger has, read how Passenger does it; a different
+choice is written here with its reason.**
