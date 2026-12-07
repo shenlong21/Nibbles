@@ -9,6 +9,7 @@
     <PackageReference Include="Markdig" />
     <ProjectReference Include="../Nibbles.Core/Nibbles.Core.csproj" />
     <ProjectReference Include="../Nibbles.Ui/Nibbles.Ui.csproj" />
+    <ProjectReference Include="../../external/passenger/Passenger.Editor/Passenger.Editor.csproj" />
     <Using Include="Nibbles.Ui" />
     <Using Include="Nibbles.Core.Theming" />
   </ItemGroup>

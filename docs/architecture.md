@@ -52,7 +52,8 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
 
 The editor is its own project, standing on Core and Ui and on nothing of the window. What it takes from the window's theme
 comes through `EditorTheme`: its `Changed` event (the App's `Themes.Changed` is this same event, so every listener is in one
-list) and `Syntax`, the code's colours for a variant, which the App's theme loader gives it. `LanguageServers/` holds the
+list) and `Syntax`, the code's colours for a variant, which the App's theme loader gives it. `Colouring/` is what the new
+editor is given: TextMate grammars as its highlighter, and the theme under the names it asks for. `LanguageServers/` holds the
 editor's side of the servers (`LspHub`, `LspDocument`, `LspTyping`, `LspHover`); the window's side, installing a server and the
 commands, is the App's `LanguageServers/` feature.
 

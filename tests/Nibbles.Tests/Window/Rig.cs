@@ -113,11 +113,13 @@ internal sealed class Rig : IDisposable
     }
 
     /// <summary>The window as it is drawn, kept under artifacts/shots to be looked at.</summary>
-    public void Shot(string name)
+    public void Shot(string name) => Shot(Window, name);
+
+    public static void Shot(TopLevel window, string name)
     {
         string shots = Path.Combine(AppContext.BaseDirectory, "shots");
         Directory.CreateDirectory(shots);
-        using Avalonia.Media.Imaging.Bitmap? frame = Window.CaptureRenderedFrame();
+        using Avalonia.Media.Imaging.Bitmap? frame = window.CaptureRenderedFrame();
         frame?.Save(Path.Combine(shots, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
     }
 

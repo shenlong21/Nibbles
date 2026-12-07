@@ -22,10 +22,11 @@ says why).
 
 - Done: its editor and text engine are in `external/passenger/`, building on .NET 10; the window is tested headless
   (`tests/Nibbles.Tests/Window`), with a test of what today's editor does for each thing the move could break first.
-- Next: put the app on the new editor, feature by feature, in the files that stand on AvaloniaEdit: colours, the theme, the
-  gutter's Run button, sticky lines, problems, folding, hover, completion, find and replace, the diff.
-- Seen once and not explained: a run of `tests/Nibbles.Tests` that did not end. Nine runs after it passed. Run with
-  `--blame-hang-timeout 90s --blame-hang-dump-type none` so the next one names the test.
+- Done: colouring and the theme for the new editor (`src/Nibbles.Editor/Colouring`), not yet used by the app.
+- Next: put the app on the new editor, feature by feature, in the files that stand on AvaloniaEdit: the tab itself, the
+  gutter's Run button, sticky lines, problems, folding, hover, completion, find and replace, the diff. To settle on the way:
+  the code font's name for the new editor, and JetBrains Mono carried twice.
+- A test run that seemed to hang was a language server left running, holding the output open. Fixed.
 
 ## Done
 

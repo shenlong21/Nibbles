@@ -1,0 +1,143 @@
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Nibbles.Editor.Colouring;
+using Passenger.Editor;
+using Passenger.Text;
+using Xunit;
+
+namespace Nibbles.Tests.Window;
+
+/// <summary>Code coloured in Passenger's editor: by Nibbles' grammars, in Nibbles' theme.</summary>
+public sealed class ColouringTests
+{
+    private const string Script = """
+        <#
+          Lists what is there.
+        #>
+        param([string] $Path = ".")
+
+        # one folder at a time
+        function Show-Folder($name) {
+            $count = 12
+            Write-Host "Folder $name has $count `t items"
+        }
+        """;
+
+    [Fact]
+    public Task TheKindsOfAScriptAreTold() => Headless.Run(() =>
+    {
+        TextDocument document = new(Script);
+        GrammarHighlighter highlighter = GrammarHighlighter.For(document, "list.ps1")!;
+
+        Assert.Equal(TokenKind.Comment, KindOf(highlighter, document, "Lists what"));
+        Assert.Equal(TokenKind.Comment, KindOf(highlighter, document, "one folder"));
+        Assert.Equal(TokenKind.ControlKeyword, KindOf(highlighter, document, "param"), KeywordsAlike.Instance);
+        Assert.Equal(TokenKind.Method, KindOf(highlighter, document, "Show-Folder"));
+        Assert.Equal(TokenKind.Local, KindOf(highlighter, document, "count"));
+        Assert.Equal(TokenKind.Number, KindOf(highlighter, document, "12"));
+        Assert.Equal(TokenKind.String, KindOf(highlighter, document, "Folder $"));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ACommentOpenedAboveColoursWhatIsBelowAndClosedGivesItBack() => Headless.Run(async () =>
+    {
+        TextDocument document = new(string.Join("\n", Enumerable.Repeat("$a = 1", 50)));
+        GrammarHighlighter highlighter = GrammarHighlighter.For(document, "a.ps1")!;
+        Spans(highlighter, document);
+        List<TextRange?> told = [];
+        highlighter.Changed += (_, _) => told.Add(highlighter.ChangedWithin);
+
+        Edit(document, new TextEdit(0, 0, "<#\n"));
+        await Headless.Until(() => told.Count > 0, "the editor to be told of the lines below");
+        Assert.All(Spans(highlighter, document), span => Assert.Equal(TokenKind.Comment, span.Kind));
+
+        told.Clear();
+        Edit(document, new TextEdit(0, 3, string.Empty));
+        await Headless.Until(() => told.Count > 0, "the editor to be told again");
+        Assert.DoesNotContain(Spans(highlighter, document), span => span.Kind == TokenKind.Comment);
+    });
+
+    /// <summary>The highlighter keeps what it read and reads again only what an edit may have changed: whatever is typed, it
+    /// must say what one reading the whole text afresh says.</summary>
+    [Fact]
+    public Task AfterAnyEditsTheColoursAreThoseOfAFreshReading() => Headless.Run(() =>
+    {
+        string[] pieces = ["<#", "#>", "\n", "\n\n", "\"", "'", "#", "$x", " = ", "12", "function f {", "}", "@\"\n", "\n\"@", " "];
+        Random random = new(7);
+        TextDocument document = new(Script + "\n" + Script);
+        GrammarHighlighter highlighter = GrammarHighlighter.For(document, "a.ps1")!;
+
+        for (int step = 0; step < 300; step++)
+        {
+            // Some steps look only at the top, so edits come while lines below still wait to be read.
+            Spans(highlighter, document, random.Next(3) == 0 ? 3 : int.MaxValue);
+            int length = document.Snapshot.Length;
+            int start = random.Next(length + 1);
+            int removed = random.Next(4) == 0 ? Math.Min(random.Next(40), length - start) : 0;
+            Edit(document, new TextEdit(start, removed, pieces[random.Next(pieces.Length)]));
+            if (step % 5 != 0)
+            {
+                continue;
+            }
+            TextDocument fresh = new(document.Snapshot.ToString());
+            Assert.Equal(Spans(GrammarHighlighter.For(fresh, "a.ps1")!, fresh), Spans(highlighter, document));
+        }
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task TheNewEditorShowsAScriptInTheTheme() => Headless.Run(async () =>
+    {
+        FallbackFonts.Install((_, _, _, _) => null, _ => { });
+        Nibbles.App.Themes.Load();
+        Nibbles.App.Settings.Load().ApplyTheme(Avalonia.Application.Current!);
+        TextDocument document = new(Script);
+        CodeEditor editor = new() { Document = document, Highlighter = GrammarHighlighter.For(document, "list.ps1") };
+        Avalonia.Controls.Window window = new() { Width = 520, Height = 260, Content = editor };
+        window.Show();
+        editor.Focus();
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+
+        Assert.NotNull(editor.FindResource("Passenger.Syntax.Keyword"));
+        Assert.NotNull(editor.FindResource(Passenger.TokenKeys.Editor_Background));
+        Rig.Shot(window, "new-editor");
+
+        // The other variant: the editor takes its colours again.
+        window.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        Rig.Shot(window, "new-editor-dark");
+        window.Close();
+    });
+
+    private static void Edit(TextDocument document, TextEdit edit) =>
+        document.Edit([edit], SelectionSet.Single(edit.Start), SelectionSet.Single(edit.Start + edit.Text.Length));
+
+    private static IReadOnlyList<SyntaxSpan> Spans(GrammarHighlighter highlighter, TextDocument document, int lines = int.MaxValue)
+    {
+        TextSnapshot text = document.Snapshot;
+        int end = lines < text.LineCount ? text.GetLineStart(lines) : text.Length;
+        // A slow machine may need more than one slice; between them the window's other work runs.
+        for (int i = 0; i < 100; i++)
+        {
+            highlighter.GetSpans(text, 0, end);
+            Dispatcher.UIThread.RunJobs();
+        }
+        return highlighter.GetSpans(text, 0, end);
+    }
+
+    private static TokenKind KindOf(GrammarHighlighter highlighter, TextDocument document, string words)
+    {
+        int at = document.Snapshot.ToString().IndexOf(words, StringComparison.Ordinal);
+        return Spans(highlighter, document).FirstOrDefault(span => span.Start <= at && at < span.End).Kind;
+    }
+
+    private sealed class KeywordsAlike : IEqualityComparer<TokenKind>
+    {
+        public static readonly KeywordsAlike Instance = new();
+
+        public bool Equals(TokenKind x, TokenKind y) => x == y || (x, y) is (TokenKind.ControlKeyword, TokenKind.Keyword);
+
+        public int GetHashCode(TokenKind kind) => 0;
+    }
+}

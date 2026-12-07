@@ -25,7 +25,10 @@ public static class BrushKeys
     public const string DiffRemoved = "DiffRemovedBrush";
     public const string DropHint = "DropHintBrush";
     public const string Editor = "EditorBrush";
+    public const string EditorBrace = "EditorBraceBrush";
     public const string EditorLinkUnderline = "Editor.LinkUnderline";
+    public const string EditorSearchCurrent = "EditorSearchCurrentBrush";
+    public const string EditorSearchMatch = "EditorSearchMatchBrush";
     public const string EditorSelection = "EditorSelectionBrush";
     public const string EditorText = "EditorTextBrush";
     public const string Field = "FieldBrush";

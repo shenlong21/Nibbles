@@ -13,6 +13,8 @@ public sealed class LayeringTests
         (typeof(Terminal.TerminalLine).Assembly, ["Nibbles.App"]),
         (typeof(Ui.Gaps).Assembly, ["Nibbles.App", "Nibbles.Terminal", "Nibbles.Editor", "AvaloniaEdit"]),
         (typeof(Editor.EditorTab).Assembly, ["Nibbles.App", "Nibbles.Terminal"]),
+        (typeof(Passenger.Editor.CodeEditor).Assembly, ["Nibbles"]),
+        (typeof(Passenger.Text.TextDocument).Assembly, ["Nibbles", "Avalonia"]),
     ];
 
     [Fact]

@@ -7,6 +7,7 @@ using Avalonia.Platform;
 using Avalonia.Styling;
 using Nibbles.Core.State;
 using Nibbles.Editor;
+using Nibbles.Editor.Colouring;
 using TextMateSharp.Internal.Themes.Reader;
 using TextMateSharp.Themes;
 
@@ -102,8 +103,8 @@ internal static class Themes
         light = ThemeBuilder.Build(lightVariant, lightOwner, dark: false);
         Syntaxes.Clear();
 
-        app.Resources.ThemeDictionaries[ThemeVariant.Dark] = Resources(dark, current.FlatTabs);
-        app.Resources.ThemeDictionaries[ThemeVariant.Light] = Resources(light, lightOwner.FlatTabs);
+        app.Resources.ThemeDictionaries[ThemeVariant.Dark] = Resources(dark, current.FlatTabs, current.ItalicComments);
+        app.Resources.ThemeDictionaries[ThemeVariant.Light] = Resources(light, lightOwner.FlatTabs, lightOwner.ItalicComments);
         app.RequestedThemeVariant = appearance switch
         {
             "Dark" => ThemeVariant.Dark,
@@ -134,7 +135,7 @@ internal static class Themes
     }
 
     /// <summary>Colours as a variant's resources, and the shape of a tab, which a theme chooses.</summary>
-    private static ResourceDictionary Resources(ThemeColours colours, bool flatTabs)
+    private static ResourceDictionary Resources(ThemeColours colours, bool flatTabs, bool italicComments)
     {
         ResourceDictionary resources = [];
         foreach ((string key, Fill fill) in colours.Brushes)
@@ -145,6 +146,7 @@ internal static class Themes
         resources[ResourceKeys.TabShadow] = Shadows.Tab(Avalonia(colours.Brushes[BrushKeys.TabShadow].First));
         resources[ResourceKeys.TabCorner] = flatTabs ? Radii.None : Radii.Tab;
         resources[ResourceKeys.TabInset] = flatTabs ? Insets.None : Insets.Tab;
+        PassengerTheme.AddTo(resources, colours, italicComments);
         return resources;
     }
 
