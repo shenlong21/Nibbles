@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
@@ -21,7 +22,8 @@ public sealed class InfoCard : Border
     {
         Classes.Add(StyleClasses.Popup);
         Classes.Add(StyleClasses.Card);
-        Child = parts;
+        // A card held to a height (a long documentation beside a short editor) scrolls; its words wrap to its width.
+        Child = new ScrollViewer { Content = parts, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
     }
 
     protected override Type StyleKeyOverride => typeof(Border);

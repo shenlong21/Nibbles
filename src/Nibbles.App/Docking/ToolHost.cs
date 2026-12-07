@@ -5,11 +5,14 @@ namespace Nibbles.App.Docking;
 /// <summary>The window's tool windows, as Passenger's DockHost on a smaller scale: each declared once (<see cref="Add"/>),
 /// its button put on the <see cref="Stripe"/>. A side one is shown in the side panel's <see cref="ToolPane"/>, a bottom one
 /// in the panel under the editor, one of each at a time. It shows, hides and switches them, and keeps each panel's size
-/// while it is away. The window holds no tool window's view, title or buttons itself.</summary>
+/// while it is away. Neither panel takes the editor's own room (<see cref="Sizes.EditorShare"/>): dragged, restored or the
+/// window made smaller, it stops short of that. The window holds no tool window's view, title or buttons itself.</summary>
 internal sealed class ToolHost
 {
     private readonly Stripe stripe;
     private readonly ToolPane pane;
+    private readonly Grid body;
+    private readonly Grid work;
     private readonly ColumnDefinition column;
     private readonly Control splitter;
     private readonly Panel bottomArea;
@@ -23,26 +26,28 @@ internal sealed class ToolHost
 
     /// <param name="stripe">The stripe the buttons go on.</param>
     /// <param name="pane">The side panel.</param>
-    /// <param name="column">The side panel's column.</param>
+    /// <param name="body">The stripe, the side panel, its splitter and the work area, in that order of columns.</param>
     /// <param name="splitter">The side panel's splitter.</param>
     /// <param name="bottomArea">The panel under the editor, which holds the bottom windows' views.</param>
     /// <param name="bottomSplitter">The splitter over it.</param>
-    /// <param name="bottomGap">The splitter's row.</param>
-    /// <param name="bottomRow">Its row.</param>
-    public ToolHost(Stripe stripe, ToolPane pane, ColumnDefinition column, Control splitter, Panel bottomArea, Control bottomSplitter,
-        RowDefinition bottomGap, RowDefinition bottomRow)
+    /// <param name="work">The work area: the editor, the bottom splitter and the panel, in that order of rows.</param>
+    public ToolHost(Stripe stripe, ToolPane pane, Grid body, Control splitter, Panel bottomArea, Control bottomSplitter, Grid work)
     {
         this.stripe = stripe;
         this.pane = pane;
-        this.column = column;
+        this.body = body;
+        this.work = work;
+        column = body.ColumnDefinitions[1];
         this.splitter = splitter;
         this.bottomArea = bottomArea;
         this.bottomSplitter = bottomSplitter;
-        this.bottomGap = bottomGap;
-        this.bottomRow = bottomRow;
+        bottomGap = work.RowDefinitions[1];
+        bottomRow = work.RowDefinitions[2];
         column.Width = width;
         column.MinWidth = Sizes.SideLeast;
         column.MaxWidth = Sizes.SideMost;
+        body.SizeChanged += (_, _) => Fit();
+        work.SizeChanged += (_, _) => Fit();
         ShowBottom(null);
     }
 
@@ -173,15 +178,32 @@ internal sealed class ToolHost
         column.Width = shown ? width : new GridLength(0);
         // Dragged no narrower than its views can be laid out in, nor wider than a saved width is kept to.
         column.MinWidth = shown ? Sizes.SideLeast : 0;
-        column.MaxWidth = shown ? Sizes.SideMost : double.PositiveInfinity;
         pane.IsVisible = shown;
         splitter.IsVisible = shown;
+        Fit();
         foreach (ToolWindow window in windows.Values.Where(window => window.Place == ToolPlace.Side))
         {
             // Nothing is picked out while the panel is away.
             stripe.Press(window.Id, shown && window == chosen);
         }
     }
+
+    /// <summary>The most each panel that shows may be, for the room there is now. The size it was given is kept, so a
+    /// larger window brings it back.</summary>
+    private void Fit()
+    {
+        double across = body.Bounds.Width - stripe.Bounds.Width;
+        double down = work.Bounds.Height - bottomGap.Height.Value;
+        // Before the first layout there is no room to measure against: the sizes are fitted once there is.
+        column.MaxWidth = !pane.IsVisible ? double.PositiveInfinity
+            : across > 0 ? Math.Clamp(across - EditorKeeps(across), Sizes.SideLeast, Sizes.SideMost)
+            : Sizes.SideMost;
+        bottomRow.MaxHeight = Bottom is not null && down > 0
+            ? Math.Max(Sizes.PanelLeast, down - EditorKeeps(down))
+            : double.PositiveInfinity;
+    }
+
+    private static double EditorKeeps(double room) => Math.Max(Sizes.EditorLeast, room * Sizes.EditorShare);
 
     /// <summary>Shows a bottom window in the panel, at the height the panel was left at, or hides the panel.</summary>
     private void ShowBottom(ToolWindow? window)
@@ -197,6 +219,7 @@ internal sealed class ToolHost
         bottomSplitter.IsVisible = shown;
         bottomArea.IsVisible = shown;
         Bottom = window;
+        Fit();
         foreach (ToolWindow each in windows.Values.Where(each => each.Place == ToolPlace.Bottom))
         {
             each.View?.IsVisible = each == window;

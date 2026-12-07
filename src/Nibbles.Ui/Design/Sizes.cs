@@ -164,6 +164,12 @@ public static class Sizes
 
     public const double SideMost = 800;
 
+    /// <summary>The least of the window the editor keeps however far a panel is dragged or large it was saved: this part
+    /// of the room, and never less than this, in height (its tabs, its breadcrumbs and some lines) or in width.</summary>
+    public const double EditorShare = 0.25;
+
+    public const double EditorLeast = 160;
+
     public const double PanelMost = 1200;
 
     /// <summary>A menu row: the room for its words and its keys.</summary>

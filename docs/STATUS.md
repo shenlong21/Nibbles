@@ -112,8 +112,6 @@ here:
 - **No shadow on menus and flyouts** (a hint to the window manager had no effect).
 - **A wrapped line does not keep its indentation.**
 - **A huge one-line file still takes about 560 MB** (the editor lays out whole lines).
-- **The hover card blinked** when it opened under a resting pointer. A fix is in (the card stays while the pointer is on it, and
-  does not reopen on a word it was dismissed from) but could not be reproduced with the test harness, which has no real pointer.
 - **Contrast and colour choices are not settled.** Passenger's look is reproduced from its own colours; Dracula is the official
   Dracula palette placed in Passenger's layering (its side panel is lighter than its editor, which Dracula's own is not).
 - **Dracula has no light variant of its own.** It borrows Passenger's, whose light takes Passenger Light's own values for its
@@ -125,21 +123,24 @@ here:
 
 On Linux, not yet seen (WSL has no .NET 10 SDK, and no tool there presses keys in a window): the terminal and its shell,
 running a script, Git, the language servers, connections over ssh, a locked keyring's unlock prompt, opening the themes
-folder; the tests, which CI's Ubuntu
-run will be the first to run. CI itself has not run yet (the repository has no remote).
+folder. The tests pass on CI's Ubuntu as on its Windows.
 
 Built or tested, but not seen running (seen on 2026-12-04: Dracula in light; the terminal recoloured when the theme changes in
 the same variant; a user's palette file, and a broken one reported in Settings by line and column; the settings migration from
 a file that names "Dark" as the theme; restarting with the side panel hidden; the banner shown when a save fails):
-- Signature help on screen; Bash hover (the server may have no documentation for most words).
+- Signature help on screen.
   JSON and YAML were checked on 2026-12-04 (YAML installed by the banner): a local schema's problems (`$schema` in JSON, the
   `# yaml-language-server: $schema=` line in YAML), hover, completion of names and enum values, Format Document.
   PowerShell's server answers signature help only for a place inside a command, not at the space after it where typing asks,
   so in practice it shows none (VS Code's extension, on the same server, is the same).
-- A status bar message long enough to be cut beside its items.
-- Pressing the banner's Overwrite and Reload (they take no focus on purpose, so the keys the harness sends cannot reach them;
-  they need a click), the splitter's hover colour, the copy button's "Copied" state, the stash Drop dialog.
-- Editing a line that already existed in the file, in the diff (typing on an added line and the locked removed line were checked).
+- The hover card under a real pointer. It closed while being reached (found by hand, 2026-12-07: its popup window, with
+  the shadow's room, took the pointer from the text); it is now drawn inside the window, as Passenger's is, and was seen
+  at the caret (Ctrl+Q). The test harness cannot move a pointer.
+- Dragging the splitters since the editor was given a least room of its own (a saved height too large for the window was
+  seen held to it).
+
+Checked by hand on 2026-12-07: the save banner's Overwrite and Reload, the splitters' hover colour, editing an old line in
+the diff, the stash Drop dialog, Bash hover, a long status bar message, Copy password's "Copied" state.
 
 ## Planned
 
@@ -159,11 +160,10 @@ a file that names "Dark" as the theme; restarting with the side panel hidden; th
 ### Then
 - **Inlay hints** (a call's parameter names before its arguments, as Rider's): none of the four servers offers them; PowerShell's
   could be made from its signature help. Deferred by the owner.
-- **First release, 0.1.0:** when the polish pass is done and the number is announced. No tag or release before.
 - **More of the language server protocol:** code actions and quick fixes, find usages, workspace symbols, semantic colours,
   ShellCheck as the Bash linter (needs `shellcheck`), TOML and other servers.
 - **A large-file viewer** (memory-mapped, virtualised, read only) for files the editor cannot lay out.
-- TOML and `.env` highlighting, Python, macOS and Linux.
+- TOML and `.env` highlighting, Python, macOS.
 - `nibbles .` on the command line (postponed).
 
 ### Version 2
@@ -192,6 +192,7 @@ tool, blame, a branch graph, WSL, Explorer right-click, auto-update.
 | 19 | JSON and YAML servers checked and their completion fixed; CI on Windows, a packaging script, a rule for the tool windows |
 | 20 | every button centres its content; the side panel's drag limits; a sweep of what was unchecked |
 | 21 | Linux: shells, programs and paths found and compared as Linux has them; a Linux package; CI on Ubuntu; saved SSH passwords in the keyring, or an owner-only file |
+| 22 | release 0.1.0, a preview; the hover card drawn inside the window; the panels stop short of the editor's room |
 
 `git log` has each step.
 

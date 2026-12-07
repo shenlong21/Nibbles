@@ -1,7 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
-using Avalonia.Controls.Primitives.PopupPositioning;
 using Avalonia.Input;
 using Avalonia.Threading;
 using AvaloniaEdit;
@@ -39,47 +37,57 @@ public sealed class DiagnosticHover(DiagnosticMarks marks) : IHoverSource
 /// <summary>The card that shows when the pointer rests on a word, or when asked for at the caret. It shows after the pointer
 /// has rested (<see cref="Timing.HoverRest"/>), stays while the pointer is on the word or the card, so the card's words can be
 /// selected and copied, and goes a moment after the pointer leaves both (<see cref="Timing.HoverLeave"/>), at a key, a
-/// scroll or an edit.</summary>
+/// scroll or an edit.
+///
+/// The card is drawn inside the window, over the editor, and never in a popup window of its own: such a window takes the
+/// pointer from the text wherever it covers it, its shadow's room included, which closed the card as it was being read.</summary>
 public sealed class HoverHost
 {
     private readonly TextEditor editor;
     private readonly TextView view;
-    private readonly Panel layer;
-    private readonly InfoCard card = new();
-    private readonly Popup popup = new();
+
+    /// <summary>Where the card lies, over the editor: it takes no pointer where there is no card.</summary>
+    private readonly Canvas layer = new() { ZIndex = 1 };
+
+    private readonly InfoCard card = new() { IsVisible = false };
     private readonly DispatcherTimer rest = new() { Interval = Timing.HoverRest };
     private readonly DispatcherTimer leave = new() { Interval = Timing.HoverLeave };
     private CancellationTokenSource? asking;
     private int pending = -1;
-
-    /// <summary>The offset whose card was dismissed by the pointer leaving, so that a pointer that comes to rest there again
-    /// (a card that opens under a resting pointer takes it from the text, and gives it back when it closes) does not open
-    /// the card afresh, round and round.</summary>
-    private int dismissed = -1;
     private (int Start, int End)? shown;
 
-    public HoverHost(TextEditor editor, Panel layer)
+    public HoverHost(TextEditor editor, Panel host)
     {
         this.editor = editor;
         view = editor.TextArea.TextView;
-        this.layer = layer;
-        // The room round the card is where its shadow falls: the popup's window is as large as the card and this.
-        card.Margin = Insets.Page;
-        popup.Child = card;
-        popup.PlacementTarget = view;
-        popup.Placement = PlacementMode.AnchorAndGravity;
-        popup.PlacementAnchor = PopupAnchor.BottomLeft;
-        popup.PlacementGravity = PopupGravity.BottomRight;
-        popup.IsLightDismissEnabled = false;
-        layer.Children.Add(popup);
+        layer.Children.Add(card);
+        host.Children.Add(layer);
 
         view.PointerMoved += (_, e) => Moved(e.GetPosition(view));
         view.PointerExited += (_, _) => Left();
-        card.PointerEntered += (_, _) => leave.Stop();
+        card.PointerEntered += (_, _) =>
+        {
+            // The pointer has reached the card: it stays, and nothing else is asked for on the way there.
+            leave.Stop();
+            rest.Stop();
+            asking?.Cancel();
+            pending = -1;
+        };
         card.PointerExited += (_, _) => Left();
+        card.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                Hide();
+                e.Handled = true;
+            }
+        };
         editor.TextArea.AddHandler(InputElement.KeyDownEvent, (_, _) => Hide(), Avalonia.Interactivity.RoutingStrategies.Tunnel);
         view.ScrollOffsetChanged += (_, _) => Hide();
         editor.TextChanged += (_, _) => Hide();
+        // The card was placed for the editor as it was: resized or left, it goes.
+        layer.SizeChanged += (_, _) => Hide();
+        layer.DetachedFromVisualTree += (_, _) => Hide();
         rest.Tick += (_, _) =>
         {
             rest.Stop();
@@ -88,12 +96,11 @@ public sealed class HoverHost
         leave.Tick += (_, _) =>
         {
             leave.Stop();
-            if (card.IsPointerOver)
+            if (!card.IsPointerOver)
             {
-                return;
+                // The card only: where the pointer now rests may be about to bring its own.
+                Close();
             }
-            dismissed = lastOffset;
-            Hide();
         };
     }
 
@@ -101,51 +108,54 @@ public sealed class HoverHost
     public List<IHoverSource> Sources { get; } = [];
 
     /// <summary>Shows the card for the caret now (Quick Information).</summary>
-    public void ShowAtCaret()
-    {
-        dismissed = -1;
-        _ = Ask(editor.CaretOffset, atCaret: true);
-    }
+    public void ShowAtCaret() => _ = Ask(editor.CaretOffset, atCaret: true);
 
     public void Hide()
     {
         rest.Stop();
-        leave.Stop();
         asking?.Cancel();
         pending = -1;
+        Close();
+    }
+
+    private void Close()
+    {
+        leave.Stop();
         shown = null;
-        popup.IsOpen = false;
+        // Hidden with the keys on it (its words were being copied), it gives them back to the text.
+        bool keys = card.IsKeyboardFocusWithin;
+        card.IsVisible = false;
+        if (keys)
+        {
+            editor.TextArea.Focus();
+        }
     }
 
     private void Left()
     {
         rest.Stop();
         pending = -1;
-        if (popup.IsOpen && !card.IsPointerOver)
+        if (card.IsVisible && !card.IsPointerOver)
         {
             leave.Stop();
             leave.Start();
         }
     }
 
-    private int lastOffset = -1;
-
     private void Moved(Point at)
     {
         int offset = OffsetAt(at);
-        if (offset != dismissed)
-        {
-            dismissed = -1;
-        }
-        else if (!popup.IsOpen)
-        {
-            return;
-        }
-        lastOffset = offset;
         if (offset >= 0 && shown is var (start, end) && offset >= start && offset <= end)
         {
             leave.Stop();
+            rest.Stop();
+            pending = -1;
             return;
+        }
+        // Off the word the card goes after a moment, in which the pointer may reach it; moving on does not put that off.
+        if (card.IsVisible && !leave.IsEnabled)
+        {
+            leave.Start();
         }
         if (offset == pending)
         {
@@ -153,11 +163,6 @@ public sealed class HoverHost
         }
         pending = offset;
         rest.Stop();
-        if (popup.IsOpen)
-        {
-            leave.Stop();
-            leave.Start();
-        }
         if (offset >= 0)
         {
             rest.Start();
@@ -242,12 +247,32 @@ public sealed class HoverHost
         }
         TextSegment range = new() { StartOffset = info.Start, Length = Math.Max(1, info.Length) };
         Rect? place = BackgroundGeometryBuilder.GetRectsForSegment(view, range).Cast<Rect?>().FirstOrDefault();
-        popup.PlacementRect = place ?? new Rect(0, 0, 1, 1);
         shown = (info.Start, info.Start + info.Length);
-        popup.IsOpen = true;
+        Place(place ?? new Rect(0, 0, 1, 1));
         if (atCaret)
         {
             leave.Stop();
         }
+    }
+
+    /// <summary>Puts the card just under a range of the text (given in the view's coordinates), or over it where there is
+    /// more room there, inside the editor and never over the range itself; too tall for that room, it scrolls.</summary>
+    private void Place(Rect range)
+    {
+        Point at = view.TranslatePoint(range.TopLeft, layer) ?? range.TopLeft;
+        Size room = layer.Bounds.Size;
+        double under = at.Y + range.Height + Gaps.Hair;
+        double roomUnder = Math.Max(0, room.Height - under);
+        double roomOver = Math.Max(0, at.Y - Gaps.Hair);
+        card.IsVisible = true;
+        card.MaxWidth = Math.Min(PopupFrame.Medium, room.Width);
+        card.MaxHeight = double.PositiveInfinity;
+        card.Measure(Size.Infinity);
+        bool below = card.DesiredSize.Height <= roomUnder || roomUnder >= roomOver;
+        card.MaxHeight = below ? roomUnder : roomOver;
+        card.Measure(Size.Infinity);
+        Size size = card.DesiredSize;
+        Canvas.SetLeft(card, Math.Clamp(at.X, 0, Math.Max(0, room.Width - size.Width)));
+        Canvas.SetTop(card, below ? under : at.Y - Gaps.Hair - size.Height);
     }
 }

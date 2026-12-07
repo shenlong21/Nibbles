@@ -18,8 +18,7 @@ internal sealed partial class MainWindow
 
     private void StartToolWindows()
     {
-        tools = new ToolHost(Stripe, SidePanel, Body.ColumnDefinitions[1], Splitter, BottomPanel, BottomSplitter, Work.RowDefinitions[1],
-            Work.RowDefinitions[2]);
+        tools = new ToolHost(Stripe, SidePanel, Body, Splitter, BottomPanel, BottomSplitter, Work);
         tools.Add(new ToolWindow(ToolWindowIds.Explorer, "Explorer", IconKeys.Explorer, ToolPlace.Side)
         {
             Keys = Shortcuts.Explorer,
