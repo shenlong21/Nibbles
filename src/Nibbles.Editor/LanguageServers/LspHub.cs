@@ -14,6 +14,9 @@ public sealed class LspHub : IDisposable
     private readonly Dictionary<string, Task<LspSession?>> sessions = new(Paths.Comparer);
     private readonly object gate = new();
 
+    /// <summary>Cancelled when the window closes: it ends the servers still starting, which have no session to end yet.</summary>
+    private readonly CancellationTokenSource closing = new();
+
     /// <summary>What a server asks of the user (a message with answers to choose from) is put here.</summary>
     public Func<string, IReadOnlyList<string>, Task<string?>>? Asked { get; set; }
 
@@ -48,12 +51,12 @@ public sealed class LspHub : IDisposable
         LspSession? session = null;
         try
         {
-            if (kind.Find() is not { } launch)
+            if (closing.IsCancellationRequested || kind.Find() is not { } launch)
             {
                 Remove(key);
                 return null;
             }
-            session = await LspSession.StartAsync(launch, folder);
+            session = await LspSession.StartAsync(launch, folder, closing.Token);
             if (!await session.InitializeAsync(folder, Patience))
             {
                 session.Dispose();
@@ -95,5 +98,6 @@ public sealed class LspHub : IDisposable
                 task.Result?.Dispose();
             }
         }
+        closing.Cancel();
     }
 }

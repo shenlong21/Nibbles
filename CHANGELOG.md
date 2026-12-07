@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Closing Nibbles while a language server was still starting left it running; PowerShell's takes long enough for that.
+
 ## 0.1.0, a preview (2026-12-05)
 
 The first release: a lightweight IDE for scripts and text files, for Windows and Linux (x64). It is a preview. What is known

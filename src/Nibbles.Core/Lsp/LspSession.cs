@@ -54,8 +54,10 @@ public sealed class LspSession : IDisposable
 
     public bool IsAlive => !connection.IsClosed;
 
-    /// <summary>Starts a server's process and speaks to it: over its standard streams, or over the named pipe it opens.</summary>
-    public static async Task<LspSession> StartAsync(LspLaunch launch, string workingFolder)
+    /// <summary>Starts a server's process and speaks to it: over its standard streams, or over the named pipe it opens.
+    /// Cancelling <paramref name="ends"/> ends the process there and then, whether or not it has begun to speak, so a
+    /// server still starting does not outlive what started it.</summary>
+    public static async Task<LspSession> StartAsync(LspLaunch launch, string workingFolder, CancellationToken ends = default)
     {
         ProcessStartInfo start = launch.ToStart(workingFolder);
         start.RedirectStandardInput = true;
@@ -64,6 +66,7 @@ public sealed class LspSession : IDisposable
         start.UseShellExecute = false;
         start.CreateNoWindow = true;
         Process process = Process.Start(start) ?? throw new IOException("The language server did not start.");
+        ends.Register(() => Kill(process));
         // Anything the server writes to its error stream is read and dropped, or it would fill and stop the server.
         _ = Task.Run(async () =>
         {
@@ -100,7 +103,7 @@ public sealed class LspSession : IDisposable
         }
         catch
         {
-            process.Kill(entireProcessTree: true);
+            Kill(process);
             process.Dispose();
             throw;
         }
@@ -322,9 +325,18 @@ public sealed class LspSession : IDisposable
             // The server did not answer; it is ended below.
         }
         connection.Dispose();
+        if (process is not null)
+        {
+            Kill(process);
+            process.Dispose();
+        }
+    }
+
+    private static void Kill(Process process)
+    {
         try
         {
-            if (process is { HasExited: false })
+            if (!process.HasExited)
             {
                 process.Kill(entireProcessTree: true);
             }
@@ -333,6 +345,5 @@ public sealed class LspSession : IDisposable
         {
             // Already gone.
         }
-        process?.Dispose();
     }
 }
