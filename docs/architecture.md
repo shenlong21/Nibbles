@@ -14,7 +14,8 @@ as Nibbles is.
 | `src/Nibbles.Terminal` | The terminal control (from Passenger's). | Avalonia only |
 | `src/Nibbles.App` | The window: the features, and the shell that puts them together. | everything above |
 | `tests/Nibbles.UnitTests` | Core's logic, with no window. | Core |
-| `tests/Nibbles.Tests` | The rules (design, theme, keys, layering), and what needs the built app. | everything |
+| `tests/Nibbles.Tests` | The rules (design, theme, keys, layering), what needs the built app, and the window driven headless (`Window/`). | everything |
+| `external/passenger/` | Passenger's editor and text engine, and the little of its core they need, copied from its source (MIT; its `README.md` says from where and what is ours). Not yet used by the app: the move to its editor is under way. | Avalonia, each other |
 
 `LayeringTests` fails when an assembly takes what its row forbids. A new project adds its row there.
 
@@ -30,7 +31,7 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
 | `SourceControl/` | Git, through the person's `git` |
 | `Remote/` | saved connections, SSH and its password helper, the private clipboard |
 | `Scripts/` | the shells a script or a terminal runs in |
-| `State/` | the session: the window's layout and each folder's tabs |
+| `State/` | the session: the window's layout and each folder's tabs; where all of it is kept (`DataFolder`, moved by `NIBBLES_HOME`) |
 | `Lsp/` | the language servers: the connection, the session, the servers and their install, a hover's Markdown |
 | `Theming/` | palettes, the colours worked out from them (`ThemeBuilder`), and `BrushKeys` |
 
@@ -95,6 +96,15 @@ controls. What several features share but is not the design system stays at the 
 | What each assembly may stand on. | `LayeringTests` |
 | No number of its own where a token stands; no colour outside the themes. | `DesignRulesTests`, `ThemeTests` |
 | Every key in its home: C# writes the constant, XAML the words the home holds; no class without a style. | `KeyRulesTests` |
+
+## Testing the window
+
+`tests/Nibbles.Tests/Window` starts the real app with no screen (Avalonia's headless platform, drawing with Skia) and
+drives it with keys, the pointer and the wheel. `Headless` runs a test on the app's thread and waits for what should
+happen (`Until`); `Rig` opens the window on a folder of its own and holds everything that knows which editor is under
+it, so the tests (`EditorTests`) stay the same when the editor changes. Settings and sessions go to a temporary folder.
+`Rig.Shot` saves a picture beside the built tests. Headless has no operating system windows, so a fault of a popup window
+does not show here.
 
 ## Moving code
 

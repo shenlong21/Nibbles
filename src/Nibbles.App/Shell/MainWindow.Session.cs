@@ -9,8 +9,7 @@ namespace Nibbles.App.Shell;
 /// <summary>Bringing back what was open, and the Markdown preview's switch.</summary>
 internal sealed partial class MainWindow
 {
-    public static readonly string SessionFile = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nibbles", "session.json");
+    public static readonly string SessionFile = DataFolder.Of("session.json");
 
     private Session session = new();
     private bool restoring;

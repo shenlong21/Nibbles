@@ -1,4 +1,3 @@
-using Nibbles.Editor;
 using System.Text;
 using System.Text.Json;
 using Avalonia;
@@ -6,6 +5,8 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
+using Nibbles.Core.State;
+using Nibbles.Editor;
 using TextMateSharp.Internal.Themes.Reader;
 using TextMateSharp.Themes;
 
@@ -42,8 +43,7 @@ internal static class Themes
     public static ThemePalette Current => current;
 
     /// <summary>Where the user's own themes are: a palette per JSON file.</summary>
-    public static string UserFolder { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nibbles", "themes");
+    public static string UserFolder { get; } = DataFolder.Of("themes");
 
     /// <summary>Reads the palettes: those the app carries, then the user's (a user's palette of a built-in's name replaces it).</summary>
     public static void Load()

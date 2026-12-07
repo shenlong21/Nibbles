@@ -8,6 +8,8 @@ helpers from its editor, core and text projects), cut down to Windows.
 
 The colours in `src/Nibbles.App/Themes` and the editor are Passenger's too.
 
+`external/passenger` holds its editor, text engine and part of its core, copied from it (see the README there).
+
 ```
 MIT License
 

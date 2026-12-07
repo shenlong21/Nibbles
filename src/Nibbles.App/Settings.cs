@@ -1,13 +1,13 @@
 using System.Text.Json;
 using Avalonia;
+using Nibbles.Core.State;
 
 namespace Nibbles.App;
 
 /// <summary>The theme, font size and wrapping, kept in the user's application data.</summary>
 internal sealed class Settings
 {
-    private static readonly string Location = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nibbles", "settings.json");
+    private static readonly string Location = DataFolder.Of("settings.json");
 
     /// <summary>The name of the theme (a palette): one the app carries, or a file in the themes folder.</summary>
     public string Theme { get; set; } = Themes.Default;

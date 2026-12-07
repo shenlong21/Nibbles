@@ -4,6 +4,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Threading;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Remote;
+using Nibbles.Core.State;
 
 namespace Nibbles.App.Connections;
 
@@ -15,8 +16,7 @@ internal sealed class ConnectionsController
     private readonly ConnectionsPanel panel;
     private readonly TerminalsController terminals;
 
-    private readonly ConnectionStore connectionStore = new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nibbles", "connections.json"));
+    private readonly ConnectionStore connectionStore = new(DataFolder.Of("connections.json"));
 
     private readonly DispatcherTimer clearClipboard = new() { Interval = TimeSpan.FromSeconds(30) };
     /// <summary>Windows: the clipboard's sequence number once the secret was put on it.</summary>
