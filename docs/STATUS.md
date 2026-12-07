@@ -133,14 +133,10 @@ a file that names "Dark" as the theme; restarting with the side panel hidden; th
   `# yaml-language-server: $schema=` line in YAML), hover, completion of names and enum values, Format Document.
   PowerShell's server answers signature help only for a place inside a command, not at the space after it where typing asks,
   so in practice it shows none (VS Code's extension, on the same server, is the same).
-- The hover card under a real pointer. It closed while being reached (found by hand, 2026-12-07: its popup window, with
-  the shadow's room, took the pointer from the text); it is now drawn inside the window, as Passenger's is, and was seen
-  at the caret (Ctrl+Q). The test harness cannot move a pointer.
-- Dragging the splitters since the editor was given a least room of its own (a saved height too large for the window was
-  seen held to it).
 
 Checked by hand on 2026-12-07: the save banner's Overwrite and Reload, the splitters' hover colour, editing an old line in
-the diff, the stash Drop dialog, Bash hover, a long status bar message, Copy password's "Copied" state.
+the diff, the stash Drop dialog, Bash hover, a long status bar message, Copy password's "Copied" state; and, once fixed, the hover card kept while the pointer is on it
+(it had closed while being reached) and the terminal dragged up as far as it goes.
 
 ## Planned
 
