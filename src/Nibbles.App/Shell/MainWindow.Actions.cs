@@ -87,6 +87,51 @@ internal sealed partial class MainWindow
             Can = () => w.actions.Source && (w.Active?.IsJson == true || w.actions.Ready),
         };
 
+        // The editor's own commands on lines and carets.
+        public AppAction MoveLineUp { get; } = Editing(w, "Move Line Up", Shortcuts.MoveLineUp, EditorActions.MoveLineUp);
+
+        public AppAction MoveLineDown { get; } = Editing(w, "Move Line Down", Shortcuts.MoveLineDown, EditorActions.MoveLineDown);
+
+        public AppAction DuplicateLine { get; } = Editing(w, "Duplicate Line", Shortcuts.DuplicateLine, EditorActions.Duplicate);
+
+        public AppAction DeleteLine { get; } = Editing(w, "Delete Line", Shortcuts.DeleteLine, EditorActions.DeleteLine);
+
+        public AppAction JoinLines { get; } = Editing(w, "Join Lines", Shortcuts.JoinLines, EditorActions.JoinLines);
+
+        public AppAction ToggleCase { get; } = Editing(w, "Toggle Upper and Lower Case", null, EditorActions.ToggleCase);
+
+        public AppAction LineComment { get; } = Editing(w, "Toggle Line Comment", Shortcuts.LineComment, EditorActions.ToggleLineComment);
+
+        public AppAction BlockComment { get; } = Editing(w, "Toggle Block Comment", Shortcuts.BlockComment, EditorActions.ToggleBlockComment);
+
+        public AppAction NextOccurrence { get; } = Editing(w, "Add Next Occurrence", Shortcuts.NextOccurrence, EditorActions.SelectNextOccurrence, changes: false);
+
+        public AppAction AllOccurrences { get; } = Editing(w, "Select All Occurrences", Shortcuts.AllOccurrences, EditorActions.SelectAllOccurrences, changes: false);
+
+        public AppAction CaretAbove { get; } = Editing(w, "Add Caret Above", Shortcuts.CaretAbove, EditorActions.CloneCaretAbove, changes: false);
+
+        public AppAction CaretBelow { get; } = Editing(w, "Add Caret Below", Shortcuts.CaretBelow, EditorActions.CloneCaretBelow, changes: false);
+
+        public AppAction ColumnMode { get; } = new("Column Selection Mode", Shortcuts.ColumnMode, () => w.Active?.Editor.TryExecute(EditorActions.ToggleColumnMode))
+        {
+            Can = () => w.actions.Source,
+            Heard = false,
+            On = () => w.Active?.Editor.ColumnMode == true,
+        };
+
+        public AppAction MatchBracket { get; } = Editing(w, "Go to Matching Bracket", Shortcuts.MatchBracket, EditorActions.MatchBrace, changes: false);
+
+        // How the text is shown.
+        public AppAction ZoomIn { get; } = new("Zoom In", Shortcuts.ZoomIn, () => w.Zoom(1)) { AlsoKeys = "Ctrl+Add" };
+
+        public AppAction ZoomOut { get; } = new("Zoom Out", Shortcuts.ZoomOut, () => w.Zoom(-1)) { AlsoKeys = "Ctrl+Subtract" };
+
+        public AppAction ZoomReset { get; } = new("Reset Zoom", Shortcuts.ZoomReset, () => w.Zoom(0)) { AlsoKeys = "Ctrl+NumPad0" };
+
+        public AppAction Whitespace { get; } = new("Show Whitespace", null, () => w.modes.ToggleWhitespace()) { On = () => w.settings.ShowWhitespace };
+
+        public AppAction VimKeys { get; } = new("Vim Keys", null, () => w.modes.ToggleVim()) { On = () => w.settings.VimKeys };
+
         // Files and the window.
         public AppAction GoToFile { get; } = new("Go to File…", Shortcuts.GoToFile, w.GoToFile) { OverShell = true };
 
@@ -143,6 +188,18 @@ internal sealed partial class MainWindow
             Palette = "Toggle Side Panel",
             OverShell = true,
         };
+
+        public AppAction MaximisePanel { get; } = new("Maximise Bottom Panel", null, () => w.tools.ToggleMaximised())
+        {
+            Can = () => w.tools.Bottom is not null,
+            On = () => w.tools.Maximised,
+        };
+
+        public AppAction HideAllPanels { get; } = new("Hide or Restore All Panels", null, () => w.tools.ToggleAll());
+
+        public AppAction ReleaseNotes { get; } = new("Release Notes", null, () => w.OpenWeb(Product.Releases));
+
+        public AppAction ReportProblem { get; } = new("Report a Problem…", null, () => w.OpenWeb(Product.Issues));
 
         public AppAction Terminal { get; } = new("Terminal", Shortcuts.Terminal, () => w.tools.Toggle(ToolWindowIds.Terminal))
         {
@@ -202,7 +259,9 @@ internal sealed partial class MainWindow
             Palette = "Git: Pop Latest Stash",
         };
 
-        public AppAction Branches { get; } = new("Branches…", null, () => w.scm.ShowBranches()) { Can = () => w.actions.Repository, Palette = "Git: Branches…" };
+        public AppAction NewBranch { get; } = new("New Branch…", null, () => w.scm.NewBranch()) { Can = () => w.actions.Repository, Palette = "Git: New Branch…" };
+
+        public AppAction Branches { get; } = new("Branches…", null, () => w.scm.ShowBranches()) { Palette = "Git: Branches…" };
 
         // Editing, the editor's own keys.
         public AppAction Undo { get; } = new("Undo", Shortcuts.Undo, () => w.Active?.Editor.TryExecute(EditorActions.Undo))
@@ -250,6 +309,15 @@ internal sealed partial class MainWindow
         public AppAction About { get; } = new("About Nibbles", null, async () => await Dialogs.TellAsync(w, "About Nibbles",
             $"Nibbles {Product.Version}\nA lightweight IDE for scripts and text files.\nMIT licence."));
 
+        /// <summary>A command the editor does itself and hears the keys of; one that changes the text cannot run on text
+        /// that is only read.</summary>
+        private static AppAction Editing(MainWindow w, string name, string? keys, string action, bool changes = true) =>
+            new(name, keys, () => w.Active?.Editor.TryExecute(action))
+            {
+                Can = () => w.actions.Source && (!changes || !w.Active!.Editor.IsReadOnly),
+                Heard = false,
+            };
+
         /// <summary>The command that brings a tool window into view: named and keyed as the window is.</summary>
         private static AppAction Showing(MainWindow w, string id)
         {
@@ -263,10 +331,13 @@ internal sealed partial class MainWindow
             RunScript, MarkdownPreview, FormatJson, GoToDefinition, RenameSymbol, FormatDocument,
             GoToFile, FindInFiles, OpenFolder, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
             CopyPath, ShowInFileManager, TerminalHere,
-            SidePanel, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Settings, GoToLine, NewWindow,
-            Commit, Fetch, Pull, Push, StashAll, PopStash, Branches,
+            SidePanel, MaximisePanel, HideAllPanels, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Settings, GoToLine, NewWindow,
+            Commit, Fetch, Pull, Push, StashAll, PopStash, NewBranch, Branches,
             Undo, Redo, Cut, Copy, Paste, SelectAll, Find, Replace, WordWrap, CommandPalette, NextTab, PreviousTab,
-            QuickInfo, Complete, FoldAll, UnfoldAll, NewConnection, About, Exit,
+            QuickInfo, Complete, FoldAll, UnfoldAll, NewConnection,
+            MoveLineUp, MoveLineDown, DuplicateLine, DeleteLine, JoinLines, ToggleCase, LineComment, BlockComment,
+            NextOccurrence, AllOccurrences, CaretAbove, CaretBelow, ColumnMode, MatchBracket,
+            ZoomIn, ZoomOut, ZoomReset, Whitespace, VimKeys, ReleaseNotes, ReportProblem, About, Exit,
         ];
 
         private IReadOnlyList<AppAction>? all;

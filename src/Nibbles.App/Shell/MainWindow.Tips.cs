@@ -7,7 +7,7 @@ internal sealed partial class MainWindow
     private void StartTips()
     {
         ToolButtons.Give(MenuButton, IconKeys.Menu, "Menu");
-        Tips.Set(ProjectButton, "Open another folder", Shortcuts.OpenFolder);
+        Tips.Set(ProjectButton, "Open a folder or file");
         Tips.Set(BranchButton, "Switch or create a branch");
         ActionButtons.Give(SettingsButton, IconKeys.Settings, actions.Settings);
         ToolButtons.Give(AllTabs, IconKeys.ChevronDown, "All open tabs", glyph: true);

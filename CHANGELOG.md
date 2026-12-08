@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- The Explorer's right-click menu has cut, copy and paste of files (Ctrl+X, C, V), copy path, find in this folder, open
+  a terminal here, show in the file manager and add to `.gitignore`.
+- The menu has recent folders, the open files, maximise the bottom panel, hide all panels, release notes and report a
+  problem. A terminal's menu has Select All.
+- Deleting in the Explorer works on Linux, where it deletes for good and says so first.
+- The project button drops a list: open a folder or file, a new window, and the folders lately open, narrowed by typing.
+- The branch button drops the Git commands and the branches, narrowed by typing. Choosing a branch asks what to do with
+  it (switch, merge, new branch from it, delete), and where there is no repository it offers to make one.
+- The editor's own commands are in the menu and the command palette: move, duplicate, delete and join lines, change case,
+  toggle comments, several carets, column selection, and go to the matching bracket.
+- Zoom the text (Ctrl+=, Ctrl+-, Ctrl+0), show whitespace, and optional Vim keys; the status bar says which mode is on.
+- Toggling a comment works in every kind of file that has comments, not only in scripts.
 - Shell scripts no longer jerk while scrolled: the lines pinned at the top loaded the grammar again for each of them.
 - A newer editor from Passenger: a tab reaches the next tab stop, Find reaches every match, pasting with several carets
   gives each its own line, and middle-click scrolls.

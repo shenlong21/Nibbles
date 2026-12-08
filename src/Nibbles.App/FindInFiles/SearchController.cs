@@ -19,12 +19,15 @@ internal sealed class SearchController(ISearchHost host)
         }
     }
 
-    /// <summary>Opens the popup, with words to look for where there are some, and searches.</summary>
-    public void Start(string? text)
+    /// <summary>Opens the popup, with words to look for where there are some, and searches the open folder, or the one
+    /// inside it that <paramref name="within"/> names.</summary>
+    public void Start(string? text, string? within = null)
     {
-        if (popup is null)
+        string searched = within ?? folder;
+        if (popup is null || !Paths.Same(popup.Folder, searched))
         {
-            popup = new FindInFilesPopup(folder, () => host.FontSize, host.SaveAll);
+            popup = new FindInFilesPopup(searched, () => host.FontSize, host.SaveAll,
+                Paths.Same(searched, folder) ? null : Path.GetRelativePath(folder, searched));
             popup.Done += Chosen;
         }
         host.ShowPopup(popup);

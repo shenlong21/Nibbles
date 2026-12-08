@@ -54,17 +54,21 @@ internal sealed class FindInFilesPopup : UserControl
     private CodeEditor? preview;
     private string? previewed;
 
+    /// <summary>The folder searched.</summary>
+    public string Folder => folder;
+
     /// <param name="folder">The folder searched.</param>
     /// <param name="fontSize">The editor's size, which the preview takes.</param>
     /// <param name="saveAll">Saves the editors, so that what is searched is what is seen.</param>
-    public FindInFilesPopup(string folder, Func<double> fontSize, Action saveAll)
+    /// <param name="within">The folder's name in the title, where it is one inside the open folder.</param>
+    public FindInFilesPopup(string folder, Func<double> fontSize, Action saveAll, string? within = null)
     {
         this.folder = folder;
         this.fontSize = fontSize;
         this.saveAll = saveAll;
         Width = PopupFrame.Widest;
 
-        TextBlock title = new() { Text = "Find in Files", Classes = { StyleClasses.PaneTitle }, Margin = new Thickness(Gaps.Wide, Gaps.Normal, Gaps.Wide, Gaps.Small) };
+        TextBlock title = new() { Text = within is null ? "Find in Files" : $"Find in {within}", Classes = { StyleClasses.PaneTitle }, Margin = new Thickness(Gaps.Wide, Gaps.Normal, Gaps.Wide, Gaps.Small) };
         query = SearchBox.InPopup("Find in Files", "Text to find");
         StackPanel toggles = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Children = { matchCase, words, regex } };
         DockPanel.SetDock(toggles, Dock.Right);

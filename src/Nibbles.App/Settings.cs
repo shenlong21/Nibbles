@@ -20,6 +20,12 @@ internal sealed class Settings
     /// <summary>Whether long lines wrap at the editor's edge instead of running off it.</summary>
     public bool WordWrap { get; set; }
 
+    /// <summary>Whether spaces are drawn as dots and tabs as arrows.</summary>
+    public bool ShowWhitespace { get; set; }
+
+    /// <summary>Whether the editor takes Vim's keys and modes.</summary>
+    public bool VimKeys { get; set; }
+
     /// <summary>Whether connections' passwords may be kept unencrypted where no keyring runs; asked the first time one would be.</summary>
     public bool PlainSecrets { get; set; }
 

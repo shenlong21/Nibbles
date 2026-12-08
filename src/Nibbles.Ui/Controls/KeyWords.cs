@@ -15,6 +15,11 @@ public static class KeyWords
             "," => nameof(Key.OemComma),
             "." => nameof(Key.OemPeriod),
             "`" => nameof(Key.OemTilde),
+            "=" => nameof(Key.OemPlus),
+            "-" => nameof(Key.OemMinus),
+            "0" => nameof(Key.D0),
+            "/" => nameof(Key.OemQuestion),
+            "\\" => nameof(Key.OemPipe),
             var named => named,
         };
         return KeyGesture.Parse(last < 0 ? key : $"{keys[..(last + 1)]}{key}");

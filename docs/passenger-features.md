@@ -17,7 +17,7 @@ Our copy is from `91ab762a2`. Passenger's `Editor` and `Text` have changed a lot
 
 Our copy has no changes of our own, so it is a replacement, then the tests.
 
-## 2. In the editor we already have, not offered (S)
+## 2. In the editor we already have, not offered (S): done
 
 - Move line, duplicate, delete line, join lines, change case, column selection, select all occurrences, matching
   bracket: in the editor, but not in the menu or the palette.
@@ -70,7 +70,7 @@ Commit and push, amend and earlier commit messages (S). History of a file and si
 
 ## 7. Menus
 
-### Right-click menus
+### Right-click menus (done, but for what STATUS names)
 
 Ours were checked by searching the source. The editor's, a file tab's and a changed file's have since been built
 (`docs/STATUS.md`); the table says how things stood before.
@@ -86,20 +86,20 @@ Ours were checked by searching the source. The editor's, a file tab's and a chan
 
 The menu key (Shift+F10) opens the menu of whatever has the focus: take it with these (S).
 
-### The menu bar
+### The menu bar (done, but for what STATUS names)
 
 Ours has most of what applies. Worth adding: File → Recent Folders; View → maximise the bottom panel and hide all
 panels; Window → the open files; Help → release notes, open the log, report a problem (S each). A greyed item in
 Passenger says why it is greyed (S–M).
 
-### The project drop-down
+### The project drop-down (done)
 
 Ours opens the system's folder picker at once. Passenger's drops a menu: New, Open Folder, Open File, Clone
 Repository; then the other open windows, this one ticked; then the recent folders. Its button has a badge with the
 project's two letters. Take: the menu, with Open Folder, Open File, New Window and the recent folders (S). The
 session already keeps the recent folders for the welcome page. Clone Repository (S–M) goes there once built.
 
-### The branch drop-down
+### The branch drop-down (done)
 
 Ours: New branch, then every local and remote branch; choosing one switches to it. Passenger's:
 

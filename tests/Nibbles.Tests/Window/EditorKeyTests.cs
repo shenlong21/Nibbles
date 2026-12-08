@@ -14,6 +14,10 @@ public sealed class EditorKeyTests
     [
         nameof(Shortcuts.Undo), nameof(Shortcuts.Redo), nameof(Shortcuts.Cut), nameof(Shortcuts.Copy), nameof(Shortcuts.Paste),
         nameof(Shortcuts.SelectAll), nameof(Shortcuts.Delete),
+        nameof(Shortcuts.MoveLineUp), nameof(Shortcuts.MoveLineDown), nameof(Shortcuts.DuplicateLine), nameof(Shortcuts.DeleteLine),
+        nameof(Shortcuts.JoinLines), nameof(Shortcuts.LineComment), nameof(Shortcuts.BlockComment), nameof(Shortcuts.NextOccurrence),
+        nameof(Shortcuts.AllOccurrences), nameof(Shortcuts.CaretAbove), nameof(Shortcuts.CaretBelow), nameof(Shortcuts.ColumnMode),
+        nameof(Shortcuts.MatchBracket),
     ];
 
     [Fact]
@@ -40,6 +44,8 @@ public sealed class EditorKeyTests
         "Alt" => "alt",
         "," => "COMMA",
         "`" => "BACK_QUOTE",
+        "=" => "EQUALS",
+        "-" => "MINUS",
         "PageUp" => "PAGE_UP",
         "PageDown" => "PAGE_DOWN",
         _ => part.ToUpperInvariant(),

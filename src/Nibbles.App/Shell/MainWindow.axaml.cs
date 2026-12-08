@@ -22,6 +22,8 @@ using Nibbles.App.Problems;
 using Nibbles.Core.Files;
 using Nibbles.App.LanguageServers;
 
+using Nibbles.App.Modes;
+
 namespace Nibbles.App.Shell;
 
 internal sealed partial class MainWindow : Window
@@ -49,6 +51,7 @@ internal sealed partial class MainWindow : Window
         InitializeComponent();
         Body.ColumnDefinitions[2].Width = new GridLength(Gaps.Tight);
 
+        modes = new ModesController(this, settings);
         tabBar = new TabsController(this, Tabs, AllTabs);
         Tabs.ItemTemplate = TabHeader.Template(tabBar.Close);
         pathBar = new PathBarController(Breadcrumbs, this);
@@ -189,6 +192,7 @@ internal sealed partial class MainWindow : Window
         }
         ShowDocument();
         ShowCaret();
+        modes.Show();
         ShowProblem();
         problems.Follow();
         ShowPreviewButton();

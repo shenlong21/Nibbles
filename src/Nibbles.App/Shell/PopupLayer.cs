@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -7,7 +8,7 @@ using Avalonia.Threading;
 namespace Nibbles.App.Shell;
 
 /// <summary>The layer over the window's body that the popups stand on (Go to File, the command palette, Find in Files): one
-/// at a time, centred under the window's top and kept inside it. A click outside it, or the keys leaving it altogether,
+/// at a time, centred under the window's top or dropped from a button of the title bar, and kept inside it. A click outside it, or the keys leaving it altogether,
 /// closes it; closed, what had the keys as it opened has them again.</summary>
 internal sealed class PopupLayer : Panel
 {
@@ -50,9 +51,12 @@ internal sealed class PopupLayer : Panel
     /// <summary>The popup open, or null.</summary>
     public Control? Open => IsVisible ? host.Content as Control : null;
 
-    /// <summary>Shows a popup in place of any other.</summary>
-    public void Show(Control popup)
+    /// <summary>Shows a popup in place of any other, under <paramref name="under"/>'s left edge where one is given.</summary>
+    public void Show(Control popup, Control? under = null)
     {
+        double? left = under is not null && TopLevel.GetTopLevel(this) is { } top ? under.TranslatePoint(default, top)?.X : null;
+        host.HorizontalAlignment = left is null ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+        host.Margin = left is { } x ? new Thickness(x, Gaps.Hair, 0, 0) : Insets.Under;
         if (!IsVisible)
         {
             had = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();

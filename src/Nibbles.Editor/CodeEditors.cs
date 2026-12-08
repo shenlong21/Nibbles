@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Nibbles.Core.Scripts;
 using Nibbles.Editor.Colouring;
 using Passenger.Editor;
 using Passenger.Text;
@@ -32,7 +31,9 @@ public static class CodeEditors
     /// language's name.</summary>
     public static string Highlight(CodeEditor editor, string path, bool colour = true)
     {
-        editor.LineCommentPrefix = Shells.ForScript(path) is null ? null : "#";
+        Nibbles.Core.Files.Language? language = Nibbles.Core.Files.Languages.Of(path);
+        editor.LineCommentPrefix = language?.LineComment;
+        editor.BlockComment = language?.BlockComment;
         if (!colour)
         {
             // Too large to read through for its colours: the text is plain.
@@ -41,7 +42,7 @@ public static class CodeEditors
         }
         GrammarHighlighter? highlighter = GrammarHighlighter.For(editor.Document, path);
         editor.Highlighter = highlighter;
-        return Nibbles.Core.Files.Languages.Of(path)?.Name ?? highlighter?.Name ?? "Plain text";
+        return language?.Name ?? highlighter?.Name ?? "Plain text";
     }
 
     /// <summary>VS Code's keys, without its chords after Ctrl+K, which is Nibbles' Open Folder.</summary>

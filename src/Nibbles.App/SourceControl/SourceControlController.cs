@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Avalonia.Threading;
+using Nibbles.App.Shell;
 using Nibbles.Core.Files;
 using Nibbles.Editor;
 using Nibbles.Core.SourceControl;
@@ -10,13 +12,15 @@ namespace Nibbles.App.SourceControl;
 /// editors saved. It holds the controls it fills and asks the window for the rest through <see cref="ISourceControlHost"/>.</summary>
 internal sealed class SourceControlController
 {
+    /// <summary>The local branches the drop-down lists before anything is typed.</summary>
+    private const int MostBranches = 10;
+
     private readonly ISourceControlHost host;
     private readonly GitPanel panel;
     private readonly Button branchButton;
     private readonly TextBlock branchName;
     private readonly StatusItem branchStatus;
     private readonly StatusItem changesStatus;
-    private readonly MenuFlyout branches = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
     private string? folder;
     private bool reading;
     private bool readAgain;
@@ -132,20 +136,131 @@ internal sealed class SourceControlController
     /// <summary>Runs a Git operation and says in a dialog why it failed, if it did.</summary>
     public async void Run(Func<Git, Task> operation, bool changesFiles) => Report(await OperateAsync(operation, changesFiles));
 
-    /// <summary>The menu of branches, under the branch button: switch to one, track a remote's, or make a new one.</summary>
+    /// <summary>The branch button's drop-down: the repository's commands, then its branches, narrowed by typing; where there
+    /// is no repository, the offer to make one.</summary>
     public async void ShowBranches()
     {
-        if (await FillBranchesAsync())
+        if (Repository is null)
         {
-            branches.ShowAt(branchButton);
+            host.Drop(branchButton, "Version control", [new Choice("Create Git Repository", host.Folder, CreateRepository)]);
+            return;
+        }
+        IReadOnlyList<string> local, remote;
+        try
+        {
+            (local, remote) = await Repository.BranchesAsync();
+        }
+        catch (GitException failed)
+        {
+            host.Say($"Git: {failed.Message}");
+            return;
+        }
+        host.Drop(branchButton, "Search branches and commands", [.. host.GitCommands, .. Branches(local, remote)]);
+    }
+
+    /// <summary>The branches to choose from: the one checked out and the newest of the others, then a row for each remote.
+    /// The rest are found by typing.</summary>
+    private IEnumerable<Choice> Branches(IReadOnlyList<string> local, IReadOnlyList<string> remote)
+    {
+        string? current = Status?.Branch;
+        List<string> ordered = [.. local.OrderByDescending(branch => branch == current)];
+        for (int i = 0; i < ordered.Count; i++)
+        {
+            string branch = ordered[i];
+            yield return new Choice(branch, branch == current ? "current" : "local", Later(() => ShowBranch(branch, remote: false)))
+            {
+                Apart = i == 0,
+                Hidden = i >= MostBranches,
+            };
+        }
+        bool first = true;
+        foreach (IGrouping<string, string> group in remote.GroupBy(branch => branch.Split('/')[0]))
+        {
+            string name = group.Key;
+            List<string> theirs = [.. group];
+            yield return new Choice(name, theirs.Count == 1 ? "1 remote branch ›" : $"{theirs.Count} remote branches ›",
+                Later(() => host.Drop(branchButton, $"Branches of {name}",
+                    [.. theirs.Select(branch => new Choice(branch, string.Empty, Later(() => ShowBranch(branch, remote: true))))])))
+            {
+                Apart = first,
+            };
+            first = false;
+        }
+        foreach (string branch in remote)
+        {
+            yield return new Choice(branch, "remote", Later(() => ShowBranch(branch, remote: true))) { Hidden = true };
         }
     }
+
+    /// <summary>What can be done with one branch: choosing a branch asks, so a stray click does not switch.</summary>
+    private void ShowBranch(string branch, bool remote)
+    {
+        string? current = Status?.Branch;
+        List<Choice> acts = [];
+        if (branch != current)
+        {
+            acts.Add(new Choice("Switch to it", string.Empty,
+                () => Run(repository => remote ? repository.TrackAsync(branch) : repository.SwitchAsync(branch), true)));
+            acts.Add(new Choice($"Merge into {current}", string.Empty, () => Run(repository => repository.MergeAsync(branch), true)));
+        }
+        acts.Add(new Choice("New branch from it…", string.Empty, () => NewBranch(branch)));
+        if (!remote && branch != current)
+        {
+            acts.Add(new Choice("Delete…", string.Empty, () => Delete(branch)) { Apart = true });
+        }
+        host.Drop(branchButton, branch, acts);
+    }
+
+    public async void NewBranch(string? from = null)
+    {
+        string? name = await Dialogs.AskAsync(host.Owner, from is null ? "New Branch" : $"New Branch from {from}", string.Empty);
+        if (!string.IsNullOrEmpty(name))
+        {
+            Run(repository => repository.CreateBranchAsync(name, from), from is not null);
+        }
+    }
+
+    private async void Delete(string branch)
+    {
+        bool lose = false;
+        try
+        {
+            lose = Repository is not null && !await Repository.IsMergedAsync(branch);
+        }
+        catch (GitException failed)
+        {
+            Report(failed.Message);
+            return;
+        }
+        string asked = lose
+            ? $"{branch} has commits that are not in {Status?.Branch}. Delete it and lose them?"
+            : $"Delete the branch {branch}?";
+        if (await Dialogs.ConfirmAsync(host.Owner, "Delete Branch", asked, "Delete"))
+        {
+            Run(repository => repository.DeleteBranchAsync(branch, lose), false);
+        }
+    }
+
+    private async void CreateRepository()
+    {
+        try
+        {
+            await Git.InitAsync(host.Folder);
+        }
+        catch (GitException failed)
+        {
+            Report(failed.Message);
+        }
+        host.Refresh();
+    }
+
+    /// <summary>A choice that opens the drop-down again, once this one has gone.</summary>
+    private static Action Later(Action show) => () => Dispatcher.UIThread.Post(show);
 
     private void Show()
     {
         panel.Update(Repository, Status, Stashes);
-        branchButton.IsVisible = Status is not null;
-        branchName.Text = Status?.Branch;
+        branchName.Text = Status?.Branch ?? "Version control";
         branchStatus.Text = Status is null ? string.Empty
             : Status.Branch + (Status.Upstream is null ? string.Empty : $"  ↓{Status.Behind} ↑{Status.Ahead}");
         int changed = Status is null ? 0 : Status.Staged.Concat(Status.Unstaged).Select(change => change.Path).Distinct().Count();
@@ -172,6 +287,21 @@ internal sealed class SourceControlController
         if (host.ActiveEditor is { } editor)
         {
             await ReadMarksAsync(editor);
+        }
+    }
+
+    /// <summary>Whether a path is one the repository's <c>.gitignore</c> could name: inside it, and not its top.</summary>
+    public bool CanIgnore(string path) => Repository is not null && !Paths.Same(path, Repository.Root)
+        && FileCopies.Inside(path, Repository.Root);
+
+    /// <summary>Adds a file or folder to the repository's <c>.gitignore</c>.</summary>
+    public void Ignore(string path)
+    {
+        if (CanIgnore(path))
+        {
+            string relative = Path.GetRelativePath(Repository!.Root, path).Replace(Path.DirectorySeparatorChar, '/');
+            string rule = Directory.Exists(path) ? relative + "/" : relative;
+            Run(repository => repository.IgnoreAsync([new GitChange(rule, 'U')]), true);
         }
     }
 
@@ -241,47 +371,6 @@ internal sealed class SourceControlController
         {
             tab.Show([], failed.Message);
         }
-    }
-
-    private async Task<bool> FillBranchesAsync()
-    {
-        if (Repository is null)
-        {
-            return false;
-        }
-        IReadOnlyList<string> local, remote;
-        try
-        {
-            (local, remote) = await Repository.BranchesAsync();
-        }
-        catch (GitException failed)
-        {
-            host.Say($"Git: {failed.Message}");
-            return false;
-        }
-        branches.Items.Clear();
-        branches.Items.Add(ListMenus.Item("New branch…", async () =>
-        {
-            string? name = await Dialogs.AskAsync(host.Owner, "New Branch", string.Empty);
-            if (!string.IsNullOrEmpty(name))
-            {
-                Run(repository => repository.CreateBranchAsync(name), false);
-            }
-        }));
-        branches.Items.Add(new Separator());
-        foreach (string branch in local)
-        {
-            branches.Items.Add(MenuChoice.Of(branch, branch == Status?.Branch, () => Run(repository => repository.SwitchAsync(branch), true)));
-        }
-        if (remote.Count > 0)
-        {
-            branches.Items.Add(new Separator());
-        }
-        foreach (string branch in remote)
-        {
-            branches.Items.Add(ListMenus.Item(branch, () => Run(repository => repository.TrackAsync(branch), true)));
-        }
-        return true;
     }
 
     private async void Report(string? failed)

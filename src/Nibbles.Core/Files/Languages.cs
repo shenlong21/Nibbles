@@ -21,6 +21,12 @@ public sealed record Language(string Id, string Name, IReadOnlyList<string> Exte
     /// <summary>Its id in the language server protocol (<c>shellscript</c>), its own id where that is the same.</summary>
     public string? ProtocolId { get; init; }
 
+    /// <summary>What starts a comment to a line's end, if it has one.</summary>
+    public string? LineComment { get; init; }
+
+    /// <summary>What a comment of any length is written between, if it has that.</summary>
+    public (string Start, string End)? BlockComment { get; init; }
+
     /// <summary>The shell a file of it runs in (Run Script, the gutter's run mark), if it runs.</summary>
     public ShellType? Runs { get; init; }
 
@@ -40,27 +46,27 @@ public static class Languages
 {
     public static IReadOnlyList<Language> All { get; } =
     [
-        new("powershell", "PowerShell", [".ps1"], "PowerShell", "blue") { Server = "powershell", Runs = ShellType.PowerShell },
-        new("powershell-module", "PowerShell Module", [".psm1", ".psd1"], "PowerShell", "blue") { Server = "powershell", ProtocolId = "powershell" },
-        new("bash", "Shell Script", [".sh", ".bash"], "Terminal", "green") { Server = "bash", ProtocolId = "shellscript", Runs = ShellType.GitBash },
-        new("zsh", "Zsh", [".zsh"], "Terminal", "green") { Server = "bash", ProtocolId = "shellscript" },
-        new("batch", "Batch", [".cmd", ".bat"], "Terminal", "green"),
-        new("markdown", "Markdown", [".md", ".markdown"], "Markdown", "blue") { Markdown = true },
+        new("powershell", "PowerShell", [".ps1"], "PowerShell", "blue") { Server = "powershell", Runs = ShellType.PowerShell, LineComment = "#", BlockComment = ("<#", "#>") },
+        new("powershell-module", "PowerShell Module", [".psm1", ".psd1"], "PowerShell", "blue") { Server = "powershell", ProtocolId = "powershell", LineComment = "#", BlockComment = ("<#", "#>") },
+        new("bash", "Shell Script", [".sh", ".bash"], "Terminal", "green") { Server = "bash", ProtocolId = "shellscript", Runs = ShellType.GitBash, LineComment = "#" },
+        new("zsh", "Zsh", [".zsh"], "Terminal", "green") { Server = "bash", ProtocolId = "shellscript", LineComment = "#" },
+        new("batch", "Batch", [".cmd", ".bat"], "Terminal", "green") { LineComment = "REM" },
+        new("markdown", "Markdown", [".md", ".markdown"], "Markdown", "blue") { Markdown = true, BlockComment = ("<!--", "-->") },
         new("json", "JSON", [".json"], "Json", "cyan") { Server = "json", Json = true },
-        new("jsonc", "JSON with Comments", [".jsonc"], "Json", "cyan") { Server = "json", Json = true, Comments = true },
-        new("yaml", "YAML", [".yml", ".yaml"], "Yaml", "red") { Server = "yaml" },
-        new("csharp", "C#", [".cs"], "CSharp", "blue"),
-        new("msbuild", "MSBuild", [".csproj", ".props", ".targets", ".sln", ".slnx"], "Stack", "purple"),
-        new("toml", "TOML", [".toml"], "Config", "yellow"),
-        new("ini", "INI", [".ini"], "Config", "yellow"),
-        new("dotenv", "Environment", [".env"], "Config", "yellow"),
-        new("config", "Config", [".config"], "Config", "yellow"),
-        new("xml", "XML", [".xml", ".axaml", ".xaml"], "Code", "yellow"),
-        new("html", "HTML", [".html"], "Code", "yellow"),
-        new("javascript", "JavaScript", [".js"], "Code", "yellow"),
-        new("typescript", "TypeScript", [".ts"], "Code", "yellow"),
-        new("python", "Python", [".py"], "Code", "yellow"),
-        new("git", "Git", [], "Git", "red") { FileNames = [".gitignore", ".gitattributes", ".gitmodules"] },
+        new("jsonc", "JSON with Comments", [".jsonc"], "Json", "cyan") { Server = "json", Json = true, Comments = true, LineComment = "//", BlockComment = ("/*", "*/") },
+        new("yaml", "YAML", [".yml", ".yaml"], "Yaml", "red") { Server = "yaml", LineComment = "#" },
+        new("csharp", "C#", [".cs"], "CSharp", "blue") { LineComment = "//", BlockComment = ("/*", "*/") },
+        new("msbuild", "MSBuild", [".csproj", ".props", ".targets", ".sln", ".slnx"], "Stack", "purple") { BlockComment = ("<!--", "-->") },
+        new("toml", "TOML", [".toml"], "Config", "yellow") { LineComment = "#" },
+        new("ini", "INI", [".ini"], "Config", "yellow") { LineComment = ";" },
+        new("dotenv", "Environment", [".env"], "Config", "yellow") { LineComment = "#" },
+        new("config", "Config", [".config"], "Config", "yellow") { BlockComment = ("<!--", "-->") },
+        new("xml", "XML", [".xml", ".axaml", ".xaml"], "Code", "yellow") { BlockComment = ("<!--", "-->") },
+        new("html", "HTML", [".html"], "Code", "yellow") { BlockComment = ("<!--", "-->") },
+        new("javascript", "JavaScript", [".js"], "Code", "yellow") { LineComment = "//", BlockComment = ("/*", "*/") },
+        new("typescript", "TypeScript", [".ts"], "Code", "yellow") { LineComment = "//", BlockComment = ("/*", "*/") },
+        new("python", "Python", [".py"], "Code", "yellow") { LineComment = "#" },
+        new("git", "Git", [], "Git", "red") { FileNames = [".gitignore", ".gitattributes", ".gitmodules"], LineComment = "#" },
         new("image", "Image", [".png", ".jpg", ".jpeg", ".gif", ".ico", ".svg"], "Image", "purple"),
         new("archive", "Archive", [".zip", ".gz", ".7z", ".nupkg"], "Archive", "grey"),
         new("binary", "Binary", [".exe", ".dll", ".pdb"], "Binary", "grey"),

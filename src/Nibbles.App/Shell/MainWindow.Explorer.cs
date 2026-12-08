@@ -20,4 +20,18 @@ internal sealed partial class MainWindow : IExplorerHost
     bool IExplorerHost.CanLeave() => tabBar.CanLeave();
 
     void IExplorerHost.Try(Action work) => Try(work);
+
+    void IExplorerHost.Say(string text) => StatusBar.Said = text;
+
+    void IExplorerHost.CopyText(string text) => CopyText(text);
+
+    void IExplorerHost.ShowInFileManager(string path) => ShowInFileManager(path);
+
+    void IExplorerHost.TerminalHere(string folder) => TerminalHere(folder);
+
+    void IExplorerHost.FindIn(string folder) => search.Start(null, folder);
+
+    bool IExplorerHost.CanIgnore(string path) => scm.CanIgnore(path);
+
+    void IExplorerHost.Ignore(string path) => scm.Ignore(path);
 }

@@ -38,6 +38,20 @@ internal sealed partial class MainWindow : ISourceControlHost
 
     void ISourceControlHost.Redecorate() => explorer.Redecorate();
 
+    void ISourceControlHost.Drop(Control under, string placeholder, IReadOnlyList<Choice> choices) =>
+        commandBox.Open(placeholder, choices, searchNote: false, under);
+
+    IEnumerable<Choice> ISourceControlHost.GitCommands
+    {
+        get
+        {
+            Actions a = actions;
+            return new[] { a.Pull, a.Fetch, a.NewBranch, a.Commit, a.Push, a.StashAll, a.PopStash }
+                .Where(action => action.Can())
+                .Select(action => new Choice(action.Name, action.Keys ?? string.Empty, action.Run));
+        }
+    }
+
     /// <summary>Opens a file in an editor tab, on a line.</summary>
     private void OpenFileAt(string path, int line)
     {
