@@ -94,6 +94,51 @@ public sealed class GitTests : IAsyncLifetime
         Assert.Equal([new GitChange("a file.txt", 'M')], (await git.StatusAsync()).Unstaged);
     }
 
+    [Theory]
+    // Changed, added and removed lines; at the start, in the middle and at the end; with and without a last line break.
+    [InlineData("one\ntwo\nthree\n", "one\n2\nthree\n", 2)]
+    [InlineData("one\ntwo\nthree\n", "one\ntwo\nmore\nand more\nthree\n", 3)]
+    [InlineData("one\ntwo\nthree\n", "one\nthree\n", 1)]
+    [InlineData("one\ntwo\nthree\n", "two\nthree\n", 1)]
+    [InlineData("one\ntwo\nthree\n", "one\ntwo\n", 2)]
+    [InlineData("one\ntwo\nthree\n", "one\ntwo\nthree\nfour\n", 4)]
+    [InlineData("one\ntwo", "one\n2", 2)]
+    [InlineData("one\ntwo", "one", 1)]
+    [InlineData("one\ntwo\n", "one\ntwo", 2)]
+    [InlineData("one\ntwo", "one\ntwo\n", 2)]
+    [InlineData("one\r\ntwo\r\nthree\r\n", "one\r\n2\r\nthree\r\n", 2)]
+    public async Task PuttingAChangeBackGivesTheStagedTextAgain(string staged, string now, int line)
+    {
+        Run(Work, "config", "core.autocrlf", "false");
+        Write("lines.txt", staged);
+        await git.StageAllAsync();
+        Write("lines.txt", now);
+
+        ChangeHunk hunk = ChangeHunk.At(await git.HunksAsync(Path.Combine(Work, "lines.txt")), line)!;
+        (int start, int length, string back) = hunk.Restore(now, now.Contains("\r\n") ? "\r\n" : "\n");
+
+        Assert.Equal(staged, now.Remove(start, length).Insert(start, back));
+    }
+
+    [Fact]
+    public async Task AFilesHistoryIsFollowedThroughARename()
+    {
+        File.Move(Path.Combine(Work, "old.txt"), Path.Combine(Work, "new name.txt"));
+        await git.StageAllAsync();
+        await git.CommitAsync("renamed");
+        Write("new name.txt", "some text to be recognised\nafter a rename\nand more\n");
+        await git.StageAllAsync();
+        await git.CommitAsync("added to");
+
+        IReadOnlyList<GitCommit> commits = await git.FileHistoryAsync(Path.Combine(Work, "new name.txt"), 10);
+
+        Assert.Equal(["added to", "renamed", "first"], commits.Select(commit => commit.Subject));
+        Assert.Equal(["new name.txt", "new name.txt", "old.txt"], commits.Select(commit => commit.Change.Path));
+        Assert.Equal([DiffKind.Same, DiffKind.Same, DiffKind.Added], (await git.CommitDiffAsync(commits[0])).Select(line => line.Kind));
+        Assert.All(await git.CommitDiffAsync(commits[2]), line => Assert.Equal(DiffKind.Added, line.Kind));
+        Assert.Equal("some text to be recognised\nafter a rename\n", await git.TextAtAsync(commits[2]));
+    }
+
     [Fact]
     public async Task APathThatLooksLikeAPatternNamesOnlyItself()
     {

@@ -49,6 +49,10 @@ internal sealed class ChangesPage : DockPanel
     /// <summary>The last commit's message while Amend has put it in the box.</summary>
     private string? filled;
 
+    /// <summary>Set while the list is made again: for that moment nothing is chosen, and a button disabled even for a moment
+    /// loses the press on it.</summary>
+    private bool filling;
+
     public ChangesPage(GitPanel panel)
     {
         this.panel = panel;
@@ -131,6 +135,7 @@ internal sealed class ChangesPage : DockPanel
     {
         HashSet<string> selected = [.. Chosen.Select(node => node.Key)];
         Vector scrolled = list.Scroll?.Offset ?? default;
+        filling = true;
         list.Items.Clear();
         boxes.Clear();
         if (panel.Status is { } status)
@@ -147,11 +152,16 @@ internal sealed class ChangesPage : DockPanel
         }
         nothing.IsVisible = list.ItemCount == 0;
         list.Scroll?.Offset = scrolled;
+        filling = false;
         Enable();
     }
 
     public void Enable()
     {
+        if (filling)
+        {
+            return;
+        }
         refresh.IsEnabled = !panel.Busy;
         rollback.IsEnabled = !panel.Busy && Discardable() is { Count: > 0 } files && files.All(Git.CanDiscard);
         diff.IsEnabled = Front?.File is not null;

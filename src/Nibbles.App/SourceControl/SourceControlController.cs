@@ -17,6 +17,7 @@ internal sealed class SourceControlController
     private const int MostBranches = 10;
 
     private readonly ISourceControlHost host;
+    private readonly Settings settings;
     private readonly GitPanel panel;
     private readonly Button branchButton;
     private readonly TextBlock branchName;
@@ -30,6 +31,7 @@ internal sealed class SourceControlController
         StatusItem branchStatus, StatusItem changesStatus, Settings settings)
     {
         this.host = host;
+        this.settings = settings;
         this.panel = panel;
         this.branchButton = branchButton;
         this.branchName = branchName;
@@ -108,6 +110,58 @@ internal sealed class SourceControlController
         }
         while (readAgain);
         reading = false;
+    }
+
+    /// <summary>Shows what can be done with the change on a line (from zero) of an editor's file.</summary>
+    public async void ShowChange(EditorTab tab, int line)
+    {
+        if (await ChangeOnAsync(tab, line) is { } hunk)
+        {
+            ChangeCard.Show(tab.Editor, hunk, () => Discard(tab, hunk), () => OpenDiff(new GitChange(Repository!.Relative(tab.Path), 'M'), staged: false));
+        }
+    }
+
+    /// <summary>Puts back the staged lines of the change at the caret of the tab in front: an editor's or a diff's.</summary>
+    public async void DiscardAtCaret()
+    {
+        if (host.ActiveEditor is { } tab)
+        {
+            if (await ChangeOnAsync(tab, tab.Editor.CaretPosition.Line) is { } hunk)
+            {
+                Discard(tab, hunk);
+            }
+        }
+        else if (host.ActiveDiff is { } diff && diff.DiscardAtCaret())
+        {
+            Read();
+        }
+    }
+
+    /// <summary>The change on a line, the file saved first so that Git compares what is shown.</summary>
+    private async Task<ChangeHunk?> ChangeOnAsync(EditorTab tab, int line)
+    {
+        tab.Save();
+        if (Repository is null || tab.IsDirty)
+        {
+            return null;
+        }
+        try
+        {
+            return ChangeHunk.At(await Repository.HunksAsync(tab.Path), line + 1);
+        }
+        catch (GitException)
+        {
+            return null;
+        }
+    }
+
+    private async void Discard(EditorTab tab, ChangeHunk hunk)
+    {
+        if (tab.Discard(hunk))
+        {
+            await ReadMarksAsync(tab);
+            Read();
+        }
     }
 
     /// <summary>Marks an editor's gutter with what changed in its file.</summary>
@@ -342,7 +396,7 @@ internal sealed class SourceControlController
         }
         host.SaveAll();
         string path = Path.GetFullPath(Path.Combine(Repository.Root, change.Path));
-        DiffTab tab = host.OpenTabs.OfType<DiffTab>().FirstOrDefault(open => open.Version is null && open.Path == path && open.Staged == staged)
+        DiffTab tab = host.OpenTabs.OfType<DiffTab>().FirstOrDefault(open => open.IsCurrent && open.Path == path && open.Staged == staged)
             ?? Opened(new DiffTab(path, change, staged, host.FontSize));
         host.Show(tab);
         await ReadDiffAsync(tab);
@@ -361,9 +415,29 @@ internal sealed class SourceControlController
         await ReadDiffAsync(tab);
     }
 
+    /// <summary>Opens what a commit changed in a file.</summary>
+    public async void OpenCommit(GitCommit commit)
+    {
+        if (Repository is null)
+        {
+            return;
+        }
+        string path = Path.GetFullPath(Path.Combine(Repository.Root, commit.Change.Path));
+        DiffTab tab = host.OpenTabs.OfType<DiffTab>().FirstOrDefault(open => open.Commit?.Hash == commit.Hash && open.Change.Path == commit.Change.Path)
+            ?? Opened(new DiffTab(path, commit.Change, staged: false, host.FontSize, commit: commit));
+        host.Show(tab);
+        await ReadDiffAsync(tab);
+    }
+
     private DiffTab Opened(DiffTab tab)
     {
         tab.OpenFileRequested += host.OpenFileAt;
+        tab.SideBySide = settings.DiffSideBySide;
+        tab.SideBySideChosen += side =>
+        {
+            settings.DiffSideBySide = side;
+            settings.Save();
+        };
         tab.Written += (before, after) =>
         {
             host.Keep(tab.Path, before, VersionKind.Opened);
@@ -374,6 +448,18 @@ internal sealed class SourceControlController
 
     private async Task ReadDiffAsync(DiffTab tab)
     {
+        if (Repository is not null && tab.Commit is { } commit)
+        {
+            try
+            {
+                tab.Show(await Repository.CommitDiffAsync(commit), "No text to compare: a binary or empty file, or a change of name alone.");
+            }
+            catch (Exception failed) when (failed is GitException or IOException)
+            {
+                tab.Show([], failed.Message);
+            }
+            return;
+        }
         if (Repository is not null && tab.Stash is { } stash)
         {
             // A stash does not change: what it holds of the file is read as it was saved.

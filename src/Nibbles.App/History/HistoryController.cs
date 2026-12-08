@@ -3,6 +3,7 @@ using Avalonia.Threading;
 using Nibbles.App.SourceControl;
 using Nibbles.Core.Files;
 using Nibbles.Core.History;
+using Nibbles.Core.SourceControl;
 using Nibbles.Core.State;
 using Nibbles.Core.Text;
 using Nibbles.Editor;
@@ -19,6 +20,13 @@ internal sealed class HistoryController
     private readonly FileHistory history = new(DataFolder.Of("history"));
     private string? listed;
 
+    /// <summary>The file whose commits are listed, and a count that tells a late answer of Git's from the latest.</summary>
+    private string? committed;
+    private int reading;
+
+    /// <summary>The commits a file's history goes back.</summary>
+    private const int MostCommits = 200;
+
     public HistoryController(IHistoryHost host, HistoryView view, Settings settings)
     {
         this.host = host;
@@ -32,6 +40,12 @@ internal sealed class HistoryController
             }
         };
         view.AttachedToVisualTree += (_, _) => Dispatcher.UIThread.Post(Refresh);
+        view.TabChosen += Refresh;
+        view.CommitRequested += commit => host.ShowCommit(commit);
+        view.CommitCompareRequested += commit => WithText(commit, (path, text) =>
+            Compare(path, commit.Hash, commit.ShortHash, text, () => RestoreText(path, text, commit.ShortHash)));
+        view.CommitRestoreRequested += commit => WithText(commit, (path, text) => RestoreText(path, text, commit.ShortHash));
+        view.CopyHashRequested += commit => host.CopyText(commit.Hash);
         view.CompareRequested += Compare;
         view.RestoreRequested += version =>
         {
@@ -83,6 +97,20 @@ internal sealed class HistoryController
         }
     }
 
+    /// <summary>Opens the window's Git tab, with the commits of the file in front.</summary>
+    public void ShowCommits()
+    {
+        view.ShowCommitsTab();
+        Refresh();
+    }
+
+    /// <summary>Opens the window's Local tab.</summary>
+    public void ShowVersions()
+    {
+        view.ShowVersionsTab();
+        Refresh();
+    }
+
     /// <summary>Lists the versions of the file now in front, where the window is on screen.</summary>
     public void Refresh()
     {
@@ -92,15 +120,66 @@ internal sealed class HistoryController
         }
         // A comparison in front is of the file already listed.
         listed = host.Current?.Path ?? (host.OpenTabs.Any() ? listed : null);
+        if (view.ShowsCommits)
+        {
+            ReadCommits();
+            return;
+        }
         view.Show(listed is null ? [] : history.Of(listed),
             !settings.KeepHistory ? "Local history is off. Turn it on in Settings."
             : listed is null ? "Open a file to see its earlier versions."
             : "No earlier versions yet.");
     }
 
+    private async void ReadCommits()
+    {
+        int mine = ++reading;
+        string? path = listed;
+        if (host.Repository is not { } repository || path is null)
+        {
+            view.ShowCommits([], path is null ? "Open a file to see its commits." : "This folder is not in a Git repository.");
+            return;
+        }
+        // Another file's commits are not left under this one's name while Git reads.
+        if (committed is null || !Paths.Same(committed, path))
+        {
+            view.ShowCommits([], "Reading…");
+        }
+        IReadOnlyList<GitCommit> commits = FileCopies.Inside(path, repository.Root) ? await repository.FileHistoryAsync(path, MostCommits) : [];
+        if (mine == reading)
+        {
+            committed = path;
+            view.ShowCommits(commits, "No commits of this file yet.");
+        }
+    }
+
+    /// <summary>Reads the listed file as a commit left it, in the line endings it has now.</summary>
+    private async void WithText(GitCommit commit, Action<string, string> then)
+    {
+        if (host.Repository is not { } repository || listed is not { } path || host.Open(path) is not { } editor)
+        {
+            return;
+        }
+        try
+        {
+            string text = (await repository.TextAtAsync(commit)).ReplaceLineEndings(editor.Editor.Text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n");
+            // Git's output is read as UTF-8: what could not be must not be written back.
+            if (text.Contains('\uFFFD'))
+            {
+                host.Say("That version is not UTF-8 text, so it is shown only as what its commit changed.");
+                return;
+            }
+            then(path, text);
+        }
+        catch (GitException failed)
+        {
+            host.Say(failed.Message);
+        }
+    }
+
     private void Compare(FileVersion version)
     {
-        if (listed is not { } path || host.Open(path) is not { } editor)
+        if (listed is not { } path)
         {
             return;
         }
@@ -109,8 +188,18 @@ internal sealed class HistoryController
             host.Say("That version cannot be read any more.");
             return;
         }
-        DiffTab tab = host.OpenTabs.OfType<DiffTab>().FirstOrDefault(open => open.Version == version.Hash && Paths.Same(open.Path, path))
-            ?? Opened(new DiffTab(path, version.Hash, HistoryView.When(version), () => Restore(path, version), host.FontSize));
+        Compare(path, version.Hash, HistoryView.When(version), text, () => Restore(path, version));
+    }
+
+    /// <summary>Puts an earlier text of a file beside it as it is now.</summary>
+    private void Compare(string path, string key, string when, string text, Action restore)
+    {
+        if (host.Open(path) is not { } editor)
+        {
+            return;
+        }
+        DiffTab tab = host.OpenTabs.OfType<DiffTab>().FirstOrDefault(open => open.Version == key && Paths.Same(open.Path, path))
+            ?? Opened(new DiffTab(path, key, when, restore, host.FontSize));
         string current = editor.Editor.Text;
         host.Show(tab);
         tab.Show(VersionDiff.Of(text, current), "The file is the same as this version.");
@@ -119,17 +208,33 @@ internal sealed class HistoryController
     private DiffTab Opened(DiffTab tab)
     {
         tab.OpenFileRequested += (path, line) => host.Open(path)?.Go(line, 1, 0);
+        tab.SideBySide = settings.DiffSideBySide;
+        tab.SideBySideChosen += side =>
+        {
+            settings.DiffSideBySide = side;
+            settings.Save();
+        };
         return tab;
     }
 
     private void Restore(string path, FileVersion version)
     {
-        if (history.Read(path, version) is not { } text || host.Open(path) is not { } editor)
+        if (history.Read(path, version) is not { } text)
         {
             host.Say("That version cannot be restored.");
             return;
         }
-        host.Say(editor.Restore(text) ? $"Restored {Path.GetFileName(path)} as it was at {HistoryView.When(version)}."
+        RestoreText(path, text, HistoryView.When(version));
+    }
+
+    private void RestoreText(string path, string text, string when)
+    {
+        if (host.Open(path) is not { } editor)
+        {
+            host.Say("That version cannot be restored.");
+            return;
+        }
+        host.Say(editor.Restore(text) ? $"Restored {Path.GetFileName(path)} as it was at {when}."
             : editor.Problem ?? "This file cannot be edited here.");
     }
 }

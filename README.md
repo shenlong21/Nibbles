@@ -29,8 +29,7 @@ Download the package for your system from the [releases](https://github.com/shen
 - **Markdown:** a full-width rendered preview with tables, task lists and images (Ctrl+Shift+V).
 - **Terminal:** PowerShell and Git Bash tabs (on Linux your own shell, bash and pwsh), in a panel or among the editor tabs. Run a script, or the selected lines,
   from the gutter.
-- **Git:** tick the files to commit, amend, commit and push, fetch, pull, branches, diffs inline, change marks in the
-  margin. A Stashes tab opens each stash to its files, and pops, applies or drops it.
+- **Git:** tick the files to commit, amend, commit and push, fetch, pull, branches, diffs inline or side by side, change\n  marks in the margin (a click discards one change), a file's history. A Stashes tab opens each stash to its files, and pops, applies or drops it.
 - **Connections:** saved SSH servers for each folder. One click opens a terminal logged in, with the password supplied for
   you and a Copy password button. The password is never in the project folder: Windows encrypts it; on Linux the system's
   keyring keeps it (GNOME Keyring, KWallet, KeePassXC). Where no keyring runs, Nibbles asks once whether to keep it

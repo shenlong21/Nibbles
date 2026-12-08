@@ -92,7 +92,9 @@ place, so the look stays alike from one window to the next.
 - Status, diff, stage, commit, fetch, pull, push; switch and create branches.
 - Stash (new files included, with an optional name). A stash opens to the files it holds, each shown as a diff, and is
   applied (kept), popped or dropped.
-- Diffs are inline by default. Side-by-side is optional.
+- Diffs are inline by default. Side-by-side is a switch on the diff, read only.
+- One change can be discarded, from its bar in the margin, from a diff or with Ctrl+Alt+Z.
+- A file's history: the commits that changed it, what each changed, and that version compared or restored.
 - Change marks in the editor margin.
 - In the panel, a row is the file's tick box, icon, name, folder set back and status letter at the end. Ctrl or
   Shift+click picks several files; Space ticks them.

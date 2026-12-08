@@ -51,6 +51,9 @@ internal interface ISourceControlHost
     /// <summary>Marks the explorer's files again from the decorations.</summary>
     void Redecorate();
 
+    /// <summary>The diff in front, or null where something else is.</summary>
+    DiffTab? ActiveDiff { get; }
+
     /// <summary>Has Local History keep a text of a file.</summary>
     void Keep(string path, string text, VersionKind kind);
 

@@ -42,6 +42,7 @@ internal static class Shortcuts
     public const string GoToDefinition = "F12";
     public const string FindUsages = "Shift+F12";
     public const string GoToSymbol = "Ctrl+Shift+O";
+    public const string DiscardChange = "Ctrl+Alt+Z";
     public const string Back = "Alt+Left";
     public const string Forward = "Alt+Right";
     public const string RenameSymbol = "F2";

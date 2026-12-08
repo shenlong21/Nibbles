@@ -33,6 +33,51 @@ internal sealed class DiffTab : ITab
 
     public bool Pinned { get; set; }
 
+    private SideBySideView? sides;
+
+    /// <summary>Raised when the person changes between the inline view and the two columns.</summary>
+    public event Action<bool>? SideBySideChosen;
+
+    /// <summary>Whether the diff is shown in two columns, read only, instead of inline.</summary>
+    public bool SideBySide
+    {
+        get => sides is not null;
+        set
+        {
+            if (value == SideBySide)
+            {
+                return;
+            }
+            Save();
+            if (value)
+            {
+                sides = new SideBySideView(Path, editor.FontSize);
+                host.Children.Remove(editor);
+                host.Children.Add(sides);
+                sides.Show(lines, whenEmpty);
+            }
+            else
+            {
+                host.Children.Remove(sides!);
+                host.Children.Add(editor);
+                sides = null;
+            }
+            ShowBanner();
+        }
+    }
+
+    private string whenEmpty = string.Empty;
+
+    private (string, Action) Layout => (SideBySide ? "Inline" : "Side by side", () =>
+    {
+        SideBySide = !SideBySide;
+        SideBySideChosen?.Invoke(SideBySide);
+    });
+
+    /// <summary>The line of <see cref="lines"/> the caret is on, whichever view shows it.</summary>
+    private int CaretRow => sides is null ? editor.CaretPosition.Line
+        : sides.Current is { } line ? lines.IndexOf(line) : -1;
+
     /// <summary>An earlier version of a file beside it as it is now, from Local History; read only, with a way back.</summary>
     public DiffTab(string path, string version, string when, Action restore, double fontSize)
         : this(path, new GitChange(path, 'M'), staged: false, fontSize, version: version)
@@ -45,11 +90,18 @@ internal sealed class DiffTab : ITab
     /// <summary>Raised with the file's text before and after its edits are written here, for Local History.</summary>
     public event Action<string, string>? Written;
 
+    /// <summary>The commit whose change this shows, or null.</summary>
+    public GitCommit? Commit { get; }
+
+    /// <summary>Whether this is a change of the working tree or of the index, and not of the past.</summary>
+    public bool IsCurrent => Version is null && Stash is null && Commit is null;
+
     /// <summary>The Local History version this compares with, or null for a change of Git's.</summary>
     public string? Version { get; }
 
-    public DiffTab(string path, GitChange change, bool staged, double fontSize, GitStash? stash = null, string? version = null)
+    public DiffTab(string path, GitChange change, bool staged, double fontSize, GitStash? stash = null, string? version = null, GitCommit? commit = null)
     {
+        Commit = commit;
         Version = version;
         Stash = stash;
         Path = path;
@@ -72,7 +124,7 @@ internal sealed class DiffTab : ITab
     public event Action<string, int>? OpenFileRequested;
 
     /// <summary>Whether the text can be edited here: only the working tree's changes to a file that is there.</summary>
-    public bool CanEdit => Version is null && Stash is null && !Staged && Change.Letter != 'D' && File.Exists(Path);
+    public bool CanEdit => IsCurrent && !Staged && Change.Letter != 'D' && File.Exists(Path);
 
     private void ShowBanner()
     {
@@ -81,23 +133,73 @@ internal sealed class DiffTab : ITab
             if (restore is not null)
             {
                 banner.Show($"What changed since {when}. Restoring puts that version back, and can be undone.", BannerKind.Notice,
-                    ("Restore this version", restore), ("Open file", () => OpenFileRequested?.Invoke(Path, CaretLine())));
+                    ("Restore this version", restore), Layout, ("Open file", () => OpenFileRequested?.Invoke(Path, CaretLine())));
             }
             return;
         }
-        string text = Stash is not null ? "This is what the stash holds, and it cannot be edited."
+        string text = Commit is not null ? $"What commit {Commit.ShortHash} changed: {Commit.Subject}"
+            : Stash is not null ? "This is what the stash holds, and it cannot be edited."
             : Staged ? "Staged changes cannot be edited here. Unstage them, or open the file."
             : !CanEdit ? "This file is not in the folder any more."
+            : SideBySide ? "To edit here, change to the inline view."
             : "You can edit the lines that are in the file here: the changes are saved as you type.";
-        banner.Show(text, BannerKind.Notice, [.. File.Exists(Path)
-            ? [("Open file", (Action)(() => OpenFileRequested?.Invoke(Path, CaretLine())))]
-            : Array.Empty<(string, Action)>()]);
+        List<(string, Action)> buttons = [];
+        if (CanEdit)
+        {
+            buttons.Add(("Discard change", () => DiscardAtCaret()));
+        }
+        buttons.Add(Layout);
+        if (File.Exists(Path))
+        {
+            buttons.Add(("Open file", () => OpenFileRequested?.Invoke(Path, CaretLine())));
+        }
+        banner.Show(text, BannerKind.Notice, [.. buttons]);
+    }
+
+    /// <summary>Puts back the staged lines of the change the caret is in or just after, and saves the file; false where
+    /// there is no change there. Local History keeps what the file held.</summary>
+    public bool DiscardAtCaret()
+    {
+        Save();
+        if (!CanEdit || dirty || file is null)
+        {
+            return false;
+        }
+        int at = CaretRow;
+        if (!Differs(at) && !Differs(--at))
+        {
+            return false;
+        }
+        int first = at, end = at + 1;
+        while (Differs(first - 1))
+        {
+            first--;
+        }
+        while (Differs(end))
+        {
+            end++;
+        }
+        List<DiffLine> kept = [.. lines.Take(first),
+            .. lines.Skip(first).Take(end - first).Where(line => line.Kind == DiffKind.Removed).Select(line => line with { Kind = DiffKind.Same }),
+            .. lines.Skip(end)];
+        lines = kept;
+        loading = true;
+        editor.Document.Rewrite(0, editor.Document.Snapshot.Length, string.Join('\n', kept.Select(line => line.Text)));
+        loading = false;
+        editor.CaretOffset = editor.Document.Snapshot.GetOffset(new TextPosition(Math.Min(first, editor.Document.Snapshot.LineCount - 1), 0));
+        TintLines();
+        sides?.Show(lines, this.whenEmpty);
+        dirty = true;
+        Save();
+        return !dirty;
+
+        bool Differs(int line) => line >= 0 && line < lines.Count && lines[line].Kind != DiffKind.Same;
     }
 
     /// <summary>The line of the file the caret is on: the diff's own numbering counts the removed lines.</summary>
     private int CaretLine()
     {
-        for (int number = editor.CaretPosition.Line + 1; number >= 1; number--)
+        for (int number = CaretRow + 1; number >= 1; number--)
         {
             if (Line(number)?.After is { } after)
             {
@@ -120,7 +222,7 @@ internal sealed class DiffTab : ITab
 
     public bool IsDirty => dirty;
 
-    public string Title => $"{System.IO.Path.GetFileName(Path)} ({when ?? (Stash is { } stash ? stash.Name : Staged ? "staged" : "changes")})";
+    public string Title => $"{System.IO.Path.GetFileName(Path)} ({when ?? Commit?.ShortHash ?? (Stash is { } stash ? stash.Name : Staged ? "staged" : "changes")})";
 
     public Geometry Glyph => FileLook.File(Path).Glyph;
 
@@ -130,11 +232,16 @@ internal sealed class DiffTab : ITab
 
     public double FontSize
     {
-        set => editor.FontSize = value;
+        set
+        {
+            editor.FontSize = value;
+            sides?.FontSize = value;
+        }
     }
 
     public void Show(IReadOnlyList<DiffLine> diff, string whenEmpty)
     {
+        this.whenEmpty = whenEmpty;
         // What was typed since the last save is the newer text: the next save brings a fresh diff.
         if (dirty || (diff.Count > 0 && diff.SequenceEqual(lines)))
         {
@@ -152,6 +259,7 @@ internal sealed class DiffTab : ITab
         loading = false;
         LoadFile();
         TintLines();
+        sides?.Show(lines, whenEmpty);
         if (first)
         {
             if (diff.ToList().FindIndex(line => line.Kind != DiffKind.Same) is var changed and > 0)

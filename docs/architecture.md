@@ -82,7 +82,7 @@ The window does none of a feature's work. A feature that is only a view (`Welcom
 | `FindInFiles/` | `SearchController` | `ISearchHost` | find in files |
 | `Results/` | `ResultsController` | `IResultsHost` | the Find window: kept searches and usages |
 | `Structure/` | `StructureController` | `IStructureHost` | the Structure window |
-| `History/` | `HistoryController` | `IHistoryHost` | Local History: keeping versions (`FileHistory` in Core), its window, comparing and restoring |
+| `History/` | `HistoryController` | `IHistoryHost` | the History window: Local History (versions kept by Core's `FileHistory`) and a file's Git commits; comparing and restoring |
 | `Explorer/` | `ExplorerController` | `IExplorerHost` | the tree and its filter (`ExplorerView`), new, rename and delete |
 | `Docking/` | `ToolHost` | | the tool windows: each a `ToolWindow` (id in `ToolWindowIds`, title, icon, view, header buttons, place); the `Stripe` (side windows at its top, bottom ones at its foot), the side panel's `ToolPane` and the bottom panel (one window at a time, at the height it was left at) are made from them |
 | `LanguageServers/` | `LanguageServersController` | `ILanguageServersHost` | a file's server, installing one, definitions, rename, format |

@@ -26,6 +26,7 @@ internal sealed partial class MainWindow : ITabsHost
     void ITabsHost.Opened(EditorTab tab)
     {
         history.Watch(tab);
+        tab.ChangePressed += line => scm.ShowChange(tab, line);
         problems.Watch(tab);
         languageServers.Attach(tab);
     }

@@ -1,5 +1,6 @@
 using Nibbles.App.History;
 using Nibbles.Core.Files;
+using Nibbles.Core.SourceControl;
 using Nibbles.Editor;
 
 namespace Nibbles.App.Shell;
@@ -24,4 +25,10 @@ internal sealed partial class MainWindow : IHistoryHost
     }
 
     void IHistoryHost.Say(string text) => StatusBar.Said = text;
+
+    Git? IHistoryHost.Repository => scm.Repository;
+
+    void IHistoryHost.ShowCommit(GitCommit commit) => scm.OpenCommit(commit);
+
+    void IHistoryHost.CopyText(string text) => CopyText(text);
 }
