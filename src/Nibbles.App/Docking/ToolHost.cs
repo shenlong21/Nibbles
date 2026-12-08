@@ -71,6 +71,10 @@ internal sealed class ToolHost
         {
             throw new InvalidOperationException($"{window.Title}: a side window's view is a PanelView (docs/side-panels.md).");
         }
+        if (window.Place == ToolPlace.Bottom && window.View is not BottomView)
+        {
+            throw new InvalidOperationException($"{window.Title}: a bottom window's view is a BottomView (docs/side-panels.md).");
+        }
         windows.Add(window.Id, window);
         stripe.Add(window, () => Toggle(window.Id));
         if (window.Place == ToolPlace.Bottom && window.View is { } view)

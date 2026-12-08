@@ -9,6 +9,7 @@ using Avalonia.Platform;
 using Avalonia.VisualTree;
 using Nibbles.App.Docking;
 using Nibbles.App.Problems;
+using Nibbles.App.Terminals;
 using Nibbles.Core.Remote;
 using Nibbles.Core.State;
 using Nibbles.Ui;
@@ -16,7 +17,7 @@ using Xunit;
 
 namespace Nibbles.Tests.Window;
 
-/// <summary>The side windows keep one look (docs/side-panels.md).</summary>
+/// <summary>The tool windows keep one look (docs/side-panels.md).</summary>
 public sealed class PanelTests
 {
     private const RawInputModifiers CtrlShift = RawInputModifiers.Control | RawInputModifiers.Shift;
@@ -95,6 +96,29 @@ public sealed class PanelTests
     });
 
     [Fact]
+    public Task Problems_and_the_terminal_share_one_bar() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("bad.json", "{ \n  \"a\" 1\n}\n");
+        await rig.Press(PhysicalKey.M, CtrlShift);
+        await Headless.Until(() => Row(rig.Find<ProblemsView>()) is { Bounds.Height: > 0 }, "the problem to be listed");
+        (Rect title, uint ground) = Bar(rig, rig.Find<ProblemsView>()!, "Problems");
+
+        // A file's icon stands under the bar's title, and its count right after its name.
+        ListBoxItem file = Row(rig.Find<ProblemsView>())!;
+        Assert.Equal(title.Left, rig.Of(file.GetVisualDescendants().OfType<PathIcon>().First()).Left);
+        Assert.True(rig.Of(file.GetVisualDescendants().OfType<Border>().Last(border => border.Child is TextBlock)).Right < rig.Of(file).Center.X);
+        rig.Shot("panel-problems");
+
+        await rig.Press(PhysicalKey.Backquote, RawInputModifiers.Control);
+        await Headless.Until(() => rig.Find<TerminalPanel>() is { Bounds.Height: > 0 }, "the terminal to show");
+        (Rect other, uint same) = Bar(rig, rig.Find<TerminalPanel>()!, "Terminal");
+
+        Assert.Equal(title, other.WithWidth(title.Width));
+        Assert.Equal(ground, same);
+        rig.Shot("panel-terminal");
+    });
+
+    [Fact]
     public Task Source_control_rows_and_headings_are_as_high_as_the_trees() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "a\n");
@@ -143,8 +167,17 @@ public sealed class PanelTests
         return (uint)Marshal.ReadInt32(pixels.Address, (y * pixels.RowBytes) + (x * sizeof(uint)));
     }
 
-    private static ListBoxItem? Row(Rig rig) => rig.Find<PanelView>()?.GetVisualDescendants().OfType<ListBoxItem>()
+    private static ListBoxItem? Row(Rig rig) => Row(rig.Find<PanelView>());
+
+    private static ListBoxItem? Row(Control? view) => view?.GetVisualDescendants().OfType<ListBoxItem>()
         .FirstOrDefault(item => item.IsEffectivelyVisible);
+
+    /// <summary>Where a bottom window's title stands, and the ground its bar is drawn on.</summary>
+    private static (Rect Title, uint Ground) Bar(Rig rig, Control view, string title)
+    {
+        Rect at = rig.Of(view.GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == title && text.IsEffectivelyVisible));
+        return (at, Pixel(rig, (int)rig.Of(view).Left + 2, (int)at.Center.Y));
+    }
 
     private static void Git(Rig rig, params string[] arguments)
     {

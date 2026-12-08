@@ -13,7 +13,7 @@ namespace Nibbles.App.Problems;
 /// the shown list's rows, a file with its count over its problems, each problem's icon in its severity's colour, its message's
 /// first line and where it is. Enter or a double click goes to a problem. It does no work of its own: the
 /// <see cref="ProblemsController"/> fills it and hears what is chosen.</summary>
-internal sealed class ProblemsView : DockPanel
+internal sealed class ProblemsView : BottomView
 {
     private static readonly (Severity Severity, string Name, string Icon)[] Severities =
     [
@@ -31,7 +31,6 @@ internal sealed class ProblemsView : DockPanel
 
     public ProblemsView()
     {
-        this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.Panel).ToBinding();
         tabs.Add("Current File");
         tabs.Add("Open Files");
         tabs.Chosen += tab => ScopeChosen?.Invoke((ProblemScope)tabs.IndexOf(tab));
@@ -60,26 +59,7 @@ internal sealed class ProblemsView : DockPanel
             }
         };
         ListKeys.Search(search, list, Choose);
-        Button hide = ToolButtons.Glyph(IconKeys.Minimize, "Hide", () => HideRequested?.Invoke(), Shortcuts.Problems);
-        TextBlock title = new() { Text = "Problems", Classes = { StyleClasses.PaneTitle }, Margin = Insets.ToolTitle, VerticalAlignment = VerticalAlignment.Center };
-        ToolbarRow bar = new()
-        {
-            Height = Sizes.Header,
-            Children =
-            {
-                new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    Spacing = Gaps.Small,
-                    Margin = Insets.PanelActions,
-                    [DockPanel.DockProperty] = Dock.Right,
-                    Children = { shown, search, hide },
-                },
-                new ShrinkingRow { HorizontalAlignment = HorizontalAlignment.Left, Spacing = Gaps.Normal, Children = { title, tabs } },
-            },
-        };
-        SetDock(bar, Dock.Top);
-        Children.Add(bar);
+        AddBar("Problems", tabs, Shortcuts.Problems, shown, search);
 
         list.ItemTemplate = new FuncDataTemplate<ProblemRow>((row, _) => row is null ? new Panel() : Row(row, Menu(row), Folder));
         ListKeys.Act(list, new ListActs { Open = Choose });
@@ -103,9 +83,6 @@ internal sealed class ProblemsView : DockPanel
 
     /// <summary>Raised to put a message on the clipboard.</summary>
     public event Action<string>? CopyRequested;
-
-    /// <summary>Raised by the bar's Hide.</summary>
-    public event Action? HideRequested;
 
     /// <summary>Shows a list: its rows, each list's title with its count, each severity's count and whether it shows, and
     /// what an empty list says.</summary>
@@ -166,21 +143,29 @@ internal sealed class ProblemsView : DockPanel
     }
 
     /// <summary>A file's row (its icon, its name, its folder and its count), or a problem's (its severity's icon, its
-    /// message's first line, where it is and what said it), set in from its file's.</summary>
+    /// message's first line, where it is and what said it), set in from its file's. What follows the words stands right
+    /// after them, and gives way before they do.</summary>
     private static Control Row(ProblemRow row, ContextMenu? menu, string folder)
     {
-        TextBlock detail = ListRow.DetailText();
+        TextBlock detail = new()
+        {
+            Classes = { StyleClasses.Muted, StyleClasses.Caption },
+            Margin = ListRow.Detail,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
         TextBlock words = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         PathIcon icon = new() { Width = Sizes.IconSmall, Height = Sizes.IconSmall, Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
-        DockPanel.SetDock(icon, Dock.Left);
-        // A problem stands in from its file, as a tree's child does, where the list has files.
-        DockPanel panel = new()
+        // The icon stands under the bar's title. A problem stands in from its file, as a tree's child does, where the list
+        // has files.
+        ShrinkingRow panel = new()
         {
             Height = ListRow.Height,
-            Margin = new Thickness(row.Under ? Sizes.TreeIndent : 0, 0, 0, 0),
-            Children = { icon, detail, words },
+            Margin = new Thickness(Gaps.Tight + (row.Under ? Sizes.TreeIndent : 0), 0, Gaps.Tight, 0),
+            Children = { icon, words, detail },
             ContextMenu = menu,
         };
+        ShrinkingRow.SetKeepsWidth(icon, true);
         if (row.Problem is not { } problem)
         {
             (Geometry glyph, IBrush tint) = FileLook.File(row.Path);
@@ -193,8 +178,10 @@ internal sealed class ProblemsView : DockPanel
             // A file in the folder itself says no folder; one outside it its whole path.
             detail.Text = inFolder == "." ? null : inFolder.StartsWith("..", StringComparison.Ordinal) ? where : inFolder;
             Border count = Tags.Count(row.Count);
-            DockPanel.SetDock(count, Dock.Right);
-            panel.Children.Insert(1, count);
+            count.Margin = ListRow.Detail;
+            count.VerticalAlignment = VerticalAlignment.Center;
+            ShrinkingRow.SetKeepsWidth(count, true);
+            panel.Children.Add(count);
             Tips.Text(panel, row.Path);
             return panel;
         }
