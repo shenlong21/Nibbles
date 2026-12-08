@@ -285,10 +285,12 @@ public sealed class SourceControlTests
         File.WriteAllText(rig.PathOf(Path.Combine("src", "deep", "in.txt")), "in\n");
         await rig.Press(PhysicalKey.G, CtrlShift);
         await Headless.Until(() => Row(rig, "in.txt") is { Bounds.Height: > 0 }, "the change to be listed");
-        Assert.Null(Row(rig, "src/deep"));
+        // Listed flat, the folder is said only beside the file's name, with the system's own separator: on Linux those are
+        // the very words a folder's row has.
+        Assert.Same(Row(rig, "in.txt"), Row(rig, Path.Combine("src", "deep")));
 
         Panel(rig)!.ByFolder = true;
-        await Headless.Until(() => Row(rig, "src/deep") is { Bounds.Height: > 0 }, "the folder's row");
+        await Headless.Until(() => Row(rig, "src/deep") is { Bounds.Height: > 0 } folder && folder != Row(rig, "in.txt"), "the folder's row");
         rig.Shot("git-folders");
     });
 

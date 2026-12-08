@@ -9,7 +9,7 @@ namespace Nibbles.Tests.Window;
 public sealed class TerminalCommandTests
 {
     [Fact]
-    public Task PowerShell_says_which_command_failed_and_the_view_steps_back_to_it() => Headless.Run(async () =>
+    public Task The_default_shell_says_which_command_failed_and_the_view_steps_back_to_it() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "a\n");
         await rig.Press(PhysicalKey.Backquote, RawInputModifiers.Control);
@@ -18,9 +18,11 @@ public sealed class TerminalCommandTests
         TerminalScreen screen = view.Session!.Screen;
         await Headless.Until(() => screen.Command is not null, "the first prompt to be marked");
 
-        view.Session.Write("cmd /c exit 3\r");
+        // The terminal these keys open is PowerShell on Windows and the person's own shell elsewhere (bash on CI): each is
+        // given a program that ends with 3, and then more lines than fit.
+        view.Session.Write(OperatingSystem.IsWindows() ? "cmd /c exit 3\r" : "sh -c 'exit 3'\r");
         await Headless.Until(() => screen.Commands.Any(command => command.Status == 3), "the failure to be told");
-        view.Session.Write("1..40\r");
+        view.Session.Write(OperatingSystem.IsWindows() ? "1..40\r" : "seq 40\r");
         await Headless.Until(() => screen.Commands.Count(command => command.Status is not null) == 2, "the second command to end");
         await Headless.Pass(TimeSpan.FromMilliseconds(300));
         long end = view.TopLine;
