@@ -116,6 +116,28 @@ internal sealed partial class MainWindow
             OverShell = true,
         };
 
+        public AppAction CloseOthers { get; } = new("Close Other Tabs", null, () => w.tabBar.CloseOthers(w.tabBar.Selected!))
+        {
+            Can = () => w.tabBar.Selected is { } tab && w.tabBar.All.Any(other => other != tab && other is not TerminalTab),
+        };
+
+        public AppAction CloseToRight { get; } = new("Close Tabs to the Right", null, () => w.tabBar.CloseOthers(w.tabBar.Selected!, onlyAfter: true))
+        {
+            Can = () => w.tabBar.Selected is { } tab && w.tabBar.All.SkipWhile(other => other != tab).Skip(1).Any(other => other is not TerminalTab),
+        };
+
+        public AppAction CopyPath { get; } = new("Copy Path", null, () => w.CopyText(w.ShownPath!)) { Can = () => w.ShownPath is not null };
+
+        public AppAction ShowInFileManager { get; } = new(Nibbles.Core.Files.FileManager.Words, null, () => w.ShowInFileManager(w.ShownPath!))
+        {
+            Can = () => w.ShownPath is not null,
+        };
+
+        public AppAction TerminalHere { get; } = new("Open Terminal Here", null, () => w.TerminalHere(w.ShownPath!))
+        {
+            Can = () => w.ShownPath is not null,
+        };
+
         public AppAction SidePanel { get; } = new("Side Panel", Shortcuts.SidePanel, () => w.tools.ShowSide(!w.tools.SideShown))
         {
             Palette = "Toggle Side Panel",
@@ -239,7 +261,8 @@ internal sealed partial class MainWindow
         public IReadOnlyList<AppAction> All => all ??=
         [
             RunScript, MarkdownPreview, FormatJson, GoToDefinition, RenameSymbol, FormatDocument,
-            GoToFile, FindInFiles, OpenFolder, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, ReopenClosed,
+            GoToFile, FindInFiles, OpenFolder, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
+            CopyPath, ShowInFileManager, TerminalHere,
             SidePanel, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Settings, GoToLine, NewWindow,
             Commit, Fetch, Pull, Push, StashAll, PopStash, Branches,
             Undo, Redo, Cut, Copy, Paste, SelectAll, Find, Replace, WordWrap, CommandPalette, NextTab, PreviousTab,

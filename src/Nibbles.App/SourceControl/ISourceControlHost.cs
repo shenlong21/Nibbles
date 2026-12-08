@@ -33,6 +33,13 @@ internal interface ISourceControlHost
     /// <summary>Opens a file in an editor, on a line.</summary>
     void OpenFileAt(string path, int line);
 
+    void OpenFile(string path);
+
+    /// <summary>Puts text on the clipboard.</summary>
+    void CopyText(string text);
+
+    void ShowInFileManager(string path);
+
     /// <summary>Says something in the status bar.</summary>
     void Say(string text);
 

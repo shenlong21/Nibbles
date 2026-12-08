@@ -97,11 +97,12 @@ internal sealed class TerminalPanel : BottomView
         Start(handle, new LaunchCommand(ssh, arguments), variables);
     }
 
-    public void Open(ShellType type)
+    /// <summary>Opens a shell, in <paramref name="folder"/> or else the open folder.</summary>
+    public void Open(ShellType type, string? folder = null)
     {
         TerminalHandle handle = new(Shells.Name(type), null, fontSize) { CloseOnExit = true };
         Add(handle, tabs.Count);
-        Start(handle, Shells.Open(type));
+        Start(handle, Shells.Open(type), folder: folder);
     }
 
     /// <summary>Runs a script in a tab of its own, which the next run of the same file takes over.</summary>
@@ -178,7 +179,7 @@ internal sealed class TerminalPanel : BottomView
         return new ContextMenu { Items = { ListMenus.Item("Move to Editor Area", () => MoveRequested?.Invoke(handle)), ListMenus.Item("Close", () => Close(tab)) } };
     }
 
-    private async void Start(TerminalHandle handle, LaunchCommand? command, Dictionary<string, string>? extra = null)
+    private async void Start(TerminalHandle handle, LaunchCommand? command, Dictionary<string, string>? extra = null, string? folder = null)
     {
         if (command is null)
         {
@@ -189,7 +190,7 @@ internal sealed class TerminalPanel : BottomView
         {
             // Keeps Git Bash in the folder it is started in.
             Dictionary<string, string> variables = new(extra ?? []) { ["CHERE_INVOKING"] = "1" };
-            await handle.Session.StartAsync(Folder, command.Program, command.Arguments, variables);
+            await handle.Session.StartAsync(folder ?? Folder, command.Program, command.Arguments, variables);
         }
         catch (Exception failed)
         {

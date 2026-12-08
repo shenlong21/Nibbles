@@ -78,10 +78,10 @@ internal sealed class TerminalsController
         }
     }
 
-    public void New(ShellType type)
+    public void New(ShellType type, string? folder = null)
     {
         host.ShowPanel();
-        panel.Open(type);
+        panel.Open(type, folder);
     }
 
     /// <summary>Saves, then runs the file, or the selected text where there is some.</summary>
