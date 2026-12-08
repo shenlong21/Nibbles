@@ -25,6 +25,11 @@ public sealed class ServerListTests
         EditorTab tab = rig.Window.GetVisualDescendants().OfType<ListBoxItem>().Select(item => item.DataContext).OfType<EditorTab>().First();
         await Headless.Until(() => tab.Language is { State: LspState.Ready }, "the server to be ready");
 
+        // A server just given a file may answer with nothing before it has read it.
+        for (int i = 0; i < 50 && (await tab.SymbolsAsync()).Count == 0; i++)
+        {
+            await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        }
         Assert.NotEmpty(await tab.SymbolsAsync());
         rig.CaretTo(column + 1);
         await rig.Press(PhysicalKey.F12, RawInputModifiers.Shift);

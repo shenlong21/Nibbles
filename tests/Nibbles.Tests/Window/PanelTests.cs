@@ -96,6 +96,28 @@ public sealed class PanelTests
     });
 
     [Fact]
+    public Task Structure_and_Local_History_rows_start_where_the_trees_do() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.md", "# One\n");
+        await Headless.Until(() => Rows(rig).Count == 1, "the file to be listed");
+        double start = rig.Of(Rows(rig)[0].GetVisualDescendants().OfType<PathIcon>()
+            .First(icon => icon.Bounds.Width == Sizes.Icon && icon.IsEffectivelyVisible)).X;
+
+        // Their stripe buttons are the fourth and fifth.
+        foreach (int button in new[] { 3, 4 })
+        {
+            await rig.Click(rig.Find<Stripe>()!.GetVisualDescendants().OfType<Button>().ElementAt(button));
+            await Headless.Until(() => Row(rig.Find<PanelView>()) is { Bounds.Height: > 0 }, "the row");
+            ListBoxItem row = Row(rig.Find<PanelView>())!;
+            Control lead = row.GetVisualDescendants().OfType<DockPanel>().First().Children.OfType<Control>()
+                .First(child => child is PathIcon or Border);
+
+            Assert.Equal(Sizes.Row, row.Bounds.Height);
+            Assert.Equal(start, rig.Of(lead).X);
+        }
+    });
+
+    [Fact]
     public Task Problems_and_the_terminal_share_one_bar() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("bad.json", "{ \n  \"a\" 1\n}\n");

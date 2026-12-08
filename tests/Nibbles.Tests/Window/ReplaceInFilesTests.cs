@@ -1,3 +1,5 @@
+using Nibbles.Core.History;
+using Nibbles.Core.State;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -40,6 +42,10 @@ public sealed class ReplaceInFilesTests
         await Headless.Until(() => rig.Window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "Nothing found"), "the search run again");
         Assert.Equal("a dog\r\n", File.ReadAllText(rig.PathOf("b.txt")));
         Assert.Equal("dog one\ndog two\n", File.ReadAllText(rig.PathOf("a.txt")));
+
+        // Local History has what a file on disk held before, which nothing can undo.
+        FileHistory history = new(DataFolder.Of("history"));
+        Assert.Equal([VersionKind.Replaced, VersionKind.Opened], history.Of(rig.PathOf("b.txt")).Select(version => version.Kind));
 
         await rig.Press(PhysicalKey.Escape);
         rig.Editor.Focus();

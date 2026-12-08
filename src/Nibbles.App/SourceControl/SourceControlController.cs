@@ -1,3 +1,4 @@
+using Nibbles.Core.History;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Nibbles.App.Shell;
@@ -42,6 +43,13 @@ internal sealed class SourceControlController
         panel.OpenRequested += change => host.OpenFile(FullPath(change));
         panel.CopyPathRequested += change => host.CopyText(FullPath(change));
         panel.ShowRequested += change => host.ShowInFileManager(FullPath(change));
+        panel.Discarding += changes =>
+        {
+            foreach (GitChange change in changes.Where(change => change.Letter != 'D'))
+            {
+                host.KeepFile(FullPath(change), VersionKind.Discarded);
+            }
+        };
         panel.Ask = (title, value) => Dialogs.AskAsync(host.Owner, title, value);
         branchButton.Click += (_, _) => ShowBranches();
     }
@@ -290,7 +298,7 @@ internal sealed class SourceControlController
 
     private async Task ReadDiffsAndMarksAsync()
     {
-        foreach (DiffTab tab in host.OpenTabs.OfType<DiffTab>().ToList())
+        foreach (DiffTab tab in host.OpenTabs.OfType<DiffTab>().Where(tab => tab.Version is null).ToList())
         {
             await ReadDiffAsync(tab);
         }
@@ -326,7 +334,7 @@ internal sealed class SourceControlController
         }
         host.SaveAll();
         string path = Path.GetFullPath(Path.Combine(Repository.Root, change.Path));
-        DiffTab tab = host.OpenTabs.OfType<DiffTab>().FirstOrDefault(open => open.Path == path && open.Staged == staged)
+        DiffTab tab = host.OpenTabs.OfType<DiffTab>().FirstOrDefault(open => open.Version is null && open.Path == path && open.Staged == staged)
             ?? Opened(new DiffTab(path, change, staged, host.FontSize));
         host.Show(tab);
         await ReadDiffAsync(tab);
@@ -348,6 +356,11 @@ internal sealed class SourceControlController
     private DiffTab Opened(DiffTab tab)
     {
         tab.OpenFileRequested += host.OpenFileAt;
+        tab.Written += (before, after) =>
+        {
+            host.Keep(tab.Path, before, VersionKind.Opened);
+            host.Keep(tab.Path, after, VersionKind.Saved);
+        };
         return tab;
     }
 

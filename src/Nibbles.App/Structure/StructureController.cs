@@ -11,17 +11,24 @@ namespace Nibbles.App.Structure;
 /// text changes and once its language server is ready, the one the caret is in chosen.</summary>
 internal sealed class StructureController
 {
+    private const int MostAgain = 3;
+
     private readonly IStructureHost host;
     private readonly StructureView view;
     private readonly DispatcherTimer typing = new() { Interval = Timing.Typing };
+
+    /// <summary>A server just given a file may answer with no names before it has read it: it is asked a few times more.</summary>
+    private readonly DispatcherTimer later = new() { Interval = Timing.AskAgain };
     private EditorTab? followed;
     private int asked;
+    private int again;
 
     public StructureController(IStructureHost host, StructureView view)
     {
         this.host = host;
         this.view = view;
         typing.Tick += (_, _) => Refresh();
+        later.Tick += (_, _) => Refresh();
         view.AttachedToVisualTree += (_, _) => Dispatcher.UIThread.Post(Refresh);
         view.SymbolChosen += Go;
     }
@@ -48,6 +55,7 @@ internal sealed class StructureController
                 tab.PropertyChanged += OnTab;
             }
         }
+        again = 0;
         Refresh();
     }
 
@@ -55,6 +63,7 @@ internal sealed class StructureController
     public async void Refresh()
     {
         typing.Stop();
+        later.Stop();
         if (!OnScreen)
         {
             return;
@@ -79,6 +88,11 @@ internal sealed class StructureController
         {
             view.Show(found, none);
             ChooseAtCaret();
+            if (found.Count == 0 && tab.Language is { State: LspState.Ready } && again < MostAgain)
+            {
+                again++;
+                later.Start();
+            }
         }
     }
 

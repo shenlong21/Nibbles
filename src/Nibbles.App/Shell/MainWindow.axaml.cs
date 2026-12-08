@@ -15,6 +15,7 @@ using Nibbles.App.Terminals;
 
 using Nibbles.App.Connections;
 
+using Nibbles.App.History;
 using Nibbles.App.Results;
 using Nibbles.App.Structure;
 using Nibbles.App.FindInFiles;
@@ -64,6 +65,7 @@ internal sealed partial class MainWindow : Window
         connections = new ConnectionsController(this, connectionsPanel, terminal);
         search = new SearchController(this);
         results = new ResultsController(this, resultsView);
+        history = new HistoryController(this, historyView, settings);
         structure = new StructureController(this, structureView);
         explorer = new ExplorerController(this, explorerView);
         languageServers = new LanguageServersController(this, Notice);
@@ -192,7 +194,7 @@ internal sealed partial class MainWindow : Window
         {
             ShowWelcome();
         }
-        pathBar.Show(tab?.Path);
+        pathBar.Show(ShownPath);
         if (tab is not null)
         {
             tab.Focus();
@@ -204,6 +206,7 @@ internal sealed partial class MainWindow : Window
         ShowProblem();
         problems.Follow();
         structure.Follow();
+        history.Refresh();
         ShowPreviewButton();
         RememberSession();
     }

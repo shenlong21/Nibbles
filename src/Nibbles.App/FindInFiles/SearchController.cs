@@ -1,5 +1,6 @@
 using Nibbles.App.Results;
 using Nibbles.Core.Files;
+using Nibbles.Core.History;
 
 namespace Nibbles.App.FindInFiles;
 
@@ -122,14 +123,17 @@ internal sealed class SearchController(ISearchHost host)
         // An editor that shows the file as it is takes the change itself; one that shows it otherwise reads it again.
         if (host.Editor(path) is not { Notice: null } tab)
         {
-            return await Task.Run(() => Search.ReplaceInFile(path, query, replacement));
+            host.KeepFile(path, VersionKind.Opened);
+            int replaced = await Task.Run(() => Search.ReplaceInFile(path, query, replacement));
+            host.KeepFile(path, VersionKind.Replaced);
+            return replaced;
         }
         if (tab.IsDirty)
         {
             throw new IOException("It has changes that could not be saved.");
         }
         int count = tab.ReplaceMatches(query, replacement);
-        tab.Save();
+        tab.Save(VersionKind.Replaced);
         return tab.Problem is { } problem ? throw new IOException(problem) : count;
     }
 

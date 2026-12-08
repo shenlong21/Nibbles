@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Nibbles.App.FindInFiles;
 using Nibbles.App.Results;
 using Nibbles.Core.Files;
+using Nibbles.Core.History;
 using Nibbles.Editor;
 
 namespace Nibbles.App.Shell;
@@ -18,6 +19,8 @@ internal sealed partial class MainWindow : ISearchHost
     EditorTab? ISearchHost.Editor(string path) => tabBar.All.OfType<EditorTab>().FirstOrDefault(tab => Paths.Same(tab.Path, path));
 
     void ISearchHost.Say(string text) => StatusBar.Said = text;
+
+    void ISearchHost.KeepFile(string path, VersionKind kind) => history.KeepFile(path, kind);
 
     void ISearchHost.Keep(Found found) => results.Add(found);
 

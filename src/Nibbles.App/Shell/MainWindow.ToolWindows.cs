@@ -1,6 +1,7 @@
 using Nibbles.App.Connections;
 using Nibbles.App.Docking;
 using Nibbles.App.Explorer;
+using Nibbles.App.History;
 using Nibbles.App.Problems;
 using Nibbles.App.Results;
 using Nibbles.App.SourceControl;
@@ -17,6 +18,7 @@ internal sealed partial class MainWindow
     private readonly ConnectionsPanel connectionsPanel = new();
     private readonly ProblemsView problemsView = new();
     private readonly StructureView structureView = new();
+    private readonly HistoryView historyView = new();
     private readonly ResultsView resultsView = new();
     private ToolHost tools = null!;
 
@@ -46,6 +48,11 @@ internal sealed partial class MainWindow
         {
             View = structureView,
             Shown = () => structure.Refresh(),
+        });
+        tools.Add(new ToolWindow(ToolWindowIds.History, "Local History", IconKeys.History, ToolPlace.Side)
+        {
+            View = historyView,
+            Shown = () => history.Refresh(),
         });
         tools.Add(new ToolWindow(ToolWindowIds.Find, "Find", IconKeys.Search, ToolPlace.Bottom)
         {

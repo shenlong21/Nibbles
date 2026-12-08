@@ -28,10 +28,29 @@ internal sealed class DiffTab : ITab
     private bool dirty;
     private bool rejecting;
 
+    private readonly Action? restore;
+    private readonly string? when;
+
     public bool Pinned { get; set; }
 
-    public DiffTab(string path, GitChange change, bool staged, double fontSize, GitStash? stash = null)
+    /// <summary>An earlier version of a file beside it as it is now, from Local History; read only, with a way back.</summary>
+    public DiffTab(string path, string version, string when, Action restore, double fontSize)
+        : this(path, new GitChange(path, 'M'), staged: false, fontSize, version: version)
     {
+        this.when = when;
+        this.restore = restore;
+        ShowBanner();
+    }
+
+    /// <summary>Raised with the file's text before and after its edits are written here, for Local History.</summary>
+    public event Action<string, string>? Written;
+
+    /// <summary>The Local History version this compares with, or null for a change of Git's.</summary>
+    public string? Version { get; }
+
+    public DiffTab(string path, GitChange change, bool staged, double fontSize, GitStash? stash = null, string? version = null)
+    {
+        Version = version;
         Stash = stash;
         Path = path;
         Change = change;
@@ -53,10 +72,19 @@ internal sealed class DiffTab : ITab
     public event Action<string, int>? OpenFileRequested;
 
     /// <summary>Whether the text can be edited here: only the working tree's changes to a file that is there.</summary>
-    public bool CanEdit => Stash is null && !Staged && Change.Letter != 'D' && File.Exists(Path);
+    public bool CanEdit => Version is null && Stash is null && !Staged && Change.Letter != 'D' && File.Exists(Path);
 
     private void ShowBanner()
     {
+        if (Version is not null)
+        {
+            if (restore is not null)
+            {
+                banner.Show($"What changed since {when}. Restoring puts that version back, and can be undone.", BannerKind.Notice,
+                    ("Restore this version", restore), ("Open file", () => OpenFileRequested?.Invoke(Path, CaretLine())));
+            }
+            return;
+        }
         string text = Stash is not null ? "This is what the stash holds, and it cannot be edited."
             : Staged ? "Staged changes cannot be edited here. Unstage them, or open the file."
             : !CanEdit ? "This file is not in the folder any more."
@@ -92,7 +120,7 @@ internal sealed class DiffTab : ITab
 
     public bool IsDirty => dirty;
 
-    public string Title => $"{System.IO.Path.GetFileName(Path)} ({(Stash is { } stash ? stash.Name : Staged ? "staged" : "changes")})";
+    public string Title => $"{System.IO.Path.GetFileName(Path)} ({when ?? (Stash is { } stash ? stash.Name : Staged ? "staged" : "changes")})";
 
     public Geometry Glyph => FileLook.File(Path).Glyph;
 
@@ -265,6 +293,7 @@ internal sealed class DiffTab : ITab
         {
             if (file.Save(text) == SaveResult.Saved)
             {
+                Written?.Invoke(original, text);
                 dirty = false;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsDirty)));
             }

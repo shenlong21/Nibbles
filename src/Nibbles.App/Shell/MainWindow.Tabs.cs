@@ -25,6 +25,7 @@ internal sealed partial class MainWindow : ITabsHost
 
     void ITabsHost.Opened(EditorTab tab)
     {
+        history.Watch(tab);
         problems.Watch(tab);
         languageServers.Attach(tab);
     }

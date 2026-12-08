@@ -243,6 +243,7 @@ internal sealed partial class MainWindow
 
         public AppAction Connections { get; } = Showing(w, ToolWindowIds.Connections);
         public AppAction Structure { get; } = Showing(w, ToolWindowIds.Structure);
+        public AppAction LocalHistory { get; } = Showing(w, ToolWindowIds.History);
         public AppAction FindWindow { get; } = Showing(w, ToolWindowIds.Find);
 
         public AppAction Settings { get; } = new("Settings…", Shortcuts.Settings, w.ShowSettings) { OverShell = true };
@@ -367,7 +368,7 @@ internal sealed partial class MainWindow
             RunScript, MarkdownPreview, FormatJson, Back, Forward, GoToSymbol, FindUsages, GoToDefinition, RenameSymbol, FormatDocument,
             GoToFile, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
             CopyPath, ShowInFileManager, TerminalHere,
-            SidePanel, MaximisePanel, HideAllPanels, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, FindWindow, Settings, GoToLine, NewWindow,
+            SidePanel, MaximisePanel, HideAllPanels, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,
             Commit, Fetch, Pull, Push, StashAll, PopStash, NewBranch, Branches,
             Undo, Redo, Cut, Copy, Paste, SelectAll, Find, Replace, WordWrap, CommandPalette, NextTab, PreviousTab,
             QuickInfo, Complete, FoldAll, UnfoldAll, NewConnection,
