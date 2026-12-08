@@ -37,13 +37,13 @@ the narrowed list of tabs.
 | Tabs: close others, close to the right, pin | S |
 | Recent files, and a Ctrl+Tab switcher | S |
 | Next and previous problem (F8) | S |
-| Back and forward through where you have been | M |
-| Replace in files | M |
-| Find in the terminal | S–M |
-| Command marks in the terminal: jump between commands, see which failed (PowerShell, bash) | M |
-| `.editorconfig`, and on save: trim trailing space, end with a newline | M |
-| Outline of a file and go to symbol (from the language server) | M |
-| Find usages (from the language server) | M |
+| Back and forward through where you have been | done |
+| Replace in files | done |
+| Find in the terminal | done |
+| Command marks in the terminal: jump between commands, see which failed (PowerShell, bash) | done |
+| `.editorconfig`, and on save: trim trailing space, end with a newline | done |
+| Outline of a file and go to symbol (from the language server) (outline as a panel: see Structure) | done |
+| Find usages (from the language server) | done |
 
 ## 4. Panels
 

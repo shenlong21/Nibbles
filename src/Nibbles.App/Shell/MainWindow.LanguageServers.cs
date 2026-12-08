@@ -22,4 +22,7 @@ internal sealed partial class MainWindow : ILanguageServersHost
     void ILanguageServersHost.ShowProblem() => ShowProblem();
 
     void ILanguageServersHost.Jump(Action go) => navigation.Jump(go);
+
+    void ILanguageServersHost.Choose(string placeholder, IReadOnlyList<Choice> choices) =>
+        commandBox.Open(placeholder, choices, searchNote: true);
 }

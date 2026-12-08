@@ -54,6 +54,7 @@ internal sealed partial class MainWindow
             Entry(a.CommandPalette), Entry(a.MarkdownPreview)));
         menu.Items.Add(Sub("Navigate",
             Entry(a.Back), Entry(a.Forward), null,
+            Entry(a.GoToSymbol), Entry(a.FindUsages),
             Entry(a.GoToFile), Entry(a.GoToLine), Entry(a.MatchBracket),
             null,
             Entry(a.NextProblem), Entry(a.PreviousProblem),

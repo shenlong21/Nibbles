@@ -44,7 +44,7 @@ internal sealed partial class MainWindow
         ContextMenu menu = Made(
             a.Cut, a.Copy, a.Paste, a.SelectAll,
             null,
-            a.GoToDefinition, a.RenameSymbol, a.FormatDocument,
+            a.GoToDefinition, a.FindUsages, a.GoToSymbol, a.RenameSymbol, a.FormatDocument,
             null,
             a.FoldAll, a.UnfoldAll,
             null,

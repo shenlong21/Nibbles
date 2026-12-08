@@ -16,6 +16,30 @@ public sealed record LspTextEdit(LspRange Range, string NewText);
 /// <summary>A place in a file (the path is a local one).</summary>
 public sealed record LspLocation(string Path, LspRange Range);
 
+/// <summary>A name a file declares: what it is (the protocol's SymbolKind), where its name is, and how deep inside others.</summary>
+public sealed record LspSymbol(string Name, int Kind, LspPosition At, int Depth)
+{
+    /// <summary>The kind in a word.</summary>
+    public string KindName => Kind switch
+    {
+        2 or 3 or 4 => "namespace",
+        5 => "class",
+        6 or 9 => "method",
+        7 => "property",
+        8 => "field",
+        10 => "enum",
+        11 => "interface",
+        12 => "function",
+        13 => "variable",
+        14 => "constant",
+        15 => "heading",
+        20 => "key",
+        22 => "member",
+        23 => "struct",
+        _ => "symbol",
+    };
+}
+
 /// <summary>What the completion list offers. <see cref="Edit"/> is the range the item replaces, where the server says.</summary>
 public sealed record LspCompletionItem(
     string Label, string? Detail, string? Documentation, int Kind, string InsertText, LspRange? Edit, string SortText, bool Snippet)
@@ -226,6 +250,35 @@ public static class LspText
             }
         }
         return found;
+    }
+
+    /// <summary>A document's symbols, from either shape a server answers in: a tree of symbols with their children, or a
+    /// flat list with each one's location.</summary>
+    public static IReadOnlyList<LspSymbol> ReadSymbols(JsonNode? result)
+    {
+        List<LspSymbol> found = [];
+        Read(result as JsonArray, 0);
+        return found;
+
+        void Read(JsonArray? items, int depth)
+        {
+            // In the order of the text, which servers do not all give.
+            IEnumerable<(JsonNode Item, LspRange Range)> placed = (items ?? []).OfType<JsonNode>()
+                .Select(item => (item, ReadRange(item["selectionRange"] ?? item["location"]?["range"])))
+                .Where(pair => pair.Item2 is not null)
+                .Select(pair => (pair.item, pair.Item2!.Value))
+                .OrderBy(pair => pair.Value.Start.Line)
+                .ThenBy(pair => pair.Value.Start.Character);
+            foreach ((JsonNode item, LspRange range) in placed)
+            {
+                string name = item["name"]?.GetValue<string>() ?? string.Empty;
+                if (name.Length > 0)
+                {
+                    found.Add(new LspSymbol(name, item["kind"]?.GetValue<int>() ?? 0, range.Start, depth));
+                }
+                Read(item["children"] as JsonArray, depth + 1);
+            }
+        }
     }
 
     /// <summary>The edits of a rename, by file: from a WorkspaceEdit's changes, or its document changes.</summary>

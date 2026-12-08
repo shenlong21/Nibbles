@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Nibbles.App.Shell;
 using Nibbles.Editor;
 
 namespace Nibbles.App.LanguageServers;
@@ -19,6 +20,9 @@ internal interface ILanguageServersHost
     IEnumerable<ITab> OpenTabs { get; }
 
     void OpenFile(string path);
+
+    /// <summary>Shows a list to pick from, narrowed by typing.</summary>
+    void Choose(string placeholder, IReadOnlyList<Choice> choices);
 
     /// <summary>Does a jump that Back returns from.</summary>
     void Jump(Action go);

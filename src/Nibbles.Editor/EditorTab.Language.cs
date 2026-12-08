@@ -111,6 +111,20 @@ public sealed partial class EditorTab
     public async Task<IReadOnlyList<LspLocation>> DefinitionsAsync() =>
         language is null ? [] : await language.DefinitionAsync(Editor.CaretOffset, CancellationToken.None);
 
+    /// <summary>The places the server says the symbol at the caret is used.</summary>
+    public async Task<IReadOnlyList<LspLocation>> UsagesAsync() =>
+        language is null ? [] : await language.ReferencesAsync(Editor.CaretOffset, CancellationToken.None);
+
+    /// <summary>The names the file declares: a Markdown file's headings, else what its language server says.</summary>
+    public async Task<IReadOnlyList<LspSymbol>> SymbolsAsync()
+    {
+        if (IsMarkdown)
+        {
+            return MarkdownHeadings.Of(Editor.Text);
+        }
+        return language is null ? [] : await language.SymbolsAsync(CancellationToken.None);
+    }
+
     /// <summary>The server's edits for renaming the symbol at the caret, by file.</summary>
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<LspTextEdit>>> RenameEditsAsync(string newName) =>
         language is null

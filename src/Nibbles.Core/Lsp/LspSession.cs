@@ -178,6 +178,8 @@ public sealed class LspSession : IDisposable
                         },
                     },
                     ["definition"] = new JsonObject(),
+                    ["references"] = new JsonObject(),
+                    ["documentSymbol"] = new JsonObject { ["hierarchicalDocumentSymbolSupport"] = true },
                     ["rename"] = new JsonObject(),
                     ["signatureHelp"] = new JsonObject
                     {
@@ -290,6 +292,19 @@ public sealed class LspSession : IDisposable
 
     public async Task<IReadOnlyList<LspLocation>> DefinitionAsync(string path, LspPosition position, CancellationToken cancel) =>
         LspText.ReadLocations(await connection.RequestAsync("textDocument/definition", At(path, position), cancel));
+
+    /// <summary>Where the symbol at a place is used, its declaration included.</summary>
+    public async Task<IReadOnlyList<LspLocation>> ReferencesAsync(string path, LspPosition position, CancellationToken cancel)
+    {
+        JsonObject parameters = At(path, position);
+        parameters["context"] = new JsonObject { ["includeDeclaration"] = true };
+        return LspText.ReadLocations(await connection.RequestAsync("textDocument/references", parameters, cancel));
+    }
+
+    /// <summary>The names a file declares, in its order.</summary>
+    public async Task<IReadOnlyList<LspSymbol>> SymbolsAsync(string path, CancellationToken cancel) =>
+        LspText.ReadSymbols(await connection.RequestAsync("textDocument/documentSymbol",
+            new JsonObject { ["textDocument"] = new JsonObject { ["uri"] = LspText.ToUri(path) } }, cancel));
 
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<LspTextEdit>>> RenameAsync(
         string path, LspPosition position, string newName, CancellationToken cancel)

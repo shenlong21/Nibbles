@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Go to Symbol in File (Ctrl+Shift+O), from the language server or a Markdown file's headings, and Find Usages
+  (Shift+F12).
 - PowerShell and bash terminals mark each command (red where it failed); Ctrl+Up and Ctrl+Down step between them.
 - Find in the terminal (Ctrl+F, or its right-click menu).
 - Back and Forward (Alt+Left, Alt+Right, the mouse side buttons) through jumps and the files left.

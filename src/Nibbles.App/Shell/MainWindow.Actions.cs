@@ -70,6 +70,16 @@ internal sealed partial class MainWindow
             Heard = false,
         };
 
+        public AppAction GoToSymbol { get; } = new("Go to Symbol in File", Shortcuts.GoToSymbol, w.languageServers.GoToSymbol)
+        {
+            Can = () => w.actions.File,
+        };
+
+        public AppAction FindUsages { get; } = new("Find Usages", Shortcuts.FindUsages, w.languageServers.FindUsages)
+        {
+            Can = () => w.actions.File,
+        };
+
         public AppAction Back { get; } = new("Back", Shortcuts.Back, () => w.navigation.Back()) { Can = () => w.navigation.CanGoBack };
 
         public AppAction Forward { get; } = new("Forward", Shortcuts.Forward, () => w.navigation.Forward()) { Can = () => w.navigation.CanGoForward };
@@ -352,7 +362,7 @@ internal sealed partial class MainWindow
         /// <summary>Every command, the palette's order.</summary>
         public IReadOnlyList<AppAction> All => all ??=
         [
-            RunScript, MarkdownPreview, FormatJson, Back, Forward, GoToDefinition, RenameSymbol, FormatDocument,
+            RunScript, MarkdownPreview, FormatJson, Back, Forward, GoToSymbol, FindUsages, GoToDefinition, RenameSymbol, FormatDocument,
             GoToFile, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
             CopyPath, ShowInFileManager, TerminalHere,
             SidePanel, MaximisePanel, HideAllPanels, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Settings, GoToLine, NewWindow,
