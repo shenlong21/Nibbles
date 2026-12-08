@@ -47,7 +47,7 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
 - Problems and the terminal share a bar (`BottomView`): checked by a test and headless pictures in light. Not seen: dark,
   a narrow window, many terminal tabs, and the Copy password button of a connection's terminal.
 
-## The rest of the menus (branch `more-menus`, on top of `drop-downs`)
+## The rest of the menus (merged 2026-12-08)
 
 - Checked on Windows, headless: every test; a copy pasted and a cut file moved; hiding and restoring the panels; a
   picture of the Explorer's menu.
@@ -55,7 +55,7 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
   Add to `.gitignore` from the Explorer, Maximise Bottom Panel, the menu bar's new items and the two web pages.
 - Not built: comparing two files, saying why a menu item is greyed, and opening a log (Nibbles writes none).
 
-## Project and branch drop-downs (branch `drop-downs`, on top of `editor-commands`)
+## Project and branch drop-downs (merged 2026-12-08)
 
 Both are the command palette's list, dropped under their button (`Palette`, `PopupLayer.Show(popup, under)`).
 
@@ -65,7 +65,7 @@ Both are the command palette's list, dropped under their button (`Palette`, `Pop
   and the Delete question.
 - The branch button now shows "Version control" where there is no repository.
 
-## The editor's own commands (branch `editor-commands`)
+## The editor's own commands (merged 2026-12-08)
 
 Line, comment and caret commands in the menu and palette; zoom; Show Whitespace; Vim keys (off by default, `Modes/`);
 each language's comment signs (`Languages`).
