@@ -15,7 +15,7 @@ here:
    listed under *Not yet checked*.
 4. **The reference is Passenger** (https://github.com/Zaneris/passenger, MIT) for the look, VS Code for the keys.
 
-## Git window (branch `git-window`)
+## Git window (merged 2026-12-08)
 
 Source Control as Passenger's Commit window: tabs Changes and Stashes, tick boxes, one list with new files in it.
 
