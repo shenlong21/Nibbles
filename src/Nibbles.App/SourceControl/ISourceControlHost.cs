@@ -1,3 +1,4 @@
+using Nibbles.Core.History;
 using Avalonia.Controls;
 using Nibbles.Editor;
 using Nibbles.App.Shell;
@@ -49,6 +50,12 @@ internal interface ISourceControlHost
 
     /// <summary>Marks the explorer's files again from the decorations.</summary>
     void Redecorate();
+
+    /// <summary>Has Local History keep a text of a file.</summary>
+    void Keep(string path, string text, VersionKind kind);
+
+    /// <summary>Has Local History keep a file as it is on disk.</summary>
+    void KeepFile(string path, VersionKind kind);
 
     /// <summary>Drops a list to choose from under a button, narrowed by typing.</summary>
     void Drop(Control under, string placeholder, IReadOnlyList<Choice> choices);

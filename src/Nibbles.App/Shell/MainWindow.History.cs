@@ -1,0 +1,27 @@
+using Nibbles.App.History;
+using Nibbles.Core.Files;
+using Nibbles.Editor;
+
+namespace Nibbles.App.Shell;
+
+/// <summary>The window as Local History sees it (<see cref="IHistoryHost"/>).</summary>
+internal sealed partial class MainWindow : IHistoryHost
+{
+    private readonly HistoryController history;
+
+    EditorTab? IHistoryHost.Current => Active;
+
+    double IHistoryHost.FontSize => settings.FontSize;
+
+    IEnumerable<ITab> IHistoryHost.OpenTabs => tabBar.All;
+
+    void IHistoryHost.Show(ITab tab) => tabBar.Show(tab);
+
+    EditorTab? IHistoryHost.Open(string path)
+    {
+        OpenFile(path);
+        return Active is { } tab && Paths.Same(tab.Path, path) ? tab : null;
+    }
+
+    void IHistoryHost.Say(string text) => StatusBar.Said = text;
+}

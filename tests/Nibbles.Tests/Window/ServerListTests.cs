@@ -1,3 +1,4 @@
+using Nibbles.App.Results;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
@@ -24,6 +25,11 @@ public sealed class ServerListTests
         EditorTab tab = rig.Window.GetVisualDescendants().OfType<ListBoxItem>().Select(item => item.DataContext).OfType<EditorTab>().First();
         await Headless.Until(() => tab.Language is { State: LspState.Ready }, "the server to be ready");
 
+        // A server just given a file may answer with nothing before it has read it.
+        for (int i = 0; i < 50 && (await tab.SymbolsAsync()).Count == 0; i++)
+        {
+            await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        }
         Assert.NotEmpty(await tab.SymbolsAsync());
         rig.CaretTo(column + 1);
         await rig.Press(PhysicalKey.F12, RawInputModifiers.Shift);
@@ -31,6 +37,7 @@ public sealed class ServerListTests
         rig.Shot("usages-" + name[2..]);
     });
 
-    private static int Rows(Rig rig) => rig.Window.GetVisualDescendants().OfType<TextBlock>()
-        .Count(block => block.IsEffectivelyVisible && block.Text?.StartsWith("a.", StringComparison.Ordinal) == true && block.Text.Contains(':'));
+    /// <summary>How many found lines the Find window lists.</summary>
+    private static int Rows(Rig rig) => rig.Find<ResultsView>()?.GetVisualDescendants().OfType<ListBox>().Single()
+        .Items.OfType<FoundRow>().Count(row => !row.IsFile) ?? 0;
 }

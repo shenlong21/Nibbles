@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Nibbles.App.Results;
 using Nibbles.App.Shell;
 using Nibbles.Editor;
 
@@ -23,6 +24,9 @@ internal interface ILanguageServersHost
 
     /// <summary>Shows a list to pick from, narrowed by typing.</summary>
     void Choose(string placeholder, IReadOnlyList<Choice> choices);
+
+    /// <summary>Keeps what was found in the Find window, and shows it.</summary>
+    void Keep(Found found);
 
     /// <summary>Does a jump that Back returns from.</summary>
     void Jump(Action go);

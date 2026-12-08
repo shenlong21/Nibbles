@@ -22,6 +22,7 @@ public static class IconKeys
     public const string Error = "Icon.Error";
     public const string Explorer = "Icon.Explorer";
     public const string FolderOpen = "Icon.FolderOpen";
+    public const string History = "Icon.History";
     public const string Info = "Icon.Info";
     public const string Locate = "Icon.Locate";
     public const string MatchCase = "Icon.MatchCase";
@@ -38,6 +39,7 @@ public static class IconKeys
     public const string Settings = "Icon.Settings";
     public const string SolutionFolder = "Icon.SolutionFolder";
     public const string SolutionFolderOpen = "Icon.SolutionFolderOpen";
+    public const string Structure = "Icon.Structure";
     public const string Terminal = "Icon.Terminal";
     public const string TreeCollapsed = "Icon.TreeCollapsed";
     public const string TreeExpanded = "Icon.TreeExpanded";

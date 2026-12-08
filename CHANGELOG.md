@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Structure window: the names the file declares, indented, the one the caret is in chosen.
+- Find window: Ctrl+Enter in Find in Files keeps what was found, and Find Usages now lists there.
+- Local History: earlier versions of each file Nibbles has seen, compared with the file now and restored. Kept on this
+  computer for 30 days; can be turned off in Settings.
+- A comparison tab shows its file's path above it.
 - Go to Symbol in File (Ctrl+Shift+O), from the language server or a Markdown file's headings, and Find Usages
   (Shift+F12).
 - PowerShell and bash terminals mark each command (red where it failed); Ctrl+Up and Ctrl+Down step between them.

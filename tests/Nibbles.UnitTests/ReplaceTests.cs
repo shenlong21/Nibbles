@@ -20,4 +20,9 @@ public sealed class ReplaceTests
     [Fact]
     public void What_matches_nothing_changes_nothing() =>
         Assert.Equal(("ab", 0), Search.Replace("ab", new SearchQuery("x*", Regex: true), "y"));
+
+    [Fact]
+    public void A_place_is_shown_as_a_found_line_without_its_indent() =>
+        Assert.Equal((3, 8, "greet world", new SearchSpan(0, 5)),
+            Search.At("a", 3, "       greet world", 7, 5) is var line ? (line.Line, line.Column, line.Text, line.Spans[0]) : default);
 }

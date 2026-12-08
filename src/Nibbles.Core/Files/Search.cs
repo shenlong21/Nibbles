@@ -101,6 +101,14 @@ public static class Search
         return found;
     }
 
+    /// <summary>A line of a file as a search would show it, with one stretch of it marked: where a language server says a
+    /// name is used. <paramref name="number"/> counts from 1, <paramref name="column"/> from 0.</summary>
+    public static SearchLine At(string file, int number, string line, int column, int length)
+    {
+        int from = Math.Clamp(column, 0, line.Length);
+        return Shown(file, number, line, [new SearchSpan(from, Math.Clamp(length, 0, line.Length - from))]);
+    }
+
     /// <summary>Every file of the folder that holds the query, with how often: what replacing it would change.</summary>
     /// <exception cref="ArgumentException">The query is a regular expression that does not parse.</exception>
     public static IReadOnlyList<SearchedFile> Matching(string folder, SearchQuery query, CancellationToken cancel = default) =>

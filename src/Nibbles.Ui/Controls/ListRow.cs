@@ -54,8 +54,28 @@ public static class ListRow
         {
             icon.Foreground = tint;
         }
-        DockPanel.SetDock(icon, Dock.Left);
-        row.Children.Add(icon);
+        Say(row, icon, name, detail, detailIsPath);
+        return row;
+    }
+
+    /// <summary>A row of a side window's list that starts with a mark of its own (a kind's badge) in place of an icon.</summary>
+    public static DockPanel Marked(Control lead, string name, string? detail = null, int level = 0)
+    {
+        DockPanel row = new()
+        {
+            Background = Brushes.Transparent,
+            Height = Height,
+            Margin = new Thickness(ContentStart(level) - Insets.TreeRow.Left, 0, 0, 0),
+        };
+        lead.Margin = new Thickness(0, 0, Gaps.Small, 0);
+        Say(row, lead, name, detail, detailIsPath: false);
+        return row;
+    }
+
+    private static void Say(DockPanel row, Control lead, string name, string? detail, bool detailIsPath)
+    {
+        DockPanel.SetDock(lead, Dock.Left);
+        row.Children.Add(lead);
         // The name keeps its room; the detail takes what is left and is cut first.
         TextBlock title = new() { Text = name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         DockPanel.SetDock(title, Dock.Left);
@@ -69,7 +89,6 @@ public static class ListRow
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = detailIsPath ? TextTrimming.PrefixCharacterEllipsis : TextTrimming.CharacterEllipsis,
         });
-        return row;
     }
 
     /// <summary>A row's detail: muted at the caption's size, docked at the row's end (<see cref="Detail"/>), cut with an

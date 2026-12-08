@@ -1,3 +1,4 @@
+using Nibbles.App.Results;
 using Nibbles.App.Shell;
 using Nibbles.Core.Files;
 using Nibbles.Core.Lsp;
@@ -7,7 +8,8 @@ using Nibbles.Editor.LanguageServers;
 
 namespace Nibbles.App.LanguageServers;
 
-/// <summary>Go to Symbol and Find Usages: what a server answers, as a list narrowed by typing.</summary>
+/// <summary>Go to Symbol and Find Usages: what a server answers, the names as a list narrowed by typing, the usages kept in
+/// the Find window.</summary>
 internal sealed partial class LanguageServersController
 {
     public async void GoToSymbol()
@@ -52,20 +54,10 @@ internal sealed partial class LanguageServersController
                 return;
             }
             Dictionary<string, string[]> texts = new(Paths.Comparer);
-            host.Choose($"Usages of {word} ({found.Count})", [.. found
+            host.Keep(new Found($"Usages of {word}", host.Folder, [.. found
                 .OrderBy(place => place.Path, Paths.Comparer)
                 .ThenBy(place => place.Range.Start.Line)
-                .Select(place => new Choice(
-                    LineOf(place, texts),
-                    $"{Path.GetRelativePath(host.Folder, place.Path)}:{place.Range.Start.Line + 1}",
-                    () => host.Jump(() =>
-                    {
-                        host.OpenFile(place.Path);
-                        if (host.ActiveEditor is { } target && Paths.Same(target.Path, place.Path))
-                        {
-                            target.Go(place.Range.Start.Line + 1, place.Range.Start.Character + 1, 0);
-                        }
-                    })))]);
+                .Select(place => LineOf(place, texts))]));
         }
         catch (Exception failed) when (IsServerFault(failed))
         {
@@ -76,8 +68,8 @@ internal sealed partial class LanguageServersController
     private static string NothingFor(EditorTab tab, string ready) =>
         tab.Language is { State: LspState.Ready } ? ready : "No language server for this file.";
 
-    /// <summary>The text of a place's line, from its open tab or else the file; the file's name where it cannot be read.</summary>
-    private string LineOf(LspLocation place, Dictionary<string, string[]> texts)
+    /// <summary>A place's line as the Find window shows it, its text from the open tab or else the file, the name marked.</summary>
+    private SearchLine LineOf(LspLocation place, Dictionary<string, string[]> texts)
     {
         if (!texts.TryGetValue(place.Path, out string[]? lines))
         {
@@ -85,9 +77,10 @@ internal sealed partial class LanguageServersController
                 ?? Read(place.Path);
             lines = texts[place.Path] = text.ReplaceLineEndings("\n").Split('\n');
         }
-        return place.Range.Start.Line < lines.Length && lines[place.Range.Start.Line].Trim() is { Length: > 0 } line
-            ? line
-            : Path.GetFileName(place.Path);
+        LspPosition from = place.Range.Start, to = place.Range.End;
+        string line = from.Line < lines.Length ? lines[from.Line] : string.Empty;
+        int length = to.Line == from.Line ? to.Character - from.Character : line.Length - from.Character;
+        return Search.At(place.Path, from.Line + 1, line, from.Character, length);
     }
 
     private static string Read(string path)

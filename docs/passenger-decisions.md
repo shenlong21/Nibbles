@@ -113,9 +113,17 @@ from Passenger: sticky lines are ours (it has none), and the find bar and comple
   trailing spaces mean a line break.
 - **Back and Forward** keep line numbers, not anchors that follow edits: far less code, and a place a few lines off is
   still found.
-- **Go to Symbol and Find Usages** are lists in the palette, not popups of their own. A kept list and a Structure panel
-  come with the panels.
+- **Go to Symbol** is a list in the palette, not a popup of its own.
 - **Keys** are VS Code's: Alt+Left and Right, Ctrl+Shift+O, Shift+F12, Ctrl+F and Ctrl+Up and Down in the terminal.
+
+### Panels (2026-12-08)
+
+- **Structure and Local History** stand in the one side panel; Passenger has them at the right and the bottom. There is
+  one side panel, and a comparison needs the editor's room.
+- **The Find window** keeps 8 searches. It has no preview and does not group by kind of use or project.
+- **Local History** is by file, not by folder, with no labels: 30 days and 100 versions of each, saves within a minute
+  counted as one. Passenger keeps 5 days of activity over a whole workspace. Restoring is one version of one file, in
+  the editor, so Ctrl+Z takes it back.
 
 ## Proposed order
 

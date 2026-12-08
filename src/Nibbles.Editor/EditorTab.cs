@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Nibbles.Core.Files;
+using Nibbles.Core.History;
 using Nibbles.Core.Scripts;
 using Nibbles.Core.SourceControl;
 using Nibbles.Core.Text;
@@ -70,6 +71,10 @@ public sealed partial class EditorTab : ITab
 
     /// <summary>Raised by the gutter's Run button, with the selected text, or null for the whole file.</summary>
     public event Action<string?>? RunRequested;
+
+    /// <summary>Raised with a text Local History should keep: what was just written, what another program wrote, or what
+    /// is about to be dropped.</summary>
+    public event Action<string, VersionKind>? Written;
 
     public CodeEditor Editor { get; }
 
@@ -311,7 +316,10 @@ public sealed partial class EditorTab : ITab
         return new EditorTab(file, text, fontSize);
     }
 
-    public void Save()
+    public void Save() => Save(VersionKind.Saved);
+
+    /// <summary>Writes the edits, Local History keeping them as made by <paramref name="kind"/>.</summary>
+    public void Save(VersionKind kind)
     {
         autosave.Stop();
         if (large == LargeMode.InPieces)
@@ -333,6 +341,7 @@ public sealed partial class EditorTab : ITab
                 Dirty = false;
                 Problem = null;
                 language?.Saved();
+                Written?.Invoke(Editor.Text, kind);
             }
             else
             {
@@ -383,7 +392,16 @@ public sealed partial class EditorTab : ITab
         autosave.Stop();
         try
         {
+            bool outside = file.HasChangedOnDisk();
+            if (Dirty)
+            {
+                Written?.Invoke(Editor.Text, VersionKind.Discarded);
+            }
             (file, string text) = TextFile.Load(file.Path, chosen);
+            if (outside && LargeText.Shape(text, IsJson, AllowsComments, showInPieces).Mode == LargeMode.None)
+            {
+                Written?.Invoke(text, VersionKind.ChangedOutside);
+            }
             int caret = Editor.CaretOffset;
             LargeShape shaped = LargeText.Shape(text, IsJson, AllowsComments, showInPieces);
             Show(shaped);
@@ -408,7 +426,9 @@ public sealed partial class EditorTab : ITab
         {
             if (File.Exists(file.Path))
             {
-                (file, _) = TextFile.Load(file.Path, chosen);
+                (file, string theirs) = TextFile.Load(file.Path, chosen);
+                // What the other program wrote is about to be written over.
+                Written?.Invoke(theirs, VersionKind.ChangedOutside);
             }
             else
             {
@@ -422,6 +442,25 @@ public sealed partial class EditorTab : ITab
         {
             Problem = $"Could not save: {failed.Message}";
         }
+    }
+
+    /// <summary>Puts an earlier text back, as one step to undo, and writes it; false where it could not be.</summary>
+    public bool Restore(string text)
+    {
+        if (Editor.IsReadOnly)
+        {
+            return false;
+        }
+        Save();
+        if (Dirty)
+        {
+            return false;
+        }
+        int line = Editor.CaretPosition.Line;
+        Editor.Document.SetText(text, Editor.Selections);
+        Go(line + 1, 1, 0);
+        Save(VersionKind.Restored);
+        return !Dirty;
     }
 
     /// <summary>Stops autosaving, for a tab whose file is going away.</summary>

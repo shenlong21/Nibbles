@@ -32,6 +32,9 @@ internal sealed class Settings
     /// <summary>Whether a save ends a file with a line break, where no .editorconfig says.</summary>
     public bool FinalNewlineOnSave { get; set; }
 
+    /// <summary>Whether Local History keeps earlier versions of the files seen.</summary>
+    public bool KeepHistory { get; set; } = true;
+
     /// <summary>Where a folder opens while files are open: "Ask", "Here" or "New" (a new window).</summary>
     public string OpenFolders { get; set; } = "Ask";
 

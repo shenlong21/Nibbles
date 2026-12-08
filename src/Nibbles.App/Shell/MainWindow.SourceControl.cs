@@ -1,3 +1,4 @@
+using Nibbles.Core.History;
 using Avalonia.Controls;
 using Nibbles.App.SourceControl;
 using Nibbles.Core.Files;
@@ -35,6 +36,10 @@ internal sealed partial class MainWindow : ISourceControlHost
     void ISourceControlHost.Say(string text) => StatusBar.Said = text;
 
     void ISourceControlHost.Refresh() => Refresh();
+
+    void ISourceControlHost.Keep(string path, string text, VersionKind kind) => history.Keep(path, text, kind);
+
+    void ISourceControlHost.KeepFile(string path, VersionKind kind) => history.KeepFile(path, kind);
 
     void ISourceControlHost.Redecorate() => explorer.Redecorate();
 

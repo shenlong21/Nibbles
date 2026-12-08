@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Nibbles.App.Results;
+using Nibbles.Core.History;
 using Nibbles.Editor;
 
 namespace Nibbles.App.FindInFiles;
@@ -20,6 +22,12 @@ internal interface ISearchHost
 
     /// <summary>Says something in the status bar.</summary>
     void Say(string text);
+
+    /// <summary>Has Local History keep a file as it is on disk.</summary>
+    void KeepFile(string path, VersionKind kind);
+
+    /// <summary>Keeps what was found in the Find window, and shows it.</summary>
+    void Keep(Found found);
 
     /// <summary>Shows the popup over the window.</summary>
     void ShowPopup(Control popup);

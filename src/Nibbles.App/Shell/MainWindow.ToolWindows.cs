@@ -1,8 +1,11 @@
 using Nibbles.App.Connections;
 using Nibbles.App.Docking;
 using Nibbles.App.Explorer;
+using Nibbles.App.History;
 using Nibbles.App.Problems;
+using Nibbles.App.Results;
 using Nibbles.App.SourceControl;
+using Nibbles.App.Structure;
 
 namespace Nibbles.App.Shell;
 
@@ -14,6 +17,9 @@ internal sealed partial class MainWindow
     private readonly GitPanel gitPanel = new();
     private readonly ConnectionsPanel connectionsPanel = new();
     private readonly ProblemsView problemsView = new();
+    private readonly StructureView structureView = new();
+    private readonly HistoryView historyView = new();
+    private readonly ResultsView resultsView = new();
     private ToolHost tools = null!;
 
     private void StartToolWindows()
@@ -37,6 +43,21 @@ internal sealed partial class MainWindow
             View = connectionsPanel,
             HeaderActions = connectionsPanel.Actions,
             Shown = () => connections.Show(),
+        });
+        tools.Add(new ToolWindow(ToolWindowIds.Structure, "Structure", IconKeys.Structure, ToolPlace.Side)
+        {
+            View = structureView,
+            Shown = () => structure.Refresh(),
+        });
+        tools.Add(new ToolWindow(ToolWindowIds.History, "Local History", IconKeys.History, ToolPlace.Side)
+        {
+            View = historyView,
+            Shown = () => history.Refresh(),
+        });
+        tools.Add(new ToolWindow(ToolWindowIds.Find, "Find", IconKeys.Search, ToolPlace.Bottom)
+        {
+            View = resultsView,
+            Hidden = () => Active?.Editor.Focus(),
         });
         tools.Add(new ToolWindow(ToolWindowIds.Problems, "Problems", IconKeys.Problems, ToolPlace.Bottom)
         {

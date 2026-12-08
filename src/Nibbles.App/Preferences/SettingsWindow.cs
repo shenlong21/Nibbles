@@ -1,3 +1,4 @@
+using Nibbles.Core.History;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 
@@ -43,6 +44,12 @@ internal sealed class SettingsWindow : DialogWindow
             settings.FinalNewlineOnSave = final.IsChecked == true;
             settings.Save();
         };
+        CheckBox versions = new() { Content = "Keep earlier versions of files", IsChecked = settings.KeepHistory };
+        versions.IsCheckedChanged += (_, _) =>
+        {
+            settings.KeepHistory = versions.IsChecked == true;
+            settings.Save();
+        };
         ComboBox folders = new() { ItemsSource = new[] { "Ask", "This window", "A new window" } };
         folders.SelectedIndex = settings.OpenFolders switch { "Here" => 1, "New" => 2, _ => 0 };
         folders.SelectionChanged += (_, _) =>
@@ -69,6 +76,7 @@ internal sealed class SettingsWindow : DialogWindow
                 FormRows.Row("Editor", new StackPanel { Spacing = Gaps.Tight, Children = { spaces, vimKeys } }),
                 FormRows.Row("On save", trim),
                 FormRows.Row(null, final, FormRows.Note("An .editorconfig over a file wins.")),
+                FormRows.Row("Local history", versions, FormRows.Note($"Kept on this computer for {FileHistory.Days} days.")),
                 FormRows.Row("Open folders", folders),
                 FormRows.Row(null, unasked),
                 FormRows.Row("Version", new TextBlock { Text = Product.Version })),

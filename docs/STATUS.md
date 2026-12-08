@@ -15,6 +15,21 @@ here:
    listed under *Not yet checked*.
 4. **The reference is Passenger** (https://github.com/Zaneris/passenger, MIT) for the look, VS Code for the keys.
 
+## Panels (branch `panels`)
+
+Structure, Find and Local History.
+
+- Checked on Windows, headless: every test; the Structure of a Markdown file following the caret, edits and tabs; a
+  search kept, gone through, run again and closed; usages from the bash and PowerShell servers in the Find window; a
+  version listed, compared, restored and the restore undone; what Replace in Files wrote to a closed file being kept;
+  pictures of the three.
+- **Not yet checked:** by hand in a real window; Linux; Structure of JSON, YAML, bash and PowerShell files; that a
+  discard keeps the file first (no test); the "Keep earlier versions" setting; edits made in a Git diff being kept.
+- Known limits: the Find window's line numbers do not follow later edits; Local History is by path, so a renamed file
+  starts afresh, and a deleted file's versions cannot be opened; it holds each file's text as it is, secrets too, in
+  the Nibbles data folder; files over 2 MB are not kept.
+- A language server just given a file sometimes answers with no names; the Structure window asks again.
+
 ## Passenger's editor (merged 2026-12-08)
 
 `docs/passenger-decisions.md` says why.

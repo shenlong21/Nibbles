@@ -1,4 +1,6 @@
+using Nibbles.App.Results;
 using Nibbles.Core.Files;
+using Nibbles.Core.History;
 
 namespace Nibbles.App.FindInFiles;
 
@@ -6,6 +8,9 @@ namespace Nibbles.App.FindInFiles;
 /// popup is kept while the folder is, with its query, its options and what it found.</summary>
 internal sealed class SearchController(ISearchHost host)
 {
+    /// <summary>The most lines the Find window keeps of one search.</summary>
+    private const int MostKept = 5000;
+
     private FindInFilesPopup? popup;
     private string folder = string.Empty;
 
@@ -30,11 +35,31 @@ internal sealed class SearchController(ISearchHost host)
                 Paths.Same(searched, folder) ? null : Path.GetRelativePath(folder, searched));
             popup.Done += Chosen;
             FindInFilesPopup made = popup;
+            made.KeepRequested += query => Keep(made.Folder, query);
             made.ReplaceRequested += (query, replacement) => ReplaceAll(made, query, replacement);
         }
         popup.Replacing = replace;
         host.ShowPopup(popup);
         popup.Begin(text);
+    }
+
+    /// <summary>Searches again, further than the popup does, and keeps what is found in the Find window.</summary>
+    private async void Keep(string searched, SearchQuery query)
+    {
+        host.ClosePopup();
+        Task<IReadOnlyList<SearchLine>> Again()
+        {
+            host.SaveAll();
+            return Task.Run(() => Search.InFiles(searched, query, MostKept));
+        }
+        try
+        {
+            host.Keep(new Found($"\"{query.Text}\"", searched, await Again(), Again));
+        }
+        catch (Exception failed) when (failed is IOException or ArgumentException)
+        {
+            host.Say($"Could not search: {failed.Message}");
+        }
     }
 
     /// <summary>Replaces every match in the folder searched, once the person agrees to the files named: in an open file's
@@ -98,14 +123,17 @@ internal sealed class SearchController(ISearchHost host)
         // An editor that shows the file as it is takes the change itself; one that shows it otherwise reads it again.
         if (host.Editor(path) is not { Notice: null } tab)
         {
-            return await Task.Run(() => Search.ReplaceInFile(path, query, replacement));
+            host.KeepFile(path, VersionKind.Opened);
+            int replaced = await Task.Run(() => Search.ReplaceInFile(path, query, replacement));
+            host.KeepFile(path, VersionKind.Replaced);
+            return replaced;
         }
         if (tab.IsDirty)
         {
             throw new IOException("It has changes that could not be saved.");
         }
         int count = tab.ReplaceMatches(query, replacement);
-        tab.Save();
+        tab.Save(VersionKind.Replaced);
         return tab.Problem is { } problem ? throw new IOException(problem) : count;
     }
 

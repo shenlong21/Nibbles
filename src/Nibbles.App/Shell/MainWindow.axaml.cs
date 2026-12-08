@@ -15,6 +15,9 @@ using Nibbles.App.Terminals;
 
 using Nibbles.App.Connections;
 
+using Nibbles.App.History;
+using Nibbles.App.Results;
+using Nibbles.App.Structure;
 using Nibbles.App.FindInFiles;
 using Nibbles.App.Navigation;
 
@@ -61,6 +64,9 @@ internal sealed partial class MainWindow : Window
         terminal = new TerminalsController(this, Terminals);
         connections = new ConnectionsController(this, connectionsPanel, terminal);
         search = new SearchController(this);
+        results = new ResultsController(this, resultsView);
+        history = new HistoryController(this, historyView, settings);
+        structure = new StructureController(this, structureView);
         explorer = new ExplorerController(this, explorerView);
         languageServers = new LanguageServersController(this, Notice);
         // A password does not outlive the window that put it on the clipboard.
@@ -139,6 +145,7 @@ internal sealed partial class MainWindow : Window
         explorer.Open(folder, scm.Decorations);
         terminal.Folder = folder;
         search.Folder = folder;
+        results.Clear();
         connections.Show();
         explorer.ShowTree();
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
@@ -187,7 +194,7 @@ internal sealed partial class MainWindow : Window
         {
             ShowWelcome();
         }
-        pathBar.Show(tab?.Path);
+        pathBar.Show(ShownPath);
         if (tab is not null)
         {
             tab.Focus();
@@ -198,6 +205,8 @@ internal sealed partial class MainWindow : Window
         modes.Show();
         ShowProblem();
         problems.Follow();
+        structure.Follow();
+        history.Refresh();
         ShowPreviewButton();
         RememberSession();
     }

@@ -115,6 +115,9 @@ internal sealed class GitPanel : PanelView
     /// <summary>Raised to show a changed file in the computer's file manager.</summary>
     public event Action<GitChange>? ShowRequested;
 
+    /// <summary>Raised just before changes are discarded.</summary>
+    public event Action<IReadOnlyList<GitChange>>? Discarding;
+
     public void Update(Git? repository, GitStatus? now, IReadOnlyList<GitStash> saved)
     {
         bool same = git?.Root == repository?.Root && status is not null && now is not null
@@ -310,6 +313,7 @@ internal sealed class GitPanel : PanelView
         if (await Confirm(asked, added == changes.Count ? "Delete" : "Discard",
             changes.Count == 1 ? null : [.. changes.Select(change => change.Path)]))
         {
+            Discarding?.Invoke(changes);
             await Run(null, repository => repository.DiscardAsync(changes), changesFiles: true);
         }
     }
