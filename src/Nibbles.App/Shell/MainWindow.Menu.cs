@@ -46,7 +46,7 @@ internal sealed partial class MainWindow
                 null,
                 Entry(a.ColumnMode))));
         menu.Items.Add(Sub("View",
-            Entry(a.Explorer), Entry(a.Git), Entry(a.Connections), Entry(a.Structure), Entry(a.Terminal), Entry(a.Problems), Entry(a.SidePanel), Entry(a.MaximisePanel), Entry(a.HideAllPanels),
+            Entry(a.Explorer), Entry(a.Git), Entry(a.Connections), Entry(a.Structure), Entry(a.FindWindow), Entry(a.Terminal), Entry(a.Problems), Entry(a.SidePanel), Entry(a.MaximisePanel), Entry(a.HideAllPanels),
             null,
             Entry(a.WordWrap),
             Entry(a.Whitespace), Entry(a.ZoomIn), Entry(a.ZoomOut), Entry(a.ZoomReset),

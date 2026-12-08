@@ -15,6 +15,7 @@ using Nibbles.App.Terminals;
 
 using Nibbles.App.Connections;
 
+using Nibbles.App.Results;
 using Nibbles.App.Structure;
 using Nibbles.App.FindInFiles;
 using Nibbles.App.Navigation;
@@ -62,6 +63,7 @@ internal sealed partial class MainWindow : Window
         terminal = new TerminalsController(this, Terminals);
         connections = new ConnectionsController(this, connectionsPanel, terminal);
         search = new SearchController(this);
+        results = new ResultsController(this, resultsView);
         structure = new StructureController(this, structureView);
         explorer = new ExplorerController(this, explorerView);
         languageServers = new LanguageServersController(this, Notice);
@@ -141,6 +143,7 @@ internal sealed partial class MainWindow : Window
         explorer.Open(folder, scm.Decorations);
         terminal.Folder = folder;
         search.Folder = folder;
+        results.Clear();
         connections.Show();
         explorer.ShowTree();
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));

@@ -1,3 +1,4 @@
+using Nibbles.App.Results;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
@@ -31,6 +32,7 @@ public sealed class ServerListTests
         rig.Shot("usages-" + name[2..]);
     });
 
-    private static int Rows(Rig rig) => rig.Window.GetVisualDescendants().OfType<TextBlock>()
-        .Count(block => block.IsEffectivelyVisible && block.Text?.StartsWith("a.", StringComparison.Ordinal) == true && block.Text.Contains(':'));
+    /// <summary>How many found lines the Find window lists.</summary>
+    private static int Rows(Rig rig) => rig.Find<ResultsView>()?.GetVisualDescendants().OfType<ListBox>().Single()
+        .Items.OfType<FoundRow>().Count(row => !row.IsFile) ?? 0;
 }

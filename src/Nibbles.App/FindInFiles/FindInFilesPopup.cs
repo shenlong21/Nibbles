@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
@@ -44,6 +43,7 @@ internal sealed class FindInFilesPopup : UserControl
     private readonly TextBox query;
     private readonly TextBox replacement = SearchBox.InPopup("Replacement", "Replace with");
     private readonly DockPanel replaceRow;
+    private readonly Button keep;
     private readonly TextBlock title;
     private readonly string? within;
     private readonly ToggleButton matchCase = OptionToggles.Of(MatchCaseOption);
@@ -92,7 +92,11 @@ internal sealed class FindInFilesPopup : UserControl
             }
         };
         Replacing = false;
-        StackPanel said = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small), Children = { working, status } };
+        keep = Buttons.Compact("Open in Find Window", $"Keeps what was found in the Find window ({Shortcuts.KeepFound})", RequestKeep);
+        keep.IsEnabled = false;
+        DockPanel.SetDock(keep, Dock.Right);
+        StackPanel counted = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Children = { working, status } };
+        DockPanel said = new() { Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small), Children = { keep, counted } };
 
         results.ItemTemplate = new FuncDataTemplate<SearchLine>((line, _) => line is null ? new Panel() : Row(line));
         results.SelectionChanged += (_, _) => ShowPreview();
@@ -142,6 +146,17 @@ internal sealed class FindInFilesPopup : UserControl
         if (Query.Text.Length > 0)
         {
             ReplaceRequested?.Invoke(Query, replacement.Text ?? string.Empty);
+        }
+    }
+
+    /// <summary>Raised to keep what the words find in the Find window.</summary>
+    public event Action<SearchQuery>? KeepRequested;
+
+    private void RequestKeep()
+    {
+        if (keep.IsEnabled)
+        {
+            KeepRequested?.Invoke(Query);
         }
     }
 
@@ -251,6 +266,7 @@ internal sealed class FindInFilesPopup : UserControl
     {
         this.working.IsVisible = working;
         results.ItemsSource = lines;
+        keep.IsEnabled = lines.Count > 0;
         results.SelectedIndex = lines.Count > 0 ? 0 : -1;
         status.Text = said;
         ShowPreview();
@@ -259,15 +275,7 @@ internal sealed class FindInFilesPopup : UserControl
     /// <summary>A line's row: its text in the code's typeface, every match on it bold, and its file and line at its end.</summary>
     private Control Row(SearchLine line)
     {
-        TextBlock text = new() { Classes = { StyleClasses.Code }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        int at = 0;
-        foreach (SearchSpan span in line.Spans)
-        {
-            text.Inlines!.Add(new Run(line.Text[at..span.Start]));
-            text.Inlines.Add(new Run(line.Text.Substring(span.Start, span.Length)) { FontWeight = FontWeight.Bold });
-            at = span.Start + span.Length;
-        }
-        text.Inlines!.Add(new Run(line.Text[at..]));
+        TextBlock text = FoundText.Of(line);
         TextBlock where = ListRow.DetailText();
         where.Text = $"{Path.GetFileName(line.File)} {line.Line}";
         DockPanel row = new() { Height = ListRow.Height, Children = { where, text } };
@@ -334,6 +342,12 @@ internal sealed class FindInFilesPopup : UserControl
     {
         if (OptionToggles.Hear(e, (MatchCaseOption, matchCase), (WordsOption, words), (RegexOption, regex)))
         {
+            return;
+        }
+        if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.Control)
+        {
+            RequestKeep();
+            e.Handled = true;
             return;
         }
         switch (e.Key)

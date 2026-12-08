@@ -19,8 +19,8 @@ public class BottomView : DockPanel
     protected void RequestHide() => HideRequested?.Invoke();
 
     /// <summary>Puts the bar along the top: <paramref name="parts"/> after the title, <paramref name="end"/> before Hide,
-    /// whose tip names <paramref name="keys"/>.</summary>
-    protected void AddBar(string title, Control parts, string keys, params Control[] end)
+    /// whose tip names <paramref name="keys"/>, if it has any.</summary>
+    protected void AddBar(string title, Control parts, string? keys, params Control[] end)
     {
         StackPanel buttons = new()
         {

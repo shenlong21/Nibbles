@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Nibbles.Editor;
 using Nibbles.App.LanguageServers;
+using Nibbles.App.Results;
 
 namespace Nibbles.App.Shell;
 
@@ -22,6 +23,8 @@ internal sealed partial class MainWindow : ILanguageServersHost
     void ILanguageServersHost.ShowProblem() => ShowProblem();
 
     void ILanguageServersHost.Jump(Action go) => navigation.Jump(go);
+
+    void ILanguageServersHost.Keep(Found found) => results.Add(found);
 
     void ILanguageServersHost.Choose(string placeholder, IReadOnlyList<Choice> choices) =>
         commandBox.Open(placeholder, choices, searchNote: true);
