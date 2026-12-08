@@ -49,9 +49,9 @@ the narrowed list of tabs.
 
 | Panel | What it is | Size | Advice |
 | --- | --- | --- | --- |
-| Structure | the file's outline | M | take |
-| Find | results of a search or of usages, kept | M | take, with replace in files |
-| Local History | every version of a file Nibbles has seen, with a diff and a way back | L | take: it saves scripts that are not in Git |
+| Structure | the file's outline | M | built |
+| Find | results of a search or of usages, kept | M | built |
+| Local History | every version of a file Nibbles has seen, with a diff and a way back | L | built, by file |
 | Bookmarks | marked lines, listed | S–M | later |
 | Containers | Docker's containers, logs, shells | L | ask |
 | Database (DB Deck) | connections, queries, grids | very large | leave |
