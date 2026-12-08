@@ -15,7 +15,7 @@ here:
    listed under *Not yet checked*.
 4. **The reference is Passenger** (https://github.com/Zaneris/passenger, MIT) for the look, VS Code for the keys.
 
-## Git extras (branch `git-extras`)
+## Git extras (merged 2026-12-08)
 
 Discarding single changes, a side-by-side diff and a file's history from Git.
 
