@@ -21,6 +21,13 @@ internal static class Themes
     /// <summary>The theme a new install has, and the one whose light variant a palette without its own borrows.</summary>
     public const string Default = "Passenger";
 
+    /// <summary>The theme the system's high contrast takes.</summary>
+    public const string HighContrast = "High Contrast";
+
+    /// <summary>Whether the system asks for high contrast (a Windows contrast theme). A test answers for it.</summary>
+    public static Func<Application, bool> SystemAsksContrast { get; set; } =
+        app => app.PlatformSettings?.GetColorValues().ContrastPreference == ColorContrastPreference.High;
+
     private static readonly List<ThemePalette> All = [];
     private static readonly List<string> Failed = [];
     private static readonly Dictionary<bool, IRawTheme> Syntaxes = [];

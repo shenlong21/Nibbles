@@ -13,6 +13,13 @@ internal sealed class SettingsWindow : DialogWindow
         themes.SelectionChanged += (_, _) => theme((string)themes.SelectedItem!);
         ComboBox looks = new() { ItemsSource = new[] { "System", "Dark", "Light" }, SelectedItem = settings.Appearance };
         looks.SelectionChanged += (_, _) => appearance((string)looks.SelectedItem!);
+        CheckBox contrast = new() { Content = "Use High Contrast while the system asks for it", IsChecked = settings.HighContrastWithSystem };
+        contrast.IsCheckedChanged += (_, _) =>
+        {
+            settings.HighContrastWithSystem = contrast.IsChecked == true;
+            // Applies the theme that now holds, and keeps the choice.
+            appearance(settings.Appearance);
+        };
         Button folder = Buttons.Of("Open themes folder");
         folder.Click += async (_, _) =>
         {
@@ -78,6 +85,7 @@ internal sealed class SettingsWindow : DialogWindow
             FormRows.Page(
                 FormRows.Row("Theme", themes),
                 FormRows.Row("Appearance", looks),
+                FormRows.Row(null, contrast),
                 FormRows.Row(null, folder, themesNote),
                 FormRows.Row("Font size", size),
                 FormRows.Row("Editor", spaces),

@@ -15,6 +15,9 @@ internal sealed class Settings
     /// <summary>"System" (as Windows is set), "Dark" or "Light".</summary>
     public string Appearance { get; set; } = "System";
 
+    /// <summary>Whether the High Contrast theme takes the chosen one's place while the system asks for high contrast.</summary>
+    public bool HighContrastWithSystem { get; set; } = true;
+
     public double FontSize { get; set; } = TextSizes.EditorFirst;
 
     /// <summary>Whether long lines wrap at the editor's edge instead of running off it.</summary>
@@ -93,5 +96,11 @@ internal sealed class Settings
         }
     }
 
-    public void ApplyTheme(Application app) => Themes.Apply(app, Theme, Appearance);
+    /// <summary>Puts the chosen theme in place, or High Contrast, dark or light as the system is, while the system asks for
+    /// high contrast and that is wanted.</summary>
+    public void ApplyTheme(Application app)
+    {
+        bool high = HighContrastWithSystem && Themes.SystemAsksContrast(app);
+        Themes.Apply(app, high ? Themes.HighContrast : Theme, high ? "System" : Appearance);
+    }
 }

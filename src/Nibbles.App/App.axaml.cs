@@ -17,6 +17,16 @@ internal sealed class App : Application
             Themes.Load();
             Settings settings = Settings.Load();
             settings.ApplyTheme(this);
+            // The system turning high contrast on or off: only that changes which theme is shown.
+            bool asked = Themes.SystemAsksContrast(this);
+            PlatformSettings?.ColorValuesChanged += (_, _) =>
+            {
+                if (asked != Themes.SystemAsksContrast(this))
+                {
+                    asked = !asked;
+                    settings.ApplyTheme(this);
+                }
+            };
 
             // "nibbles <folder>" opens the folder; "nibbles <file>" opens its folder and the file; "nibbles" alone
             // opens the folder last left.
