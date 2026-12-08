@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Nibbles.Editor;
+using Nibbles.App.Shell;
 
 namespace Nibbles.App.SourceControl;
 
@@ -48,4 +49,10 @@ internal interface ISourceControlHost
 
     /// <summary>Marks the explorer's files again from the decorations.</summary>
     void Redecorate();
+
+    /// <summary>Drops a list to choose from under a button, narrowed by typing.</summary>
+    void Drop(Control under, string placeholder, IReadOnlyList<Choice> choices);
+
+    /// <summary>The repository's commands as choices, those that can run now.</summary>
+    IEnumerable<Choice> GitCommands { get; }
 }

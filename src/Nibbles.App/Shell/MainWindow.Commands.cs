@@ -14,6 +14,7 @@ internal sealed partial class MainWindow
     private void StartCommands()
     {
         commandBox = new Palette(Popups);
+        ProjectButton.Click += (_, _) => ShowProjects();
         commandBox.Closed += picked =>
         {
             listing?.Cancel();
@@ -78,6 +79,26 @@ internal sealed partial class MainWindow
         }
         commands.AddRange(connections.Saved().Select(server => new Choice($"Connect: {server.Name}", server.Address, () => connections.Connect(server))));
         commandBox.Open("Type a command", commands, searchNote: false);
+    }
+
+    /// <summary>The project button's drop-down: opening something, then the folders lately open, narrowed by typing.</summary>
+    private void ShowProjects()
+    {
+        Actions a = actions;
+        List<Choice> choices =
+        [
+            .. new[] { a.OpenFolder, a.OpenFile, a.NewWindow }.Select(action => new Choice(action.Name, action.Keys ?? string.Empty, action.Run)),
+        ];
+        choices.AddRange(RecentFolders().Select((folder, index) =>
+        {
+            string trimmed = Path.TrimEndingDirectorySeparator(folder);
+            return new Choice(Path.GetFileName(trimmed) is { Length: > 0 } name ? name : folder,
+                Path.GetDirectoryName(trimmed) ?? string.Empty, () => OpenFolderAt(folder))
+            {
+                Apart = index == 0,
+            };
+        }));
+        commandBox.Open("Search folders", choices, searchNote: true, ProjectButton);
     }
 
     private void FindInFiles()

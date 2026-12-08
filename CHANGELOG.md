@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The project button drops a list: open a folder or file, a new window, and the folders lately open, narrowed by typing.
+- The branch button drops the Git commands and the branches, narrowed by typing. Choosing a branch asks what to do with
+  it (switch, merge, new branch from it, delete), and where there is no repository it offers to make one.
 - The editor's own commands are in the menu and the command palette: move, duplicate, delete and join lines, change case,
   toggle comments, several carets, column selection, and go to the matching bracket.
 - Zoom the text (Ctrl+=, Ctrl+-, Ctrl+0), show whitespace, and optional Vim keys; the status bar says which mode is on.

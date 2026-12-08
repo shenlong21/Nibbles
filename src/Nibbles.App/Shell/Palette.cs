@@ -8,10 +8,17 @@ using Nibbles.Core.Files;
 namespace Nibbles.App.Shell;
 
 /// <summary>Something to pick: what it is called, a note beside it (a folder or a key), and what picking it does.</summary>
-internal sealed record Choice(string Name, string Note, Action Pick);
+internal sealed record Choice(string Name, string Note, Action Pick)
+{
+    /// <summary>Whether a line sets it apart from what is above, while nothing is typed.</summary>
+    public bool Apart { get; init; }
 
-/// <summary>The box at the top of the window that Go to File and the command palette are, a popup on the window's layer
-/// (<see cref="PopupLayer"/>).</summary>
+    /// <summary>Whether it is found only by typing, so that a long list does not bury the rest.</summary>
+    public bool Hidden { get; init; }
+}
+
+/// <summary>The box that Go to File, the command palette and the title bar's drop-downs are: a field that narrows a list, a
+/// popup on the window's layer (<see cref="PopupLayer"/>), at its top or under the button it drops from.</summary>
 internal sealed class Palette : Border
 {
     private const int Most = 100;
@@ -46,7 +53,9 @@ internal sealed class Palette : Border
             note.MaxWidth = Sizes.RowDetail;
             row.Children.Add(note);
             row.Children.Add(new TextBlock { Text = choice.Name, TextTrimming = TextTrimming.CharacterEllipsis });
-            return row;
+            return choice.Apart && string.IsNullOrWhiteSpace(typed.Text)
+                ? new StackPanel { Children = { new Separator(), row } }
+                : row;
         });
 
         typed.TextChanged += (_, _) => Filter();
@@ -65,15 +74,16 @@ internal sealed class Palette : Border
     /// <summary>Raised as the box goes away, picked or not.</summary>
     public event Action<bool>? Closed;
 
-    public void Open(string placeholder, IReadOnlyList<Choice> from, bool searchNote)
+    public void Open(string placeholder, IReadOnlyList<Choice> from, bool searchNote, Control? under = null)
     {
+        Width = under is null ? PopupFrame.Wide : PopupFrame.Narrow;
         choices = from;
         matchNote = searchNote;
         typed.PlaceholderText = placeholder;
         typed.Text = string.Empty;
         Filter();
         picked = false;
-        layer.Show(this);
+        layer.Show(this, under);
         Avalonia.Threading.Dispatcher.UIThread.Post(() => typed.Focus());
     }
 
@@ -96,7 +106,7 @@ internal sealed class Palette : Border
     {
         string text = typed.Text?.Trim() ?? string.Empty;
         List<Choice> shown = text.Length == 0
-            ? [.. choices.Take(Most)]
+            ? [.. choices.Where(choice => !choice.Hidden).Take(Most)]
             : [.. choices
                 .Select(choice => (choice, score: Search.Score(matchNote ? $"{choice.Note}/{choice.Name}" : choice.Name, text)))
                 .Where(pair => pair.score is not null)

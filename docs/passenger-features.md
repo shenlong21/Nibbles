@@ -92,14 +92,14 @@ Ours has most of what applies. Worth adding: File → Recent Folders; View → m
 panels; Window → the open files; Help → release notes, open the log, report a problem (S each). A greyed item in
 Passenger says why it is greyed (S–M).
 
-### The project drop-down
+### The project drop-down (done on `drop-downs`)
 
 Ours opens the system's folder picker at once. Passenger's drops a menu: New, Open Folder, Open File, Clone
 Repository; then the other open windows, this one ticked; then the recent folders. Its button has a badge with the
 project's two letters. Take: the menu, with Open Folder, Open File, New Window and the recent folders (S). The
 session already keeps the recent folders for the welcome page. Clone Repository (S–M) goes there once built.
 
-### The branch drop-down
+### The branch drop-down (done on `drop-downs`)
 
 Ours: New branch, then every local and remote branch; choosing one switches to it. Passenger's:
 

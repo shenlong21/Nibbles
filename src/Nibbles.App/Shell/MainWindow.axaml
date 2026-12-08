@@ -27,7 +27,7 @@
 
         <ui:ShrinkingRow HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="{StaticResource Gap.Hair}" Margin="{StaticResource Inset.Lead}">
           <Button x:Name="MenuButton" />
-          <Button x:Name="ProjectButton" Classes="flat widget" Click="OnOpenFolder" MinWidth="{StaticResource Size.ProjectLeast}">
+          <Button x:Name="ProjectButton" Classes="flat widget" MinWidth="{StaticResource Size.ProjectLeast}">
             <DockPanel HorizontalSpacing="{StaticResource Gap.Small}">
               <Border DockPanel.Dock="Left" Classes="initials" Width="{StaticResource Size.Badge}" Height="{StaticResource Size.Badge}">
                 <TextBlock x:Name="ProjectInitials" Classes="badgeText" HorizontalAlignment="Center" VerticalAlignment="Center" />

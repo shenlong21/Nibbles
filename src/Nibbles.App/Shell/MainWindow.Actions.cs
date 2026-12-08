@@ -247,7 +247,9 @@ internal sealed partial class MainWindow
             Palette = "Git: Pop Latest Stash",
         };
 
-        public AppAction Branches { get; } = new("Branches…", null, () => w.scm.ShowBranches()) { Can = () => w.actions.Repository, Palette = "Git: Branches…" };
+        public AppAction NewBranch { get; } = new("New Branch…", null, () => w.scm.NewBranch()) { Can = () => w.actions.Repository, Palette = "Git: New Branch…" };
+
+        public AppAction Branches { get; } = new("Branches…", null, () => w.scm.ShowBranches()) { Palette = "Git: Branches…" };
 
         // Editing, the editor's own keys.
         public AppAction Undo { get; } = new("Undo", Shortcuts.Undo, () => w.Active?.Editor.TryExecute(EditorActions.Undo))
@@ -318,7 +320,7 @@ internal sealed partial class MainWindow
             GoToFile, FindInFiles, OpenFolder, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
             CopyPath, ShowInFileManager, TerminalHere,
             SidePanel, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Settings, GoToLine, NewWindow,
-            Commit, Fetch, Pull, Push, StashAll, PopStash, Branches,
+            Commit, Fetch, Pull, Push, StashAll, PopStash, NewBranch, Branches,
             Undo, Redo, Cut, Copy, Paste, SelectAll, Find, Replace, WordWrap, CommandPalette, NextTab, PreviousTab,
             QuickInfo, Complete, FoldAll, UnfoldAll, NewConnection,
             MoveLineUp, MoveLineDown, DuplicateLine, DeleteLine, JoinLines, ToggleCase, LineComment, BlockComment,

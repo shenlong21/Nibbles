@@ -47,6 +47,16 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
 - Problems and the terminal share a bar (`BottomView`): checked by a test and headless pictures in light. Not seen: dark,
   a narrow window, many terminal tabs, and the Copy password button of a connection's terminal.
 
+## Project and branch drop-downs (branch `drop-downs`, on top of `editor-commands`)
+
+Both are the command palette's list, dropped under their button (`Palette`, `PopupLayer.Show(popup, under)`).
+
+- Checked on Windows, headless: every test; opening a folder lately open; making a repository; switching a branch after
+  being asked; typing to narrow; merge, delete and new-from in Git's own tests; pictures of both.
+- **Not yet checked:** by hand in a real window, Linux, a repository with remotes (the remotes' rows) or many branches,
+  and the Delete question.
+- The branch button now shows "Version control" where there is no repository.
+
 ## The editor's own commands (branch `editor-commands`)
 
 Line, comment and caret commands in the menu and palette; zoom; Show Whitespace; Vim keys (off by default, `Modes/`);

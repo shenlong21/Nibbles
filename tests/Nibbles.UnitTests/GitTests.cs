@@ -200,6 +200,26 @@ public sealed class GitTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ABranchWithCommitsOfItsOwnIsKnownUntilItIsMerged()
+    {
+        await git.CreateBranchAsync("side");
+        Write("side.txt", "side\n");
+        await git.StageAllAsync();
+        await git.CommitAsync("side");
+        await git.SwitchAsync("main");
+        Assert.False(await git.IsMergedAsync("side"));
+        await Assert.ThrowsAsync<GitException>(() => git.DeleteBranchAsync("side", lose: false));
+
+        await git.MergeAsync("side");
+
+        Assert.True(await git.IsMergedAsync("side"));
+        await git.CreateBranchAsync("from-side", "side");
+        await git.SwitchAsync("main");
+        await git.DeleteBranchAsync("side", lose: false);
+        Assert.Equal(["from-side", "main"], (await git.BranchesAsync()).Local.Order());
+    }
+
+    [Fact]
     public async Task StashingPutsEveryChangeAwayAndPoppingBringsItBack()
     {
         Write("a file.txt", "changed\n");

@@ -99,6 +99,16 @@ public sealed class Git
         }
     }
 
+    /// <summary>Makes a repository of a folder.</summary>
+    public static async Task InitAsync(string folder)
+    {
+        if (Shells.Program("git") is not { } program)
+        {
+            throw new GitException("Git was not found. Install it, then open Nibbles again.");
+        }
+        await new Git(program, folder).RunAsync("init");
+    }
+
     public async Task<GitStatus> StatusAsync() =>
         ParseStatus(await RunAsync("status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"));
 
@@ -287,11 +297,11 @@ public sealed class Git
         }
     }
 
-    /// <summary>Local branches, then remote ones that have no local branch of their name.</summary>
+    /// <summary>Local branches, then remote ones that have no local branch of their name, each the newest commit first.</summary>
     public async Task<(IReadOnlyList<string> Local, IReadOnlyList<string> Remote)> BranchesAsync()
     {
-        string[] local = Lines(await RunAsync("for-each-ref", "--format=%(refname:short)", "refs/heads"));
-        string[] remote = Lines(await RunAsync("for-each-ref", "--format=%(refname:short)%09%(symref)", "refs/remotes"));
+        string[] local = Lines(await RunAsync("for-each-ref", "--sort=-committerdate", "--format=%(refname:short)", "refs/heads"));
+        string[] remote = Lines(await RunAsync("for-each-ref", "--sort=-committerdate", "--format=%(refname:short)%09%(symref)", "refs/remotes"));
         return (local, [.. remote
             // A remote's HEAD names another branch rather than being one.
             .Select(line => line.Split('\t'))
@@ -304,7 +314,19 @@ public sealed class Git
 
     public Task TrackAsync(string remoteBranch) => RunAsync("switch", "--track", remoteBranch);
 
-    public Task CreateBranchAsync(string name) => RunAsync("switch", "--create", name);
+    /// <summary>Makes a branch and switches to it, from <paramref name="from"/> or from where the repository is.</summary>
+    public Task CreateBranchAsync(string name, string? from = null) =>
+        from is null ? RunAsync("switch", "--create", name) : RunAsync("switch", "--no-track", "--create", name, from);
+
+    /// <summary>Merges a branch into the one checked out. A conflict is left for the person to settle, and said.</summary>
+    public Task MergeAsync(string branch) => RunAsync("merge", "--no-edit", branch);
+
+    /// <summary>Whether every commit of a branch is in the one checked out, so that deleting it loses nothing.</summary>
+    public async Task<bool> IsMergedAsync(string branch) =>
+        Lines(await RunAsync("for-each-ref", "--merged=HEAD", "--format=%(refname:short)", "refs/heads")).Contains(branch);
+
+    /// <summary>Deletes a local branch; <paramref name="lose"/> also one whose commits are nowhere else.</summary>
+    public Task DeleteBranchAsync(string branch, bool lose) => RunAsync("branch", lose ? "-D" : "-d", branch);
 
     /// <summary>The whole file, with what changed in place: staged against the last commit, or the working file against
     /// what is staged. Empty for a binary file.</summary>

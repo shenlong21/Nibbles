@@ -63,9 +63,11 @@ internal sealed partial class MainWindow
         }
     }
 
-    private void ShowWelcome() =>
-        Empty.Show([.. session.Recent.Where(folder => Directory.Exists(folder)
-            && !string.Equals(Path.TrimEndingDirectorySeparator(folder), Path.TrimEndingDirectorySeparator(Folder), Paths.Comparison)).Take(6)]);
+    /// <summary>The folders lately open that are still there, the one open now left out.</summary>
+    private IEnumerable<string> RecentFolders() => session.Recent.Where(folder => Directory.Exists(folder) && !Paths.Same(
+        Path.TrimEndingDirectorySeparator(folder), Path.TrimEndingDirectorySeparator(Folder)));
+
+    private void ShowWelcome() => Empty.Show([.. RecentFolders().Take(6)]);
 
     private void ChooseLineEnding()
     {

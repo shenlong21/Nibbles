@@ -71,7 +71,7 @@ internal sealed partial class MainWindow
             null,
             Entry(a.StashAll), Entry(a.PopStash),
             null,
-            Entry(a.Branches)));
+            Entry(a.NewBranch), Entry(a.Branches)));
         menu.Items.Add(Sub("Window",
             Item("Minimize", () => WindowState = WindowState.Minimized),
             Item(WindowState == WindowState.Maximized ? "Restore" : "Maximize", () => OnMaximize(this, new RoutedEventArgs()))));
