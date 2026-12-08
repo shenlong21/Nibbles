@@ -48,6 +48,7 @@ Two causes sit under it:
 | 20 | Forms and dialog buttons | `FormRows`, `DialogFooter` (order per platform, buttons stack when narrow) | The same form rows; `Buttons` in one order (default, then Cancel), no stacking | **Keep**: our dialogs have two or three short buttons and no macOS build |
 | 21 | Breadcrumbs | Path and symbols, in the status bar | Path over the editor, each step a menu; shortened as Passenger's `PathCrumbs` does | **Keep**: ours has no symbols to show |
 | 22 | Right-click menus | Built from every action, with submenus (Git, Local History); a tab's actions are told which tab was asked on | Short lists of the window's commands; a right-click brings the tab to the front, so the same commands serve the menu and the palette | **Keep** |
+| 23 | Vim mode | The whole of it: command line, quickfix, mappings from a `.ideavimrc` | The editor's Vim keys, off by default; the window does `:w`, `:q`, `:e` and `=` and says no to the rest; Ctrl keys the window has stay its own | **Keep** until someone asks for more |
 | 20 | .NET | 11 | 10 | **Keep** until the trial in 3 says otherwise |
 
 ## The editor

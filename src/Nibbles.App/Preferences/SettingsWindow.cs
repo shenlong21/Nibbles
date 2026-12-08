@@ -6,7 +6,7 @@ namespace Nibbles.App.Preferences;
 /// <summary>The settings: theme, font size, and which version this is.</summary>
 internal sealed class SettingsWindow : DialogWindow
 {
-    public SettingsWindow(Settings settings, Action<string> theme, Action<string> appearance, Action<double> fontSize) : base("Settings", PopupFrame.Narrow)
+    public SettingsWindow(Settings settings, Action<string> theme, Action<string> appearance, Action<double> fontSize, Action whitespace, Action vim) : base("Settings", PopupFrame.Narrow)
     {
         ComboBox themes = new() { ItemsSource = Themes.Palettes.Select(p => p.Name).ToList(), SelectedItem = Themes.Find(settings.Theme).Name };
         themes.SelectionChanged += (_, _) => theme((string)themes.SelectedItem!);
@@ -27,6 +27,10 @@ internal sealed class SettingsWindow : DialogWindow
                 fontSize((double)value);
             }
         };
+        CheckBox spaces = new() { Content = "Show whitespace", IsChecked = settings.ShowWhitespace };
+        spaces.IsCheckedChanged += (_, _) => whitespace();
+        CheckBox vimKeys = new() { Content = "Vim keys", IsChecked = settings.VimKeys };
+        vimKeys.IsCheckedChanged += (_, _) => vim();
         TextBlock themesNote = FormRows.Note(Themes.Problems.Count == 0
             ? "Put a palette file (.json) there to add a theme."
             : string.Join(Environment.NewLine, Themes.Problems));
@@ -37,6 +41,7 @@ internal sealed class SettingsWindow : DialogWindow
                 FormRows.Row("Appearance", looks),
                 FormRows.Row(null, folder, themesNote),
                 FormRows.Row("Font size", size),
+                FormRows.Row("Editor", new StackPanel { Spacing = Gaps.Tight, Children = { spaces, vimKeys } }),
                 FormRows.Row("Version", new TextBlock { Text = Product.Version })),
             Buttons.Of("Close", Close));
     }

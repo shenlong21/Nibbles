@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The editor's own commands are in the menu and the command palette: move, duplicate, delete and join lines, change case,
+  toggle comments, several carets, column selection, and go to the matching bracket.
+- Zoom the text (Ctrl+=, Ctrl+-, Ctrl+0), show whitespace, and optional Vim keys; the status bar says which mode is on.
+- Toggling a comment works in every kind of file that has comments, not only in scripts.
 - Shell scripts no longer jerk while scrolled: the lines pinned at the top loaded the grammar again for each of them.
 - A newer editor from Passenger: a tab reaches the next tab stop, Find reaches every match, pasting with several carets
   gives each its own line, and middle-click scrolls.

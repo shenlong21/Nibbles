@@ -11,6 +11,7 @@ internal sealed partial class MainWindow
     private StatusItem branchStatus = null!;
     private StatusItem changesStatus = null!;
     private StatusItem problemsStatus = null!;
+    private StatusItem modeStatus = null!;
     private StatusItem caretStatus = null!;
     private StatusItem eolStatus = null!;
     private StatusItem encodingStatus = null!;
@@ -24,6 +25,7 @@ internal sealed partial class MainWindow
         branchStatus = StatusBar.Add("Switch or create a branch", icon: IconKeys.Branch, click: () => scm.ShowBranches(), apart: true, goesWhole: true);
         changesStatus = StatusBar.Add("Show the changes", Shortcuts.Git, () => tools.Show(ToolWindowIds.Git), apart: true);
         problemsStatus = StatusBar.Add("Show the file's problems", Shortcuts.Problems, () => problems.ShowCurrent(), IconKeys.Problems, apart: true);
+        modeStatus = StatusBar.Add("Editor mode: click to leave column selection and overwrite", click: () => modes.Leave());
         caretStatus = StatusBar.Add("Go to line", Shortcuts.GoToLine, GoToLine);
         eolStatus = StatusBar.Add("Line endings: click to change", click: ChooseLineEnding);
         encodingStatus = StatusBar.Add("Encoding the file is saved in");

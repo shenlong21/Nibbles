@@ -35,19 +35,32 @@ internal sealed partial class MainWindow
             null,
             Entry(a.Cut), Entry(a.Copy), Entry(a.Paste), Entry(a.SelectAll),
             null,
-            Entry(a.Find), Entry(a.Replace), Entry(a.FindInFiles)));
+            Entry(a.Find), Entry(a.Replace), Entry(a.FindInFiles),
+            null,
+            Sub("Lines",
+                Entry(a.MoveLineUp), Entry(a.MoveLineDown), Entry(a.DuplicateLine), Entry(a.DeleteLine), Entry(a.JoinLines),
+                null,
+                Entry(a.ToggleCase)),
+            Sub("Selection",
+                Entry(a.NextOccurrence), Entry(a.AllOccurrences), Entry(a.CaretAbove), Entry(a.CaretBelow),
+                null,
+                Entry(a.ColumnMode))));
         menu.Items.Add(Sub("View",
             Entry(a.Explorer), Entry(a.Git), Entry(a.Connections), Entry(a.Terminal), Entry(a.Problems), Entry(a.SidePanel), Entry(a.WordWrap),
             null,
+            Entry(a.Whitespace), Entry(a.ZoomIn), Entry(a.ZoomOut), Entry(a.ZoomReset),
+            null,
             Entry(a.CommandPalette), Entry(a.MarkdownPreview)));
         menu.Items.Add(Sub("Navigate",
-            Entry(a.GoToFile), Entry(a.GoToLine),
+            Entry(a.GoToFile), Entry(a.GoToLine), Entry(a.MatchBracket),
             null,
             Entry(a.NextTab), Entry(a.PreviousTab)));
         menu.Items.Add(Sub("Code",
             Entry(a.QuickInfo), Entry(a.Complete), Entry(a.GoToDefinition), Entry(a.RenameSymbol), Entry(a.FormatDocument),
             null,
-            Entry(a.FoldAll), Entry(a.UnfoldAll)));
+            Entry(a.FoldAll), Entry(a.UnfoldAll),
+            null,
+            Entry(a.LineComment), Entry(a.BlockComment)));
         menu.Items.Add(Sub("Run", Entry(a.RunScript)));
         menu.Items.Add(Sub("Tools",
             Entry(a.NewPowerShell), Entry(a.NewGitBash),
@@ -78,7 +91,7 @@ internal sealed partial class MainWindow
         StatusBar.Said = settings.WordWrap ? "Word wrap on" : "Word wrap off";
     }
 
-    private void ShowSettings() => _ = new SettingsWindow(settings, SetTheme, SetAppearance, SetFontSize).ShowDialog(this);
+    private void ShowSettings() => _ = new SettingsWindow(settings, SetTheme, SetAppearance, SetFontSize, modes.ToggleWhitespace, modes.ToggleVim).ShowDialog(this);
 
     private void SetTheme(string theme)
     {

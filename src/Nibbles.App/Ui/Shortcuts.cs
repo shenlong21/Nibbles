@@ -44,4 +44,20 @@ internal static class Shortcuts
     public const string Rename = "F2";
     public const string Delete = "Delete";
     public const string ContextMenu = "Shift+F10";
+    public const string MoveLineUp = "Alt+Up";
+    public const string MoveLineDown = "Alt+Down";
+    public const string DuplicateLine = "Shift+Alt+Down";
+    public const string DeleteLine = "Ctrl+Shift+K";
+    public const string JoinLines = "Ctrl+Shift+J";
+    public const string LineComment = "Ctrl+/";
+    public const string BlockComment = "Shift+Alt+A";
+    public const string NextOccurrence = "Ctrl+D";
+    public const string AllOccurrences = "Ctrl+Shift+L";
+    public const string CaretAbove = "Ctrl+Alt+Up";
+    public const string CaretBelow = "Ctrl+Alt+Down";
+    public const string ColumnMode = "Shift+Alt+Insert";
+    public const string MatchBracket = "Ctrl+Shift+\\";
+    public const string ZoomIn = "Ctrl+=";
+    public const string ZoomOut = "Ctrl+-";
+    public const string ZoomReset = "Ctrl+0";
 }

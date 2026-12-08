@@ -47,6 +47,18 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
 - Problems and the terminal share a bar (`BottomView`): checked by a test and headless pictures in light. Not seen: dark,
   a narrow window, many terminal tabs, and the Copy password button of a connection's terminal.
 
+## The editor's own commands (branch `editor-commands`)
+
+Line, comment and caret commands in the menu and palette; zoom; Show Whitespace; Vim keys (off by default, `Modes/`);
+each language's comment signs (`Languages`).
+
+- Checked on Windows, headless: every test; the keys for moving, duplicating, deleting and commenting lines; zoom; column
+  selection's status item; in Vim mode `j`, `dd`, `i` and `:w`; pictures of whitespace, Vim's command line and Settings.
+- **Not yet checked:** by hand in a real window, Linux, an input method or a non-US keyboard (Ctrl+=, Ctrl+/ and
+  Ctrl+Shift+\ are named for a US one), and the rest of Vim.
+- Vim: `:w`, `:wa`, `:q`, `:wq`, `:e` and `=` are done by the window; others it asks of a host say they are not there.
+  Keys the window has (Ctrl+W, Ctrl+O and the like) stay the window's.
+
 ## Newer editor, and shell scripts scrolling (merged 2026-12-08)
 
 The editor and text engine are Passenger's at `c89e40903` (0.5.1), with the generator its words need

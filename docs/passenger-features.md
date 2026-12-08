@@ -17,7 +17,7 @@ Our copy is from `91ab762a2`. Passenger's `Editor` and `Text` have changed a lot
 
 Our copy has no changes of our own, so it is a replacement, then the tests.
 
-## 2. In the editor we already have, not offered (S)
+## 2. In the editor we already have, not offered (S): done on `editor-commands`
 
 - Move line, duplicate, delete line, join lines, change case, column selection, select all occurrences, matching
   bracket: in the editor, but not in the menu or the palette.
