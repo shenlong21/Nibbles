@@ -20,6 +20,9 @@ internal interface ILanguageServersHost
 
     void OpenFile(string path);
 
+    /// <summary>Does a jump that Back returns from.</summary>
+    void Jump(Action go);
+
     /// <summary>Says something in the status bar.</summary>
     void Say(string text);
 

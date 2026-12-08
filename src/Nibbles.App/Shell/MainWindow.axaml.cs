@@ -16,6 +16,7 @@ using Nibbles.App.Terminals;
 using Nibbles.App.Connections;
 
 using Nibbles.App.FindInFiles;
+using Nibbles.App.Navigation;
 
 using Nibbles.App.Explorer;
 using Nibbles.App.Problems;
@@ -51,6 +52,7 @@ internal sealed partial class MainWindow : Window
         InitializeComponent();
         Body.ColumnDefinitions[2].Width = new GridLength(Gaps.Tight);
 
+        navigation = new NavigationController(this);
         modes = new ModesController(this, settings);
         tabBar = new TabsController(this, Tabs, AllTabs);
         Tabs.ItemTemplate = TabHeader.Template(tabBar.Close);
@@ -71,6 +73,7 @@ internal sealed partial class MainWindow : Window
         StartMenu();
         StartMoving();
         StartContextMenus();
+        StartNavigation();
         StartStatus();
         StartTips();
         Tabs.SelectionChanged += (_, _) => ShowActive();
@@ -202,6 +205,7 @@ internal sealed partial class MainWindow : Window
     private void ShowDocument()
     {
         EditorTab? tab = Active;
+        navigation.Shown(tab);
         StatusBar.Said = Crumbs(tabBar.Selected?.Path);
         // What the status bar says of the text is read from its start: a large file is not copied for it.
         string? text = tab?.Sample;

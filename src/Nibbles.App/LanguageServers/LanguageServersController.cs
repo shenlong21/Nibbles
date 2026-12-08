@@ -113,12 +113,15 @@ internal sealed class LanguageServersController : IDisposable
                 return;
             }
             LspLocation place = found[0];
-            host.OpenFile(place.Path);
-            if (host.ActiveEditor is { } target && string.Equals(target.Path, place.Path, Paths.Comparison))
+            host.Jump(() =>
             {
-                target.GoToOffset(target.Language?.OffsetAt(place.Range.Start)
-                    ?? OffsetOf(target, place.Range.Start));
-            }
+                host.OpenFile(place.Path);
+                if (host.ActiveEditor is { } target && string.Equals(target.Path, place.Path, Paths.Comparison))
+                {
+                    target.GoToOffset(target.Language?.OffsetAt(place.Range.Start)
+                        ?? OffsetOf(target, place.Range.Start));
+                }
+            });
         }
         catch (Exception failed) when (IsServerFault(failed))
         {

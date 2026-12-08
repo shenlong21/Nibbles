@@ -20,4 +20,6 @@ internal sealed partial class MainWindow : ILanguageServersHost
     void ILanguageServersHost.Say(string text) => StatusBar.Said = text;
 
     void ILanguageServersHost.ShowProblem() => ShowProblem();
+
+    void ILanguageServersHost.Jump(Action go) => navigation.Jump(go);
 }

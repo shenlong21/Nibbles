@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Threading;
 using Nibbles.App.FindInFiles;
 using Nibbles.Core.Files;
 using Nibbles.Editor;
@@ -23,9 +22,5 @@ internal sealed partial class MainWindow : ISearchHost
 
     void ISearchHost.ClosePopup() => Popups.Close();
 
-    void ISearchHost.OpenAt(string path, int line, int column, int length)
-    {
-        OpenFile(path);
-        Dispatcher.UIThread.Post(() => Active?.Go(line, column, length));
-    }
+    void ISearchHost.OpenAt(string path, int line, int column, int length) => JumpTo(path, line, column, length);
 }

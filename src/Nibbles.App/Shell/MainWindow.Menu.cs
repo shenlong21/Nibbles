@@ -53,6 +53,7 @@ internal sealed partial class MainWindow
             null,
             Entry(a.CommandPalette), Entry(a.MarkdownPreview)));
         menu.Items.Add(Sub("Navigate",
+            Entry(a.Back), Entry(a.Forward), null,
             Entry(a.GoToFile), Entry(a.GoToLine), Entry(a.MatchBracket),
             null,
             Entry(a.NextProblem), Entry(a.PreviousProblem),
@@ -186,7 +187,7 @@ internal sealed partial class MainWindow
         string? typed = await Dialogs.AskAsync(this, $"Go to line[:column] (1–{tab.Editor.Document.Snapshot.LineCount})", string.Empty);
         if (Nibbles.Core.Text.LinePlace.Of(typed) is var (line, column))
         {
-            tab.Go(line, column, 0);
+            navigation.Jump(() => tab.Go(line, column, 0));
         }
         tab.Focus();
     }
