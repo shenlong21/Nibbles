@@ -15,21 +15,21 @@ here:
    listed under *Not yet checked*.
 4. **The reference is Passenger** (https://github.com/Zaneris/passenger, MIT) for the look, VS Code for the keys.
 
-## Under way: Passenger's editor
+## Passenger's editor (merged 2026-12-08)
 
-On the branch `trial/passenger-editor`, not yet merged (`docs/passenger-decisions.md` says why).
+`docs/passenger-decisions.md` says why.
 
 - Done: the app is on Passenger's editor and AvaloniaEdit is gone: the tab, the Run button, sticky lines, problems, folding,
   hover, completion, find and replace, the diff and the search preview.
 - Checked headless on Windows, by tests and by looking at their pictures: typing, undo, autosave, find and replace, hover,
   problems, sticky lines, wrapped lines keeping their indent, the diff, the search preview, and completion from the real
   PowerShell server.
-- **Not yet checked:** the app in a real window, Linux, very large files, an input method, the git change marks in the
+- Tried by hand in a real window on Windows: the editor and the terminal look right.
+- **Not yet checked:** Linux, very large files, an input method, the git change marks in the
   gutter, and how folding feels by mouse.
 - Known: JetBrains Mono is carried twice (the editor's project embeds its own). A long line in a completion's card scrolls
   sideways where the old popup could hang past the window.
 - To look at: `LargeText` was made for AvaloniaEdit; the new editor may not need it.
-- Merge when what is not yet checked has been.
 
 ## Done
 
