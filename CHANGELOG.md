@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- PowerShell and bash terminals mark each command (red where it failed); Ctrl+Up and Ctrl+Down step between them.
 - Find in the terminal (Ctrl+F, or its right-click menu).
 - Back and Forward (Alt+Left, Alt+Right, the mouse side buttons) through jumps and the files left.
 - Replace in Files (Ctrl+Shift+H): asks first, naming the files. Files open in a tab can be undone.

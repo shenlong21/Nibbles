@@ -6,6 +6,7 @@ using Avalonia.VisualTree;
 using Nibbles.Core.Files;
 using Nibbles.Core.Remote;
 using Nibbles.Core.Scripts;
+using Nibbles.Terminal;
 
 namespace Nibbles.App.Terminals;
 
@@ -190,7 +191,8 @@ internal sealed class TerminalPanel : BottomView
         {
             // Keeps Git Bash in the folder it is started in.
             Dictionary<string, string> variables = new(extra ?? []) { ["CHERE_INVOKING"] = "1" };
-            await handle.Session.StartAsync(folder ?? Folder, command.Program, command.Arguments, variables);
+            IReadOnlyList<string> arguments = ShellMarks.Give(command.Program, command.Arguments, variables);
+            await handle.Session.StartAsync(folder ?? Folder, command.Program, arguments, variables);
         }
         catch (Exception failed)
         {

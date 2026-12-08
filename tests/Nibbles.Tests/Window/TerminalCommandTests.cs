@@ -1,0 +1,58 @@
+using Avalonia.Input;
+using Nibbles.Core.Scripts;
+using Nibbles.Terminal;
+using Xunit;
+
+namespace Nibbles.Tests.Window;
+
+/// <summary>A real shell marks its commands: which ran, which failed, and stepping between them.</summary>
+public sealed class TerminalCommandTests
+{
+    [Fact]
+    public Task PowerShell_says_which_command_failed_and_the_view_steps_back_to_it() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        await rig.Press(PhysicalKey.Backquote, RawInputModifiers.Control);
+        await Headless.Until(() => rig.Find<TerminalView>() is { Bounds.Height: > 0 }, "the terminal to show");
+        TerminalView view = rig.Find<TerminalView>()!;
+        TerminalScreen screen = view.Session!.Screen;
+        await Headless.Until(() => screen.Command is not null, "the first prompt to be marked");
+
+        view.Session.Write("cmd /c exit 3\r");
+        await Headless.Until(() => screen.Commands.Any(command => command.Status == 3), "the failure to be told");
+        view.Session.Write("1..40\r");
+        await Headless.Until(() => screen.Commands.Count(command => command.Status is not null) == 2, "the second command to end");
+        await Headless.Pass(TimeSpan.FromMilliseconds(300));
+        long end = view.TopLine;
+
+        view.Focus();
+        await Headless.Pass(TimeSpan.FromMilliseconds(50));
+        await rig.Press(PhysicalKey.ArrowUp, RawInputModifiers.Control);
+        await rig.Press(PhysicalKey.ArrowUp, RawInputModifiers.Control);
+
+        Assert.True(view.TopLine < end);
+        Assert.Equal(screen.Commands.First(command => command.Status == 3).Prompt, view.TopLine);
+        rig.Shot("terminal-commands");
+    });
+
+    [Fact]
+    public Task Bash_says_which_command_failed() => Headless.Run(async () =>
+    {
+        if (Shells.Find(ShellType.GitBash) is null)
+        {
+            return;
+        }
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        await rig.Press(PhysicalKey.P, RawInputModifiers.Control | RawInputModifiers.Shift);
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        await rig.Type(OperatingSystem.IsWindows() ? "New Git Bash" : "New Bash");
+        await rig.Press(PhysicalKey.Enter);
+        await Headless.Until(() => rig.Find<TerminalView>() is { Bounds.Height: > 0 }, "the terminal to show");
+        TerminalScreen screen = rig.Find<TerminalView>()!.Session!.Screen;
+        await Headless.Until(() => screen.Command is not null, "the first prompt to be marked");
+
+        rig.Find<TerminalView>()!.Session!.Write("false\r");
+
+        await Headless.Until(() => screen.Commands.Any(command => command.Status == 1), "the failure to be told");
+    });
+}
