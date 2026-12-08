@@ -49,22 +49,26 @@
     <!-- The theme's picture, where it asks for it (ThemeBackdrop draws nothing otherwise). -->
     <ui:ThemeBackdrop Place="Frame" />
 
-    <Grid Grid.Row="1" x:Name="Body" ColumnDefinitions="Auto,Auto,Auto,*">
+    <Grid Grid.Row="1" x:Name="Body" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto">
       <!-- The tool windows' stripe and the side panel, made from the tool windows the window declares (Docking/ToolHost). -->
       <docking:Stripe x:Name="Stripe" />
-      <docking:ToolPane Grid.Column="1" x:Name="SidePanel" />
+      <docking:SideArea Grid.Column="1" x:Name="SidePanel" IsVisible="False" />
       <ui:ThemeBackdrop Place="Frame" />
+      <ui:HairlineSplitter Grid.Column="4" x:Name="RightSplitter" Background="{DynamicResource PanelBrush}" ResizeDirection="Columns" IsVisible="False" />
+      <docking:SideArea Grid.Column="5" x:Name="RightPanel" IsVisible="False" />
+      <docking:Stripe Grid.Column="6" x:Name="RightStripe" IsVisible="False" />
+      <ui:ThemeBackdrop Grid.Column="6" Place="Frame" />
 
       <ui:HairlineSplitter Grid.Column="2" x:Name="Splitter" Background="{DynamicResource PanelBrush}" ResizeDirection="Columns" />
 
       <!-- Tabs, breadcrumbs and editor, with the bottom tool windows under them -->
       <Grid Grid.Column="3" x:Name="Work" RowDefinitions="*,0,0">
       <DockPanel x:Name="EditorArea">
-        <Border DockPanel.Dock="Top" Background="{DynamicResource FrameBrush}" Padding="{StaticResource Inset.TabStrip}">
+        <Border x:Name="TabStrip" DockPanel.Dock="Top" Background="{DynamicResource FrameBrush}" Padding="{StaticResource Inset.TabStrip}">
         <Panel>
         <DockPanel>
         <Button x:Name="AllTabs" DockPanel.Dock="Right" Margin="{StaticResource Inset.TabTool}" IsVisible="False" />
-        <ListBox x:Name="Tabs" Classes="tabs" Height="{DynamicResource Size.TabStrip}" Background="Transparent"
+        <ListBox x:Name="Tabs" Classes="tabs" Background="Transparent"
                  ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollBarVisibility="Disabled">
           <ListBox.ItemsPanel>
             <ItemsPanelTemplate>
@@ -95,10 +99,9 @@
       <ui:HairlineSplitter Grid.Row="1" x:Name="BottomSplitter" Background="{DynamicResource BorderLineBrush}"
                     ResizeDirection="Rows" IsVisible="False" />
       <!-- The bottom tool windows, one at a time (Docking/ToolHost). -->
-      <Panel Grid.Row="2" x:Name="BottomPanel" IsVisible="False">
+      <docking:BottomArea Grid.Row="2" x:Name="BottomPanel" IsVisible="False">
         <terminals:TerminalPanel x:Name="Terminals" IsVisible="False" />
-        <ui:ThemeBackdrop Place="ToolWindows" ZIndex="1" />
-      </Panel>
+      </docking:BottomArea>
       <!-- Where a dragged terminal would land. -->
       <Border x:Name="DropHint" Grid.RowSpan="3" IsVisible="False" IsHitTestVisible="False" HorizontalAlignment="Left"
               VerticalAlignment="Top" BorderThickness="{StaticResource Hairline.Ring}" CornerRadius="{DynamicResource Radius.Control}" BorderBrush="{DynamicResource AccentBrush}"

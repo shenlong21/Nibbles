@@ -7,7 +7,7 @@ namespace Nibbles.App.Preferences;
 /// <summary>The settings: theme, font size, and which version this is.</summary>
 internal sealed class SettingsWindow : DialogWindow
 {
-    public SettingsWindow(Settings settings, Action<string> theme, Action<string> appearance, Action<double> fontSize, Action whitespace, Action vim, Action updates) : base("Settings", PopupFrame.Narrow)
+    public SettingsWindow(Settings settings, Action<string> theme, Action<string> appearance, Action<double> fontSize, Action arrangement, Action whitespace, Action vim, Action updates) : base("Settings", PopupFrame.Narrow)
     {
         ComboBox themes = new() { ItemsSource = Themes.Palettes.Select(p => p.Name).ToList(), SelectedItem = Themes.Find(settings.Theme).Name };
         themes.SelectionChanged += (_, _) => theme((string)themes.SelectedItem!);
@@ -20,6 +20,16 @@ internal sealed class SettingsWindow : DialogWindow
             // Applies the theme that now holds, and keeps the choice.
             appearance(settings.Appearance);
         };
+        ComboBox tabs = Chosen(["Theme", "Top", "Left", "Right"], settings.EditorTabs, value =>
+        {
+            settings.EditorTabs = value;
+            arrangement();
+        });
+        ComboBox windows = Chosen(["Theme", "Icons", "Names"], settings.ToolWindowButtons, value =>
+        {
+            settings.ToolWindowButtons = value;
+            arrangement();
+        });
         Button folder = Buttons.Of("Open themes folder");
         folder.Click += async (_, _) =>
         {
@@ -87,6 +97,8 @@ internal sealed class SettingsWindow : DialogWindow
                 FormRows.Row("Appearance", looks),
                 FormRows.Row(null, contrast),
                 FormRows.Row(null, folder, themesNote),
+                FormRows.Row("Editor tabs", tabs),
+                FormRows.Row("Tool windows", windows, FormRows.Note("\"Theme\" is as the theme arranges them.")),
                 FormRows.Row("Font size", size),
                 FormRows.Row("Editor", spaces),
                 FormRows.Row(null, vimKeys),
@@ -98,6 +110,13 @@ internal sealed class SettingsWindow : DialogWindow
                 FormRows.Row("Updates", newer, FormRows.Note("Asks GitHub for the list of releases, at start and once a day.")),
                 FormRows.Row("Version", new TextBlock { Text = Product.Version })),
             Buttons.Of("Close", Close));
+    }
+
+    private static ComboBox Chosen(string[] choices, string chosen, Action<string> choose)
+    {
+        ComboBox box = new() { ItemsSource = choices, SelectedItem = chosen };
+        box.SelectionChanged += (_, _) => choose((string)box.SelectedItem!);
+        return box;
     }
 
     /// <summary>The row about deleting, which is not there where nothing keeps what is deleted.</summary>

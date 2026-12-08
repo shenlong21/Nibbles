@@ -356,7 +356,7 @@ public sealed partial class DesignRulesTests
     }
 
     /// <summary>A tool window made, or the stripe, a panel, the bottom splitter or the rows and column they stand in touched.</summary>
-    [GeneratedRegex(@"new ToolWindow\(|(?<![.\w])(SidePanel|BottomPanel|BottomSplitter|Stripe)\.|\bWork\.RowDefinitions|\bBody\.ColumnDefinitions\[1\]")]
+    [GeneratedRegex(@"new ToolWindow\(|(?<![.\w])(SidePanel|RightPanel|BottomPanel|BottomSplitter|RightSplitter|Stripe|RightStripe)\.|\bWork\.RowDefinitions|\bBody\.ColumnDefinitions\[1\]")]
     private static partial Regex ToolWindowPlaced();
 
     [Fact]

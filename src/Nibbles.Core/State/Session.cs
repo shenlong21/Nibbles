@@ -14,7 +14,9 @@ public sealed record WindowLayout(
     bool Maximized = false,
     double SideWidth = 280,
     bool SideShown = true,
-    double TerminalHeight = 260);
+    double TerminalHeight = 260,
+    double RightWidth = 280,
+    IReadOnlyList<string>? Open = null);
 
 /// <summary>What a later start brings back: the last folder, each folder's tabs, and the window's layout.</summary>
 public sealed class Session

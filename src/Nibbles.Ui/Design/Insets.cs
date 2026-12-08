@@ -112,6 +112,9 @@ public static class Insets
     /// <summary>The stripe's buttons: clear of the title bar above and the status bar below, as Passenger's are.</summary>
     public static readonly Thickness StripeBar = new(0, Gaps.Small);
 
+    /// <summary>Above and below a name written down a stripe.</summary>
+    public static readonly Thickness StripeName = new(0, Gaps.Normal);
+
     /// <summary>A tool window's tab's words (PanelTabs), in from its ends.</summary>
     public static readonly Thickness PanelTab = new(Gaps.Wide, 0);
 

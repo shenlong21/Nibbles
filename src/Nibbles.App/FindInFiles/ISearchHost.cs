@@ -11,6 +11,9 @@ internal interface ISearchHost
     /// <summary>The editor's size, which the preview takes.</summary>
     double FontSize { get; }
 
+    /// <summary>Whether what was searched is also kept in the Find window once a match is gone to.</summary>
+    bool KeepsFound { get; }
+
     /// <summary>Saves the editors, so that what is searched is what is seen.</summary>
     void SaveAll();
 

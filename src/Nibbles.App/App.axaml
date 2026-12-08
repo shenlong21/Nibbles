@@ -135,6 +135,11 @@
         </ControlTemplate>
       </Setter>
     </Style>
+    <!-- A button that writes its window's name down the stripe, as tall as the name. -->
+    <Style Selector="Button.strip.named">
+      <Setter Property="Height" Value="NaN" />
+      <Setter Property="Padding" Value="{StaticResource Inset.StripeName}" />
+    </Style>
     <Style Selector="Button.strip.active /template/ Border.chosenMark">
       <Setter Property="IsVisible" Value="True" />
     </Style>

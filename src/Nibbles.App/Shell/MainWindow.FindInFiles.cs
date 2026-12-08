@@ -12,6 +12,8 @@ internal sealed partial class MainWindow : ISearchHost
 {
     double ISearchHost.FontSize => settings.EditorSize;
 
+    bool ISearchHost.KeepsFound => Themes.Current.Layout.FindInWindow;
+
     void ISearchHost.SaveAll() => tabBar.SaveAll();
 
     Window ISearchHost.Owner => this;

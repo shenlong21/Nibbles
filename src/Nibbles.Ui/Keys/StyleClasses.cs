@@ -46,6 +46,12 @@ public static class StyleClasses
     public const string Small = "small";
     public const string Status = "status";
     public const string Strip = "strip";
+
+    /// <summary>A stripe button that writes its window's name.</summary>
+    public const string Named = "named";
+
+    /// <summary>The editor's tabs standing in a column.</summary>
+    public const string Column = "column";
     public const string Strong = "strong";
     public const string TabClose = "tabClose";
     public const string TabName = "tabName";

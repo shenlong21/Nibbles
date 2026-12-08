@@ -1,3 +1,4 @@
+using Nibbles.App.Docking;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Nibbles.Core.Files;
@@ -26,7 +27,15 @@ internal sealed partial class MainWindow
             WindowState = WindowState.Maximized;
         }
         tools.SideWidth = layout.SideWidth;
+        tools.RightWidth = layout.RightWidth;
         tools.BottomHeight = layout.TerminalHeight;
+        foreach (string id in layout.Open ?? [])
+        {
+            if (tools.All.Any(window => window.Id == id && window.Place == ToolPlace.Side))
+            {
+                tools.Show(id);
+            }
+        }
         if (!layout.SideShown)
         {
             tools.ShowSide(false);
@@ -80,7 +89,9 @@ internal sealed partial class MainWindow
             WindowState == WindowState.Maximized,
             tools.SideWidth,
             tools.SideShown,
-            tools.BottomHeight);
+            tools.BottomHeight,
+            tools.RightWidth,
+            tools.OpenSide);
         try
         {
             session.Save(SessionFile);

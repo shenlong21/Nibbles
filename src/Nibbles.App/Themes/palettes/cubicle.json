@@ -5,6 +5,7 @@
   "shape": "square",
   "italicComments": false,
   "fonts": {"code": {"size": 12}},
+  "layout": {"places": {"rightTop": ["explorer", "git"], "rightBottom": ["structure"], "bottomLeft": ["terminal", "find"], "bottomRight": ["problems"]}, "open": ["explorer", "problems"], "sizes": {"left": 260, "right": 280, "bottom": 200}, "editorTabs": "top", "toolWindows": "tabs", "findResults": "window"},
   "dark": {
     "ground": "#1E1F24", "text": "#DCDEE3", "muted": "#A0A5AF", "accent": "#2D70D0", "glance": "#6AAAF5",
     "red": "#F07B7B", "orange": "#E8A272", "yellow": "#E6D9A2", "green": "#8CC97E", "cyan": "#62C9B5",

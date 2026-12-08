@@ -7,6 +7,7 @@
   "scopes": { "markup.heading": "pink" },
   "fonts": {"code": {"family": "JetBrains Mono", "size": 14}, "window": {"family": "Nunito"}},
   "background": {"image": "bonbon.webp", "opacity": 0.18, "places": ["welcome", "toolWindows"], "fit": "tile", "light": {"opacity": 0.26}},
+  "layout": {"places": {"bottomLeft": ["terminal"]}, "open": ["explorer", "terminal"], "sizes": {"left": 260, "bottom": 200}, "toolWindows": "tabs"},
   "dark": {
     "ground": "#23262D", "text": "#C6CCD6", "muted": "#9AA1AE", "accent": "#F27AB0", "glance": "#F27AB0",
     "red": "#F0808C", "orange": "#F7B48C", "yellow": "#FAD48C", "green": "#A8E0A0", "cyan": "#8FE3E8",

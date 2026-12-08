@@ -7,6 +7,7 @@
   "scopes": { "markup.heading": "green", "markup.inline.raw": "yellow" },
   "fonts": {"code": {"family": "JetBrains Mono"}, "window": {"family": "Space Grotesk"}},
   "background": {"image": "orbit.webp", "opacity": 0.18, "places": ["editor", "welcome", "frame"], "fit": "cover", "light": {"opacity": 0.2}},
+  "layout": {"places": {"rightTop": ["explorer", "structure"]}, "open": ["explorer"], "sizes": {"right": 280}, "editorTabs": "left"},
   "dark": {
     "ground": "#16181D", "text": "#EDEFF7", "muted": "#9A9FAD", "accent": "#4CEFC6", "glance": "#FFD18F",
     "red": "#F2667F", "orange": "#FFB37A", "yellow": "#FCD196", "green": "#4CEFC6", "cyan": "#0AD6EC",

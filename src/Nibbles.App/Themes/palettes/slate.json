@@ -6,6 +6,7 @@
   "italicComments": true,
   "fonts": {"code": {"family": "JetBrains Mono"}},
   "background": {"image": "slate.webp", "opacity": 0.1, "places": ["editor", "welcome"], "fit": "cover"},
+  "layout": {"places": {"bottomLeft": ["terminal"], "bottomRight": ["problems"]}, "open": ["explorer", "terminal", "problems"], "sizes": {"left": 260, "bottom": 220}, "toolWindows": "tabs"},
   "dark": {
     "ground": "#282C34", "text": "#ABB2BF", "muted": "#9198A6", "accent": "#4D78CC", "glance": "#528BFF",
     "red": "#E06C75", "orange": "#D19A66", "yellow": "#E5C07B", "green": "#98C379", "cyan": "#56B6C2",

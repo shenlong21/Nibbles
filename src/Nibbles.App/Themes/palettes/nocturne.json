@@ -6,6 +6,7 @@
   "italicComments": false,
   "fonts": {"code": {"family": "Fira Code"}},
   "background": {"image": "nocturne.webp", "opacity": 0.24, "places": ["welcome", "frame", "toolWindows"], "fit": "cover"},
+  "layout": {"places": {"rightTop": ["explorer", "git"]}, "open": ["explorer"], "sizes": {"right": 270}},
   "dark": {
     "ground": "#282A36", "text": "#F8F8F2", "muted": "#B9BCD0", "accent": "#BD93F9", "glance": "#FFB86C",
     "red": "#FF5555", "orange": "#FFB86C", "yellow": "#F1FA8C", "green": "#50FA7B", "cyan": "#8BE9FD",

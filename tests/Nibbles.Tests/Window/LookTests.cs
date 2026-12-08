@@ -26,7 +26,7 @@ public sealed class LookTests
         foreach (ThemeVariant variant in new[] { ThemeVariant.Dark, ThemeVariant.Light })
         {
             DialogWindow dialog = which == "settings"
-                ? new SettingsWindow(Settings.Load(), _ => { }, _ => { }, _ => { }, () => { }, () => { }, () => { })
+                ? new SettingsWindow(Settings.Load(), _ => { }, _ => { }, _ => { }, () => { }, () => { }, () => { }, () => { })
                 : new ConnectionDialog(null, SecretPlace.Keyring);
             dialog.RequestedThemeVariant = variant;
             dialog.Show();
@@ -134,7 +134,7 @@ public sealed class LookTests
         await rig.Click(buttons[0]);
         Assert.Equal(WindowState.Minimized, rig.Window.WindowState);
 
-        SettingsWindow dialog = new(Settings.Load(), _ => { }, _ => { }, _ => { }, () => { }, () => { }, () => { });
+        SettingsWindow dialog = new(Settings.Load(), _ => { }, _ => { }, _ => { }, () => { }, () => { }, () => { }, () => { });
         bool closed = false;
         dialog.Closed += (_, _) => closed = true;
         dialog.Show();

@@ -19,7 +19,7 @@ internal sealed class ToolPane : DockPanel
         [ShrinkingRow.GivesWayLastProperty] = true,
     };
 
-    private readonly ContentControl actions = new() { VerticalAlignment = VerticalAlignment.Center };
+    private readonly Panel actions = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly Panel views = new();
 
     public ToolPane()
@@ -55,15 +55,27 @@ internal sealed class ToolPane : DockPanel
     {
         Window = window;
         title.Text = window.Title;
-        actions.Content = window.HeaderActions;
+        Hold(actions, window.HeaderActions, alone: true);
         actions.IsVisible = window.HeaderActions is not null;
-        if (window.View is { } view && !views.Children.Contains(view))
-        {
-            views.Children.Add(view);
-        }
+        Hold(views, window.View, alone: false);
         foreach (Control shown in views.Children)
         {
             shown.IsVisible = shown == window.View;
         }
+    }
+
+    /// <summary>Puts a window's part in a panel of this pane, out of the pane it was in before a theme moved its window.</summary>
+    private static void Hold(Panel panel, Control? part, bool alone)
+    {
+        if (alone && !(panel.Children is [var held] && held == part))
+        {
+            panel.Children.Clear();
+        }
+        if (part is null || part.Parent == panel)
+        {
+            return;
+        }
+        (part.Parent as Panel)?.Children.Remove(part);
+        panel.Children.Add(part);
     }
 }

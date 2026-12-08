@@ -6,6 +6,7 @@
   "italicComments": true,
   "fonts": {"code": {"family": "Victor Mono"}},
   "background": {"image": "nightjar.webp", "opacity": 0.16, "places": ["welcome", "toolWindows"], "fit": "cover", "align": "top right"},
+  "layout": {"open": ["explorer"], "editorTabs": "left", "sizes": {"left": 250}},
   "dark": {
     "ground": "#011627", "text": "#D6DEEB", "muted": "#8BA3BA", "accent": "#7E57C2", "glance": "#80A4C2",
     "red": "#EF5350", "orange": "#F78C6C", "yellow": "#FFCB8B", "green": "#C5E478", "cyan": "#21C7A8",

@@ -133,12 +133,20 @@ internal sealed partial class MainWindow
         StatusBar.Said = settings.WordWrap ? "Word wrap on" : "Word wrap off";
     }
 
-    private void ShowSettings() => _ = new SettingsWindow(settings, SetTheme, SetAppearance, SetFontSize, modes.ToggleWhitespace, modes.ToggleVim, updates.SettingChanged).ShowDialog(this);
+    private void ShowSettings() => _ = new SettingsWindow(settings, SetTheme, SetAppearance, SetFontSize, SetArrangement, modes.ToggleWhitespace, modes.ToggleVim, updates.SettingChanged).ShowDialog(this);
 
-    private void SetTheme(string theme)
+    private void SetTheme(string theme) => ChooseTheme(theme);
+
+    /// <summary>Takes a theme the user chose: its colours and look, and the arrangement it opens the window in.</summary>
+    internal void ChooseTheme(string theme)
     {
         settings.Theme = theme;
         settings.ApplyTheme(Avalonia.Application.Current!);
+        // High Contrast may be standing in for the one chosen, whose arrangement then waits.
+        if (Themes.Current.Name == Themes.Find(theme).Name)
+        {
+            OpenAsThemeSays();
+        }
         settings.Save();
     }
 
@@ -146,6 +154,12 @@ internal sealed partial class MainWindow
     {
         settings.Appearance = appearance;
         settings.ApplyTheme(Avalonia.Application.Current!);
+        settings.Save();
+    }
+
+    private void SetArrangement()
+    {
+        FollowTheme();
         settings.Save();
     }
 

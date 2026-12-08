@@ -19,6 +19,12 @@ internal sealed class Settings
     /// <summary>Whether the High Contrast theme takes the chosen one's place while the system asks for high contrast.</summary>
     public bool HighContrastWithSystem { get; set; } = true;
 
+    /// <summary>Where the editor's tabs stand: "Theme" (as the theme says), "Top", "Left" or "Right".</summary>
+    public string EditorTabs { get; set; } = "Theme";
+
+    /// <summary>How the tool windows are switched: "Theme" (as the theme says), "Icons" or "Names".</summary>
+    public string ToolWindowButtons { get; set; } = "Theme";
+
     public double FontSize { get; set; } = TextSizes.EditorFirst;
 
     /// <summary>Whether the size is the user's own choice; until it is, a theme's size holds.</summary>

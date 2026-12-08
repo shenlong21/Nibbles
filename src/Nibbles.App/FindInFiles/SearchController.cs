@@ -144,6 +144,10 @@ internal sealed class SearchController(ISearchHost host)
         host.ClosePopup();
         if (line is not null)
         {
+            if (host.KeepsFound && popup is { } from)
+            {
+                Keep(from.Folder, from.Query);
+            }
             host.OpenAt(line.File, line.Line, line.Column, line.Length);
         }
     }

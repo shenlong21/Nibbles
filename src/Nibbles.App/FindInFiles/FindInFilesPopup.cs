@@ -183,7 +183,7 @@ internal sealed class FindInFilesPopup : UserControl
         }, DispatcherPriority.Loaded);
     }
 
-    private SearchQuery Query => new(query.Text ?? string.Empty, matchCase.IsChecked == true, words.IsChecked == true, regex.IsChecked == true);
+    public SearchQuery Query => new(query.Text ?? string.Empty, matchCase.IsChecked == true, words.IsChecked == true, regex.IsChecked == true);
 
     /// <summary>Short of the room its parts take (a short window), the results and the preview give way together, each down
     /// to its least, so the popup stays whole above the window's foot.</summary>

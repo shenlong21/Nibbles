@@ -6,6 +6,7 @@
   "italicComments": false,
   "fonts": {"code": {"family": "IBM Plex Mono", "size": 13}, "window": {"family": "IBM Plex Sans"}},
   "background": {"image": "ledger.webp", "opacity": 0.12, "places": ["welcome", "toolWindows"], "fit": "tile", "light": {"opacity": 0.16}},
+  "layout": {"places": {"leftTop": ["explorer", "git"], "leftBottom": ["structure"], "bottomLeft": ["terminal", "find"], "bottomRight": ["problems"]}, "open": ["explorer", "structure", "problems"], "sizes": {"left": 280, "bottom": 220}, "toolWindows": "tabs", "findResults": "window"},
   "dark": {
     "ground": "#0E1218", "text": "#E4E9F0", "muted": "#9099A3", "accent": "#2468D0", "glance": "#4D94F7",
     "red": "#FA7D74", "orange": "#FCA65A", "yellow": "#E3B341", "green": "#82E390", "cyan": "#76D3E0",

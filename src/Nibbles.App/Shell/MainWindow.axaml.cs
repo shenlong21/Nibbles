@@ -53,7 +53,6 @@ internal sealed partial class MainWindow : Window
     {
         this.settings = settings;
         InitializeComponent();
-        Body.ColumnDefinitions[2].Width = new GridLength(Gaps.Tight);
 
         navigation = new NavigationController(this);
         modes = new ModesController(this, settings);
@@ -111,9 +110,10 @@ internal sealed partial class MainWindow : Window
             tabBar.SaveAll();
             RememberSession();
         };
-        // Another theme may bring its own size of code.
-        Themes.Changed += ApplyFontSize;
-        Closed += (_, _) => Themes.Changed -= ApplyFontSize;
+        // Another theme may bring its own arrangement and size of code.
+        Themes.Changed += FollowTheme;
+        Closed += (_, _) => Themes.Changed -= FollowTheme;
+        FollowTheme();
         Closing += OnClosing;
         Closed += (_, _) =>
         {

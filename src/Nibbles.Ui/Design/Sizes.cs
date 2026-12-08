@@ -79,6 +79,9 @@ public static class Sizes
     /// <summary>The strip the tabs stand in.</summary>
     public const double TabStrip = 38;
 
+    /// <summary>The editor's tabs where they stand in a column.</summary>
+    public const double TabColumn = 200;
+
     /// <summary>A caption button (minimise, maximise, close).</summary>
     public const double CaptionButton = 46;
 
