@@ -410,6 +410,96 @@ public sealed partial class DesignRulesTests
     [GeneratedRegex(@"FontSize\s*=\s*TextSizes\.(Caption|Small|Title)\b|FontWeight\s*=\s*FontWeight\.(SemiBold|Bold)\b|BrushKeys\.Muted\b|Brushes\.Gray\b")]
     private static partial Regex HandSetWordsPattern();
 
+    // ---- Made in one place (docs/look.md) --------------------------------------------------------------------------
+
+    [Fact]
+    public void ButtonsWithWordsAreMadeOnlyByTheDesignSystem()
+    {
+        // The two that are not: a command's icon button, handed to ToolButtons at once, and the welcome page's own tiles.
+        Outside("Make a button with Buttons.Of, Primary, Default or Compact (an icon's with ToolButtons)",
+            ButtonMade(), "ActionButtons.cs", "WelcomePage.cs");
+    }
+
+    [Fact]
+    public void FormsAreLaidOutOnlyByFormRows()
+    {
+        List<string> found = [.. Files("*.cs")
+            .Where(file => !file.StartsWith(UiFolder, StringComparison.Ordinal))
+            .Where(file => File.ReadAllText(file) is var text && FormField().IsMatch(text) && !text.Contains("FormRows.", StringComparison.Ordinal))
+            .Select(Short)];
+        Assert.True(found.Count == 0, "Lay out a form's fields with FormRows.Page and FormRows.Row" + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    [Fact]
+    public void EveryListTakesTheDesignsRows()
+    {
+        List<string> found = [.. Files("*.cs")
+            .SelectMany(file => ListMade().Matches(File.ReadAllText(file)).Select(match => (file, match.Value)))
+            .Where(at => !at.Value.Contains("StyleClasses.Rows", StringComparison.Ordinal) && !at.Value.Contains("StyleClasses.Popup", StringComparison.Ordinal))
+            .Select(at => $"{Short(at.file)}: {at.Value.Trim()}")];
+        Assert.True(found.Count == 0, "Give a list the rows class (or popup, where the list is the popup)" + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    [Fact]
+    public void APopupsGroundIsGivenOnlyByItsClass()
+    {
+        Outside("Give a popup the popup class (and a Border's subclass its StyleKeyOverride), never its brushes", PopupGround());
+    }
+
+    [Fact]
+    public void IconsAreDrawnOnlyInTheIconsFile()
+    {
+        // A document's own tick box is drawn, not an icon of the window.
+        Outside("Put the path in Nibbles.Ui/Icons.axaml and name it in IconKeys", InlinePath(), "MarkdownView.cs", "Icons.axaml");
+    }
+
+    [Fact]
+    public void NoControlIsGivenItsOwnWeightOrSize()
+    {
+        // A run inside a line (a search's match) and a document's headings are drawn as text is.
+        Outside("Give the words a role's class (caption, small, strong, paneTitle), not a weight or size of their own",
+            OwnWords(), "MarkdownView.cs", "InfoCard.cs", "Styles.axaml", "App.axaml", "Tokens.axaml");
+    }
+
+    [Fact]
+    public void TheWindowsButtonsAreMadeOnlyByCaptionButtons()
+    {
+        Outside("Use ui:CaptionButtons", CaptionMade(), "CaptionButtons.cs", "Sizes.cs", "Tokens.axaml", "Styles.axaml");
+    }
+
+    private static void Outside(string instead, Regex made, params string[] allowed)
+    {
+        // The design system is where these are made; everywhere else takes them from it.
+        List<string> found = [.. Files("*.cs").Concat(Files("*.axaml"))
+            .Where(file => !allowed.Contains(Path.GetFileName(file)))
+            .Where(file => !file.StartsWith(UiFolder, StringComparison.Ordinal) || Path.GetExtension(file) == ".axaml")
+            .SelectMany(file => File.ReadAllLines(file).Select((line, i) => (file, line, i)))
+            .Where(at => made.IsMatch(at.line))
+            .Select(at => $"{Short(at.file)}:{at.i + 1}: {at.line.Trim()}")];
+        Assert.True(found.Count == 0, instead + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    [GeneratedRegex(@"new\s+Button\b|\bButton\s+\w+\s*=\s*new\b")]
+    private static partial Regex ButtonMade();
+
+    [GeneratedRegex(@"\b(ComboBox|NumericUpDown|CheckBox)\s+\w+\s*=\s*new\b")]
+    private static partial Regex FormField();
+
+    [GeneratedRegex(@"\bListBox\s+\w+\s*=\s*new\b[^;]*;")]
+    private static partial Regex ListMade();
+
+    [GeneratedRegex(@"BrushKeys\.Popup\b(?!Border)|BrushKeys\.PopupCrown\b")]
+    private static partial Regex PopupGround();
+
+    [GeneratedRegex(@"Geometry\.Parse\(""|\bData=""[MFmf][\d ]")]
+    private static partial Regex InlinePath();
+
+    [GeneratedRegex(@"(?<!new Run\(.*)\bFontWeight\s*=\s*(FontWeight\.|"")|\bFontSize=""")]
+    private static partial Regex OwnWords();
+
+    [GeneratedRegex(@"Sizes\.CaptionButton|Size\.CaptionButton")]
+    private static partial Regex CaptionMade();
+
     // ---- XAML ------------------------------------------------------------------------------------------------------
 
     private static readonly Regex Attribute = AttributePattern();

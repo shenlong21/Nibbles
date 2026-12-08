@@ -1,3 +1,4 @@
+using Nibbles.App.PathBar;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -29,6 +30,7 @@ internal sealed partial class MainWindow : Window
     private readonly Settings settings;
     private readonly DispatcherTimer diskChanged = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private readonly TabsController tabBar;
+    private readonly PathBarController pathBar;
     private readonly SourceControlController scm;
     private readonly TerminalsController terminal;
     private readonly ProblemsController problems;
@@ -48,6 +50,8 @@ internal sealed partial class MainWindow : Window
         Body.ColumnDefinitions[2].Width = new GridLength(Gaps.Tight);
 
         tabBar = new TabsController(this, Tabs, AllTabs);
+        Tabs.ItemTemplate = TabHeader.Template(tabBar.Close);
+        pathBar = new PathBarController(Breadcrumbs, this);
         StartToolWindows();
         terminal = new TerminalsController(this, Terminals);
         connections = new ConnectionsController(this, connectionsPanel, terminal);
@@ -176,10 +180,9 @@ internal sealed partial class MainWindow : Window
         {
             ShowWelcome();
         }
-        Breadcrumbs.Children.Clear();
+        pathBar.Show(tab?.Path);
         if (tab is not null)
         {
-            ShowBreadcrumbs(tab);
             tab.Focus();
             _ = scm.ReadMarksAsync(tab);
         }
@@ -189,68 +192,6 @@ internal sealed partial class MainWindow : Window
         problems.Follow();
         ShowPreviewButton();
         RememberSession();
-    }
-
-    /// <summary>The path from the folder to the file. Each step lists what is beside it, to move to.</summary>
-    private void ShowBreadcrumbs(EditorTab tab)
-    {
-        string relative = Path.GetRelativePath(Folder, tab.Path);
-        bool inside = !relative.StartsWith("..") && !Path.IsPathRooted(relative);
-        string current = inside ? Folder : Path.GetDirectoryName(tab.Path)!;
-        List<(string Name, string Parent)> crumbs = [];
-        if (inside)
-        {
-            // The folder itself first: its menu is what it holds.
-            string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(Folder));
-            crumbs.Add((name.Length > 0 ? name : Folder, Folder));
-        }
-        foreach (string part in Path.GetRelativePath(current, tab.Path).Split(Path.DirectorySeparatorChar))
-        {
-            crumbs.Add((part, current));
-            current = Path.Combine(current, part);
-        }
-        foreach ((string part, string parent) in crumbs)
-        {
-            Button crumb = new() { Content = part, Classes = { StyleClasses.Flat }, Padding = Insets.Chip, FontSize = TextSizes.Caption };
-            // Filled before it is shown: a menu filled as it opens stays an empty popup that takes the next click.
-            crumb.Click += (_, _) =>
-            {
-                MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
-                Fill(menu.Items, parent);
-                menu.Closed += (_, _) => Dispatcher.UIThread.Post(() => Active?.Editor.Focus());
-                menu.ShowAt(crumb);
-            };
-            if (Breadcrumbs.Children.Count > 0)
-            {
-                Breadcrumbs.Children.Add(new TextBlock { Text = "›", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Opacity = Fades.Dim });
-            }
-            Breadcrumbs.Children.Add(crumb);
-        }
-    }
-
-    private void Fill(ItemCollection items, string folder)
-    {
-        items.Clear();
-        foreach (FileSystemInfo entry in Workspace.Children(folder))
-        {
-            if (entry is DirectoryInfo)
-            {
-                // A stand-in, filled as the submenu opens.
-                MenuItem sub = ListMenus.Sub($"{entry.Name}{Path.DirectorySeparatorChar}", new Separator());
-                sub.SubmenuOpened += (_, e) =>
-                {
-                    if (e.Source == sub)
-                    {
-                        Fill(sub.Items, entry.FullName);
-                    }
-                };
-                items.Add(sub);
-            }
-            else
-            {
-                items.Add(ListMenus.Item(entry.Name, () => OpenFile(entry.FullName)));
-            }
-        }
     }
 
     private void ShowDocument()
@@ -384,23 +325,8 @@ internal sealed partial class MainWindow : Window
         }
     }
 
-    private void OnCloseTab(object? sender, RoutedEventArgs e) => tabBar.Close((sender as Control)?.DataContext as ITab);
-
-    private void OnTabPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (e.GetCurrentPoint(this).Properties.IsMiddleButtonPressed)
-        {
-            tabBar.Close((sender as Control)?.DataContext as ITab);
-            e.Handled = true;
-        }
-    }
-
-    private void OnMinimize(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-
     private void OnMaximize(object? sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-
-    private void OnClose(object? sender, RoutedEventArgs e) => Close();
 
     private void Try(Action work)
     {

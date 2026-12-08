@@ -18,7 +18,7 @@ public sealed class FindBar : Border
 {
     private readonly CodeEditor editor;
     private readonly FindOptions options;
-    private readonly TextBox find = new() { PlaceholderText = "Find", Width = Sizes.FindField };
+    private readonly TextBox find = SearchBox.InPopup("Find", "Find");
     private readonly TextBox replace = new() { PlaceholderText = "Replace", Width = Sizes.FindField };
     private readonly TextBlock count = new() { Classes = { StyleClasses.Muted, StyleClasses.Small }, VerticalAlignment = VerticalAlignment.Center };
     private readonly ToggleButton matchCase, words, regex;
@@ -35,11 +35,8 @@ public sealed class FindBar : Border
         HorizontalAlignment = HorizontalAlignment.Right;
         VerticalAlignment = VerticalAlignment.Top;
         Margin = new Thickness(0, Gaps.Tight, Sizes.Stripe + Gaps.Page, 0);
-        Padding = new Thickness(Gaps.Tight);
-        CornerRadius = Radii.Card;
-        BorderThickness = Hairlines.Round;
-        this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.Popup).ToBinding();
-        this[!BorderBrushProperty] = this.GetResourceObservable(BrushKeys.PopupBorder).ToBinding();
+        Padding = Insets.Tight;
+        find.Width = Sizes.FindField;
 
         matchCase = OptionToggles.Of(options.MatchCase);
         words = OptionToggles.Of(options.Words);
@@ -49,10 +46,9 @@ public sealed class FindBar : Border
             ToolButtons.Of(IconKeys.ArrowUp, "Previous match", () => Step(-1), "Shift+Enter"),
             ToolButtons.Of(IconKeys.ArrowDown, "Next match", () => Step(1), "Enter"),
             ToolButtons.Of(IconKeys.Close, "Close", Close, "Escape"));
-        Button one = new() { Content = "Replace", Focusable = false };
-        one.Click += (_, _) => ReplaceCurrent();
-        Button all = new() { Content = "Replace all", Focusable = false };
-        all.Click += (_, _) => ReplaceAll();
+        Button one = Buttons.Of("Replace", ReplaceCurrent);
+        Button all = Buttons.Of("Replace all", ReplaceAll);
+        one.Focusable = all.Focusable = false;
         replacing = Row(replace, one, all);
         Child = new StackPanel { Spacing = Gaps.Tight, Children = { finding, replacing } };
 
@@ -70,6 +66,8 @@ public sealed class FindBar : Border
         };
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
     }
+
+    protected override Type StyleKeyOverride => typeof(Border);
 
     /// <summary>Shows the bar, looking for <paramref name="text"/> if there is some.</summary>
     public void Open(bool withReplace, string? text)

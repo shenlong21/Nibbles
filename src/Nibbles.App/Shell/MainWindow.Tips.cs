@@ -10,9 +10,6 @@ internal sealed partial class MainWindow
         Tips.Set(ProjectButton, "Open another folder", Shortcuts.OpenFolder);
         Tips.Set(BranchButton, "Switch or create a branch");
         ActionButtons.Give(SettingsButton, IconKeys.Settings, actions.Settings);
-        Tips.Set(MinimizeButton, "Minimize");
-        Tips.Set(MaximizeButton, "Maximize");
-        Tips.Set(CloseButton, "Close");
         ToolButtons.Give(AllTabs, IconKeys.ChevronDown, "All open tabs", glyph: true);
         Tips.Set(PreviewButton, "Switch between source and preview", Shortcuts.Preview);
     }

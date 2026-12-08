@@ -44,7 +44,7 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
 - `Controls/`: `Banner`, `BottomView` (a bottom window's view and bar), `CopyButton`, `DialogWindow` and `Dialogs` (with `WithFooter`), `Draggable`, `EmptyState`,
   `HairlineSplitter`, `Icons`, `InfoCard`, `ITab` (what the tab bar shows), `KeyWords` (shown keys to a gesture), `ListKeys`
   (a list's keys and clicks), `ListMenus` and `MenuChoice` (every menu's items), `ListRow`, `OptionToggles`, `PanelSection` and `PanelView` (a side window's heading and view, `side-panels.md`), `SearchBox`,
-  `StatusBar` (the window's status bar: its items declared once with `StatusBar.Add`, in `Shell/MainWindow.Status.cs`, the branch going first when narrow), `StatusItem`, `Tags` (count, initials, key chip), `Theming`, `Tips` (every tip), `ToolButtons` (every icon button), `ToolbarRow` and `ShrinkingRow` (every bar: the title bar, a tool window's header, the terminal's bar, whose parts give way in turn as it narrows), `Underlines`, `WorkingRing`.
+  `StatusBar` (the window's status bar: its items declared once with `StatusBar.Add`, in `Shell/MainWindow.Status.cs`, the branch going first when narrow), `StatusItem`, `Tags` (count, initials, key chip), `Theming`, `Tips` (every tip), `ToolButtons` (every icon button), `Buttons` (every button with words), `FormRows` (every form), `PathCrumbs` (the breadcrumbs), `TabHeader` (a tab), `CaptionButtons` (the window's own), `ToolbarRow` and `ShrinkingRow` (every bar: the title bar, a tool window's header, the terminal's bar, whose parts give way in turn as it narrows), `Underlines`, `WorkingRing`.
 - Text takes its role by class (`caption`, `small`, `muted`, `strong`, `paneTitle`, `code`), never a size or weight by hand.
 - `Looks/`: `FileLook` (a file's icon and its colour) and `GitLook` (a change's colour), recoloured with the theme.
 
@@ -83,6 +83,7 @@ The window does none of a feature's work. A feature that is only a view (`Welcom
 | `Docking/` | `ToolHost` | | the tool windows: each a `ToolWindow` (id in `ToolWindowIds`, title, icon, view, header buttons, place); the `Stripe` (side windows at its top, bottom ones at its foot), the side panel's `ToolPane` and the bottom panel (one window at a time, at the height it was left at) are made from them |
 | `LanguageServers/` | `LanguageServersController` | `ILanguageServersHost` | a file's server, installing one, definitions, rename, format |
 | `Shell/` | `TabsController` | `ITabsHost` | the window: layout, the tab bar, menus, the command palette, the status bar, session |
+| `PathBar/` | `PathBarController` | `IPathBarHost` | the breadcrumbs over the editor and their menus |
 | `Welcome/`, `Preferences/` | | | the welcome page, the settings window |
 
 The tool windows are declared once (`Shell/MainWindow.ToolWindows.cs`); the stripe's buttons, the side panel's header, switching

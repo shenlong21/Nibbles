@@ -47,6 +47,18 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
 - Problems and the terminal share a bar (`BottomView`): checked by a test and headless pictures in light. Not seen: dark,
   a narrow window, many terminal tabs, and the Copy password button of a connection's terminal.
 
+## One look (branch `one-look`)
+
+Every area of the window was searched for parts built in place; what was found now comes from the design system, and
+`docs/look.md` says what each area is made from. Moved: dialog and form buttons, the two forms, the breadcrumbs, the
+window's own buttons, the editor's tab, the find bar's look, the palette's rows, a few weights set by hand. Seven rule
+tests fail on the code as it was.
+
+- Checked headless on Windows by tests and pictures: both forms in light and dark; the palette in light and dark; the find
+  bar, tabs and shortened breadcrumbs with their menu in light; the title bar's buttons.
+- **Not yet checked:** any of it by hand in a real window, Linux, the connection dialog in key-file mode, a stash's compact
+  buttons, the breadcrumbs of a file outside the folder, and a very deep path.
+
 ## Done
 
 ### Editor

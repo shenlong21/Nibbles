@@ -119,8 +119,11 @@ public static class Sizes
     /// <summary>The monogram on the welcome screen.</summary>
     public const double Logo = 72;
 
-    /// <summary>A form's field beside its label (a choice, a number).</summary>
-    public const double Field = 160;
+    /// <summary>The widest a form's label grows before it wraps.</summary>
+    public const double FormLabel = 160;
+
+    /// <summary>The narrowest a shortened step of the breadcrumbs is: a few letters and the ellipsis.</summary>
+    public const double CrumbLeast = 40;
 
     /// <summary>The side panel.</summary>
     public const double SidePanel = 280;

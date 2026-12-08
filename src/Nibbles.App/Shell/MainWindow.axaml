@@ -20,31 +20,20 @@
       <!-- The window's buttons and Settings keep their room as the window narrows: the branch's name gives way first,
            then the project's, each ending in an ellipsis (ToolbarRow, ShrinkingRow). -->
       <ui:ToolbarRow>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="{StaticResource Inset.Lead}">
-          <Button Classes="flat caption" Width="{StaticResource Size.CaptionButton}" CornerRadius="0" Click="OnMinimize" x:Name="MinimizeButton">
-            <PathIcon Data="M0,5 H10 V6 H0 Z" />
-          </Button>
-          <Button Classes="flat caption" Width="{StaticResource Size.CaptionButton}" CornerRadius="0" Click="OnMaximize" x:Name="MaximizeButton">
-            <PathIcon Data="F0 M0,0 H10 V10 H0 Z M1,1 V9 H9 V1 Z" />
-          </Button>
-          <Button Classes="flat caption close" Width="{StaticResource Size.CaptionButton}" CornerRadius="0" Click="OnClose" x:Name="CloseButton">
-            <PathIcon Data="{StaticResource Icon.Close}" />
-          </Button>
-        </StackPanel>
+        <ui:CaptionButtons DockPanel.Dock="Right" Margin="{StaticResource Inset.Lead}" />
         <ui:ShrinkingRow DockPanel.Dock="Right" VerticalAlignment="Center" Spacing="{StaticResource Gap.Hair}">
           <Button x:Name="SettingsButton" />
         </ui:ShrinkingRow>
 
         <ui:ShrinkingRow HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="{StaticResource Gap.Hair}" Margin="{StaticResource Inset.Lead}">
           <Button x:Name="MenuButton" />
-          <Button x:Name="ProjectButton" Classes="flat widget" Click="OnOpenFolder" MinWidth="{StaticResource Size.ProjectLeast}"
-                  FontWeight="SemiBold">
+          <Button x:Name="ProjectButton" Classes="flat widget" Click="OnOpenFolder" MinWidth="{StaticResource Size.ProjectLeast}">
             <DockPanel HorizontalSpacing="{StaticResource Gap.Small}">
               <Border DockPanel.Dock="Left" Classes="initials" Width="{StaticResource Size.Badge}" Height="{StaticResource Size.Badge}">
                 <TextBlock x:Name="ProjectInitials" Classes="badgeText" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <PathIcon DockPanel.Dock="Right" Data="{StaticResource Icon.ChevronDown}" Width="{StaticResource Size.IconTiny}" Height="{StaticResource Size.IconTiny}" />
-              <TextBlock x:Name="ProjectName" VerticalAlignment="Center" MaxWidth="{StaticResource Size.ProjectNameMost}" TextTrimming="CharacterEllipsis" />
+              <TextBlock x:Name="ProjectName" Classes="strong" VerticalAlignment="Center" MaxWidth="{StaticResource Size.ProjectNameMost}" TextTrimming="CharacterEllipsis" />
             </DockPanel>
           </Button>
           <Button x:Name="BranchButton" Classes="flat widget" MinWidth="{StaticResource Size.BranchLeast}">
@@ -78,32 +67,14 @@
               <StackPanel Orientation="Horizontal" />
             </ItemsPanelTemplate>
           </ListBox.ItemsPanel>
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="ui:ITab">
-              <Grid Background="Transparent" Height="{StaticResource Size.Control}" ToolTip.Tip="{Binding Path}" PointerPressed="OnTabPressed">
-              <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Small}">
-                <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" Width="{StaticResource Size.IconSmall}" Height="{StaticResource Size.IconSmall}" />
-                <TextBlock Classes="tabName" Text="{Binding Title}" VerticalAlignment="Center" />
-                <Button Classes="flat tabClose" Padding="0" Width="{StaticResource Size.Icon}" Height="{StaticResource Size.Icon}" VerticalAlignment="Center" Click="OnCloseTab"
-                        ToolTip.Tip="Close">
-                  <Grid Classes.dirty="{Binding IsDirty}">
-                    <Ellipse Classes="dot" Width="{StaticResource Size.Dot}" Height="{StaticResource Size.Dot}" Fill="{DynamicResource BadgeBrush}" IsVisible="{Binding IsDirty}" />
-                    <PathIcon Classes="closeGlyph" Data="{StaticResource Icon.Close}" Width="{StaticResource Size.IconTiny}" Height="{StaticResource Size.IconTiny}" />
-                  </Grid>
-                </Button>
-              </StackPanel>
-              <Border Classes="chosenMark foot" Margin="{StaticResource Inset.TabMark}" />
-              </Grid>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
         </ListBox>
         </DockPanel>
         </Border>
 
         <DockPanel DockPanel.Dock="Top" Height="{StaticResource Size.Breadcrumb}" Margin="{StaticResource Inset.Sides}">
-          <Button x:Name="PreviewButton" DockPanel.Dock="Right" Classes="flat" Content="Preview" FontSize="{StaticResource Text.Caption}" Padding="{StaticResource Inset.Chip}"
+          <Button x:Name="PreviewButton" DockPanel.Dock="Right" Classes="flat compact" Content="Preview"
                   IsVisible="False" Click="OnTogglePreview" />
-          <StackPanel x:Name="Breadcrumbs" Orientation="Horizontal" />
+          <ui:PathCrumbs x:Name="Breadcrumbs" />
         </DockPanel>
 
         <ui:Banner x:Name="Notice" />

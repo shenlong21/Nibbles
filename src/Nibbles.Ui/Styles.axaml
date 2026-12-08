@@ -226,6 +226,66 @@
     <Setter Property="Height" Value="{StaticResource Size.IconTiny}" />
   </Style>
 
+  <!-- A small button with words (Buttons.Compact, the editor's Preview): after the flat style, which it narrows. -->
+  <Style Selector="Button.compact">
+    <Setter Property="Padding" Value="{StaticResource Inset.Chip}" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="FontSize" Value="{StaticResource Text.Caption}" />
+  </Style>
+  <!-- A step of the breadcrumbs (PathCrumbs): quiet words, a band under the pointer. -->
+  <Style Selector="Button.crumb">
+    <Setter Property="TextBlock.TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="{StaticResource Inset.Chip}" />
+    <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="FontSize" Value="{StaticResource Text.Caption}" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+  </Style>
+  <Style Selector="Button.crumb:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+
+      <!-- Tabs: a close button that shows when wanted, and a dot for what is not yet saved. -->
+  <Style Selector="PathIcon.closeGlyph">
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+  <Style Selector="ListBoxItem:selected PathIcon.closeGlyph, ListBoxItem:pointerover PathIcon.closeGlyph">
+    <Setter Property="Opacity" Value="{StaticResource Fade.Soft}" />
+  </Style>
+  <Style Selector="Grid.dirty PathIcon.closeGlyph">
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+  <Style Selector="ListBoxItem:pointerover Grid.dirty PathIcon.closeGlyph">
+    <Setter Property="Opacity" Value="{StaticResource Fade.Soft}" />
+  </Style>
+  <Style Selector="ListBoxItem:pointerover Ellipse.dot">
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+
+  <!-- The tab bar: a pill for the open tab, with the chosen mark along its foot. -->
+  <Style Selector="ListBox.tabs ListBoxItem">
+    <Setter Property="Padding" Value="{StaticResource Inset.TabLabel}" />
+    <Setter Property="Margin" Value="{DynamicResource TabInset}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource TabCorner}" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="ListBox.tabs ListBoxItem TextBlock.tabName">
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+  </Style>
+  <Style Selector="ListBox.tabs ListBoxItem:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+  </Style>
+  <Style Selector="ListBox.tabs ListBoxItem:selected /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TabActiveBrush}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource TabShadow}" />
+  </Style>
+  <Style Selector="ListBox.tabs ListBoxItem:selected TextBlock.tabName">
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+
   <!-- Passenger's rows in the file lists. -->
   <Style Selector="TreeViewItem">
     <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />

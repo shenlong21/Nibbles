@@ -28,6 +28,8 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
 
 ## Keeping the look alike
 
+- Nothing is built in place: `docs/look.md` says what each area of the window is made from. Read it before building any UI;
+  a part that is missing is made in `src/Nibbles.Ui` first.
 - No number of its own where a size stands: a margin, padding, spacing, width, height, radius, font size or
   opacity is a token from `src/Nibbles.Ui/Design` (`Gaps`, `Sizes`, `Radii`, `TextSizes`, `Fades`, `Hairlines`, `Insets`,
   `PopupFrame`). XAML takes the same from `Design/Tokens.axaml` (`{StaticResource Gap.Normal}`). A new step is added to both.
@@ -55,7 +57,8 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
   `WorkingRing` beside words that say something is being worked on, the text classes (`caption`, `small`, `muted`, `strong`,
   `paneTitle`, `code`) for a text's role, `ToolbarRow` of `ShrinkingRow`s for every bar (the title bar, a header), `StatusBar.Add` for a status bar's item, `ToolButtons` for every icon button (`ActionButtons` in the App for one that runs a
   command), `Tips.Set` and `Tips.Text` for every tip, `CopyButton`, `HairlineSplitter`,
-  `DialogWindow` and `Dialogs` (with `Dialogs.WithFooter`), `Icons.Get`. A style only one feature uses stays in the App's
+  `DialogWindow` and `Dialogs` (with `Dialogs.WithFooter`), `Buttons` for every button with words, `FormRows` for every
+  form, `PathCrumbs`, `TabHeader`, `CaptionButtons`, `Icons.Get`. A style only one feature uses stays in the App's
   `App.axaml`. In `src/Nibbles.Editor`: `CodeEditors.Create` for every editor, `HoverHost` for hover, `DiagnosticMarks` for problems,
   `CompletionList` for a list under the caret, `EditorLayer` to place a card over the text.
 - `Nibbles.Ui` never takes the App, the Terminal or the editor (`LayeringTests`); something shared that needs them

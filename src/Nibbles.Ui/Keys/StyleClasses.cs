@@ -15,7 +15,9 @@ public static class StyleClasses
     public const string CloseGlyph = "closeGlyph";
     public const string Code = "code";
     public const string Counted = "counted";
+    public const string Compact = "compact";
     public const string CountBadge = "countBadge";
+    public const string Crumb = "crumb";
     public const string DialogStrip = "dialogStrip";
     public const string Dirty = "dirty";
     public const string Dot = "dot";

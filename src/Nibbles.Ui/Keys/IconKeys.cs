@@ -12,6 +12,8 @@ public static class IconKeys
     public const string ChevronDown = "Icon.ChevronDown";
     public const string ChevronRight = "Icon.ChevronRight";
     public const string Clear = "Icon.Clear";
+    public const string CaptionMaximize = "Icon.CaptionMaximize";
+    public const string CaptionMinimize = "Icon.CaptionMinimize";
     public const string Close = "Icon.Close";
     public const string CollapseAll = "Icon.CollapseAll";
     public const string Copy = "Icon.Copy";

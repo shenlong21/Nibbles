@@ -21,15 +21,12 @@ public class DialogWindow : Window
         ShowInTaskbar = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ExtendClientAreaToDecorationsHint = true;
-        ExtendClientAreaTitleBarHeightHint = 36;
+        ExtendClientAreaTitleBarHeightHint = Sizes.TitleBar;
         WindowDecorations = WindowDecorations.BorderOnly;
         this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.Panel).ToBinding();
 
         TextBlock name = new() { Text = title, Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Wide, 0) };
-        Button close = new() { Classes = { StyleClasses.Flat, StyleClasses.Caption, StyleClasses.Close }, Width = Sizes.CaptionButton, CornerRadius = Radii.None };
-        close.Content = new PathIcon { Data = Icons.Get(IconKeys.Close) };
-        Tips.Set(close, "Close");
-        close.Click += (_, _) => Close();
+        CaptionButtons close = new() { CloseOnly = true };
         DockPanel.SetDock(close, Dock.Right);
         name.TextTrimming = TextTrimming.CharacterEllipsis;
         ToolbarRow strip = new() { Height = Sizes.TitleBar, Children = { close, new ShrinkingRow { Children = { name } } } };

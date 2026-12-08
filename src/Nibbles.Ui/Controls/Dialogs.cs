@@ -11,8 +11,7 @@ public static class Dialogs
     {
         TextBox box = new() { Text = value };
         DialogWindow dialog = Make(title);
-        Button ok = new() { Content = "OK", IsDefault = true, Classes = { StyleClasses.Accent } };
-        ok.Click += (_, _) => dialog.Close(box.Text?.Trim());
+        Button ok = Buttons.Default(run: () => dialog.Close(box.Text?.Trim()));
         dialog.Content = Layout(dialog, box, ok);
         dialog.Opened += (_, _) =>
         {
@@ -28,8 +27,7 @@ public static class Dialogs
     public static Task<bool> ConfirmAsync(Window owner, string title, string message, string action)
     {
         DialogWindow dialog = Make(title);
-        Button ok = new() { Content = action, IsDefault = true, Classes = { StyleClasses.Accent } };
-        ok.Click += (_, _) => dialog.Close(true);
+        Button ok = Buttons.Default(action, () => dialog.Close(true));
         dialog.Content = Layout(dialog, new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, ok);
         return dialog.ShowDialog<bool>(owner);
     }
@@ -41,14 +39,10 @@ public static class Dialogs
         List<Button> buttons = [];
         foreach (string choice in choices)
         {
-            Button button = new() { Content = choice, IsDefault = buttons.Count == 0 };
-            button.Classes.Set(StyleClasses.Accent, buttons.Count == 0);
-            button.Click += (_, _) => dialog.Close(choice);
-            buttons.Add(button);
+            void Answer() => dialog.Close(choice);
+            buttons.Add(buttons.Count == 0 ? Buttons.Default(choice, Answer) : Buttons.Of(choice, Answer));
         }
-        Button cancel = new() { Content = "Cancel" };
-        cancel.Click += (_, _) => dialog.Close();
-        buttons.Add(cancel);
+        buttons.Add(Buttons.Of("Cancel", dialog.Close));
         dialog.Content = WithFooter(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, [.. buttons]);
         return dialog.ShowDialog<string?>(owner);
     }
@@ -58,8 +52,7 @@ public static class Dialogs
     {
         TextBox box = new() { PasswordChar = '●' };
         DialogWindow dialog = Make(title);
-        Button ok = new() { Content = "OK", IsDefault = true, Classes = { StyleClasses.Accent } };
-        ok.Click += (_, _) => dialog.Close(box.Text ?? string.Empty);
+        Button ok = Buttons.Default(run: () => dialog.Close(box.Text ?? string.Empty));
         StackPanel body = new() { Spacing = Gaps.Normal, Children = { new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap }, box } };
         dialog.Content = Layout(dialog, body, ok);
         dialog.Opened += (_, _) => box.Focus();
@@ -70,8 +63,7 @@ public static class Dialogs
     public static Task TellAsync(Window owner, string title, string message)
     {
         DialogWindow dialog = Make(title);
-        Button ok = new() { Content = "OK", IsDefault = true, Classes = { StyleClasses.Accent } };
-        ok.Click += (_, _) => dialog.Close();
+        Button ok = Buttons.Default(run: dialog.Close);
         dialog.Content = Layout(dialog, new SelectableTextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, ok, cancellable: false);
         return dialog.ShowDialog(owner);
     }
@@ -80,8 +72,7 @@ public static class Dialogs
 
     private static Control Layout(DialogWindow dialog, Control body, Button ok, bool cancellable = true)
     {
-        Button cancel = new() { Content = "Cancel" };
-        cancel.Click += (_, _) => dialog.Close();
+        Button cancel = Buttons.Of("Cancel", dialog.Close);
         return cancellable ? WithFooter(body, ok, cancel) : WithFooter(body, ok);
     }
 
