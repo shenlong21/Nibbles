@@ -37,7 +37,7 @@ jobs:
         run: dotnet test Nibbles.slnx -c Release --no-build --logger "trx;LogFilePrefix=results"
       - name: Keep the test results of a failed run
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: test-results-${{ matrix.os }}
           path: artifacts/**/*.trx
