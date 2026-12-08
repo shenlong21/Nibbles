@@ -47,7 +47,7 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
 - Problems and the terminal share a bar (`BottomView`): checked by a test and headless pictures in light. Not seen: dark,
   a narrow window, many terminal tabs, and the Copy password button of a connection's terminal.
 
-## One look (branch `one-look`)
+## One look (merged 2026-12-08)
 
 Every area of the window was searched for parts built in place; what was found now comes from the design system, and
 `docs/look.md` says what each area is made from. Moved: dialog and form buttons, the two forms, the breadcrumbs, the
