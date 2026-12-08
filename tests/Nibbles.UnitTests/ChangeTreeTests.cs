@@ -30,6 +30,18 @@ public sealed class ChangeTreeTests
     }
 
     [Fact]
+    public void ADiffInTwoColumnsPairsAChangesLinesAndLeavesTheShorterSideEmpty()
+    {
+        DiffLine same = new(DiffKind.Same, "a", 1, 1), old = new(DiffKind.Removed, "b", 2, null);
+        DiffLine first = new(DiffKind.Added, "B", null, 2), second = new(DiffKind.Added, "C", null, 3);
+
+        (IReadOnlyList<DiffLine?> before, IReadOnlyList<DiffLine?> after) = DiffSides.Of([same, old, first, second]);
+
+        Assert.Equal([same, old, null], before);
+        Assert.Equal([same, first, second], after);
+    }
+
+    [Fact]
     public void SomethingStagedSplitsTheListIntoStagedAndUnstaged()
     {
         GitStatus status = new("main", null, 0, 0, [new("a.txt", 'M')], [new("b.txt", 'U')]);

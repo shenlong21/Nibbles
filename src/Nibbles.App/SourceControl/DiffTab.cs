@@ -33,6 +33,51 @@ internal sealed class DiffTab : ITab
 
     public bool Pinned { get; set; }
 
+    private SideBySideView? sides;
+
+    /// <summary>Raised when the person changes between the inline view and the two columns.</summary>
+    public event Action<bool>? SideBySideChosen;
+
+    /// <summary>Whether the diff is shown in two columns, read only, instead of inline.</summary>
+    public bool SideBySide
+    {
+        get => sides is not null;
+        set
+        {
+            if (value == SideBySide)
+            {
+                return;
+            }
+            Save();
+            if (value)
+            {
+                sides = new SideBySideView(Path, editor.FontSize);
+                host.Children.Remove(editor);
+                host.Children.Add(sides);
+                sides.Show(lines, whenEmpty);
+            }
+            else
+            {
+                host.Children.Remove(sides!);
+                host.Children.Add(editor);
+                sides = null;
+            }
+            ShowBanner();
+        }
+    }
+
+    private string whenEmpty = string.Empty;
+
+    private (string, Action) Layout => (SideBySide ? "Inline" : "Side by side", () =>
+    {
+        SideBySide = !SideBySide;
+        SideBySideChosen?.Invoke(SideBySide);
+    });
+
+    /// <summary>The line of <see cref="lines"/> the caret is on, whichever view shows it.</summary>
+    private int CaretRow => sides is null ? editor.CaretPosition.Line
+        : sides.Current is { } line ? lines.IndexOf(line) : -1;
+
     /// <summary>An earlier version of a file beside it as it is now, from Local History; read only, with a way back.</summary>
     public DiffTab(string path, string version, string when, Action restore, double fontSize)
         : this(path, new GitChange(path, 'M'), staged: false, fontSize, version: version)
@@ -81,19 +126,21 @@ internal sealed class DiffTab : ITab
             if (restore is not null)
             {
                 banner.Show($"What changed since {when}. Restoring puts that version back, and can be undone.", BannerKind.Notice,
-                    ("Restore this version", restore), ("Open file", () => OpenFileRequested?.Invoke(Path, CaretLine())));
+                    ("Restore this version", restore), Layout, ("Open file", () => OpenFileRequested?.Invoke(Path, CaretLine())));
             }
             return;
         }
         string text = Stash is not null ? "This is what the stash holds, and it cannot be edited."
             : Staged ? "Staged changes cannot be edited here. Unstage them, or open the file."
             : !CanEdit ? "This file is not in the folder any more."
+            : SideBySide ? "To edit here, change to the inline view."
             : "You can edit the lines that are in the file here: the changes are saved as you type.";
         List<(string, Action)> buttons = [];
         if (CanEdit)
         {
             buttons.Add(("Discard change", () => DiscardAtCaret()));
         }
+        buttons.Add(Layout);
         if (File.Exists(Path))
         {
             buttons.Add(("Open file", () => OpenFileRequested?.Invoke(Path, CaretLine())));
@@ -110,7 +157,7 @@ internal sealed class DiffTab : ITab
         {
             return false;
         }
-        int at = editor.CaretPosition.Line;
+        int at = CaretRow;
         if (!Differs(at) && !Differs(--at))
         {
             return false;
@@ -133,6 +180,7 @@ internal sealed class DiffTab : ITab
         loading = false;
         editor.CaretOffset = editor.Document.Snapshot.GetOffset(new TextPosition(Math.Min(first, editor.Document.Snapshot.LineCount - 1), 0));
         TintLines();
+        sides?.Show(lines, this.whenEmpty);
         dirty = true;
         Save();
         return !dirty;
@@ -143,7 +191,7 @@ internal sealed class DiffTab : ITab
     /// <summary>The line of the file the caret is on: the diff's own numbering counts the removed lines.</summary>
     private int CaretLine()
     {
-        for (int number = editor.CaretPosition.Line + 1; number >= 1; number--)
+        for (int number = CaretRow + 1; number >= 1; number--)
         {
             if (Line(number)?.After is { } after)
             {
@@ -176,11 +224,16 @@ internal sealed class DiffTab : ITab
 
     public double FontSize
     {
-        set => editor.FontSize = value;
+        set
+        {
+            editor.FontSize = value;
+            sides?.FontSize = value;
+        }
     }
 
     public void Show(IReadOnlyList<DiffLine> diff, string whenEmpty)
     {
+        this.whenEmpty = whenEmpty;
         // What was typed since the last save is the newer text: the next save brings a fresh diff.
         if (dirty || (diff.Count > 0 && diff.SequenceEqual(lines)))
         {
@@ -198,6 +251,7 @@ internal sealed class DiffTab : ITab
         loading = false;
         LoadFile();
         TintLines();
+        sides?.Show(lines, whenEmpty);
         if (first)
         {
             if (diff.ToList().FindIndex(line => line.Kind != DiffKind.Same) is var changed and > 0)

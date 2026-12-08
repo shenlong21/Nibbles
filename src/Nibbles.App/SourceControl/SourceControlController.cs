@@ -17,6 +17,7 @@ internal sealed class SourceControlController
     private const int MostBranches = 10;
 
     private readonly ISourceControlHost host;
+    private readonly Settings settings;
     private readonly GitPanel panel;
     private readonly Button branchButton;
     private readonly TextBlock branchName;
@@ -30,6 +31,7 @@ internal sealed class SourceControlController
         StatusItem branchStatus, StatusItem changesStatus, Settings settings)
     {
         this.host = host;
+        this.settings = settings;
         this.panel = panel;
         this.branchButton = branchButton;
         this.branchName = branchName;
@@ -416,6 +418,12 @@ internal sealed class SourceControlController
     private DiffTab Opened(DiffTab tab)
     {
         tab.OpenFileRequested += host.OpenFileAt;
+        tab.SideBySide = settings.DiffSideBySide;
+        tab.SideBySideChosen += side =>
+        {
+            settings.DiffSideBySide = side;
+            settings.Save();
+        };
         tab.Written += (before, after) =>
         {
             host.Keep(tab.Path, before, VersionKind.Opened);

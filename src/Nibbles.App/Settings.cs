@@ -38,6 +38,9 @@ internal sealed class Settings
     /// <summary>Whether the changed files are listed under their folders.</summary>
     public bool GitByFolder { get; set; }
 
+    /// <summary>Whether a diff is shown in two columns.</summary>
+    public bool DiffSideBySide { get; set; }
+
     /// <summary>Whether a commit is signed off with the committer's name.</summary>
     public bool SignOff { get; set; }
 

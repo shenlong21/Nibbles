@@ -119,6 +119,12 @@ internal sealed class HistoryController
     private DiffTab Opened(DiffTab tab)
     {
         tab.OpenFileRequested += (path, line) => host.Open(path)?.Go(line, 1, 0);
+        tab.SideBySide = settings.DiffSideBySide;
+        tab.SideBySideChosen += side =>
+        {
+            settings.DiffSideBySide = side;
+            settings.Save();
+        };
         return tab;
     }
 

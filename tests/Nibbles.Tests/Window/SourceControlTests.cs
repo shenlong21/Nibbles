@@ -8,6 +8,7 @@ using Avalonia.VisualTree;
 using Nibbles.App.SourceControl;
 using Nibbles.Editor;
 using Nibbles.Ui;
+using Passenger.Editor;
 using Xunit;
 
 namespace Nibbles.Tests.Window;
@@ -148,6 +149,33 @@ public sealed class SourceControlTests
 
         await Headless.Until(() => File.ReadAllText(rig.PathOf("a.txt")) == "one\ntwo\n3\n", "that change alone to be put back");
     });
+
+    [Fact]
+    public Task A_diff_can_be_shown_in_two_columns_and_still_puts_a_change_back() => Headless.Run(async () =>
+    {
+        using Rig rig = await Committed("one\ntwo\nthree\nfour\n", "one\n2\nand a half\nthree\n");
+        await rig.Press(PhysicalKey.G, CtrlShift);
+        await Headless.Until(() => Row(rig, "a.txt") is { Bounds.Height: > 0 }, "the change to be listed");
+        await rig.Click(Row(rig, "a.txt")!);
+        await Headless.Until(() => Offered(rig, "Side by side") is not null, "the diff");
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+
+        await rig.Click(Offered(rig, "Side by side")!);
+        await Headless.Until(() => Offered(rig, "Inline") is not null && Sides(rig).Count == 2, "the two columns");
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        Assert.Equal("one\ntwo\n\nthree\nfour", Sides(rig)[0].Text);
+        Assert.Equal("one\n2\nand a half\nthree\n", Sides(rig)[1].Text);
+        rig.Shot("git-side-by-side");
+
+        await rig.Click(Offered(rig, "Discard change")!);
+        await Headless.Until(() => File.ReadAllText(rig.PathOf("a.txt")) == "one\ntwo\nthree\n", "the change to be put back");
+
+        await rig.Click(Offered(rig, "Inline")!);
+        await Headless.Until(() => Sides(rig).Count == 1, "the inline view again");
+    });
+
+    private static List<CodeEditor> Sides(Rig rig) =>
+        [.. rig.Window.GetVisualDescendants().OfType<CodeEditor>().Where(editor => editor.IsEffectivelyVisible)];
 
     private static Button? Offered(Rig rig, string words) => Avalonia.Controls.TopLevel.GetTopLevel(rig.Window)!.GetVisualDescendants()
         .OfType<Button>().FirstOrDefault(button => Equals(button.Content, words) && button.IsEffectivelyVisible);
