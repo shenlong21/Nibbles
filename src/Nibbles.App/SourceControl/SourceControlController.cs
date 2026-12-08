@@ -38,7 +38,7 @@ internal sealed class SourceControlController
         panel.DiffRequested += (change, staged) => OpenDiff(change, staged);
         panel.StashDiffRequested += OpenStashDiff;
         panel.Operate = OperateAsync;
-        panel.Confirm = (message, button) => Dialogs.ConfirmAsync(host.Owner, "Git", message, button);
+        panel.Confirm = (message, button, files) => Dialogs.ConfirmAsync(host.Owner, "Git", message, button, files);
         panel.OpenRequested += change => host.OpenFile(FullPath(change));
         panel.CopyPathRequested += change => host.CopyText(FullPath(change));
         panel.ShowRequested += change => host.ShowInFileManager(FullPath(change));
@@ -238,6 +238,16 @@ internal sealed class SourceControlController
         if (await Dialogs.ConfirmAsync(host.Owner, "Delete Branch", asked, "Delete"))
         {
             Run(repository => repository.DeleteBranchAsync(branch, lose), false);
+        }
+    }
+
+    /// <summary>Asks for a repository's address and a folder, clones it there, and offers to open it.</summary>
+    public async void Clone()
+    {
+        string beside = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(host.Folder)) ?? host.Folder;
+        if (await new CloneDialog(beside).ShowDialog<string?>(host.Owner) is { } cloned)
+        {
+            host.OpenFolder(cloned);
         }
     }
 

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Clone Repository (File and Git menus, and the project button): the address and the folder, with progress and a way to
+  stop it.
+- Opening a folder while files are open asks: this window or a new one, with "Don't ask again" and a setting.
+- Deleting in the Explorer to the Recycle Bin can stop asking; discarding several changes lists the files.
+- About says the version, commit, system and .NET, copies them for a bug report, and opens the licences.
+- Go to Line takes a column too (`12:5`).
+- A Git command that needs a password, a passphrase or a new host's approval now fails with what to do. With Windows' own
+  OpenSSH it had waited for ever.
 - F8 and Shift+F8 go to the next and previous problem in the file.
 - Ctrl+Tab switches to the tab used before, and Go to File lists the files lately used first.
 - Tabs can be pinned: they stand first, and Close All and Close Others leave them. The list of all tabs is narrowed by

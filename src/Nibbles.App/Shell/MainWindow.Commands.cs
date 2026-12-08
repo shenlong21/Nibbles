@@ -121,13 +121,13 @@ internal sealed partial class MainWindow
         Actions a = actions;
         List<Choice> choices =
         [
-            .. new[] { a.OpenFolder, a.OpenFile, a.NewWindow }.Select(action => new Choice(action.Name, action.Keys ?? string.Empty, action.Run)),
+            .. new[] { a.OpenFolder, a.OpenFile, a.Clone, a.NewWindow }.Select(action => new Choice(action.Name, action.Keys ?? string.Empty, action.Run)),
         ];
         choices.AddRange(RecentFolders().Select((folder, index) =>
         {
             string trimmed = Path.TrimEndingDirectorySeparator(folder);
             return new Choice(Path.GetFileName(trimmed) is { Length: > 0 } name ? name : folder,
-                Path.GetDirectoryName(trimmed) ?? string.Empty, () => OpenFolderAt(folder))
+                Path.GetDirectoryName(trimmed) ?? string.Empty, () => ChooseWindow(folder))
             {
                 Apart = index == 0,
             };

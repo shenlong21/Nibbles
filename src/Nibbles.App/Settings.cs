@@ -26,6 +26,12 @@ internal sealed class Settings
     /// <summary>Whether the editor takes Vim's keys and modes.</summary>
     public bool VimKeys { get; set; }
 
+    /// <summary>Where a folder opens while files are open: "Ask", "Here" or "New" (a new window).</summary>
+    public string OpenFolders { get; set; } = "Ask";
+
+    /// <summary>Whether the Explorer deletes to the Recycle Bin without asking.</summary>
+    public bool DeleteUnasked { get; set; }
+
     /// <summary>Whether connections' passwords may be kept unencrypted where no keyring runs; asked the first time one would be.</summary>
     public bool PlainSecrets { get; set; }
 

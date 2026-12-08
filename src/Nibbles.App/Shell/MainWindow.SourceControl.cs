@@ -38,6 +38,8 @@ internal sealed partial class MainWindow : ISourceControlHost
 
     void ISourceControlHost.Redecorate() => explorer.Redecorate();
 
+    void ISourceControlHost.OpenFolder(string folder) => ChooseWindow(folder);
+
     void ISourceControlHost.Drop(Control under, string placeholder, IReadOnlyList<Choice> choices) =>
         commandBox.Open(placeholder, choices, searchNote: false, under);
 

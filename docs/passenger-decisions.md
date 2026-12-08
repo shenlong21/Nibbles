@@ -99,6 +99,14 @@ Done on the branch: the app's editor, diff and search preview are Passenger's, a
 from Passenger: sticky lines are ours (it has none), and the find bar and completion list are ours (its are part of its app).
 `docs/STATUS.md` says what is not yet checked.
 
+### Dialogs (2026-12-08)
+
+- **Where a folder opens** is asked only when files are open: an empty window has nothing to keep.
+- **"Don't ask again"** sits under the question, not left of the buttons as in Passenger: our dialogs' footer holds only
+  buttons.
+- **Git's questions** (login, passphrase, new host) are not asked in a window as Passenger does. Git fails and says to use
+  the terminal or ssh-agent, which keeps secrets out of Nibbles.
+
 ## Proposed order
 
 1. The headless harness with `--screenshot` and `--hover`, and a test for each fault already found by hand.

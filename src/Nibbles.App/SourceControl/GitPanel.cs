@@ -101,7 +101,7 @@ internal sealed class GitPanel : PanelView
 
     /// <summary>Set by the window: asks before something that cannot be taken back (what is asked, and the button that
     /// does it).</summary>
-    public Func<string, string, Task<bool>> Confirm { get; set; } = (_, _) => Task.FromResult(false);
+    public Func<string, string, IReadOnlyList<string>?, Task<bool>> Confirm { get; set; } = (_, _, _) => Task.FromResult(false);
 
     /// <summary>Set by the window: asks for a line of text (a title and what it starts as); null when cancelled.</summary>
     public Func<string, string, Task<string?>> Ask { get; set; } = (_, _) => Task.FromResult<string?>(null);
@@ -307,7 +307,8 @@ internal sealed class GitPanel : PanelView
             ? Trash.Keeps ? $"Move {name} to the Recycle Bin?" : $"Delete {name}? This cannot be undone."
             : $"Discard the changes in {name}? This cannot be undone."
                 + (added == 0 ? string.Empty : Trash.Keeps ? " New files go to the Recycle Bin." : " New files are deleted.");
-        if (await Confirm(asked, added == changes.Count ? "Delete" : "Discard"))
+        if (await Confirm(asked, added == changes.Count ? "Delete" : "Discard",
+            changes.Count == 1 ? null : [.. changes.Select(change => change.Path)]))
         {
             await Run(null, repository => repository.DiscardAsync(changes), changesFiles: true);
         }
@@ -407,7 +408,7 @@ internal sealed class GitPanel : PanelView
 
     private async void Drop(GitStash saved)
     {
-        if (await Confirm($"Delete the stash \"{saved.Title}\"? Its changes will be lost.", "Delete"))
+        if (await Confirm($"Delete the stash \"{saved.Title}\"? Its changes will be lost.", "Delete", null))
         {
             open.Remove(saved.Commit);
             Do(null, repository => repository.DropAsync(saved));

@@ -127,19 +127,18 @@ with merge and delete (M).
 
 | Passenger | Ours | Worth taking | Size |
 | --- | --- | --- | --- |
-| Confirm, with the list of what is affected and "Don't ask again" | Confirm, words only | both | S–M |
+| Confirm, with the list of what is affected and "Don't ask again" | Confirm, with both | done | |
 | Choice of several ways, a greyed one saying why | Choose | greyed with a reason, if needed | S |
-| Open here or in a new window | none | take, with the project drop-down | S |
-| About: version, commit, licences, Copy for a bug report | a line of words | take | S |
-| Clone Repository, with progress and Cancel | none | take | S–M |
-| Git asks: login, passphrase, trust this host | none | check what a push needing a password does, then decide | S–M |
+| Open here or in a new window | asks when files are open | done | |
+| About: version, commit, licences, Copy for a bug report | the same | done | |
+| Clone Repository, with progress and Cancel | the same | done | |
+| Git asks: login, passphrase, trust this host | fails, saying what to do | done (see passenger-decisions) | |
 | Push: which remote and branch | pushes at once | with Push To, later | S–M |
 | Manage Remotes; New Tag; Unstash with a preview | stashes are listed in the Git view | later | M |
 | Conflicts | none | out of version 1 | |
 | Keyboard shortcut, keymap page | none | later: shortcuts of your own | M–L |
 
-Its dialogs also share a few fixed widths (`DialogWidths`) and put "Don't ask again" at the left of the buttons: take
-both with the first dialog that needs them (S).
+Its dialogs also share a few fixed widths (`DialogWidths`): take them with the first dialog that needs them (S).
 
 **Settings.** Passenger's is a window with a tree of pages and a search over all settings. Ours is one page, which is
 right for its few settings; take the pages and search when they no longer fit.

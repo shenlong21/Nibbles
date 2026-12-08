@@ -139,6 +139,8 @@ internal sealed partial class MainWindow
 
         public AppAction OpenFolder { get; } = new("Open Folder…", Shortcuts.OpenFolder, () => w.OnOpenFolder(w, None));
 
+        public AppAction Clone { get; } = new("Clone Repository…", null, () => w.scm.Clone());
+
         public AppAction OpenFile { get; } = new("Open File…", Shortcuts.OpenFile, () => w.OnOpenFile(w, None));
 
         public AppAction NewFile { get; } = new("New File…", null, () => w.explorer.Create(folder: false));
@@ -323,8 +325,7 @@ internal sealed partial class MainWindow
 
         public AppAction NewConnection { get; } = new("New Connection…", null, () => w.connections.Edit(null));
 
-        public AppAction About { get; } = new("About Nibbles", null, async () => await Dialogs.TellAsync(w, "About Nibbles",
-            $"Nibbles {Product.Version}\nA lightweight IDE for scripts and text files.\nMIT licence."));
+        public AppAction About { get; } = new("About Nibbles", null, () => _ = new About.AboutWindow(w.ShowLicences).ShowDialog(w));
 
         /// <summary>A command the editor does itself and hears the keys of; one that changes the text cannot run on text
         /// that is only read.</summary>
@@ -346,7 +347,7 @@ internal sealed partial class MainWindow
         public IReadOnlyList<AppAction> All => all ??=
         [
             RunScript, MarkdownPreview, FormatJson, GoToDefinition, RenameSymbol, FormatDocument,
-            GoToFile, FindInFiles, OpenFolder, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
+            GoToFile, FindInFiles, OpenFolder, Clone, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
             CopyPath, ShowInFileManager, TerminalHere,
             SidePanel, MaximisePanel, HideAllPanels, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Settings, GoToLine, NewWindow,
             Commit, Fetch, Pull, Push, StashAll, PopStash, NewBranch, Branches,

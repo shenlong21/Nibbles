@@ -508,8 +508,8 @@ public sealed class Git
         {
             start.ArgumentList.Add(argument);
         }
-        // No one can answer a prompt here; a credential manager's own window still shows.
-        start.Environment["GIT_TERMINAL_PROMPT"] = "0";
+        // No one can answer a prompt here.
+        GitPrompts.Refuse(start);
         // Looking at the status must not take the lock a commit in a terminal needs.
         start.Environment["GIT_OPTIONAL_LOCKS"] = "0";
         try
@@ -527,7 +527,7 @@ public sealed class Git
             string complaint = (await error).Trim();
             return process.ExitCode == 0
                 ? result
-                : throw new GitException(complaint.Length > 0 ? complaint : result.Trim());
+                : throw new GitException(GitPrompts.Explain(complaint.Length > 0 ? complaint : result.Trim()));
         }
         catch (Exception failed) when (failed is Win32Exception or IOException)
         {
