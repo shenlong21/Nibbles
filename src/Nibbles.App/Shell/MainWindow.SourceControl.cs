@@ -41,6 +41,8 @@ internal sealed partial class MainWindow : ISourceControlHost
 
     void ISourceControlHost.KeepFile(string path, VersionKind kind) => history.KeepFile(path, kind);
 
+    DiffTab? ISourceControlHost.ActiveDiff => tabBar.Selected as DiffTab;
+
     void ISourceControlHost.Redecorate() => explorer.Redecorate();
 
     void ISourceControlHost.OpenFolder(string folder) => ChooseWindow(folder);

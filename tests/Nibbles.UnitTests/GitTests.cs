@@ -94,6 +94,32 @@ public sealed class GitTests : IAsyncLifetime
         Assert.Equal([new GitChange("a file.txt", 'M')], (await git.StatusAsync()).Unstaged);
     }
 
+    [Theory]
+    // Changed, added and removed lines; at the start, in the middle and at the end; with and without a last line break.
+    [InlineData("one\ntwo\nthree\n", "one\n2\nthree\n", 2)]
+    [InlineData("one\ntwo\nthree\n", "one\ntwo\nmore\nand more\nthree\n", 3)]
+    [InlineData("one\ntwo\nthree\n", "one\nthree\n", 1)]
+    [InlineData("one\ntwo\nthree\n", "two\nthree\n", 1)]
+    [InlineData("one\ntwo\nthree\n", "one\ntwo\n", 2)]
+    [InlineData("one\ntwo\nthree\n", "one\ntwo\nthree\nfour\n", 4)]
+    [InlineData("one\ntwo", "one\n2", 2)]
+    [InlineData("one\ntwo", "one", 1)]
+    [InlineData("one\ntwo\n", "one\ntwo", 2)]
+    [InlineData("one\ntwo", "one\ntwo\n", 2)]
+    [InlineData("one\r\ntwo\r\nthree\r\n", "one\r\n2\r\nthree\r\n", 2)]
+    public async Task PuttingAChangeBackGivesTheStagedTextAgain(string staged, string now, int line)
+    {
+        Run(Work, "config", "core.autocrlf", "false");
+        Write("lines.txt", staged);
+        await git.StageAllAsync();
+        Write("lines.txt", now);
+
+        ChangeHunk hunk = ChangeHunk.At(await git.HunksAsync(Path.Combine(Work, "lines.txt")), line)!;
+        (int start, int length, string back) = hunk.Restore(now, now.Contains("\r\n") ? "\r\n" : "\n");
+
+        Assert.Equal(staged, now.Remove(start, length).Insert(start, back));
+    }
+
     [Fact]
     public async Task APathThatLooksLikeAPatternNamesOnlyItself()
     {

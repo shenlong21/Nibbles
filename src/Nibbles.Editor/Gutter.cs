@@ -67,7 +67,8 @@ public sealed class Gutter : IGutterColumn
 
     public GutterAnswer Press(GutterPress press)
     {
-        if (press.Click.Context)
+        // What is right of the numbers (a change bar) is the next column's.
+        if (press.Click.Context || (NumbersRight > 0 && press.Click.Position.X >= NumbersRight))
         {
             return GutterAnswer.Passed;
         }

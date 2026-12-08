@@ -89,9 +89,55 @@ internal sealed class DiffTab : ITab
             : Staged ? "Staged changes cannot be edited here. Unstage them, or open the file."
             : !CanEdit ? "This file is not in the folder any more."
             : "You can edit the lines that are in the file here: the changes are saved as you type.";
-        banner.Show(text, BannerKind.Notice, [.. File.Exists(Path)
-            ? [("Open file", (Action)(() => OpenFileRequested?.Invoke(Path, CaretLine())))]
-            : Array.Empty<(string, Action)>()]);
+        List<(string, Action)> buttons = [];
+        if (CanEdit)
+        {
+            buttons.Add(("Discard change", () => DiscardAtCaret()));
+        }
+        if (File.Exists(Path))
+        {
+            buttons.Add(("Open file", () => OpenFileRequested?.Invoke(Path, CaretLine())));
+        }
+        banner.Show(text, BannerKind.Notice, [.. buttons]);
+    }
+
+    /// <summary>Puts back the staged lines of the change the caret is in or just after, and saves the file; false where
+    /// there is no change there. Local History keeps what the file held.</summary>
+    public bool DiscardAtCaret()
+    {
+        Save();
+        if (!CanEdit || dirty || file is null)
+        {
+            return false;
+        }
+        int at = editor.CaretPosition.Line;
+        if (!Differs(at) && !Differs(--at))
+        {
+            return false;
+        }
+        int first = at, end = at + 1;
+        while (Differs(first - 1))
+        {
+            first--;
+        }
+        while (Differs(end))
+        {
+            end++;
+        }
+        List<DiffLine> kept = [.. lines.Take(first),
+            .. lines.Skip(first).Take(end - first).Where(line => line.Kind == DiffKind.Removed).Select(line => line with { Kind = DiffKind.Same }),
+            .. lines.Skip(end)];
+        lines = kept;
+        loading = true;
+        editor.Document.Rewrite(0, editor.Document.Snapshot.Length, string.Join('\n', kept.Select(line => line.Text)));
+        loading = false;
+        editor.CaretOffset = editor.Document.Snapshot.GetOffset(new TextPosition(Math.Min(first, editor.Document.Snapshot.LineCount - 1), 0));
+        TintLines();
+        dirty = true;
+        Save();
+        return !dirty;
+
+        bool Differs(int line) => line >= 0 && line < lines.Count && lines[line].Kind != DiffKind.Same;
     }
 
     /// <summary>The line of the file the caret is on: the diff's own numbering counts the removed lines.</summary>

@@ -1,9 +1,12 @@
 using System.Diagnostics;
+using Avalonia;
+using Avalonia.Headless;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Nibbles.App.SourceControl;
+using Nibbles.Editor;
 using Nibbles.Ui;
 using Xunit;
 
@@ -93,6 +96,71 @@ public sealed class SourceControlTests
         await Headless.Until(() => rig.Text == "put away\n", "the change to come back");
         await Headless.Until(() => Said(rig, "stash", "list") == string.Empty, "the stash to be gone");
     });
+
+    [Fact]
+    public Task A_change_bar_offers_to_put_its_lines_back() => Headless.Run(async () =>
+    {
+        using Rig rig = await Committed("one\ntwo\nthree\nfour\nfive\n", "one\n2\nthree\nfour\nfive\nsix\n");
+        await Headless.Until(() => rig.Editor.ChangeMarks.Count == 2, "the changes to be marked");
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        rig.Shot("git-change-bars");
+
+        ChangeColumn column = ((ISourceControlHost)rig.Window).ActiveEditor!.Changes;
+        Point at = rig.Editor.TranslatePoint(rig.Editor.GutterColumnPoint(column, 1), rig.Window)!.Value;
+        rig.Window.MouseMove(at);
+        rig.Window.MouseDown(at, MouseButton.Left);
+        rig.Window.MouseUp(at, MouseButton.Left);
+        await Headless.Until(() => Offered(rig, "Discard change") is not null, "the card");
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        rig.Shot("git-change-card");
+        await rig.Click(Offered(rig, "Discard change")!);
+
+        await Headless.Until(() => rig.Text == "one\ntwo\nthree\nfour\nfive\nsix\n", "the line to be put back");
+        await Headless.Until(() => rig.Editor.ChangeMarks.Count == 1, "its mark to go");
+    });
+
+    [Fact]
+    public Task The_change_at_the_caret_is_put_back_by_its_keys_and_one_step_undoes_it() => Headless.Run(async () =>
+    {
+        using Rig rig = await Committed("one\ntwo\n", "one\n2\n");
+        await Headless.Until(() => rig.Editor.ChangeMarks.Count == 1, "the change to be marked");
+        rig.CaretTo(4);
+
+        await rig.Press(PhysicalKey.Z, RawInputModifiers.Control | RawInputModifiers.Alt);
+        await Headless.Until(() => rig.Text == "one\ntwo\n", "the line to be put back");
+
+        await rig.Press(PhysicalKey.Z, RawInputModifiers.Control);
+        await Headless.Until(() => rig.Text == "one\n2\n", "the discard to be undone");
+    });
+
+    [Fact]
+    public Task A_diff_puts_back_the_change_the_caret_is_in() => Headless.Run(async () =>
+    {
+        using Rig rig = await Committed("one\ntwo\nthree\n", "1\ntwo\n3\n");
+        await rig.Press(PhysicalKey.G, CtrlShift);
+        await Headless.Until(() => Row(rig, "a.txt") is { Bounds.Height: > 0 }, "the change to be listed");
+        await rig.Click(Row(rig, "a.txt")!);
+        await Headless.Until(() => Offered(rig, "Discard change") is not null, "the diff");
+
+        // The diff opens on its first change.
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        await rig.Click(Offered(rig, "Discard change")!);
+
+        await Headless.Until(() => File.ReadAllText(rig.PathOf("a.txt")) == "one\ntwo\n3\n", "that change alone to be put back");
+    });
+
+    private static Button? Offered(Rig rig, string words) => Avalonia.Controls.TopLevel.GetTopLevel(rig.Window)!.GetVisualDescendants()
+        .OfType<Button>().FirstOrDefault(button => Equals(button.Content, words) && button.IsEffectivelyVisible);
+
+    private static async Task<Rig> Committed(string committed, string now)
+    {
+        Rig rig = await Repository();
+        File.WriteAllText(rig.PathOf("a.txt"), committed);
+        Said(rig, "commit", "-q", "-a", "-m", "lines");
+        File.WriteAllText(rig.PathOf("a.txt"), now);
+        await Headless.Until(() => rig.Text == now, "the editor to follow");
+        return rig;
+    }
 
     [Fact]
     public Task Files_can_be_listed_under_their_folders() => Headless.Run(async () =>

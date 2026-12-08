@@ -37,7 +37,9 @@ public sealed partial class EditorTab : ITab
         Editor = CodeEditors.Create(fontSize);
         ReadConventions();
         gutter = new Gutter(Editor) { Runnable = Shells.ForScript(file.Path) is not null };
-        Editor.SetGutterColumns([gutter], []);
+        Changes = new ChangeColumn(Editor);
+        Editor.SetGutterColumns([gutter], [Changes]);
+        Changes.Pressed += line => ChangePressed?.Invoke(line);
         gutter.RunRequested += () => RunRequested?.Invoke(Selection);
 
         // A line too long to lay out is shown laid out in lines (JSON) or in pieces, so that the window does not freeze.
@@ -72,11 +74,17 @@ public sealed partial class EditorTab : ITab
     /// <summary>Raised by the gutter's Run button, with the selected text, or null for the whole file.</summary>
     public event Action<string?>? RunRequested;
 
+    /// <summary>Raised by a press on a change bar, with the line (from zero) pressed.</summary>
+    public event Action<int>? ChangePressed;
+
     /// <summary>Raised with a text Local History should keep: what was just written, what another program wrote, or what
     /// is about to be dropped.</summary>
     public event Action<string, VersionKind>? Written;
 
     public CodeEditor Editor { get; }
+
+    /// <summary>The gutter's change bars.</summary>
+    public ChangeColumn Changes { get; }
 
     /// <summary>What is wrong with the text, underlined, marked on the scrollbar and told on hover.</summary>
     public DiagnosticMarks Marks { get; }
@@ -180,6 +188,21 @@ public sealed partial class EditorTab : ITab
         Editor.GoTo(text.GetPosition(start));
         Editor.Select(new TextRange(start, Math.Min(length, target.End - start)));
         Editor.Focus();
+    }
+
+    /// <summary>Puts a change's staged lines back, as one step to undo, and saves; false where the editor cannot.</summary>
+    public bool Discard(ChangeHunk hunk)
+    {
+        // Git writes what it reads as UTF-8: lines it could not read that way must not go into the file.
+        if (Editor.IsReadOnly || hunk.Before.Any(line => line.Contains('\uFFFD')))
+        {
+            return false;
+        }
+        string text = Editor.Text;
+        (int start, int length, string lines) = hunk.Restore(text, text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n");
+        Editor.ApplyEdits([new TextEdit(start, length, lines)]);
+        Save();
+        return true;
     }
 
     /// <summary>Shows in the gutter which lines differ from what is staged.</summary>

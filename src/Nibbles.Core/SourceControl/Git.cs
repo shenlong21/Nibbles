@@ -389,7 +389,10 @@ public sealed class Git
         return ParseDiff(await RunAsync([.. arguments, "--", .. Paths(change)]));
     }
 
-    public async Task<IReadOnlyList<ChangeMark>> MarksAsync(string file) => ParseMarks(await RunAsync(
+    public async Task<IReadOnlyList<ChangeMark>> MarksAsync(string file) => [.. (await HunksAsync(file)).Select(hunk => hunk.Mark)];
+
+    /// <summary>Where a file differs from what is staged of it.</summary>
+    public async Task<IReadOnlyList<ChangeHunk>> HunksAsync(string file) => ParseHunks(await RunAsync(
         "diff", "--no-ext-diff", "--no-textconv", "--no-color", "--unified=0", "--", Relative(file)));
 
     public string Relative(string file) => System.IO.Path.GetRelativePath(Root, file).Replace('\\', '/');
@@ -497,14 +500,53 @@ public sealed class Git
         return lines;
     }
 
-    public static IReadOnlyList<ChangeMark> ParseMarks(string output) => [.. output.Split('\n')
-        .Where(line => line.StartsWith("@@ "))
-        .Select(line =>
+    public static IReadOnlyList<ChangeMark> ParseMarks(string output) => [.. ParseHunks(output).Select(hunk => hunk.Mark)];
+
+    /// <summary>The changes of a diff with no context, each with the lines it took the place of.</summary>
+    public static IReadOnlyList<ChangeHunk> ParseHunks(string output)
+    {
+        List<ChangeHunk> hunks = [];
+        ChangeMark? mark = null;
+        List<string> before = [];
+        bool open = false, removing = false;
+        foreach (string line in output.Split('\n'))
         {
-            (_, int removed, int first, int added) = Hunk(line);
-            return added == 0 ? new ChangeMark(MarkKind.Deleted, first, 0)
-                : new ChangeMark(removed == 0 ? MarkKind.Added : MarkKind.Modified, first, added);
-        })];
+            if (line.StartsWith("@@ "))
+            {
+                Close();
+                (_, int removed, int first, int added) = Hunk(line);
+                mark = added == 0 ? new ChangeMark(MarkKind.Deleted, first, 0)
+                    : new ChangeMark(removed == 0 ? MarkKind.Added : MarkKind.Modified, first, added);
+            }
+            else if (mark is not null && line.StartsWith('-'))
+            {
+                before.Add(line[1..].TrimEnd('\r'));
+                removing = true;
+            }
+            else if (mark is not null && line.StartsWith('\\'))
+            {
+                // "\ No newline at end of file", about the line above it.
+                open |= removing;
+            }
+            else
+            {
+                removing = false;
+            }
+        }
+        Close();
+        return hunks;
+
+        void Close()
+        {
+            if (mark is not null)
+            {
+                hunks.Add(new ChangeHunk(mark, before, open));
+            }
+            mark = null;
+            before = [];
+            open = removing = false;
+        }
+    }
 
     /// <summary>The numbers of "@@ -a,b +c,d @@", a count left out being one.</summary>
     private static (int Before, int Removed, int After, int Added) Hunk(string header)

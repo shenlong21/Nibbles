@@ -110,6 +110,58 @@ internal sealed class SourceControlController
         reading = false;
     }
 
+    /// <summary>Shows what can be done with the change on a line (from zero) of an editor's file.</summary>
+    public async void ShowChange(EditorTab tab, int line)
+    {
+        if (await ChangeOnAsync(tab, line) is { } hunk)
+        {
+            ChangeCard.Show(tab.Editor, hunk, () => Discard(tab, hunk), () => OpenDiff(new GitChange(Repository!.Relative(tab.Path), 'M'), staged: false));
+        }
+    }
+
+    /// <summary>Puts back the staged lines of the change at the caret of the tab in front: an editor's or a diff's.</summary>
+    public async void DiscardAtCaret()
+    {
+        if (host.ActiveEditor is { } tab)
+        {
+            if (await ChangeOnAsync(tab, tab.Editor.CaretPosition.Line) is { } hunk)
+            {
+                Discard(tab, hunk);
+            }
+        }
+        else if (host.ActiveDiff is { } diff && diff.DiscardAtCaret())
+        {
+            Read();
+        }
+    }
+
+    /// <summary>The change on a line, the file saved first so that Git compares what is shown.</summary>
+    private async Task<ChangeHunk?> ChangeOnAsync(EditorTab tab, int line)
+    {
+        tab.Save();
+        if (Repository is null || tab.IsDirty)
+        {
+            return null;
+        }
+        try
+        {
+            return ChangeHunk.At(await Repository.HunksAsync(tab.Path), line + 1);
+        }
+        catch (GitException)
+        {
+            return null;
+        }
+    }
+
+    private async void Discard(EditorTab tab, ChangeHunk hunk)
+    {
+        if (tab.Discard(hunk))
+        {
+            await ReadMarksAsync(tab);
+            Read();
+        }
+    }
+
     /// <summary>Marks an editor's gutter with what changed in its file.</summary>
     public async Task ReadMarksAsync(EditorTab tab)
     {

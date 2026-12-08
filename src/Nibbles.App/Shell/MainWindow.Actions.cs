@@ -279,6 +279,12 @@ internal sealed partial class MainWindow
             Palette = "Git: Pop Latest Stash",
         };
 
+        public AppAction DiscardChange { get; } = new("Discard Change at Caret", Shortcuts.DiscardChange, () => w.scm.DiscardAtCaret())
+        {
+            Can = () => w.actions.Repository && (w.actions.Source || w.tabBar.Selected is SourceControl.DiffTab { CanEdit: true }),
+            Palette = "Git: Discard Change at Caret",
+        };
+
         public AppAction NewBranch { get; } = new("New Branch…", null, () => w.scm.NewBranch()) { Can = () => w.actions.Repository, Palette = "Git: New Branch…" };
 
         public AppAction Branches { get; } = new("Branches…", null, () => w.scm.ShowBranches()) { Palette = "Git: Branches…" };
@@ -369,7 +375,7 @@ internal sealed partial class MainWindow
             GoToFile, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
             CopyPath, ShowInFileManager, TerminalHere,
             SidePanel, MaximisePanel, HideAllPanels, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,
-            Commit, Fetch, Pull, Push, StashAll, PopStash, NewBranch, Branches,
+            Commit, Fetch, Pull, Push, StashAll, PopStash, DiscardChange, NewBranch, Branches,
             Undo, Redo, Cut, Copy, Paste, SelectAll, Find, Replace, WordWrap, CommandPalette, NextTab, PreviousTab,
             QuickInfo, Complete, FoldAll, UnfoldAll, NewConnection,
             MoveLineUp, MoveLineDown, DuplicateLine, DeleteLine, JoinLines, ToggleCase, LineComment, BlockComment,
