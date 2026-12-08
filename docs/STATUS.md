@@ -47,7 +47,7 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
 - Problems and the terminal share a bar (`BottomView`): checked by a test and headless pictures in light. Not seen: dark,
   a narrow window, many terminal tabs, and the Copy password button of a connection's terminal.
 
-## Larger everyday things (branch `everyday-more`)
+## Larger everyday things (merged 2026-12-08)
 
 - Checked on Windows, headless: every test; an `.editorconfig` trimming, ending the file and setting the indentation with
   the caret left where it was; Replace in Files asked, done and undone in the open file; Back and Forward across a jump
