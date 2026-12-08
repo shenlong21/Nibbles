@@ -44,7 +44,7 @@ Two causes sit under it:
 | 16 | Publishing | Self-contained, ReadyToRun | The same | No difference (an earlier draft here wrongly said ours was compiled ahead of time) |
 | 17 | Themes | Tokens per theme, a tool makes the others | Made from palettes in code | **Keep** |
 | 18 | Terminal | Has shell marks, accessibility, a macOS pseudo-terminal | A copy of an earlier shape of it, without those | **Keep**; compare when a terminal fault appears |
-| 19 | Git view | Its own | VS Code's, the owner's choice | **Keep** |
+| 19 | Git view | The Commit window | The same two tabs, with new files in the one Changes list (the owner's choice) | **Taken** (see Git window below) |
 | 20 | Forms and dialog buttons | `FormRows`, `DialogFooter` (order per platform, buttons stack when narrow) | The same form rows; `Buttons` in one order (default, then Cancel), no stacking | **Keep**: our dialogs have two or three short buttons and no macOS build |
 | 21 | Breadcrumbs | Path and symbols, in the status bar | Path over the editor, each step a menu; shortened as Passenger's `PathCrumbs` does | **Keep**: ours has no symbols to show |
 | 22 | Right-click menus | Built from every action, with submenus (Git, Local History); a tab's actions are told which tab was asked on | Short lists of the window's commands; a right-click brings the tab to the front, so the same commands serve the menu and the palette | **Keep** |
@@ -115,6 +115,15 @@ from Passenger: sticky lines are ours (it has none), and the find bar and comple
   still found.
 - **Go to Symbol** is a list in the palette, not a popup of its own.
 - **Keys** are VS Code's: Alt+Left and Right, Ctrl+Shift+O, Shift+F12, Ctrl+F and Ctrl+Up and Down in the terminal.
+
+### Git window (2026-12-08)
+
+- **One list for changed and new files**, as VS Code shows them; Passenger keeps new files under Unversioned Files.
+- **While Git's index holds something**, the list is of Staged and Unstaged and Commit takes the index. A tick box then
+  stages or unstages. Passenger does the same only for a merge or a partly staged file.
+- **Pull, Push, Fetch** stay in the header's menu.
+- **Not taken:** tabs for several repositories, signing keys, committing only some changes of a file, links to continue or
+  abort a merge or rebase, and the Git log.
 
 ### Panels (2026-12-08)
 

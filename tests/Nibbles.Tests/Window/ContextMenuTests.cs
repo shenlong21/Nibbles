@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Nibbles.App.SourceControl;
+using Nibbles.Core.SourceControl;
 using Nibbles.Ui;
 using Xunit;
 
@@ -127,7 +128,7 @@ public sealed class ContextMenuTests
         .SingleOrDefault(item => item.IsEffectivelyVisible && AutomationProperties.GetName(item) == name);
 
     private static ListBoxItem? Row(Rig rig) => rig.Find<PanelView>() is GitPanel panel
-        ? panel.GetVisualDescendants().OfType<ListBoxItem>().FirstOrDefault(item => item.IsEffectivelyVisible)
+        ? panel.GetVisualDescendants().OfType<ListBoxItem>().FirstOrDefault(item => item.IsEffectivelyVisible && item.Tag is ChangeNode { File: not null })
         : null;
 
     private static List<TabHeader> Tabs(Rig rig) => [.. rig.Window.GetVisualDescendants().OfType<TabHeader>()];

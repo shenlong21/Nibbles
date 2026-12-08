@@ -70,9 +70,6 @@ public static class Insets
     /// <summary>A little room above only, a hint under its title.</summary>
     public static readonly Thickness Above = new(0, Gaps.Hair, 0, 0);
 
-    /// <summary>A side window's section heading: room at its end, as a row has.</summary>
-    public static readonly Thickness SectionEnd = new(0, 0, Gaps.Small, 0);
-
     /// <summary>The welcome page: in from the window's edges, less below.</summary>
     public static readonly Thickness Welcome = new(Gaps.Screen, Gaps.Screen, Gaps.Screen, Gaps.Page);
 

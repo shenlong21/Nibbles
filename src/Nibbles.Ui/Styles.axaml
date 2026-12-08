@@ -362,6 +362,18 @@
   <Style Selector="ListBoxItem:selected Border.chosenMark, TreeViewItem:selected /template/ Border#PART_LayoutRoot Border.chosenMark">
     <Setter Property="IsVisible" Value="True" />
   </Style>
+  <!-- A row's own tick box (ListRow.Check): the box alone, in the row's height. -->
+  <Style Selector="CheckBox.rowCheck">
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Width" Value="{StaticResource Size.RowCheck}" />
+    <Setter Property="Height" Value="{StaticResource Size.Row}" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <!-- The theme hangs the box in a square as high as a form's row. -->
+  <Style Selector="CheckBox.rowCheck /template/ Grid#RootGrid > Grid">
+    <Setter Property="Height" Value="{StaticResource Size.Row}" />
+  </Style>
   <!-- A list's rows, as a tree's: a rounded wash with the chosen mark down its start. Every list of a side window is
        one (docs/side-panels.md). -->
   <Style Selector=":is(ListBox).rows">
@@ -391,22 +403,11 @@
   <Style Selector=":is(ListBox).rows ListBoxItem:selected /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
   </Style>
-  <!-- A side window's section heading, a row as the others are; and a row's or a heading's buttons, which show under
-       the pointer and on the chosen row. -->
-  <Style Selector="Border.panelSection">
-    <Setter Property="Height" Value="{StaticResource Size.Row}" />
-    <Setter Property="Margin" Value="{StaticResource Inset.Tree}" />
-    <Setter Property="Padding" Value="{StaticResource Inset.SectionEnd}" />
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
-    <Setter Property="Background" Value="Transparent" />
-  </Style>
-  <Style Selector="Border.panelSection:pointerover">
-    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
-  </Style>
+  <!-- A row's buttons, which show under the pointer and on the chosen row. -->
   <Style Selector="Button.rowAction">
     <Setter Property="IsVisible" Value="False" />
   </Style>
-  <Style Selector="ListBoxItem:pointerover Button.rowAction, ListBoxItem:selected Button.rowAction, Border.panelSection:pointerover Button.rowAction, Border.panelSection:focus-within Button.rowAction">
+  <Style Selector="ListBoxItem:pointerover Button.rowAction, ListBoxItem:selected Button.rowAction">
     <Setter Property="IsVisible" Value="True" />
   </Style>
   <!-- A list that is a popup itself (a completion's): the popup's ground and crowned edge, its rows a step in. -->

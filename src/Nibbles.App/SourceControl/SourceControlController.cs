@@ -27,7 +27,7 @@ internal sealed class SourceControlController
     private bool readAgain;
 
     public SourceControlController(ISourceControlHost host, GitPanel panel, Button branchButton, TextBlock branchName,
-        StatusItem branchStatus, StatusItem changesStatus)
+        StatusItem branchStatus, StatusItem changesStatus, Settings settings)
     {
         this.host = host;
         this.panel = panel;
@@ -36,6 +36,14 @@ internal sealed class SourceControlController
         this.branchStatus = branchStatus;
         this.changesStatus = changesStatus;
 
+        panel.ByFolder = settings.GitByFolder;
+        panel.SignOff = settings.SignOff;
+        panel.ChoicesChanged += () =>
+        {
+            settings.GitByFolder = panel.ByFolder;
+            settings.SignOff = panel.SignOff;
+            settings.Save();
+        };
         panel.DiffRequested += (change, staged) => OpenDiff(change, staged);
         panel.StashDiffRequested += OpenStashDiff;
         panel.Operate = OperateAsync;

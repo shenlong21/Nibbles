@@ -15,6 +15,17 @@ here:
    listed under *Not yet checked*.
 4. **The reference is Passenger** (https://github.com/Zaneris/passenger, MIT) for the look, VS Code for the keys.
 
+## Git window (branch `git-window`)
+
+Source Control as Passenger's Commit window: tabs Changes and Stashes, tick boxes, one list with new files in it.
+
+- Checked on Windows, headless: every test; committing the ticked files, a new one among them; staging by a box and by
+  Space while something is staged; a commit refused leaving files unstaged; amending only a message; a stash opened and
+  popped; the folder grouping; the discard menu; pictures of both tabs.
+- **Not yet checked:** by hand in a real window; Linux; Commit and Push against a remote; the Amend box and the earlier
+  messages list in the window; conflicts during a merge; Apply and Drop from the new buttons; a very long list.
+- Ticks are kept while the window is open, not across restarts.
+
 ## Panels (merged 2026-12-08)
 
 Structure, Find and Local History.

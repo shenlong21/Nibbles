@@ -141,16 +141,14 @@ public sealed class PanelTests
     });
 
     [Fact]
-    public Task Source_control_rows_and_headings_are_as_high_as_the_trees() => Headless.Run(async () =>
+    public Task Source_control_rows_are_as_high_as_the_trees() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "a\n");
         Git(rig, "init", "-q");
 
         await rig.Press(PhysicalKey.G, CtrlShift);
-        await Headless.Until(() => rig.Find<PanelSection>() is { Bounds.Height: > 0 } && Row(rig) is { Bounds.Height: > 0 },
-            "the changes to be listed");
+        await Headless.Until(() => Row(rig) is { Bounds.Height: > 0 }, "the changes to be listed");
 
-        Assert.Equal(Sizes.Row, rig.Find<PanelSection>()!.Bounds.Height);
         ListBoxItem row = Row(rig)!;
         Assert.Equal(Sizes.Row, row.Bounds.Height);
         Assert.Contains(StyleClasses.Rows, row.FindAncestorOfType<ListBox>()!.Classes);

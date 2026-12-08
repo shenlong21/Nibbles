@@ -51,6 +51,50 @@ public sealed class GitTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CommittingFilesTakesThoseAndLeavesTheRest()
+    {
+        Write("a file.txt", "changed\n");
+        File.Delete(Path.Combine(Work, "old.txt"));
+        Write("[n]ew.txt", "new\n");
+        Write("n.txt", "left alone\n");
+        GitStatus status = await git.StatusAsync();
+
+        await git.CommitFilesAsync([.. status.Unstaged.Where(change => change.Path != "n.txt")], "second\n\n\"quoted\" é", signOff: true);
+
+        GitStatus after = await git.StatusAsync();
+        Assert.Empty(after.Staged);
+        Assert.Equal([new GitChange("n.txt", 'U')], after.Unstaged);
+        string last = (await git.MessagesAsync(1))[0];
+        Assert.StartsWith("second\n\n\"quoted\" é", last);
+        Assert.Contains("Signed-off-by:", last);
+    }
+
+    [Fact]
+    public async Task ACommitThatIsRefusedLeavesTheFilesUnstaged()
+    {
+        Write("a file.txt", "changed\n");
+        Write("new.txt", "new\n");
+        GitStatus before = await git.StatusAsync();
+
+        await Assert.ThrowsAsync<GitException>(() => git.CommitFilesAsync(before.Unstaged, ""));
+
+        GitStatus after = await git.StatusAsync();
+        Assert.Empty(after.Staged);
+        Assert.Equal(before.Unstaged, after.Unstaged);
+    }
+
+    [Fact]
+    public async Task AmendingWithNoFilesChangesOnlyTheMessage()
+    {
+        Write("a file.txt", "changed\n");
+
+        await git.CommitFilesAsync([], "reworded", amend: true);
+
+        Assert.Equal(["reworded"], await git.MessagesAsync(5));
+        Assert.Equal([new GitChange("a file.txt", 'M')], (await git.StatusAsync()).Unstaged);
+    }
+
+    [Fact]
     public async Task APathThatLooksLikeAPatternNamesOnlyItself()
     {
         Write("[ab].txt", "pattern\n");

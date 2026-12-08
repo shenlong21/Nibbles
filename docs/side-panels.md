@@ -8,8 +8,8 @@ explorer's. A new one follows this; a change to the look is made in the shared p
 | Part | What it is | Made by |
 |---|---|---|
 | Header | The window's title, its own icon buttons, then Hide. | the dock (`ToolPane`), from the `ToolWindow`'s `HeaderActions` |
-| Bars | A filter (`SearchBox`), or a form (the commit message and button). Each has a hairline under it. | `PanelView.AddBar` |
-| List | Flat rows and section headings, or a tree. | `ListRow.Content`, `PanelSection`, `TreeView` |
+| Bars | A filter (`SearchBox`), tabs with their buttons (`PanelTabs`). Each has a hairline under it. | `PanelView.AddBar` |
+| List | Flat rows, a tree kept in a list, or a tree. | `ListRow.Content`, `ListRow.Tree`, `TreeView` |
 | Nothing to list | A line in the middle saying why, with a link to what to do about it. | `EmptyState` |
 
 ## Rules
@@ -20,12 +20,12 @@ explorer's. A new one follows this; a change to the look is made in the shared p
 4. A list has the class `rows` (`StyleClasses.Rows`). Its rows are chosen, hovered and marked by that style alone.
 5. A row's content is `ListRow.Content`: icon, name, a detail set back after it, then its buttons and a mark at the end.
    A row is one line, `Size.Row` high. What does not fit is cut in the detail first; a tip says it whole.
-6. A part that opens and closes is headed by a `PanelSection`: the tree's chevron, the name, a count, and the buttons for
-   all of it.
-7. What stands one level in (a section's files) is given `level: 1`. Nothing sets a left margin to line itself up:
+6. A part that opens and closes is a row of the list made by `ListRow.Tree`: the tree's chevron, a tick box where the
+   rows are taken or left (`ListRow.Check`), the name and a count. A form that acts on the list (the commit message and
+   buttons) stands under it, with a hairline above.
+7. What stands one level in (a group's files) is given `level: 1`. Nothing sets a left margin to line itself up:
    `ListRow.ContentStart(level)` is where a row's content starts.
-8. A row's or a heading's buttons are `ToolButtons.Small`. They show under the pointer, on the chosen row and on a heading
-   with the keys. What they do is also reachable without them: a list's keys (`ListKeys`) or a menu (`ListMenus`).
+8. A row's buttons are `ToolButtons.Small`. They show under the pointer and on the chosen row. What they do is also reachable without them: a list's keys (`ListKeys`) or a menu (`ListMenus`).
 9. A single click, or Enter, does the row's main thing (open, show the changes, log in).
 
 ## The panel under the editor

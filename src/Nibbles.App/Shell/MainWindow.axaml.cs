@@ -72,7 +72,7 @@ internal sealed partial class MainWindow : Window
         // A password does not outlive the window that put it on the clipboard.
         Closed += (_, _) => connections.ClearCopiedSecret();
         StartStatusBar();
-        scm = new SourceControlController(this, gitPanel, BranchButton, BranchName, branchStatus, changesStatus);
+        scm = new SourceControlController(this, gitPanel, BranchButton, BranchName, branchStatus, changesStatus, settings);
         problems = new ProblemsController(this, problemsView, problemsStatus);
         StartActions();
         StartCommands();
