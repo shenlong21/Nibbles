@@ -18,10 +18,12 @@ public static class IconKeys
     public const string Pin = "Icon.Pin";
     public const string CollapseAll = "Icon.CollapseAll";
     public const string Copy = "Icon.Copy";
+    public const string Diff = "Icon.Diff";
     public const string Edit = "Icon.Edit";
     public const string Error = "Icon.Error";
     public const string Explorer = "Icon.Explorer";
     public const string FolderOpen = "Icon.FolderOpen";
+    public const string GroupBy = "Icon.GroupBy";
     public const string History = "Icon.History";
     public const string Info = "Icon.Info";
     public const string Locate = "Icon.Locate";

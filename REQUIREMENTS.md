@@ -84,16 +84,18 @@ place, so the look stays alike from one window to the next.
   selection (first selected line). Saves first, runs in a terminal tab.
 
 ### Git
-- Minimal panel, like VS Code's Source Control view: the message and Commit at the top; Staged Changes, Changes and
-  Stashes as sections that fold, each with its count; the header holds Commit, Refresh and a menu (Pull, Push, Fetch,
-  Stash Changes).
+- Panel like Passenger's Commit window, with two tabs, Changes and Stashes; the header holds a menu (Pull, Push, Fetch,
+  Stash Changes). Changed and new files are one list with tick boxes; new files start unticked. The message, Amend,
+  Sign-off, earlier messages, Commit and Commit and Push are at the bottom.
+- While something is staged (by a merge, the menu or another tool) the list is of Staged and Unstaged, and Commit takes
+  what is staged.
 - Status, diff, stage, commit, fetch, pull, push; switch and create branches.
 - Stash (new files included, with an optional name). A stash opens to the files it holds, each shown as a diff, and is
   applied (kept), popped or dropped.
 - Diffs are inline by default. Side-by-side is optional.
 - Change marks in the editor margin.
-- In the panel, a row is the file's icon, its name, its folder set back and its status letter at the end, as VS Code's;
-  rows highlight on hover, there are Stage all and Unstage all, and Ctrl or Shift+click picks several files.
+- In the panel, a row is the file's tick box, icon, name, folder set back and status letter at the end. Ctrl or
+  Shift+click picks several files; Space ticks them.
 
 ### Session
 - One folder per window; multiple windows allowed.

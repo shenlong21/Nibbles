@@ -5,7 +5,7 @@ namespace Nibbles.Ui;
 
 /// <summary>The view of a side window, under the header its pane makes (docs/side-panels.md): any bars along its top (a
 /// filter, a form) over a hairline each, then what it lists, in the one row's look (<see cref="ListRow.Content"/>,
-/// <see cref="PanelSection"/>). Every side window's view is one: the dock refuses any other.</summary>
+/// <see cref="ListRow.Tree"/>). Every side window's view is one: the dock refuses any other.</summary>
 public class PanelView : DockPanel
 {
     private int bars;

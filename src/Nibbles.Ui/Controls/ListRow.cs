@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 
@@ -90,6 +91,48 @@ public static class ListRow
             TextTrimming = detailIsPath ? TextTrimming.PrefixCharacterEllipsis : TextTrimming.CharacterEllipsis,
         });
     }
+
+    /// <summary>A row of a tree kept in a list (Source Control's changed files): the tree's chevron in the tree's place
+    /// where the row opens (<paramref name="open"/> is null for one that does not), its tick box where it has one, an icon,
+    /// a name, a detail set back after it and a mark at the end. Rows of one level line up whether they open or not.</summary>
+    public static DockPanel Tree(bool? open, CheckBox? box, (Geometry Glyph, IBrush Tint)? icon, string name,
+        string? detail = null, int level = 0, Control? mark = null, bool detailIsPath = false)
+    {
+        DockPanel row = new()
+        {
+            Background = Brushes.Transparent,
+            Height = Height,
+            Margin = new Thickness((level * Sizes.TreeIndent) + Insets.TreeChevron.Left - Insets.TreeRow.Left, 0, 0, 0),
+        };
+        if (mark is not null)
+        {
+            mark.VerticalAlignment = VerticalAlignment.Center;
+            mark.Margin = new Thickness(Gaps.Small, 0, 0, 0);
+            DockPanel.SetDock(mark, Dock.Right);
+            row.Children.Add(mark);
+        }
+        Panel slot = new() { Width = Sizes.IconTiny, Margin = new Thickness(0, 0, Insets.TreeChevron.Right + Insets.TreeIcon.Left, 0) };
+        if (open is { } opened)
+        {
+            slot.Children.Add(new ToggleButton { Classes = { StyleClasses.TreeChevron }, IsChecked = opened, IsHitTestVisible = false, Focusable = false });
+        }
+        DockPanel.SetDock(slot, Dock.Left);
+        row.Children.Add(slot);
+        if (box is not null)
+        {
+            box.Margin = new Thickness(0, 0, Gaps.Tight, 0);
+            DockPanel.SetDock(box, Dock.Left);
+            row.Children.Add(box);
+        }
+        Control lead = icon is { } shown
+            ? new PathIcon { Data = shown.Glyph, Foreground = shown.Tint, Margin = new Thickness(0, 0, Gaps.Tight, 0) }
+            : new Panel();
+        Say(row, lead, name, detail, detailIsPath);
+        return row;
+    }
+
+    /// <summary>A row's own tick box, as small as the row allows: whether what the row names is taken.</summary>
+    public static CheckBox Check() => new() { Classes = { StyleClasses.RowCheck }, VerticalAlignment = VerticalAlignment.Center, Focusable = false };
 
     /// <summary>A row's detail: muted at the caption's size, docked at the row's end (<see cref="Detail"/>), cut with an
     /// ellipsis where the row has no room for it.</summary>

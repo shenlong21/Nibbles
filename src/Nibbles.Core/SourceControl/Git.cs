@@ -193,7 +193,51 @@ public sealed class Git
         return rule.ToString();
     }
 
-    public Task CommitAsync(string message) => RunAsync(["commit", "--file=-"], message);
+    /// <summary>Commits what is staged; <paramref name="amend"/> in place of the last commit.</summary>
+    public Task CommitAsync(string message, bool amend = false, bool signOff = false) =>
+        RunAsync(["commit", "--file=-", .. How(amend, signOff)], message);
+
+    /// <summary>Commits these files as they are in the folder, new ones among them, and nothing else; with none and
+    /// <paramref name="amend"/>, only the last commit's message is changed. Where the commit is not made, the files are
+    /// left unstaged as they were.</summary>
+    public async Task CommitFilesAsync(IReadOnlyList<GitChange> changes, string message, bool amend = false, bool signOff = false)
+    {
+        if (changes.Count == 0)
+        {
+            await RunAsync(["commit", "--only", "--file=-", .. How(amend, signOff)], message);
+            return;
+        }
+        // The paths go in on the input, which has no limit, where a command line has one.
+        string paths = string.Join('\0', changes.SelectMany(Paths));
+        string[] fromInput = ["--pathspec-from-file=-", "--pathspec-file-nul"];
+        await RunAsync(["add", "-A", .. fromInput], paths);
+        try
+        {
+            await RunAsync(["commit", $"--message={message}", .. How(amend, signOff), .. fromInput], paths);
+        }
+        catch (GitException)
+        {
+            await RunAsync(["reset", "-q", .. fromInput], paths);
+            throw;
+        }
+    }
+
+    private static string[] How(bool amend, bool signOff) =>
+        [.. amend ? (string[])["--amend"] : [], .. signOff ? (string[])["--signoff"] : []];
+
+    /// <summary>The messages of the last commits, the newest first; none before the first commit.</summary>
+    public async Task<IReadOnlyList<string>> MessagesAsync(int most)
+    {
+        try
+        {
+            string said = await RunAsync("log", "-z", $"--max-count={most}", "--format=%B");
+            return [.. said.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(message => message.Trim()).Where(message => message.Length > 0)];
+        }
+        catch (GitException)
+        {
+            return [];
+        }
+    }
 
     public Task FetchAsync() => RunAsync("fetch");
 

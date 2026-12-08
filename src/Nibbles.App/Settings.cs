@@ -35,6 +35,12 @@ internal sealed class Settings
     /// <summary>Whether Local History keeps earlier versions of the files seen.</summary>
     public bool KeepHistory { get; set; } = true;
 
+    /// <summary>Whether the changed files are listed under their folders.</summary>
+    public bool GitByFolder { get; set; }
+
+    /// <summary>Whether a commit is signed off with the committer's name.</summary>
+    public bool SignOff { get; set; }
+
     /// <summary>Where a folder opens while files are open: "Ask", "Here" or "New" (a new window).</summary>
     public string OpenFolders { get; set; } = "Ask";
 

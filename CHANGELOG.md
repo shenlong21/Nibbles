@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Source Control is now two tabs, Changes and Stashes. Changes is one list with a tick box for each file, new files
+  among them; Commit takes the ticked ones. The message and buttons are at the bottom, with Amend, Sign-off, earlier
+  messages, Commit and Push, and a way to list the files under their folders.
 - Structure window: the names the file declares, indented, the one the caret is in chosen.
 - Find window: Ctrl+Enter in Find in Files keeps what was found, and Find Usages now lists there.
 - Local History: earlier versions of each file Nibbles has seen, compared with the file now and restored. Kept on this

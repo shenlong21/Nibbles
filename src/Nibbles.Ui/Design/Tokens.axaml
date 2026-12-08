@@ -41,6 +41,8 @@
 
   <!-- Sizes -->
   <x:Double x:Key="Size.Row">24</x:Double>
+  <x:Double x:Key="Size.RowCheck">20</x:Double>
+  <x:Double x:Key="Size.CommitMessage">72</x:Double>
   <x:Double x:Key="Size.Control">28</x:Double>
   <x:Double x:Key="Size.Header">38</x:Double>
   <x:Double x:Key="Size.Breadcrumb">32</x:Double>
@@ -158,7 +160,6 @@
   <Thickness x:Key="Inset.Title">0,0,0,4</Thickness>
   <Thickness x:Key="Inset.Chipped">0,0,12,0</Thickness>
   <Thickness x:Key="Inset.Above">0,2,0,0</Thickness>
-  <Thickness x:Key="Inset.SectionEnd">0,0,6,0</Thickness>
   <Thickness x:Key="Inset.Welcome">32,32,32,20</Thickness>
   <Thickness x:Key="Inset.MenuRow">4,0</Thickness>
   <Thickness x:Key="Inset.MenuRoom">12,12,12,20</Thickness>

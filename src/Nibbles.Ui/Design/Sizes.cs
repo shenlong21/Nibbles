@@ -7,6 +7,12 @@ public static class Sizes
     /// <summary>A list's or a tree's row.</summary>
     public const double Row = 24;
 
+    /// <summary>The width of a row's tick box.</summary>
+    public const double RowCheck = 20;
+
+    /// <summary>The least height of a commit's message.</summary>
+    public const double CommitMessage = 72;
+
     /// <summary>A button's or a field's least height; a toolbar's button, a widget, a tab, a form row, a list's marker column.</summary>
     public const double Control = 28;
 

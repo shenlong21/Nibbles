@@ -14,6 +14,9 @@ public static class FormRows
     /// <summary>The labels' column, shared by every row of a page.</summary>
     private const string Labels = "FormLabels";
 
+    /// <summary>A choice to tick that stands by itself, outside a form's rows (a commit's Amend).</summary>
+    public static CheckBox Option(string words) => new() { Content = words, MinWidth = 0 };
+
     /// <summary>A form's page: its rows, whose labels share one column.</summary>
     public static StackPanel Page(params Control[] rows)
     {

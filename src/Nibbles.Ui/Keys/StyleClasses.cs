@@ -38,8 +38,8 @@ public static class StyleClasses
     public const string Passive = "passive";
     public const string Popup = "popup";
     public const string RecentRow = "recentRow";
-    public const string PanelSection = "panelSection";
     public const string RowAction = "rowAction";
+    public const string RowCheck = "rowCheck";
     public const string Rows = "rows";
     public const string Search = "search";
     public const string Side = "side";
