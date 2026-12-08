@@ -47,7 +47,19 @@ public sealed class TextFile
         1201 => "UTF-16 BE",
         12000 => "UTF-32 LE",
         1252 => "Windows-1252",
+        28591 => "ISO-8859-1",
         _ => encoding.WebName,
+    };
+
+    /// <summary>The encoding an .editorconfig's <c>charset</c> names, or null for none it knows.</summary>
+    public static Encoding? Charset(string? named) => named?.Trim().ToLowerInvariant() switch
+    {
+        "utf-8" => Encodings[0],
+        "utf-8-bom" => Encodings[1],
+        "utf-16le" => Encodings[2],
+        "utf-16be" => Encodings[3],
+        "latin1" => Encoding.GetEncoding(28591, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback),
+        _ => null,
     };
 
     /// <summary>Reads a file, in the encoding it shows it is in, or in the one named. Line endings are part of the text, so

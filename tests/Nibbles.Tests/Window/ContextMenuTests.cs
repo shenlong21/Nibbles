@@ -98,9 +98,22 @@ public sealed class ContextMenuTests
         asked.MouseMove(at);
         asked.MouseDown(at, MouseButton.Left);
         asked.MouseUp(at, MouseButton.Left);
-        await Headless.Until(() => File.ReadAllText(rig.PathOf("a.txt")) == "one\n", "the file to be put back");
+        await Headless.Until(() => Read(rig.PathOf("a.txt")) == "one\n", "the file to be put back");
         await Headless.Until(() => rig.Text == "one\n", "the editor to follow");
     });
+
+    /// <summary>The file's text, or null while Git is still writing it.</summary>
+    private static string? Read(string path)
+    {
+        try
+        {
+            return File.ReadAllText(path);
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+    }
 
     private static async Task RightClick(Rig rig, Point at)
     {

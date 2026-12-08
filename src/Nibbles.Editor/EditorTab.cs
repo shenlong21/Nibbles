@@ -34,6 +34,7 @@ public sealed partial class EditorTab : ITab
     {
         this.file = file;
         Editor = CodeEditors.Create(fontSize);
+        ReadConventions();
         gutter = new Gutter(Editor) { Runnable = Shells.ForScript(file.Path) is not null };
         Editor.SetGutterColumns([gutter], []);
         gutter.RunRequested += () => RunRequested?.Invoke(Selection);
@@ -281,6 +282,7 @@ public sealed partial class EditorTab : ITab
     {
         string text = Editor.Text;
         string converted = text.ReplaceLineEndings(newLine);
+        endingsChosen = true;
         Editor.Document.LineEnding = newLine;
         if (converted != text)
         {
@@ -323,6 +325,9 @@ public sealed partial class EditorTab : ITab
         }
         try
         {
+            Tidy();
+            // Tidying the text is not an edit still to be saved.
+            autosave.Stop();
             if (file.Save(Editor.Text) == SaveResult.Saved)
             {
                 Dirty = false;

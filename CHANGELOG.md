@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `.editorconfig` is followed: indentation, charset, line endings, trimming and the final new line. Two settings do the
+  last two where no `.editorconfig` speaks. A line with the caret on it keeps its trailing space.
 - Clone Repository (File and Git menus, and the project button): the address and the folder, with progress and a way to
   stop it.
 - Opening a folder while files are open asks: this window or a new one, with "Don't ask again" and a setting.

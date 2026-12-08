@@ -207,15 +207,15 @@ internal sealed partial class MainWindow : Window
         string? text = tab?.Sample;
         eolStatus.Text = text is null ? string.Empty : Workspace.LineEndings(text);
         encodingStatus.Text = tab?.EncodingName;
-        (bool tabsUsed, int size) = Workspace.Indentation(text ?? string.Empty);
-        indentStatus.Text = text is null ? string.Empty : tabsUsed ? "Tabs" : $"{size} spaces";
+        indentStatus.Text = string.Empty;
         languageStatus.Text = tab?.LanguageName;
         if (tab is not null)
         {
-            // What the status bar's menu chose wins over what the text suggests.
-            (bool tabsChosen, int sizeChosen) = tab.IndentOverride ?? (tabsUsed, size);
-            indentStatus.Text = tabsChosen ? "Tabs" : $"{sizeChosen} spaces";
-            tab.Editor.Indent = new Passenger.Text.IndentOptions(sizeChosen, tabsChosen, sizeChosen);
+            // An .editorconfig may have been changed since the tab was last shown.
+            tab.ReadConventions();
+            Passenger.Text.IndentOptions indent = tab.Indent;
+            indentStatus.Text = indent.UseTabs ? "Tabs" : $"{indent.Size} spaces";
+            tab.Editor.Indent = indent;
         }
     }
 

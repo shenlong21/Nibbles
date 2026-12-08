@@ -131,11 +131,11 @@ public sealed partial class EditorTab
         {
             return false;
         }
-        (bool tabs, int size) = IndentOverride ?? Workspace.Indentation(Editor.Text);
+        Passenger.Text.IndentOptions indent = Indent;
         using CancellationTokenSource limit = new(TimeSpan.FromSeconds(15));
         try
         {
-            return await language.FormatAsync(size, !tabs, limit.Token);
+            return await language.FormatAsync(indent.Size, !indent.UseTabs, limit.Token);
         }
         catch (Exception failed) when (failed is OperationCanceledException or LspException or IOException)
         {
