@@ -135,7 +135,9 @@ internal sealed partial class MainWindow
         // Files and the window.
         public AppAction GoToFile { get; } = new("Go to File…", Shortcuts.GoToFile, w.GoToFile) { OverShell = true };
 
-        public AppAction FindInFiles { get; } = new("Find in Files", Shortcuts.FindInFiles, w.FindInFiles) { OverShell = true };
+        public AppAction FindInFiles { get; } = new("Find in Files", Shortcuts.FindInFiles, () => w.FindInFiles(replace: false)) { OverShell = true };
+
+        public AppAction ReplaceInFiles { get; } = new("Replace in Files", Shortcuts.ReplaceInFiles, () => w.FindInFiles(replace: true)) { OverShell = true };
 
         public AppAction OpenFolder { get; } = new("Open Folder…", Shortcuts.OpenFolder, () => w.OnOpenFolder(w, None));
 
@@ -347,7 +349,7 @@ internal sealed partial class MainWindow
         public IReadOnlyList<AppAction> All => all ??=
         [
             RunScript, MarkdownPreview, FormatJson, GoToDefinition, RenameSymbol, FormatDocument,
-            GoToFile, FindInFiles, OpenFolder, Clone, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
+            GoToFile, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
             CopyPath, ShowInFileManager, TerminalHere,
             SidePanel, MaximisePanel, HideAllPanels, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Settings, GoToLine, NewWindow,
             Commit, Fetch, Pull, Push, StashAll, PopStash, NewBranch, Branches,

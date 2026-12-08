@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Replace in Files (Ctrl+Shift+H): asks first, naming the files. Files open in a tab can be undone.
 - `.editorconfig` is followed: indentation, charset, line endings, trimming and the final new line. Two settings do the
   last two where no `.editorconfig` speaks. A line with the caret on it keeps its trailing space.
 - Clone Repository (File and Git menus, and the project button): the address and the folder, with progress and a way to

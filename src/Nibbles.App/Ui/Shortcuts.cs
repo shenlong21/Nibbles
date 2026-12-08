@@ -20,6 +20,7 @@ internal static class Shortcuts
     public const string Find = "Ctrl+F";
     public const string Replace = "Ctrl+H";
     public const string FindInFiles = "Ctrl+Shift+F";
+    public const string ReplaceInFiles = "Ctrl+Shift+H";
     public const string MatchCase = "Alt+C";
     public const string WholeWords = "Alt+O";
     public const string Regex = "Alt+X";

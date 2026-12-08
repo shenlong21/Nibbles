@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Nibbles.App.FindInFiles;
+using Nibbles.Core.Files;
+using Nibbles.Editor;
 
 namespace Nibbles.App.Shell;
 
@@ -10,6 +12,12 @@ internal sealed partial class MainWindow : ISearchHost
     double ISearchHost.FontSize => settings.FontSize;
 
     void ISearchHost.SaveAll() => tabBar.SaveAll();
+
+    Window ISearchHost.Owner => this;
+
+    EditorTab? ISearchHost.Editor(string path) => tabBar.All.OfType<EditorTab>().FirstOrDefault(tab => Paths.Same(tab.Path, path));
+
+    void ISearchHost.Say(string text) => StatusBar.Said = text;
 
     void ISearchHost.ShowPopup(Control popup) => Popups.Show(popup);
 

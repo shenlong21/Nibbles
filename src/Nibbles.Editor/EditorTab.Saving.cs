@@ -4,6 +4,8 @@ using EditorConfig = Passenger.Text.EditorConfig;
 using IndentOptions = Passenger.Text.IndentOptions;
 using LineSeparator = Passenger.Text.LineSeparator;
 using LineSeparators = Passenger.Text.LineSeparators;
+using SearchQuery = Nibbles.Core.Files.SearchQuery;
+using Search = Nibbles.Core.Files.Search;
 using TextEditing = Passenger.Text.TextEditing;
 
 namespace Nibbles.Editor;
@@ -38,6 +40,23 @@ public sealed partial class EditorTab
 
     /// <summary>Reads the .editorconfig files again: one may have changed since.</summary>
     public void ReadConventions() => conventions = EditorConfig.For(file.Path);
+
+    /// <summary>Replaces a search's matches in the text, as one step to undo; how many there were.</summary>
+    public int ReplaceMatches(SearchQuery query, string replacement)
+    {
+        if (Editor.IsReadOnly)
+        {
+            return 0;
+        }
+        (string text, int count) = Search.Replace(Editor.Text, query, replacement);
+        if (count > 0)
+        {
+            int line = Editor.CaretPosition.Line;
+            Editor.Document.SetText(text, Editor.Selections);
+            Editor.CaretOffset = Editor.Document.Snapshot.GetLineStart(Math.Min(line, Editor.Document.Snapshot.LineCount - 1));
+        }
+        return count;
+    }
 
     /// <summary>Does to the text what a save is asked to, as one step to undo. A line with a caret keeps its trailing
     /// space: the person may be typing on it when the autosave comes.</summary>

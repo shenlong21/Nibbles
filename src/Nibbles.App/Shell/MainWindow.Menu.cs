@@ -35,7 +35,7 @@ internal sealed partial class MainWindow
             null,
             Entry(a.Cut), Entry(a.Copy), Entry(a.Paste), Entry(a.SelectAll),
             null,
-            Entry(a.Find), Entry(a.Replace), Entry(a.FindInFiles),
+            Entry(a.Find), Entry(a.Replace), Entry(a.FindInFiles), Entry(a.ReplaceInFiles),
             null,
             Sub("Lines",
                 Entry(a.MoveLineUp), Entry(a.MoveLineDown), Entry(a.DuplicateLine), Entry(a.DeleteLine), Entry(a.JoinLines),
