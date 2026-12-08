@@ -37,6 +37,10 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
 - A tool window (a side view; a bottom one: Problems, the terminal) is one `ToolWindow` declared in
   `Shell/MainWindow.ToolWindows.cs`: the `ToolHost` (`Docking/`) makes its stripe button, its header (a side one's), its place
   and size, and its switching. Nothing builds those by hand (a rule test fails a panel, splitter or stripe touched elsewhere).
+- A side window (Explorer, Source Control, Connections and any new one) is built as `docs/side-panels.md` says: its view is
+  a `PanelView`, filters and forms go in `AddBar`, lists have the `rows` class with `ListRow.Content` for each row, a part
+  that folds is headed by a `PanelSection`, and its buttons in the header are the window's `HeaderActions`. Read that file
+  before building or changing one.
 - A kind of file is one entry in Core's `Files/Languages.cs`: its name, extensions, icon, colour, language server and the
   shell it runs in. Nothing else reads a file's extension (a rule test fails `GetExtension` anywhere else); ask `Languages.Of`.
 - Paths are compared only through Core's `Files/Paths` (`Paths.Same`, `Paths.Comparer`, `Paths.Key`): Windows ignores the
@@ -46,7 +50,7 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
   the window is one `AppAction` in `Shell/MainWindow.Actions.cs`, which the menu, the palette and the keys all read.
 - Use what exists before making another. `src/Nibbles.Ui` is the design system: the tokens, `Icons.axaml`, `Styles.axaml`
   (what every control takes) and the shared controls: `EmptyState` for an empty panel,
-  `Banner` for a notice over an editor, `InfoCard` for a card, `SearchBox` for a search field, `OptionToggles` for a search's options, `ToolButtons.Counted` for a toggle with a count (a severity), `PanelTabs` for every tool window's tabs (an editor's tab is the tab bar's), `ListRow` for a row laid out by hand,
+  `Banner` for a notice over an editor, `InfoCard` for a card, `SearchBox` for a search field, `OptionToggles` for a search's options, `ToolButtons.Counted` for a toggle with a count (a severity), `PanelTabs` for every tool window's tabs (an editor's tab is the tab bar's), `ListRow` for a row laid out by hand, `PanelView` and `PanelSection` for a side window,
   `ListKeys` for a list's keys and clicks, `ListMenus` and `MenuChoice` for any menu's items, `Tags` for a badge, a kind's badge (`KindBadges` in Core names its letter and colour) or a key chip,
   `WorkingRing` beside words that say something is being worked on, the text classes (`caption`, `small`, `muted`, `strong`,
   `paneTitle`, `code`) for a text's role, `ToolbarRow` of `ShrinkingRow`s for every bar (the title bar, a header), `StatusBar.Add` for a status bar's item, `ToolButtons` for every icon button (`ActionButtons` in the App for one that runs a

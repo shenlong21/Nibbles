@@ -81,6 +81,16 @@ internal sealed class Rig : IDisposable
         await Headless.Pass(TimeSpan.FromMilliseconds(50));
     }
 
+    /// <summary>A left click in a control's middle.</summary>
+    public async Task Click(Control control)
+    {
+        Point at = Of(control).Center;
+        Window.MouseMove(at);
+        Window.MouseDown(at, MouseButton.Left);
+        Window.MouseUp(at, MouseButton.Left);
+        await Headless.Pass(TimeSpan.FromMilliseconds(50));
+    }
+
     /// <summary>The first shown control of a kind, if any.</summary>
     public T? Find<T>() where T : Control =>
         Window.GetVisualDescendants().OfType<T>().FirstOrDefault(control => control.IsEffectivelyVisible);

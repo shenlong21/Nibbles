@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Microsoft.VisualBasic.FileIO;
 using Nibbles.Editor;
 using Nibbles.Core.Files;
@@ -21,12 +22,14 @@ internal sealed class ExplorerController
     private ExplorerNode root = null!;
     private CancellationTokenSource? filtering;
 
-    public ExplorerController(IExplorerHost host, TreeView tree, TextBox filterBox, ListBox matches)
+    public ExplorerController(IExplorerHost host, ExplorerView view)
     {
         this.host = host;
-        this.tree = tree;
-        this.filterBox = filterBox;
-        this.matches = matches;
+        tree = view.Tree;
+        filterBox = view.Filter;
+        matches = view.Matches;
+        view.Locate.Click += (_, _) => SelectOpened();
+        view.CollapseAll.Click += (_, _) => CloseAll();
 
         filterBox.TextChanged += (_, _) => Filter();
         filterBox.KeyDown += (_, e) =>
@@ -84,6 +87,47 @@ internal sealed class ExplorerController
 
     /// <summary>Marks the files again, after what changed in them did.</summary>
     public void Redecorate() => root.Decorate();
+
+    /// <summary>Closes every folder.</summary>
+    private void CloseAll()
+    {
+        static void Close(ExplorerNode node)
+        {
+            foreach (ExplorerNode child in node.Children)
+            {
+                Close(child);
+            }
+            node.IsExpanded = false;
+        }
+        foreach (ExplorerNode node in root.Children)
+        {
+            Close(node);
+        }
+    }
+
+    /// <summary>Opens the folders down to the file in the editor, and chooses it. A file outside the folder is left.</summary>
+    private void SelectOpened()
+    {
+        if (host.ActiveEditor?.Path is not { } path)
+        {
+            return;
+        }
+        filterBox.Text = string.Empty;
+        ExplorerNode node = root;
+        while (node.Children.FirstOrDefault(child => child.Path.Length > 0
+            && (Paths.Same(child.Path, path) || path.StartsWith(child.Path + Path.DirectorySeparatorChar, Paths.Comparison))) is { } next)
+        {
+            node = next;
+            if (Paths.Same(node.Path, path))
+            {
+                tree.SelectedItem = node;
+                // Its row is made once the folders above it have been laid out.
+                Dispatcher.UIThread.Post(() => tree.TreeContainerFromItem(node)?.BringIntoView(), DispatcherPriority.Background);
+                return;
+            }
+            node.IsExpanded = true;
+        }
+    }
 
     /// <summary>Makes a file or a folder in the one chosen (or the chosen file's, or the open folder), asking its name.</summary>
     public async void Create(bool folder)

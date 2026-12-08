@@ -52,7 +52,7 @@ internal sealed partial class MainWindow : Window
         terminal = new TerminalsController(this, Terminals);
         connections = new ConnectionsController(this, connectionsPanel, terminal);
         search = new SearchController(this);
-        explorer = new ExplorerController(this, explorerView.Tree, explorerView.Filter, explorerView.Matches);
+        explorer = new ExplorerController(this, explorerView);
         languageServers = new LanguageServersController(this, Notice);
         // A password does not outlive the window that put it on the clipboard.
         Closed += (_, _) => connections.ClearCopiedSecret();

@@ -4,31 +4,57 @@ using Nibbles.Core.Remote;
 
 namespace Nibbles.App.Connections;
 
-/// <summary>The folder's saved servers: a click logs in.</summary>
-internal sealed class ConnectionsPanel : DockPanel
+/// <summary>The folder's saved servers, filtered by name or address: a click logs in. Editing and deleting are the row's
+/// buttons, its menu, and the keys every list has for them.</summary>
+internal sealed class ConnectionsPanel : PanelView
 {
+    private readonly TextBox filter = SearchBox.Of("Filter connections");
+    private readonly Border filterBar;
     private readonly ListBox list = new() { Background = Brushes.Transparent, Classes = { StyleClasses.Rows } };
     private readonly EmptyState note = new();
+    private IReadOnlyList<Connection> all = [];
 
     public ConnectionsPanel()
     {
         Button add = ToolButtons.Of(IconKeys.Add, "New connection");
         add.Click += (_, _) => EditRequested?.Invoke(null);
         Actions = add;
-        note.Say("No connections are saved for this folder.", "New connection", () => EditRequested?.Invoke(null));
 
-        SetDock(note, Dock.Top);
-        Children.Add(note);
-        Children.Add(list);
+        filterBar = AddBar(filter);
+        filter.TextChanged += (_, _) => List();
+        Children.Add(new Panel { Children = { list, note } });
         // One click, or Enter, logs in.
-        ListKeys.Act(list, new ListActs { Enter = ConnectChosen, Click = ConnectChosen });
+        ListKeys.Act(list, new ListActs { Enter = ConnectChosen, Click = ConnectChosen, Edit = EditChosen, Remove = DeleteChosen });
+        list.ContextMenu = new ContextMenu
+        {
+            Items = { ListMenus.Edit("Edit…", EditChosen), ListMenus.Remove("Delete", DeleteChosen) },
+        };
+        Show([]);
     }
+
+    private Connection? Chosen => (list.SelectedItem as ListBoxItem)?.Tag as Connection;
 
     private void ConnectChosen()
     {
-        if (list.SelectedItem is ListBoxItem { Tag: Connection chosen })
+        if (Chosen is { } chosen)
         {
             ConnectRequested?.Invoke(chosen);
+        }
+    }
+
+    private void EditChosen()
+    {
+        if (Chosen is { } chosen)
+        {
+            EditRequested?.Invoke(chosen);
+        }
+    }
+
+    private void DeleteChosen()
+    {
+        if (Chosen is { } chosen)
+        {
+            DeleteRequested?.Invoke(chosen);
         }
     }
 
@@ -44,33 +70,40 @@ internal sealed class ConnectionsPanel : DockPanel
 
     public void Show(IReadOnlyList<Connection> connections)
     {
-        note.IsVisible = connections.Count == 0;
+        all = [.. connections.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)];
+        filterBar.IsVisible = all.Count > 0;
+        List();
+    }
+
+    private void List()
+    {
+        string words = filter.Text?.Trim() ?? string.Empty;
         list.Items.Clear();
-        foreach (Connection connection in connections.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase))
+        foreach (Connection connection in all.Where(c => c.Name.Contains(words, StringComparison.CurrentCultureIgnoreCase)
+            || c.Address.Contains(words, StringComparison.CurrentCultureIgnoreCase)))
         {
             list.Items.Add(Row(connection));
+        }
+        note.IsVisible = list.Items.Count == 0;
+        if (all.Count == 0)
+        {
+            note.Say("No connections are saved for this folder.", "New connection", () => EditRequested?.Invoke(null));
+        }
+        else
+        {
+            note.Say("No connection matches.");
         }
     }
 
     private ListBoxItem Row(Connection connection)
     {
-        DockPanel row = new() { Background = Brushes.Transparent, Margin = Insets.Stacked };
-        Button delete = ToolButtons.Of(IconKeys.Clear, "Delete", () => DeleteRequested?.Invoke(connection));
-        Button edit = ToolButtons.Of(IconKeys.Edit, "Edit", () => EditRequested?.Invoke(connection));
-        SetDock(delete, Dock.Right);
-        SetDock(edit, Dock.Right);
-        row.Children.Add(delete);
-        row.Children.Add(edit);
-        row.Children.Add(new StackPanel
+        Button edit = ToolButtons.Small(IconKeys.Edit, "Edit", () => EditRequested?.Invoke(connection));
+        Button delete = ToolButtons.Small(IconKeys.Clear, "Delete", () => DeleteRequested?.Invoke(connection));
+        ListBoxItem item = new()
         {
-            Children =
-            {
-                new TextBlock { Text = connection.Name, TextTrimming = TextTrimming.CharacterEllipsis },
-                new TextBlock { Text = connection.Address, Classes = { StyleClasses.Muted, StyleClasses.Small }, TextTrimming = TextTrimming.CharacterEllipsis },
-            },
-        });
-
-        ListBoxItem item = new() { Content = row, Tag = connection };
+            Content = ListRow.Content(FileLook.Icon(IconKeys.Server), null, connection.Name, connection.Address, actions: [edit, delete]),
+            Tag = connection,
+        };
         Tips.Text(item, $"Log in to {connection.Address}");
         return item;
     }

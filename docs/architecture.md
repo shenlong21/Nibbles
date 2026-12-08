@@ -43,7 +43,7 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
 - `Keys/`: `StyleClasses`, `IconKeys`, `ResourceKeys` (the brushes' home, `BrushKeys`, is in Core beside `ThemeBuilder`).
 - `Controls/`: `Banner`, `CopyButton`, `DialogWindow` and `Dialogs` (with `WithFooter`), `Draggable`, `EmptyState`,
   `HairlineSplitter`, `Icons`, `InfoCard`, `ITab` (what the tab bar shows), `KeyWords` (shown keys to a gesture), `ListKeys`
-  (a list's keys and clicks), `ListMenus` and `MenuChoice` (every menu's items), `ListRow`, `OptionToggles`, `SearchBox`,
+  (a list's keys and clicks), `ListMenus` and `MenuChoice` (every menu's items), `ListRow`, `OptionToggles`, `PanelSection` and `PanelView` (a side window's heading and view, `side-panels.md`), `SearchBox`,
   `StatusBar` (the window's status bar: its items declared once with `StatusBar.Add`, in `Shell/MainWindow.Status.cs`, the branch going first when narrow), `StatusItem`, `Tags` (count, initials, key chip), `Theming`, `Tips` (every tip), `ToolButtons` (every icon button), `ToolbarRow` and `ShrinkingRow` (every bar: the title bar, a tool window's header, the terminal's bar, whose parts give way in turn as it narrows), `Underlines`, `WorkingRing`.
 - Text takes its role by class (`caption`, `small`, `muted`, `strong`, `paneTitle`, `code`), never a size or weight by hand.
 - `Looks/`: `FileLook` (a file's icon and its colour) and `GitLook` (a change's colour), recoloured with the theme.

@@ -23,6 +23,7 @@ internal sealed partial class MainWindow
         {
             Keys = Shortcuts.Explorer,
             View = explorerView,
+            HeaderActions = explorerView.Actions,
         });
         tools.Add(new ToolWindow(ToolWindowIds.Git, "Source Control", IconKeys.Branch, ToolPlace.Side)
         {
