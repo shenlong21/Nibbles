@@ -39,6 +39,7 @@ public static class TokenKeys
     public const string Terminal_Foreground = "Terminal.Foreground";
     public const string Terminal_Cursor = "Terminal.Cursor";
     public const string Terminal_Selection = "Terminal.Selection";
+    public const string Editor_SearchMatch = "EditorSearchMatchBrush";
     public const string Syntax_Link = "Syntax.Link";
     public const string Editor_LinkUnderline = "Editor.LinkUnderline";
 }

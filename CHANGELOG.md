@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Find in the terminal (Ctrl+F, or its right-click menu).
 - Back and Forward (Alt+Left, Alt+Right, the mouse side buttons) through jumps and the files left.
 - Replace in Files (Ctrl+Shift+H): asks first, naming the files. Files open in a tab can be undone.
 - `.editorconfig` is followed: indentation, charset, line endings, trimming and the final new line. Two settings do the

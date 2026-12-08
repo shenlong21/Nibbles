@@ -58,6 +58,7 @@ public sealed partial class TerminalView
                 break;
             }
             double y = Pad + (row * cellHeight);
+            DrawMatches(context, line, y, screen.Columns);
             DrawLine(context, screen.LineAt(line), line, y, plain, range, screen.Columns);
             DrawHiddenLink(context, line, y, screen.Columns);
         }

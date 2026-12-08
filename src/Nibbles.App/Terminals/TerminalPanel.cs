@@ -168,8 +168,8 @@ internal sealed class TerminalPanel : BottomView
             e => Dragged?.Invoke(handle, e, false),
             e => Dragged?.Invoke(handle, e, true));
         tabs.Insert(at, tab);
-        handle.View.IsVisible = false;
-        views.Children.Add(handle.View);
+        handle.Surface.IsVisible = false;
+        views.Children.Add(handle.Surface);
         Show(tab);
         return tab;
     }
@@ -206,7 +206,7 @@ internal sealed class TerminalPanel : BottomView
         headers.Open(tab.Header);
         foreach (Tab other in tabs)
         {
-            other.Handle.View.IsVisible = other == tab;
+            other.Handle.Surface.IsVisible = other == tab;
         }
         FocusActive();
     }
@@ -229,7 +229,7 @@ internal sealed class TerminalPanel : BottomView
         }
         tabs.RemoveAt(index);
         headers.Remove(tab.Header);
-        views.Children.Remove(tab.Handle.View);
+        views.Children.Remove(tab.Handle.Surface);
         if (active == tab)
         {
             active = null;
