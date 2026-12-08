@@ -35,6 +35,7 @@ internal sealed class App : Application
             {
                 window.OpenFile(given!);
             }
+            window.StartUpdates();
             desktop.MainWindow = window;
         }
         base.OnFrameworkInitializationCompleted();

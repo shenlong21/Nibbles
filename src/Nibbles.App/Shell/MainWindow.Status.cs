@@ -24,6 +24,7 @@ internal sealed partial class MainWindow
     /// file's problems, set apart, then the rest of the file's.</summary>
     private void StartStatusBar()
     {
+        StartUpdateStatus();
         branchStatus = StatusBar.Add("Switch or create a branch", icon: IconKeys.Branch, click: () => scm.ShowBranches(), apart: true, goesWhole: true);
         changesStatus = StatusBar.Add("Show the changes", Shortcuts.Git, () => tools.Show(ToolWindowIds.Git), apart: true);
         problemsStatus = StatusBar.Add("Show the file's problems", Shortcuts.Problems, () => problems.ShowCurrent(), IconKeys.Problems, apart: true);

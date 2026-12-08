@@ -45,6 +45,7 @@ SOFTWARE.
 | Tmds.DBus.Protocol | MIT |
 | Avalonia.Fonts.Inter (the package; the font is below), Avalonia.Themes.Fluent, Avalonia.Desktop | MIT |
 | Markdig, Copyright (c) 2018-2019 Alexandre Mutel | BSD-2-Clause |
+| Velopack, Copyright (c) Velopack Ltd. | MIT |
 
 ## Unicode Character Database and CLDR
 

@@ -40,7 +40,9 @@ place, so the look stays alike from one window to the next.
   line:column, line endings, encoding, indentation, language.
 - **Run button:** in the editor's line-number gutter, shown for runnable scripts.
 - **Settings:** a small window: theme, font size and the version.
-- **Version:** semantic, starting at 0.1.0. The first release's number is decided then.
+- **Version:** semantic. 0.1.0 was a preview; version 1 (what this document calls it) is released as 0.1.1.
+- **Updates:** the installed Windows copy updates itself from the GitHub releases, as Passenger does; other copies say a
+  newer one is out. Checks can be turned off.
 - One dark and one light theme, following Windows.
 
 ### Files and editing
@@ -129,14 +131,10 @@ Public-ready open source under MIT.
 - An agent can read and edit files, search, list open tabs and read Git status.
 - It cannot run commands, commit or push.
 
-### Portable zip
-- The first release is a portable zip with no auto-update.
-
 ## Out of scope for version 1
 
 Extensions, keybinding editor, debugger, build or test system, .NET project features,
-built-in AI chat, merge conflict tool, blame, branch graph, WSL, Explorer right-click,
-auto-update.
+built-in AI chat, merge conflict tool, blame, branch graph, WSL, Explorer right-click.
 
 ## Later
 

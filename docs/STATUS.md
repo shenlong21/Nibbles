@@ -1,7 +1,8 @@
 # Status
 
 Where Nibbles stands: what is built, what is known to be wrong or unchecked, and what is planned. `REQUIREMENTS.md` says
-what it should do; this says how far it has got. Version 0.1.0, not yet released. Updated 2026-12-04.
+what it should do; this says how far it has got. Version 0.1.1, not yet released (0.1.0 was
+a preview). Updated 2026-12-08.
 
 ## How this is being worked
 
@@ -14,6 +15,19 @@ here:
 3. **Say what was seen.** A change is marked checked only if it was run and looked at; what was only built or tested is
    listed under *Not yet checked*.
 4. **The reference is Passenger** (https://github.com/Zaneris/passenger, MIT) for the look, VS Code for the keys.
+
+## Updates and version 0.1.1 (branch `self-update`)
+
+An installer for Windows and a self-update, modelled on Passenger's (`docs/passenger-decisions.md`). The code is in
+`Core/Updates` (the list of releases, downloads) and `App/Updates`; `scripts/package.ps1` makes a release's files and
+`.github/workflows/release.yml` publishes them.
+
+- Seen working (2026-12-08), with Velopack's relocatable layout in a scratch folder and a list of releases served from this
+  computer (trial versions): 0.9.0 found 1.0.0, downloaded it and restarted into it; "Updated to" was said after; a package with one byte
+  changed was refused; with two windows open, closing one installed nothing and closing the last installed 1.0.1.
+- **Not checked:** the Setup.exe itself (install, Start menu entry, uninstall); an update from the real GitHub releases,
+  which needs one published; the release workflow, which has not run; an update with a terminal open (its `OpenConsole.exe`
+  runs from the install's folder); the portable and Linux notices on screen.
 
 ## Stabilising (branch `stabilize`)
 
@@ -288,8 +302,9 @@ tests fail on the code as it was.
 - CI (`.github/workflows/ci.yml`, GitHub Actions on Windows and Ubuntu): restore, a Release build with warnings as errors, every test, and
   the package published (it uploads nothing; a failed run keeps its test results for 7 days). Not yet run: the repository has
   no remote.
-- `scripts/package.ps1`: publishes self-contained and zips it with the licence and notices, as
-  `artifacts/package/nibbles-<version>-win-x64.zip` (69 MB on 2026-12-04). It tags and releases nothing.
+- `scripts/package.ps1`: publishes self-contained and packs it with the licence and notices, into
+  `artifacts/package/<runtime>/release` (installer, portable zip and update files for Windows; a `.tar.gz` for Linux). It
+  tags and releases nothing.
 - Rule tests for the design (tokens, brushes, keys, shared components, tool windows placed only through the ToolHost, extensions
   read only by `Languages`) and the layering.
 
@@ -349,12 +364,12 @@ the diff, the stash Drop dialog, Bash hover, a long status bar message, Copy pas
 - `nibbles .` on the command line (postponed).
 
 ### Version 2
-- Multiple cursors; an MCP server (an agent reads and edits files, searches, lists tabs and reads Git status, without running
-  commands, committing or pushing); a portable zip, no auto-update.
+- An MCP server (an agent reads and edits files, searches, lists tabs and reads Git status, without running commands,
+  committing or pushing).
 
 ### Out of scope for version 1
 Extensions, a keybinding editor, a debugger, a build or test system, .NET project features, built-in AI chat, a merge conflict
-tool, blame, a branch graph, WSL, Explorer right-click, auto-update.
+tool, blame, a branch graph, WSL, Explorer right-click.
 
 ## History
 
@@ -392,8 +407,8 @@ Read this, then `CLAUDE.md` (the project rules), `docs/architecture.md` (how the
 - **Git panels follow VS Code's Source Control view** (no-nonsense, the owner's words), not Passenger's; the owner sent screenshots of it. Everything else follows Passenger exactly (`docs/passenger-diff.md` lists each component, what is done and what is not).
 - **The look:** Passenger's Dark is the default and the reference; Dracula is the second theme. The IntelliJ/Rider "Darcula"
   look was tried and removed at the owner's request. Keys follow VS Code.
-- **No release until told.** Version 0.1.0 is set in `Directory.Build.props`; do not tag, publish or bump until the owner
-  announces the release.
+- **No release until told.** Version 0.1.1 is set in `Directory.Build.props`; do not tag, publish or bump again until the
+  owner says so.
 - **Public repository.** No private or work names, paths or screenshots in anything committed. `reference/` is local only.
 - **Do not take actions the owner did not ask for** in their environment (e.g. killing processes by name); installed language
   servers live in `%LOCALAPPDATA%\Nibbles\servers` and are the user's.

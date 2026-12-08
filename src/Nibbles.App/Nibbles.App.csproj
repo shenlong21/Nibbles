@@ -30,6 +30,7 @@
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="TextMateSharp.Grammars" />
     <PackageReference Include="Markdig" />
+    <PackageReference Include="Velopack" />
     <ProjectReference Include="../Nibbles.Core/Nibbles.Core.csproj" />
     <ProjectReference Include="../Nibbles.Ui/Nibbles.Ui.csproj" />
     <ProjectReference Include="../Nibbles.Editor/Nibbles.Editor.csproj" />

@@ -1,0 +1,87 @@
+# Builds a release's files and, when asked, publishes them. Run by hand (Actions > Release > Run workflow) from the tag of the
+# version to release (v1.2.3, matching Directory.Build.props). A dry run, which is the default, builds and checks everything and
+# publishes nothing: its files are kept on the run's page.
+#
+# An installed copy of Nibbles looks at the releases published here, so publishing one offers it to everyone who has it.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and check only; publish nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            runtime: win-x64
+          - os: ubuntu-latest
+            runtime: linux-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        run: dotnet test Nibbles.slnx -c Release
+      - name: Package
+        shell: pwsh
+        run: ./scripts/package.ps1 -Runtime ${{ matrix.runtime }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.runtime }}
+          path: artifacts/package/${{ matrix.runtime }}/release/*
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          path: assets
+          pattern: release-*
+          merge-multiple: true
+      - name: Check the files and write their sums and the notes
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          for file in Nibbles-win-x64-Setup.exe Nibbles-win-x64-portable.zip "NibblesIDE-$version-win-x64-full.nupkg" \
+              releases.win-x64.json Nibbles-linux-x64.tar.gz; do
+            [ -f "assets/$file" ] || { echo "Missing $file"; exit 1; }
+          done
+          [ "$(ls assets | wc -l)" = 5 ] || { echo "More files than a release has:"; ls assets; exit 1; }
+          (cd assets && sha256sum -- * > ../SHA256SUMS.txt) && mv SHA256SUMS.txt assets/
+          # This version's part of the changelog is the release's notes.
+          awk -v v="$version" '/^## /{ if (on) exit; on = ($2 == v || $2 == v ",") ; next } on' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "CHANGELOG.md says nothing of $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          cat notes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-all
+          path: assets/*
+          retention-days: 14
+      - name: Publish
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$GITHUB_REF" = "refs/tags/v$VERSION" ] || { echo "Run this from the tag v$VERSION, not $GITHUB_REF"; exit 1; }
+          # A draft until every file is there, so no installed copy sees half a release.
+          gh release create "v$VERSION" assets/* --verify-tag --draft --title "Nibbles $VERSION" --notes-file notes.md
+          gh release edit "v$VERSION" --draft=false --latest

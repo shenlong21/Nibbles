@@ -376,6 +376,10 @@ internal sealed partial class MainWindow : Window
             tabBar.AbandonAll();
             Close();
         }
+        else
+        {
+            updates.StayedOpen();
+        }
     }
 
     private void OnMaximize(object? sender, RoutedEventArgs e) =>

@@ -3,16 +3,25 @@
 A lightweight, good-looking IDE for scripts and text files, made for system administrators.
 C# on .NET 10 and Avalonia, for Windows and Linux (macOS later).
 
-> Version 0.1.0, a preview: what is known to be wrong and not yet checked is in `CHANGELOG.md`. The look follows
-> [Passenger](https://github.com/Zaneris/passenger); the keys follow VS Code.
+> The look follows [Passenger](https://github.com/Zaneris/passenger); the keys follow VS Code. What is known to be wrong
+> and not yet checked is in `CHANGELOG.md`.
 
 ## Install
 
-Download the package for your system from the [releases](https://github.com/shenlong21/Nibbles/releases):
+Download from the [latest release](https://github.com/shenlong21/Nibbles/releases/latest):
 
-- **Windows (x64):** unzip `nibbles-<version>-win-x64.zip` anywhere and run `nibbles.exe`. .NET comes with it. It is not
-  signed yet, so SmartScreen may warn on its first start ("More info", then "Run anyway").
-- **Linux (x64):** unpack `nibbles-<version>-linux-x64.tar.gz` and run `./nibbles`.
+- **Windows (x64):** run `Nibbles-win-x64-Setup.exe`. It installs for you alone (no administrator), adds Nibbles to the Start
+  menu and keeps it up to date. Or unzip `Nibbles-win-x64-portable.zip` anywhere and run `nibbles.exe`.
+- **Linux (x64):** unpack `Nibbles-linux-x64.tar.gz` and run `./nibbles`.
+
+.NET comes with it. Nothing is signed yet, so Windows SmartScreen may warn ("More info", then "Run anyway").
+
+### Updates
+
+Nibbles asks GitHub for the list of releases when it starts and once a day, sending nothing but its name and version. The
+installed copy downloads a newer one, checks it against the release's SHA-256, and installs it when you close Nibbles or
+press "Restart to update" in the status bar. The portable and Linux copies only say that one is out. Turn the checks off in
+Settings; Help, Check for Updates asks at once.
 
 ## What it does
 
@@ -45,8 +54,8 @@ dotnet run --project src/Nibbles.App                 # run
 dotnet run --project src/Nibbles.App -- <folder|file>   # open a folder, or a file and its folder
 dotnet test Nibbles.slnx                             # the tests
 dotnet publish src/Nibbles.App -c Release            # a self-contained, ahead-of-time compiled build for this system
-./scripts/package.ps1                                # the same, packed: artifacts/package/nibbles-<version>-win-x64.zip
-./scripts/package.ps1 -Runtime linux-x64             # for Linux, also from Windows: nibbles-<version>-linux-x64.tar.gz
+./scripts/package.ps1                                # the installer, portable zip and update files, in artifacts/package/win-x64/release
+./scripts/package.ps1 -Runtime linux-x64             # for Linux, also from Windows: Nibbles-linux-x64.tar.gz
 ```
 
 On Linux, unpack the `.tar.gz` and run `./nibbles`. It needs an X11 or XWayland desktop and the fonts and libraries any
@@ -54,6 +63,10 @@ desktop has (fontconfig, libICE, libSM); settings go to `~/.config/Nibbles`.
 
 `.github/workflows/ci.yml` builds and tests every push to main and every pull request on Windows and on Ubuntu, and checks
 that the package still publishes on each.
+
+To release: set the version in `Directory.Build.props`, give it a section in `CHANGELOG.md`, push, tag `v<version>`, and run
+`.github/workflows/release.yml` from the tag (its dry run, the default, publishes nothing). To try an update before that,
+`NIBBLES_RELEASES` names another list of releases (HTTPS, or this computer).
 
 If a copy of Nibbles is running it locks the Debug build; test with `-c Release` meanwhile.
 

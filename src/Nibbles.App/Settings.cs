@@ -53,6 +53,12 @@ internal sealed class Settings
     /// <summary>Whether connections' passwords may be kept unencrypted where no keyring runs; asked the first time one would be.</summary>
     public bool PlainSecrets { get; set; }
 
+    /// <summary>Whether GitHub is asked for newer releases, at start and once a day.</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
+    /// <summary>The version being installed as the last window closed, for the next start to say how it went.</summary>
+    public string? InstallingUpdate { get; set; }
+
     public static Settings Load()
     {
         try

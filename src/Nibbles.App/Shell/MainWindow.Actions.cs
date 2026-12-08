@@ -216,6 +216,8 @@ internal sealed partial class MainWindow
 
         public AppAction ReleaseNotes { get; } = new("Release Notes", null, () => w.OpenWeb(Product.Releases));
 
+        public AppAction CheckForUpdates { get; } = new("Check for Updates", null, () => w.updates.CheckNow());
+
         public AppAction ReportProblem { get; } = new("Report a Problem…", null, () => w.OpenWeb(Product.Issues));
 
         public AppAction Terminal { get; } = new("Terminal", Shortcuts.Terminal, () => w.tools.Toggle(ToolWindowIds.Terminal))
@@ -392,7 +394,7 @@ internal sealed partial class MainWindow
             QuickInfo, Complete, FoldAll, UnfoldAll, NewConnection,
             MoveLineUp, MoveLineDown, DuplicateLine, DeleteLine, JoinLines, ToggleCase, LineComment, BlockComment,
             NextOccurrence, AllOccurrences, CaretAbove, CaretBelow, ColumnMode, MatchBracket,
-            ZoomIn, ZoomOut, ZoomReset, Whitespace, VimKeys, SwitchTab, SwitchTabBack, PinTab, NextProblem, PreviousProblem, ReleaseNotes, ReportProblem, About, Exit,
+            ZoomIn, ZoomOut, ZoomReset, Whitespace, VimKeys, SwitchTab, SwitchTabBack, PinTab, NextProblem, PreviousProblem, CheckForUpdates, ReleaseNotes, ReportProblem, About, Exit,
         ];
 
         private IReadOnlyList<AppAction>? all;

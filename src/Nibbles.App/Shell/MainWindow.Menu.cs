@@ -84,7 +84,7 @@ internal sealed partial class MainWindow
             Item("Minimize", () => WindowState = WindowState.Minimized),
             Item(WindowState == WindowState.Maximized ? "Restore" : "Maximize", () => OnMaximize(this, new RoutedEventArgs())),
             .. OpenTabItems()]));
-        menu.Items.Add(Sub("Help", Entry(a.ReleaseNotes), Entry(a.ReportProblem), null, Entry(a.About)));
+        menu.Items.Add(Sub("Help", Entry(a.CheckForUpdates), Entry(a.ReleaseNotes), Entry(a.ReportProblem), null, Entry(a.About)));
         return menu;
     }
 
@@ -133,7 +133,7 @@ internal sealed partial class MainWindow
         StatusBar.Said = settings.WordWrap ? "Word wrap on" : "Word wrap off";
     }
 
-    private void ShowSettings() => _ = new SettingsWindow(settings, SetTheme, SetAppearance, SetFontSize, modes.ToggleWhitespace, modes.ToggleVim).ShowDialog(this);
+    private void ShowSettings() => _ = new SettingsWindow(settings, SetTheme, SetAppearance, SetFontSize, modes.ToggleWhitespace, modes.ToggleVim, updates.SettingChanged).ShowDialog(this);
 
     private void SetTheme(string theme)
     {

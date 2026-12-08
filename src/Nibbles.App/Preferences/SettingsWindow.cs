@@ -7,7 +7,7 @@ namespace Nibbles.App.Preferences;
 /// <summary>The settings: theme, font size, and which version this is.</summary>
 internal sealed class SettingsWindow : DialogWindow
 {
-    public SettingsWindow(Settings settings, Action<string> theme, Action<string> appearance, Action<double> fontSize, Action whitespace, Action vim) : base("Settings", PopupFrame.Narrow)
+    public SettingsWindow(Settings settings, Action<string> theme, Action<string> appearance, Action<double> fontSize, Action whitespace, Action vim, Action updates) : base("Settings", PopupFrame.Narrow)
     {
         ComboBox themes = new() { ItemsSource = Themes.Palettes.Select(p => p.Name).ToList(), SelectedItem = Themes.Find(settings.Theme).Name };
         themes.SelectionChanged += (_, _) => theme((string)themes.SelectedItem!);
@@ -63,6 +63,13 @@ internal sealed class SettingsWindow : DialogWindow
             settings.DeleteUnasked = unasked.IsChecked == true;
             settings.Save();
         };
+        CheckBox newer = new() { Content = "Check for new versions", IsChecked = settings.CheckForUpdates };
+        newer.IsCheckedChanged += (_, _) =>
+        {
+            settings.CheckForUpdates = newer.IsChecked == true;
+            settings.Save();
+            updates();
+        };
         TextBlock themesNote = FormRows.Note(Themes.Problems.Count == 0
             ? "Put a palette file (.json) there to add a theme."
             : string.Join(Environment.NewLine, Themes.Problems));
@@ -80,6 +87,7 @@ internal sealed class SettingsWindow : DialogWindow
                 FormRows.Row("Local history", versions, FormRows.Note($"Kept on this computer for {FileHistory.Days} days.")),
                 FormRows.Row("Open folders", folders),
                 Deleting(unasked),
+                FormRows.Row("Updates", newer, FormRows.Note("Asks GitHub for the list of releases, at start and once a day.")),
                 FormRows.Row("Version", new TextBlock { Text = Product.Version })),
             Buttons.Of("Close", Close));
     }

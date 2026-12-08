@@ -1,7 +1,35 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-08)
 
+For Windows and Linux (x64).
+
+### Downloads
+
+- `Nibbles-win-x64-Setup.exe`: the installer for Windows. It installs for you alone, asks for no administrator, and keeps
+  itself up to date.
+- `Nibbles-win-x64-portable.zip`: unzip anywhere and run `nibbles.exe`. It says when a newer version is out.
+- `Nibbles-linux-x64.tar.gz`: unpack and run `./nibbles`. It needs an X11 or XWayland desktop. It says when a newer
+  version is out.
+
+Nothing else to install: .NET comes with it. The programs are not signed, so Windows SmartScreen may warn ("More info",
+then "Run anyway"). Coming from 0.1.0: settings and saved connections are kept; delete the old unzipped folder.
+
+`git` and `ssh` are used from your PATH where you have them.
+
+### Known to be wrong
+
+- Menus and flyouts have no shadow.
+- A huge one-line file takes a lot of memory (about 560 MB).
+- Copy password on Linux uses the ordinary clipboard, which a clipboard manager may keep in its history (Windows' is kept
+  out of it). It is cleared after 30 seconds.
+- On Linux only start-up, the session and saved passwords have been seen working; the terminal, Git, the language servers
+  and connections there have not.
+
+### New since 0.1.0
+
+- Updates: Nibbles asks GitHub for newer releases at start and once a day (a setting turns it off; Help, Check for
+  Updates asks now). The installed copy downloads one, checks it, and installs it when closed or on "Restart to update".
 - F5 runs the script in front, or what is selected in it.
 - A save no longer fails when another program (Git, a virus scanner) has the file open for a moment.
 - A long signature wraps in the completion card and the hover.

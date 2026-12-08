@@ -142,6 +142,19 @@ from Passenger: sticky lines are ours (it has none), and the find bar and comple
   counted as one. Passenger keeps 5 days of activity over a whole workspace. Restoring is one version of one file, in
   the editor, so Ctrl+Z takes it back.
 
+### Updates (2026-12-08)
+
+As Passenger: GitHub's list of releases, drafts and pre-releases never offered; Velopack on Windows with full packages
+checked against the feed's SHA-256; installed as the app closes or on a restart asked for, held back while another window
+runs; a copy that is not installed only says a newer one is out. Different:
+
+- **Update.exe is started by Velopack itself,** not by a batch file that tries three times. Where it fails, the next start
+  says the version was not installed and offers it again.
+- **Linux only says a newer release is out.** Passenger swaps its installed folder itself; Nibbles has no install script
+  there and has been seen little on Linux.
+- **No marking of security releases,** and nothing read from Velopack's log.
+- **Each window is a process of its own here,** so each looks for itself; the last one closed installs.
+
 ## Proposed order
 
 1. The headless harness with `--screenshot` and `--hover`, and a test for each fault already found by hand.

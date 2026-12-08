@@ -33,6 +33,7 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
 | `Scripts/` | the shells a script or a terminal runs in |
 | `History/` | the versions Local History keeps (`FileHistory`) |
 | `State/` | the session: the window's layout and each folder's tabs; where all of it is kept (`DataFolder`, moved by `NIBBLES_HOME`) |
+| `Updates/` | the list of releases and the download of their files (`Releases`) |
 | `Lsp/` | the language servers: the connection, the session, the servers and their install, a hover's Markdown |
 | `Theming/` | palettes, the colours worked out from them (`ThemeBuilder`), and `BrushKeys` |
 
@@ -87,6 +88,7 @@ The window does none of a feature's work. A feature that is only a view (`Welcom
 | `Docking/` | `ToolHost` | | the tool windows: each a `ToolWindow` (id in `ToolWindowIds`, title, icon, view, header buttons, place); the `Stripe` (side windows at its top, bottom ones at its foot), the side panel's `ToolPane` and the bottom panel (one window at a time, at the height it was left at) are made from them |
 | `LanguageServers/` | `LanguageServersController` | `ILanguageServersHost` | a file's server, installing one, definitions, rename, format |
 | `Shell/` | `TabsController` | `ITabsHost` | the window: layout, the tab bar, menus, the command palette, the status bar, session |
+| `Updates/` | `UpdatesController` | `IUpdatesHost` | looking for a newer release, downloading it and installing it on close (`VelopackUpdater`); one status bar item |
 | `PathBar/` | `PathBarController` | `IPathBarHost` | the breadcrumbs over the editor and their menus |
 | `Welcome/`, `Preferences/` | | | the welcome page, the settings window |
 
