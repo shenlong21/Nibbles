@@ -75,6 +75,30 @@ internal sealed class ProblemsController
         Show();
     }
 
+    /// <summary>Goes to the current file's next problem after the caret (or the previous before it), round from the end to
+    /// the start, and tells it in a card there.</summary>
+    public void Step(int by)
+    {
+        if (host.Current is not { } tab)
+        {
+            return;
+        }
+        List<Diagnostic> found = [.. tab.Problems.OrderBy(problem => problem.Line).ThenBy(problem => problem.Column)];
+        if (found.Count == 0)
+        {
+            host.Say("No problems have been found in this file.");
+            return;
+        }
+        (int Line, int Column) caret = (tab.Editor.CaretPosition.Line + 1, tab.Editor.CaretPosition.Column + 1);
+        Diagnostic next = by > 0
+            ? found.FirstOrDefault(problem => (problem.Line, problem.Column).CompareTo(caret) > 0) ?? found[0]
+            : found.LastOrDefault(problem => (problem.Line, problem.Column).CompareTo(caret) < 0) ?? found[^1];
+        // The caret goes to its start, with nothing selected, so that the next press goes on from there.
+        tab.Go(next.Line, next.Column, 0);
+        tab.Hover.ShowAtCaret();
+        host.Say(next.Message);
+    }
+
     /// <summary>Problems has come into view: the list takes the keys.</summary>
     public void Opened() => view.FocusList();
 

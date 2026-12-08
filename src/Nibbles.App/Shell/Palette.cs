@@ -29,6 +29,7 @@ internal sealed class Palette : Border
     private IReadOnlyList<Choice> choices = [];
     private bool matchNote;
     private bool picked;
+    private string filtered = string.Empty;
 
     protected override Type StyleKeyOverride => typeof(Border);
 
@@ -58,7 +59,15 @@ internal sealed class Palette : Border
                 : row;
         });
 
-        typed.TextChanged += (_, _) => Filter();
+        // The field says its text changed a moment after it did, also after Open cleared it: filtering again then would
+        // undo the choice made since.
+        typed.TextChanged += (_, _) =>
+        {
+            if ((typed.Text ?? string.Empty) != filtered)
+            {
+                Filter();
+            }
+        };
         typed.AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         ListKeys.Search(typed, list, PickChosen);
         ListKeys.Act(list, new ListActs { Enter = PickChosen, Click = PickChosen });
@@ -66,6 +75,7 @@ internal sealed class Palette : Border
         {
             if (popup == this)
             {
+                Switching = false;
                 Closed?.Invoke(picked);
             }
         };
@@ -81,6 +91,7 @@ internal sealed class Palette : Border
         matchNote = searchNote;
         typed.PlaceholderText = placeholder;
         typed.Text = string.Empty;
+        Switching = false;
         Filter();
         picked = false;
         layer.Show(this, under);
@@ -94,6 +105,35 @@ internal sealed class Palette : Border
         Filter();
     }
 
+    /// <summary>Whether the list is the tab switcher: Ctrl is held, Tab moves on, and letting Ctrl go picks.</summary>
+    public bool Switching { get; private set; }
+
+    /// <summary>Opens the list of tabs with the one before chosen.</summary>
+    public void Switch(IReadOnlyList<Choice> tabs, int by)
+    {
+        Open("Switch to a tab", tabs, searchNote: false);
+        Switching = true;
+        Step(by);
+    }
+
+    /// <summary>Moves the choice on, round from the end to the start.</summary>
+    public void Step(int by)
+    {
+        if (list.ItemCount > 0)
+        {
+            list.SelectedIndex = (list.SelectedIndex + by + list.ItemCount) % list.ItemCount;
+            list.ScrollIntoView(list.SelectedIndex);
+        }
+    }
+
+    public void PickChosen()
+    {
+        if (list.SelectedItem is Choice choice)
+        {
+            Pick(choice);
+        }
+    }
+
     public void Close()
     {
         if (layer.Open == this)
@@ -104,6 +144,7 @@ internal sealed class Palette : Border
 
     private void Filter()
     {
+        filtered = typed.Text ?? string.Empty;
         string text = typed.Text?.Trim() ?? string.Empty;
         List<Choice> shown = text.Length == 0
             ? [.. choices.Where(choice => !choice.Hidden).Take(Most)]
@@ -125,14 +166,6 @@ internal sealed class Palette : Border
                 e.Handled = true;
                 Close();
                 break;
-        }
-    }
-
-    private void PickChosen()
-    {
-        if (list.SelectedItem is Choice choice)
-        {
-            Pick(choice);
         }
     }
 

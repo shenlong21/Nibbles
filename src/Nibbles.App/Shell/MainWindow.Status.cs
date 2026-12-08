@@ -1,5 +1,7 @@
 using Avalonia.Controls;
 using Nibbles.Core.Files;
+using Nibbles.Core.Text;
+using Nibbles.Editor;
 
 using Nibbles.App.Docking;
 
@@ -28,7 +30,7 @@ internal sealed partial class MainWindow
         modeStatus = StatusBar.Add("Editor mode: click to leave column selection and overwrite", click: () => modes.Leave());
         caretStatus = StatusBar.Add("Go to line", Shortcuts.GoToLine, GoToLine);
         eolStatus = StatusBar.Add("Line endings: click to change", click: ChooseLineEnding);
-        encodingStatus = StatusBar.Add("Encoding the file is saved in");
+        encodingStatus = StatusBar.Add("Encoding: click to change", click: ChooseEncoding);
         indentStatus = StatusBar.Add("Indentation: click to change", click: ChooseIndentation);
         languageStatus = StatusBar.Add("Language");
     }
@@ -95,14 +97,50 @@ internal sealed partial class MainWindow
             return;
         }
         MenuFlyout menu = new() { Placement = PlacementMode.TopEdgeAlignedRight };
+        menu.Items.Add(MenuChoice.Of("As the file is", tab.IndentOverride is null, () =>
+        {
+            tab.IndentOverride = null;
+            ShowDocument();
+        }));
         foreach ((string name, bool tabs, int size) in new[] { ("Tabs", true, 4), ("2 spaces", false, 2), ("4 spaces", false, 4), ("8 spaces", false, 8) })
         {
-            menu.Items.Add(MenuChoice.Of(name, name == indentStatus.Text, () =>
+            menu.Items.Add(MenuChoice.Of(name, tab.IndentOverride == (tabs, size), () =>
             {
                 tab.IndentOverride = (tabs, size);
                 ShowDocument();
             }));
         }
+        menu.Items.Add(new Separator());
+        // Spaces to tabs counts a tab as the width the file is read with.
+        int width = tab.Editor.Indent.Size;
+        foreach ((string name, bool tabs) in new[] { ("Convert Indentation to Spaces", false), ("Convert Indentation to Tabs", true) })
+        {
+            menu.Items.Add(ListMenus.Item(name, () =>
+            {
+                tab.ConvertIndentation(tabs, width);
+                ShowDocument();
+            }, enabled: !tab.Editor.IsReadOnly));
+        }
         menu.ShowAt(indentStatus);
     }
+
+    private void ChooseEncoding()
+    {
+        if (Active is not { } tab)
+        {
+            return;
+        }
+        MenuFlyout menu = new() { Placement = PlacementMode.TopEdgeAlignedRight };
+        menu.Items.Add(ListMenus.Sub("Reopen as", Encodings(tab, tab.ReopenAs)));
+        menu.Items.Add(ListMenus.Sub("Save as", Encodings(tab, tab.SaveAs)));
+        menu.ShowAt(encodingStatus);
+    }
+
+    private IEnumerable<Control?> Encodings(EditorTab tab, Action<System.Text.Encoding> use) => TextFile.Encodings.Select(encoding =>
+        ListMenus.Item(TextFile.NameOf(encoding), () =>
+        {
+            use(encoding);
+            ShowDocument();
+            ShowProblem();
+        }));
 }

@@ -51,6 +51,7 @@ internal sealed partial class MainWindow
                     tab.Editor.CaretOffset = open.Caret;
                     tab.Previewing = open.Preview && tab.IsMarkdown;
                     tab.ScrollToCaretWhenShown();
+                    tab.Pinned = open.Pinned;
                 }
             }
         }
@@ -69,7 +70,7 @@ internal sealed partial class MainWindow
         {
             return;
         }
-        List<OpenTab> open = [.. tabBar.All.OfType<EditorTab>().Select(tab => new OpenTab(tab.Path, tab.Editor.CaretOffset, tab.Previewing))];
+        List<OpenTab> open = [.. tabBar.All.OfType<EditorTab>().Select(tab => new OpenTab(tab.Path, tab.Editor.CaretOffset, tab.Previewing, tab.Pinned))];
         session.Remember(Folder, new FolderState(open, Active?.Path));
         bool normal = WindowState == WindowState.Normal;
         session.Layout = new WindowLayout(

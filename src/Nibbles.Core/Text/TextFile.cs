@@ -28,25 +28,50 @@ public sealed class TextFile
 
     public string Path { get; }
 
-    public Encoding Encoding { get; }
+    /// <summary>What the next save writes in.</summary>
+    public Encoding Encoding { get; set; }
 
-    public string EncodingName => Encoding.CodePage switch
+    public string EncodingName => NameOf(Encoding);
+
+    /// <summary>The encodings a file can be read again or saved in.</summary>
+    public static IReadOnlyList<Encoding> Encodings { get; } =
+    [
+        Utf8, new UTF8Encoding(true, true), new UnicodeEncoding(false, true, true), new UnicodeEncoding(true, true, true),
+        CodePagesEncodingProvider.Instance.GetEncoding(1252, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback)!,
+    ];
+
+    public static string NameOf(Encoding encoding) => encoding.CodePage switch
     {
-        65001 => Encoding.GetPreamble().Length > 0 ? "UTF-8 BOM" : "UTF-8",
+        65001 => encoding.GetPreamble().Length > 0 ? "UTF-8 BOM" : "UTF-8",
         1200 => "UTF-16 LE",
         1201 => "UTF-16 BE",
         12000 => "UTF-32 LE",
         1252 => "Windows-1252",
-        _ => Encoding.WebName,
+        _ => encoding.WebName,
     };
 
-    /// <summary>Reads a file. Line endings are part of the text, so they survive as they are.</summary>
-    /// <exception cref="InvalidDataException">The file is not text.</exception>
-    public static (TextFile File, string Text) Load(string path)
+    /// <summary>Reads a file, in the encoding it shows it is in, or in the one named. Line endings are part of the text, so
+    /// they survive as they are.</summary>
+    /// <exception cref="InvalidDataException">The file is not text, or not text in the encoding named.</exception>
+    public static (TextFile File, string Text) Load(string path, Encoding? named = null)
     {
         byte[] bytes = System.IO.File.ReadAllBytes(path);
-        (Encoding encoding, string text) = Decode(bytes);
+        (Encoding encoding, string text) = named is null ? Decode(bytes) : (named, DecodeAs(bytes, named));
         return (new TextFile(path, encoding, bytes), text);
+    }
+
+    private static string DecodeAs(byte[] bytes, Encoding encoding)
+    {
+        byte[] mark = encoding.GetPreamble();
+        int skip = mark.Length > 0 && bytes.AsSpan().StartsWith(mark) ? mark.Length : 0;
+        try
+        {
+            return encoding.GetString(bytes, skip, bytes.Length - skip);
+        }
+        catch (DecoderFallbackException)
+        {
+            throw new InvalidDataException($"The file is not {NameOf(encoding)} text.");
+        }
     }
 
     /// <summary>Whether the file on disk differs from what was last read or written. A deleted file has changed.</summary>

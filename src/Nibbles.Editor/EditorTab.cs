@@ -195,6 +195,64 @@ public sealed partial class EditorTab : ITab
 
     public string EncodingName => file.EncodingName;
 
+    /// <summary>The encoding the person chose to read and keep the file in, over what its bytes suggest.</summary>
+    private Encoding? chosen;
+
+    /// <summary>Reads the file again as <paramref name="encoding"/>; edits not yet saved are saved first, and where they
+    /// cannot be, nothing is read.</summary>
+    public void ReopenAs(Encoding encoding)
+    {
+        Save();
+        if (Dirty)
+        {
+            return;
+        }
+        chosen = encoding;
+        Reload();
+    }
+
+    /// <summary>Writes the file in <paramref name="encoding"/>, now and from here on.</summary>
+    public void SaveAs(Encoding encoding)
+    {
+        if (large == LargeMode.InPieces)
+        {
+            return;
+        }
+        chosen = encoding;
+        file.Encoding = encoding;
+        Dirty = true;
+        Save();
+    }
+
+    /// <summary>Writes every line's indentation in tabs or spaces, as one step to undo.</summary>
+    public void ConvertIndentation(bool toTabs, int size)
+    {
+        string text = Editor.Text;
+        string converted = Nibbles.Core.Text.Indentation.Convert(text, toTabs, size);
+        if (converted != text && !Editor.IsReadOnly)
+        {
+            int line = Editor.CaretPosition.Line;
+            Editor.Document.SetText(converted, Editor.Selections);
+            Go(line + 1, 1, 0);
+        }
+        IndentOverride = (toTabs, size);
+    }
+
+    public bool Pinned
+    {
+        get => pinned;
+        set
+        {
+            if (pinned != value)
+            {
+                pinned = value;
+                PropertyChanged?.Invoke(this, new(nameof(Pinned)));
+            }
+        }
+    }
+
+    private bool pinned;
+
     public string LanguageName { get; }
 
     /// <summary>Whether the editor holds text the file does not.</summary>
@@ -320,7 +378,7 @@ public sealed partial class EditorTab : ITab
         autosave.Stop();
         try
         {
-            (file, string text) = TextFile.Load(file.Path);
+            (file, string text) = TextFile.Load(file.Path, chosen);
             int caret = Editor.CaretOffset;
             LargeShape shaped = LargeText.Shape(text, IsJson, AllowsComments, showInPieces);
             Show(shaped);
@@ -345,12 +403,12 @@ public sealed partial class EditorTab : ITab
         {
             if (File.Exists(file.Path))
             {
-                (file, _) = TextFile.Load(file.Path);
+                (file, _) = TextFile.Load(file.Path, chosen);
             }
             else
             {
                 AtomicFile.Write(file.Path, ReadOnlySpan<byte>.Empty);
-                (file, _) = TextFile.Load(file.Path);
+                (file, _) = TextFile.Load(file.Path, chosen);
             }
             Dirty = true;
             Save();

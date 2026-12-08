@@ -47,6 +47,7 @@ public sealed class EditorKeyTests
         "=" => "EQUALS",
         "-" => "MINUS",
         "PageUp" => "PAGE_UP",
+        "Tab" => "TAB",
         "PageDown" => "PAGE_DOWN",
         _ => part.ToUpperInvariant(),
     }));

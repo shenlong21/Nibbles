@@ -47,6 +47,16 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
 - Problems and the terminal share a bar (`BottomView`): checked by a test and headless pictures in light. Not seen: dark,
   a narrow window, many terminal tabs, and the Copy password button of a connection's terminal.
 
+## Small everyday things (merged 2026-12-08)
+
+- Checked on Windows, headless: every test; F8 on a JSON mistake; Ctrl+Tab once and twice; pinning then Close All; the
+  list of tabs narrowed; indentation converted; a file saved as Windows-1252; pictures of the switcher, a pinned tab, the
+  tab list and the indentation menu.
+- **Not yet checked:** by hand in a real window (above all that letting Ctrl go picks), Linux, reopening in another
+  encoding, a pinned tab across a restart, and Go to File's order.
+- Fault found: the palette's field reports its cleared text late, which reset a choice made at once. The switcher's test
+  holds it.
+
 ## The rest of the menus (merged 2026-12-08)
 
 - Checked on Windows, headless: every test; a copy pasted and a cut file moved; hiding and restoring the panels; a

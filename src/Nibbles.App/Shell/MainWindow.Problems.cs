@@ -34,4 +34,6 @@ internal sealed partial class MainWindow : IProblemsHost
     }
 
     void IProblemsHost.Copy(string text) => _ = Clipboard?.SetTextAsync(text);
+
+    void IProblemsHost.Say(string text) => StatusBar.Said = text;
 }

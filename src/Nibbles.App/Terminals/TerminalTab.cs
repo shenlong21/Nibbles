@@ -18,6 +18,8 @@ internal sealed class TerminalTab : ITab
         VerticalAlignment = VerticalAlignment.Top,
     };
 
+    public bool Pinned { get; set; }
+
     public TerminalTab(TerminalHandle handle)
     {
         Handle = handle;

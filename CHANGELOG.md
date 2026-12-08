@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- F8 and Shift+F8 go to the next and previous problem in the file.
+- Ctrl+Tab switches to the tab used before, and Go to File lists the files lately used first.
+- Tabs can be pinned: they stand first, and Close All and Close Others leave them. The list of all tabs is narrowed by
+  typing.
+- The status bar's indentation can go back to the file's own and convert it to tabs or spaces; its encoding can read the
+  file again or save it as UTF-8, UTF-8 BOM, UTF-16 or Windows-1252.
+- Ctrl+Shift+Tab now switches tabs backwards; reopening a closed tab is Ctrl+Shift+T.
 - The Explorer's right-click menu has cut, copy and paste of files (Ctrl+X, C, V), copy path, find in this folder, open
   a terminal here, show in the file manager and add to `.gitignore`.
 - The menu has recent folders, the open files, maximise the bottom panel, hide all panels, release notes and report a

@@ -55,7 +55,9 @@ internal sealed partial class MainWindow
         menu.Items.Add(Sub("Navigate",
             Entry(a.GoToFile), Entry(a.GoToLine), Entry(a.MatchBracket),
             null,
-            Entry(a.NextTab), Entry(a.PreviousTab)));
+            Entry(a.NextProblem), Entry(a.PreviousProblem),
+            null,
+            Entry(a.SwitchTab), Entry(a.NextTab), Entry(a.PreviousTab)));
         menu.Items.Add(Sub("Code",
             Entry(a.QuickInfo), Entry(a.Complete), Entry(a.GoToDefinition), Entry(a.RenameSymbol), Entry(a.FormatDocument),
             null,

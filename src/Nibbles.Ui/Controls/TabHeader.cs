@@ -30,11 +30,13 @@ public sealed class TabHeader : Grid
         PathIcon cross = new() { Classes = { StyleClasses.CloseGlyph }, Data = Icons.Get(IconKeys.Close), Width = Sizes.IconTiny, Height = Sizes.IconTiny };
         Grid marks = new() { Children = { dot, cross } };
         marks.BindClass(StyleClasses.Dirty, CompiledBinding.Create<ITab, bool>(tab => tab.IsDirty), null!);
+        PathIcon pin = new() { Data = Icons.Get(IconKeys.Pin), Width = Sizes.IconTiny, Height = Sizes.IconTiny };
+        pin.Bind(IsVisibleProperty, CompiledBinding.Create<ITab, bool>(tab => tab.Pinned));
         Button closer = ToolButtons.Small(IconKeys.Close, "Close", () => close(DataContext as ITab));
         closer.Classes.Add(StyleClasses.TabClose);
         closer.Content = marks;
 
-        Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Children = { glyph, name, closer } });
+        Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Children = { glyph, name, pin, closer } });
         Children.Add(new Border { Classes = { StyleClasses.ChosenMark, StyleClasses.Foot }, Margin = Insets.TabMark });
 
         PointerPressed += (_, e) =>

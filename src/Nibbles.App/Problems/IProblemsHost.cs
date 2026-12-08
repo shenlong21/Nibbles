@@ -22,4 +22,7 @@ internal interface IProblemsHost
 
     /// <summary>Puts words on the clipboard.</summary>
     void Copy(string text);
+
+    /// <summary>Says something in the status bar.</summary>
+    void Say(string text);
 }
