@@ -330,11 +330,19 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Passenger's theme method, and Dracula
+## Themes: Passenger's, and the colours three of them borrow
 
 The way Nibbles works every colour of a theme out from a short palette, and moves each until it reads (`Nibbles.Core/Theming`), is
-ported from the theme generator of Passenger (MIT), and its default theme is Passenger's look. The Dracula theme's colours are those of
-Dracula Theme by the Dracula Theme team (MIT, https://draculatheme.com).
+ported from the theme generator of Passenger (MIT), and its default theme is Passenger's look. The other built-in themes are
+Passenger's too: Cubicle and High Contrast, which it carries, and Harbour, Sorbet, Saffron, Bonbon, Ledger, Orbit, Moss,
+Phosphor, Nocturne, Slate and Nightjar of its themes repository (https://github.com/Zaneris/passenger-themes), with their
+background pictures.
+
+Colours taken from other people's themes, each under the MIT License (its terms are above, under Passenger):
+
+- Dracula and Nocturne: Dracula Theme, Copyright (c) the Dracula Theme team (https://draculatheme.com).
+- Slate: One Dark Pro, Copyright (c) Binaryify (https://github.com/Binaryify/OneDark-Pro).
+- Nightjar: Night Owl, Copyright (c) 2018 Sarah Drasner (https://github.com/sdras/night-owl-vscode-theme).
 
 ## Language servers (not distributed with Nibbles)
 

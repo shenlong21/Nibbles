@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "name": "Slate",
+  "description": "A soft blue-grey with lilac keywords and sage strings. The colours of One Dark Pro by Binaryify (MIT).",
+  "tabs": "rounded",
+  "italicComments": true,
+  "dark": {
+    "ground": "#282C34", "text": "#ABB2BF", "muted": "#9198A6", "accent": "#4D78CC", "glance": "#528BFF",
+    "red": "#E06C75", "orange": "#D19A66", "yellow": "#E5C07B", "green": "#98C379", "cyan": "#56B6C2",
+    "blue": "#61AFEF", "purple": "#C678DD", "pink": "#C678DD", "comment": "#7F848E", "member": "#E06C75",
+    "override": {
+      "frame": "#21252B", "panel": "#21252B", "field": "#1D1F23", "popup": "#21252B", "titleBar": "#282C34",
+      "row": "#2C313A"
+    }
+  },
+  "code": {
+    "keyword": "purple", "string": "green", "escape": "cyan", "number": "orange", "type": "yellow",
+    "struct": "yellow", "method": "blue", "member": "member", "event": "purple", "tag": "red",
+    "attribute": "orange", "heading": "red"
+  }
+}

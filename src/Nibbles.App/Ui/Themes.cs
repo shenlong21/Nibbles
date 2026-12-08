@@ -174,14 +174,15 @@ internal static class Themes
         {
             ThemeColours colours = isDark ? dark : light;
             bool italic = (isDark || current.Light is not null ? current : Find(Default)).ItalicComments;
-            using StreamReader reader = new(new MemoryStream(Encoding.UTF8.GetBytes(TextMateJson(colours.Syntax, italic))));
+            using StreamReader reader = new(new MemoryStream(Encoding.UTF8.GetBytes(TextMateJson(colours, italic))));
             Syntaxes[isDark] = known = ThemeReader.ReadThemeSync(reader);
         }
         return known;
     }
 
-    private static string TextMateJson(IReadOnlyDictionary<string, Colour> s, bool italicComments)
+    private static string TextMateJson(ThemeColours colours, bool italicComments)
     {
+        IReadOnlyDictionary<string, Colour> s = colours.Syntax;
         using MemoryStream stream = new();
         using (Utf8JsonWriter json = new(stream))
         {
@@ -239,6 +240,15 @@ internal static class Themes
             Rule(["markup.underline.link"], "link");
             Rule(["markup.bold"], string.Empty, "bold");
             Rule(["markup.italic"], string.Empty, "italic");
+            foreach ((string scope, Colour own) in colours.Scopes)
+            {
+                json.WriteStartObject();
+                json.WriteString("scope", scope);
+                json.WriteStartObject("settings");
+                json.WriteString("foreground", own.ToString());
+                json.WriteEndObject();
+                json.WriteEndObject();
+            }
             json.WriteEndArray();
             json.WriteEndObject();
         }

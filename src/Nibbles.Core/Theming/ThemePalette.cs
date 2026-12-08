@@ -13,19 +13,22 @@ public sealed record PaletteVariant(
     IReadOnlyDictionary<string, Colour> Hues,
     IReadOnlyDictionary<string, Fill> Overrides)
 {
-    /// <summary>The hue names a palette gives (the last four are optional).</summary>
-    public static readonly string[] HueNames = ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink", "comment", "member", "string"];
+    /// <summary>The hue names a palette gives (member, string, number and method are optional).</summary>
+    public static readonly string[] HueNames = ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink", "comment", "member", "string", "number", "method"];
 
     /// <summary>The colours a palette may fix instead of having them worked out.</summary>
     public static readonly string[] OverridableRoles =
         ["frame", "panel", "field", "list", "button", "popup", "popupBorder", "fieldBorder", "divider", "titleBar", "popupCrown", "popupShadow", "tile", "tileBorder", "chip", "chipIcon",
          "icon", "hover", "row", "chosenMark", "stripe", "stripeIcon", "textSelection"];
 
-    /// <summary>A hue by name; one a palette leaves out is borrowed from a neighbour (string from green, member from blue).</summary>
+    /// <summary>A hue by name; one a palette leaves out is borrowed from a neighbour (string from green, member from blue,
+    /// number from purple, method from yellow).</summary>
     public Colour Hue(string name) =>
         Hues.TryGetValue(name, out Colour found) ? found
         : name == "string" ? Hues["green"]
         : name == "member" ? Hues["blue"]
+        : name == "number" ? Hues["purple"]
+        : name == "method" ? Hues["yellow"]
         : throw new PaletteException($"The palette has no hue \"{name}\".");
 }
 
@@ -38,10 +41,12 @@ public readonly record struct Fill(Colour First, Colour? Second = null)
 }
 
 /// <summary>A theme: a name and a palette for each of its variants, and which hue the code's kinds take. A palette with no
-/// light variant leaves its light mode to the default palette.</summary>
+/// light variant leaves its light mode to the default palette.
+/// <paramref name="HighContrast"/> holds every word to 7:1 and every mark to 4.5:1. <paramref name="Scopes"/> gives a TextMate
+/// scope a hue of its own, over the code's (a Markdown heading, a JSON key).</summary>
 public sealed record ThemePalette(
     string Name, string Description, PaletteVariant Dark, PaletteVariant? Light, IReadOnlyDictionary<string, string> Code, bool ItalicComments,
-    bool FlatTabs)
+    bool FlatTabs, bool HighContrast, IReadOnlyDictionary<string, string> Scopes)
 {
     public static readonly string[] CodeRoles =
         ["keyword", "string", "escape", "number", "type", "struct", "method", "member", "event", "tag", "attribute", "heading"];
@@ -102,8 +107,24 @@ public sealed record ThemePalette(
         {
             throw new PaletteException("\"tabs\" is \"rounded\" or \"flat\".");
         }
+        string contrast = Text(obj, "contrast") ?? "normal";
+        if (contrast is not ("normal" or "high"))
+        {
+            throw new PaletteException("\"contrast\" is \"normal\" or \"high\".");
+        }
+        Dictionary<string, string> scopes = [];
+        if (obj["scopes"] is JsonObject named)
+        {
+            foreach ((string scope, JsonNode? hue) in named)
+            {
+                string chosen = hue?.GetValue<string>() ?? string.Empty;
+                scopes[scope] = PaletteVariant.HueNames.Contains(chosen)
+                    ? chosen
+                    : throw new PaletteException($"\"scopes\".\"{scope}\" names a hue \"{chosen}\" the palette does not have.");
+            }
+        }
         return new ThemePalette(name, Text(obj, "description") ?? string.Empty, dark, light, code, obj["italicComments"]?.GetValue<bool>() ?? false,
-            tabs == "flat");
+            tabs == "flat", contrast == "high", scopes);
     }
 
     private static string? Text(JsonObject obj, string key) => obj[key] is JsonValue value && value.TryGetValue(out string? text) ? text : null;
@@ -121,7 +142,7 @@ public sealed record ThemePalette(
         Dictionary<string, Colour> hues = [];
         foreach (string hue in PaletteVariant.HueNames)
         {
-            bool optional = hue is "member" or "string";
+            bool optional = hue is "member" or "string" or "number" or "method";
             if (part.ContainsKey(hue))
             {
                 hues[hue] = ReadColour(part, hue, where);

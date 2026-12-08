@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "name": "Saffron",
+  "description": "Ink-dark slate with saffron and tangerine; by day the same on chalk.",
+  "tabs": "rounded",
+  "italicComments": true,
+  "scopes": {
+    "support.type.property-name.json": "orange", "entity.name.tag.localname.xml": "orange",
+    "entity.other.attribute-name.localname.xml": "yellow"
+  },
+  "dark": {
+    "ground": "#0E1219", "text": "#C4C2BA", "muted": "#8E939D", "accent": "#E8B04D", "glance": "#E8B04D",
+    "red": "#F0717A", "orange": "#FF9442", "yellow": "#FFB65A", "green": "#A8D553", "cyan": "#95E3C8",
+    "blue": "#5CBDF7", "purple": "#D3A9FC", "pink": "#F29668", "comment": "#646B78", "member": "#F07A7F",
+    "override": {
+      "frame": "#060910", "panel": "#161A21", "field": "#0B0F16", "list": "#0A0E14", "button": "#1D2128",
+      "popup": "#1C2027", "popupBorder": "#33373C", "fieldBorder": "#686B70", "divider": "#060910",
+      "titleBar": ["#1D1819", "#372D24"], "popupCrown": ["#E8B04D", "#ABDAB2"], "popupShadow": "#80000000",
+      "tile": "#12161D", "tileBorder": "#21242B", "chip": "#423B30", "chipIcon": "#D8B985", "icon": "#A9AAAC",
+      "hover": "#14DBDAD5", "row": "#423B30", "chosenMark": "#E8B04D", "stripe": "#3B3225",
+      "stripeIcon": "#D8B985", "textSelection": "#253F53"
+    }
+  },
+  "light": {
+    "ground": "#FBFBFA", "text": "#575F66", "muted": "#5F676E", "accent": "#B86E00", "glance": "#B86E00",
+    "red": "#D2464D", "orange": "#D96A1E", "yellow": "#B0780F", "green": "#5E8A00", "cyan": "#2A9A7E",
+    "blue": "#2B85CC", "purple": "#8B5CC0", "pink": "#C9622E", "comment": "#80868D", "member": "#D2464D",
+    "override": {
+      "frame": "#E2E2E1", "panel": "#F1F1F0", "field": "#FBFBFA", "list": "#FBFBFA", "button": "#FBFBFA",
+      "popup": "#FBFBFA", "popupBorder": "#DFE0E1", "fieldBorder": "#888A8B", "divider": "#D5D5D4",
+      "titleBar": ["#E3D8D2", "#DAD0C2"], "popupCrown": ["#B86E00", "#5C936E"], "popupShadow": "#2E000000",
+      "tile": "#F6F6F5", "tileBorder": "#E5E6E6", "chip": "#E9DCCF", "chipIcon": "#8D6946", "icon": "#5B636A",
+      "hover": "#12575F66", "row": "#E9DCCF", "chosenMark": "#A06012", "stripe": "#DBCBBB",
+      "stripeIcon": "#8D6946", "textSelection": "#D0E1F1"
+    }
+  },
+  "code": {
+    "keyword": "orange", "string": "green", "escape": "cyan", "number": "purple", "type": "blue",
+    "struct": "blue", "method": "yellow", "member": "member", "event": "pink", "tag": "blue",
+    "attribute": "yellow", "heading": "orange"
+  }
+}

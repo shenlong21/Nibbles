@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "name": "Sorbet",
+  "description": "Soft pastels on a dusky plum by night and a pale lavender paper by day, round as a scoop.",
+  "tabs": "rounded",
+  "italicComments": true,
+  "scopes": { "markup.heading": "pink", "markup.inline.raw": "cyan" },
+  "dark": {
+    "ground": "#1C1B29", "text": "#D2D8F2", "muted": "#A4AAC8", "accent": "#C3A2F5", "glance": "#F5BE8A",
+    "red": "#F28AA6", "orange": "#F7B08A", "yellow": "#F3DCAA", "green": "#A4DFA0", "cyan": "#92DDD1",
+    "blue": "#8DB2F7", "purple": "#C7A8F5", "pink": "#F2C0E2", "comment": "#7F84A0", "member": "#B6BEFA",
+    "override": {
+      "frame": "#13121F", "panel": "#242332", "field": "#191826", "list": "#171624", "button": "#2B2A3A",
+      "popup": "#2A2938", "popupBorder": "#424252", "fieldBorder": "#727384", "divider": "#13121F",
+      "titleBar": ["#2E2940", "#3C3344"], "popupCrown": "#424252", "popupShadow": "#80000000", "tile": "#201F2D",
+      "tileBorder": "#201F2D", "chip": "#463F5C", "chipIcon": "#CABBF4", "icon": "#BBC1DD", "hover": "#14E4E8F7",
+      "row": "#463F5C", "chosenMark": "#C3A2F5", "stripe": "#3E3553", "stripeIcon": "#CABBF4",
+      "textSelection": "#3B4460"
+    }
+  },
+  "light": {
+    "ground": "#F2F2F7", "text": "#474A63", "muted": "#5E627A", "accent": "#7A38DB", "glance": "#C9550F",
+    "red": "#C8163A", "orange": "#C45410", "yellow": "#A86A08", "green": "#3A8A26", "cyan": "#12827F",
+    "blue": "#2160D8", "purple": "#7A38DB", "pink": "#B83F95", "comment": "#757A90", "member": "#4A55C9",
+    "override": {
+      "frame": "#D9D9DE", "panel": "#E8E8ED", "field": "#F9F9FE", "list": "#F9F9FE", "button": "#F9F9FE",
+      "popup": "#F9F9FE", "popupBorder": "#DADBE4", "fieldBorder": "#81828C", "divider": "#CCCCD1",
+      "titleBar": ["#CCC7E0", "#D7C2D3"], "popupCrown": "#DADBE4", "popupShadow": "#2E000000", "tile": "#EDEDF2",
+      "tileBorder": "#EDEDF2", "chip": "#D4CEED", "chipIcon": "#6247A4", "icon": "#52566E", "hover": "#12474A63",
+      "row": "#D4CEED", "chosenMark": "#7A38DB", "stripe": "#C4BCE1", "stripeIcon": "#6247A4",
+      "textSelection": "#C3D3F3"
+    }
+  },
+  "code": {
+    "keyword": "purple", "string": "green", "escape": "pink", "number": "orange", "type": "yellow",
+    "struct": "yellow", "method": "blue", "member": "member", "event": "pink", "tag": "blue",
+    "attribute": "yellow", "heading": "red"
+  }
+}

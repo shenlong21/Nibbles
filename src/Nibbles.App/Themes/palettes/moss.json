@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "name": "Moss",
+  "description": "A green-grey woodland, sage and leaf with honey strings, easy on the eye night and day.",
+  "tabs": "rounded",
+  "italicComments": true,
+  "dark": {
+    "ground": "#1D2321", "text": "#D3DCD5", "muted": "#9AA69E", "accent": "#8DBF7E", "glance": "#E7C77A",
+    "red": "#E5847A", "orange": "#E9A97D", "yellow": "#E5C890", "green": "#9CCB86", "cyan": "#86CBB8",
+    "blue": "#8EC6D8", "purple": "#C2A6D8", "pink": "#D5A0D0", "comment": "#77857D", "member": "#B9D3C0",
+    "override": {
+      "frame": "#141A18", "panel": "#252C29", "field": "#1A201E", "list": "#181E1C", "button": "#2C3430",
+      "popup": "#2B322F", "popupBorder": "#434A46", "fieldBorder": "#767D79", "divider": "#141A18",
+      "titleBar": ["#242F26", "#24322E"], "popupCrown": "#434A46", "popupShadow": "#80000000", "tile": "#212725",
+      "tileBorder": "#212725", "chip": "#3C4C3C", "chipIcon": "#ADCCA6", "icon": "#B6C1B9", "hover": "#14E4EAE6",
+      "row": "#3C4C3C", "chosenMark": "#8DBF7E", "stripe": "#324332", "stripeIcon": "#ADCCA6",
+      "textSelection": "#3C4F52"
+    }
+  },
+  "light": {
+    "ground": "#F7F8F3", "text": "#2C3530", "muted": "#56605A", "accent": "#4E7D3C", "glance": "#8C6418",
+    "red": "#B5463A", "orange": "#A2551B", "yellow": "#8C6418", "green": "#4C7A33", "cyan": "#2A7A68",
+    "blue": "#2B6E85", "purple": "#7A4F9A", "pink": "#8B428A", "comment": "#6E7A72", "member": "#3F6B57",
+    "override": {
+      "frame": "#DEDFDA", "panel": "#EDEEE9", "field": "#FEFFFA", "list": "#FEFFFA", "button": "#FEFFFA",
+      "popup": "#FEFFFA", "popupBorder": "#D9DBD6", "fieldBorder": "#858882", "divider": "#D1D2CD",
+      "titleBar": ["#CFD5C9", "#CBD3CD"], "popupCrown": "#D9DBD6", "popupShadow": "#2E000000", "tile": "#F2F3EE",
+      "tileBorder": "#F2F3EE", "chip": "#D2DBCC", "chipIcon": "#3F5C38", "icon": "#404A44", "hover": "#122C3530",
+      "row": "#D2DBCC", "chosenMark": "#487736", "stripe": "#C0CBBA", "stripeIcon": "#3F5C38",
+      "textSelection": "#CAD8DA"
+    }
+  },
+  "code": {
+    "keyword": "green", "string": "yellow", "escape": "cyan", "number": "pink", "type": "orange",
+    "struct": "orange", "method": "blue", "member": "member", "event": "purple", "tag": "green",
+    "attribute": "yellow", "heading": "green"
+  }
+}

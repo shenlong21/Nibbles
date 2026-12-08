@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "name": "Bonbon",
+  "description": "A cool grey night lit with candy pink, butter, mint and sky; round and soft.",
+  "tabs": "rounded",
+  "italicComments": false,
+  "scopes": { "markup.heading": "pink" },
+  "dark": {
+    "ground": "#23262D", "text": "#C6CCD6", "muted": "#9AA1AE", "accent": "#F27AB0", "glance": "#F27AB0",
+    "red": "#F0808C", "orange": "#F7B48C", "yellow": "#FAD48C", "green": "#A8E0A0", "cyan": "#8FE3E8",
+    "blue": "#7FC4FA", "purple": "#C3A6FF", "pink": "#F28BC2", "comment": "#727A8A", "member": "#F0A0A8",
+    "override": {
+      "frame": "#1A1C23", "panel": "#2C2F36", "field": "#20232A", "list": "#1E2128", "button": "#34373E",
+      "popup": "#32353C", "popupBorder": "#474B52", "fieldBorder": "#7C7F87", "divider": "#1A1C23",
+      "titleBar": ["#382C39", "#373449"], "popupCrown": "#474B52", "popupShadow": "#80000000", "tile": "#272A31",
+      "tileBorder": "#272A31", "chip": "#584151", "chipIcon": "#E3A1C1", "icon": "#B0B6C2", "hover": "#14DCE0E6",
+      "row": "#584151", "chosenMark": "#F27AB0", "stripe": "#513547", "stripeIcon": "#E3A1C1",
+      "textSelection": "#3E5164"
+    }
+  },
+  "light": {
+    "ground": "#FCFAFB", "text": "#3A3D45", "muted": "#5D616B", "accent": "#C22C77", "glance": "#C22C77",
+    "red": "#C23D4D", "orange": "#B0581C", "yellow": "#9A6A00", "green": "#3F8A3A", "cyan": "#14858C",
+    "blue": "#2C6FC9", "purple": "#7A4FD0", "pink": "#B8287A", "comment": "#878C96", "member": "#C23D4D",
+    "override": {
+      "frame": "#E3E1E2", "panel": "#F2F0F1", "field": "#FCFAFB", "list": "#FCFAFB", "button": "#FCFAFB",
+      "popup": "#FCFAFB", "popupBorder": "#DAD9DB", "fieldBorder": "#8A898C", "divider": "#D6D4D5",
+      "titleBar": ["#E1CED6", "#D3CDE1"], "popupCrown": "#DAD9DB", "popupShadow": "#2E000000", "tile": "#F7F5F6",
+      "tileBorder": "#F7F5F6", "chip": "#EFD3DD", "chipIcon": "#863D60", "icon": "#4B4F58", "hover": "#123A3D45",
+      "row": "#EFD3DD", "chosenMark": "#C22C77", "stripe": "#E1C0CC", "stripeIcon": "#863D60",
+      "textSelection": "#CEDCF2"
+    }
+  },
+  "code": {
+    "keyword": "pink", "string": "green", "escape": "cyan", "number": "orange", "type": "yellow",
+    "struct": "yellow", "method": "blue", "member": "member", "event": "purple", "tag": "pink",
+    "attribute": "yellow", "heading": "pink"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "name": "High Contrast",
+  "description": "Every word and edge at its clearest: words at 7 to 1, strong edges, a yellow accent by night and a deep blue by day.",
+  "tabs": "flat",
+  "italicComments": true,
+  "contrast": "high",
+  "dark": {
+    "ground": "#121212", "text": "#FFFFFF", "muted": "#E2E2E2", "accent": "#FFD400", "glance": "#00E5FF",
+    "red": "#FF7A7A", "orange": "#FFB066", "yellow": "#FFE45C", "green": "#6EF08A", "cyan": "#5CE6FF",
+    "blue": "#82B4FF", "purple": "#D9A3FF", "pink": "#FF94D2", "comment": "#B5E8B0", "member": "#BFE0FF",
+    "override": {
+      "frame": "#090909", "panel": "#1A1A1A", "field": "#0F0F0F", "list": "#0E0E0E", "button": "#212121",
+      "popup": "#202020", "popupBorder": "#9D9D9D", "fieldBorder": "#898989", "divider": "#090909",
+      "titleBar": "#090909", "popupCrown": "#9D9D9D", "popupShadow": "#80000000", "tile": "#161616",
+      "tileBorder": "#808080", "chip": "#494126", "chipIcon": "#FFE99C", "icon": "#F0F0F0", "hover": "#14FFFFFF",
+      "row": "#494126", "chosenMark": "#FFD400", "stripe": "#423919", "stripeIcon": "#FFE99C",
+      "textSelection": "#313D4F"
+    }
+  },
+  "light": {
+    "ground": "#FFFFFF", "text": "#000000", "muted": "#262626", "accent": "#0037B3", "glance": "#B3006B",
+    "red": "#A30014", "orange": "#8F3500", "yellow": "#6B5000", "green": "#0A6620", "cyan": "#005E73",
+    "blue": "#0038A8", "purple": "#5A1AA6", "pink": "#8A0A5A", "comment": "#3A5C33", "member": "#003E73",
+    "override": {
+      "frame": "#E6E6E6", "panel": "#F5F5F5", "field": "#FFFFFF", "list": "#FFFFFF", "button": "#FFFFFF",
+      "popup": "#FFFFFF", "popupBorder": "#484848", "fieldBorder": "#6E6E6E", "divider": "#D9D9D9",
+      "titleBar": "#E6E6E6", "popupCrown": "#484848", "popupShadow": "#2E000000", "tile": "#FAFAFA",
+      "tileBorder": "#616161", "chip": "#CCD8ED", "chipIcon": "#00134D", "icon": "#080808", "hover": "#12000000",
+      "row": "#CCD8ED", "chosenMark": "#0037B3", "stripe": "#B7C5DF", "stripeIcon": "#00134D",
+      "textSelection": "#C5D4EF"
+    }
+  },
+  "code": {
+    "keyword": "blue", "string": "orange", "escape": "pink", "number": "purple", "type": "cyan",
+    "struct": "green", "method": "yellow", "member": "member", "event": "pink", "tag": "blue",
+    "attribute": "cyan", "heading": "yellow"
+  }
+}

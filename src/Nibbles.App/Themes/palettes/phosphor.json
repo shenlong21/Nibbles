@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "name": "Phosphor",
+  "description": "A near-black terminal glass with electric lime and cyan; by day crisp ink on white.",
+  "tabs": "flat",
+  "italicComments": false,
+  "dark": {
+    "ground": "#121518", "text": "#DDE3E6", "muted": "#929BA3", "accent": "#B8EE52", "glance": "#C8F560",
+    "red": "#FF6F7D", "orange": "#FF9E64", "yellow": "#F2D35E", "green": "#C8F560", "cyan": "#73D8FF",
+    "blue": "#7AA8FF", "purple": "#B49CFF", "pink": "#FF7FB0", "comment": "#6A7480", "member": "#9FE8D8",
+    "override": {
+      "frame": "#090C0F", "panel": "#1A1D20", "field": "#0F1215", "list": "#0E1113", "button": "#212427",
+      "popup": "#202326", "popupBorder": "#3A3D41", "fieldBorder": "#6B6F72", "divider": "#090C0F",
+      "titleBar": "#090C0F", "popupCrown": "#3A3D41", "popupShadow": "#4D9FE04A", "tile": "#16191C",
+      "tileBorder": "#16191C", "chip": "#3B4931", "chipIcon": "#C8EAA0", "icon": "#B7BEC4", "hover": "#14EBEEF0",
+      "row": "#3B4931", "chosenMark": "#B8EE52", "stripe": "#324226", "stripeIcon": "#C8EAA0",
+      "textSelection": "#2E3C54"
+    }
+  },
+  "light": {
+    "ground": "#FCFCFB", "text": "#16191C", "muted": "#555D64", "accent": "#3D7A12", "glance": "#3D7A12",
+    "red": "#C42A3A", "orange": "#B5530F", "yellow": "#8A6A00", "green": "#4A7A00", "cyan": "#0A6FA0",
+    "blue": "#2F5FD0", "purple": "#6544CC", "pink": "#B8236A", "comment": "#6F7780", "member": "#0B7766",
+    "override": {
+      "frame": "#E3E3E2", "panel": "#F2F2F1", "field": "#FCFCFB", "list": "#FCFCFB", "button": "#FCFCFB",
+      "popup": "#FCFCFB", "popupBorder": "#D2D3D3", "fieldBorder": "#888989", "divider": "#D6D6D5",
+      "titleBar": "#E3E3E2", "popupCrown": "#D2D3D3", "popupShadow": "#2E000000", "tile": "#F7F7F6",
+      "tileBorder": "#F7F7F6", "chip": "#D4DFCF", "chipIcon": "#2C4C21", "icon": "#34393E", "hover": "#1216191C",
+      "row": "#D4DFCF", "chosenMark": "#3D7A12", "stripe": "#C1CEBB", "stripeIcon": "#2C4C21",
+      "textSelection": "#CCDAF5"
+    }
+  },
+  "code": {
+    "keyword": "cyan", "string": "green", "escape": "yellow", "number": "pink", "type": "purple",
+    "struct": "purple", "method": "orange", "member": "member", "event": "yellow", "tag": "cyan",
+    "attribute": "purple", "heading": "green"
+  }
+}

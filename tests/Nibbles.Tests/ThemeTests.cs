@@ -83,9 +83,11 @@ public partial class ThemeTests
     [Fact]
     public void The_built_in_palettes_are_there()
     {
-        string[] names = [.. BuiltIn().Select(p => p.ThemePalette.Name)];
-        Assert.Contains("Passenger", names);
-        Assert.Contains("Dracula", names);
+        string[] names = [.. BuiltIn().Select(p => p.ThemePalette.Name).Order(StringComparer.Ordinal)];
+        // Passenger's own, those it carries and those of its themes repository, and Dracula.
+        Assert.Equal(
+            ["Bonbon", "Cubicle", "Dracula", "Harbour", "High Contrast", "Ledger", "Moss", "Nightjar", "Nocturne", "Orbit", "Passenger",
+             "Phosphor", "Saffron", "Slate", "Sorbet"], names);
         Assert.NotNull(BuiltIn().Single(p => p.ThemePalette.Name == "Passenger").ThemePalette.Light);
     }
 
@@ -105,6 +107,28 @@ public partial class ThemeTests
         Assert.True(accent.Contrast(t.Solid("PanelBrush")) >= 3, $"{name}: the accent on the panel");
         Colour bar = t.Brushes["TitleBrush"].First;
         Assert.True(t.Solid("TitleTextBrush").Contrast(bar) >= 4.5, $"{name}: the title");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void High_contrast_reads_at_seven_to_one(bool dark)
+    {
+        ThemeColours t = Colours("High Contrast", dark);
+        foreach (string ground in new[] { "PanelBrush", "FrameBrush", "EditorBrush", "FieldBrush", "PopupBrush", "ButtonBrush" })
+        {
+            foreach (string words in new[] { "TextBrush", "MutedBrush" })
+            {
+                double ratio = t.Solid(words).Contrast(t.Solid(ground));
+                Assert.True(ratio >= 7, $"{words} on {ground} is {ratio:0.0}:1");
+            }
+        }
+        Colour editor = t.Solid("EditorBrush");
+        foreach ((string kind, Colour colour) in t.Syntax)
+        {
+            Assert.True(colour.Contrast(editor) >= 7, $"{kind} is {colour.Contrast(editor):0.0}:1");
+        }
+        Assert.True(t.Solid("FieldBorderBrush").Contrast(t.Solid("PanelBrush")) >= 3, "a field's edge");
     }
 
     [Theory]

@@ -4,20 +4,25 @@ namespace Nibbles.Core.Theming;
 /// code's kinds are drawn in.</summary>
 public sealed record ThemeColours(IReadOnlyDictionary<string, Fill> Brushes, IReadOnlyDictionary<string, Colour> Syntax, bool Dark)
 {
+    /// <summary>The TextMate scopes the palette colours on their own.</summary>
+    public IReadOnlyDictionary<string, Colour> Scopes { get; init; } = new Dictionary<string, Colour>();
+
     public Colour Solid(string key) => Brushes[key].First;
 }
 
 /// <summary>Works every colour out from a palette's few, then moves each in lightness until it reads on the grounds it sits on
-/// (WCAG: words at 4.5:1, marks and edges at 3:1), so that a palette never has to be tuned colour by colour. Each ground is
+/// (WCAG: words at 4.5:1, marks and edges at 3:1; in a high contrast palette 7:1 and 4.5:1), so that a palette never has to be tuned colour by colour. Each ground is
 /// a step in lightness from the editor's: the frame round the edges deepest, the tool windows a step lighter, the editor the
 /// page (the other way about by day). Ported from the generator of Passenger (MIT).</summary>
 public static class ThemeBuilder
 {
     /// <summary>The least contrast of words (WCAG AA's 4.5, with a margin) and of marks and edges (3, with a margin).</summary>
-    public const double Words = 4.6, Marks = 3.1;
+    private const double NormalWords = 4.6, NormalMarks = 3.1, HighWords = 7.1, HighMarks = 4.6;
 
     public static ThemeColours Build(PaletteVariant v, ThemePalette palette, bool dark)
     {
+        double Words = palette.HighContrast ? HighWords : NormalWords;
+        double Marks = palette.HighContrast ? HighMarks : NormalMarks;
         Dictionary<string, Fill> b = [];
         Colour Hue(string name) => v.Hue(name);
         Colour Solid(string role, Colour worked) => v.Overrides.TryGetValue(role, out Fill fixedOne) ? fixedOne.First : worked;
@@ -271,6 +276,9 @@ public static class ThemeBuilder
         b[BrushKeys.KindMember] = syntax["variable"];
         b[BrushKeys.KindConstant] = syntax["constant"];
         b[BrushKeys.KindEvent] = syntax["event"];
-        return new ThemeColours(b, syntax, dark);
+        return new ThemeColours(b, syntax, dark)
+        {
+            Scopes = palette.Scopes.ToDictionary(scope => scope.Key, scope => Read(Hue(scope.Value))),
+        };
     }
 }
