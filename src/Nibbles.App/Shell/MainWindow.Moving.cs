@@ -1,7 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 
 using Nibbles.App.Docking;
@@ -47,22 +45,10 @@ internal sealed partial class MainWindow
                 }
                 draggedTab = null;
             });
-        Tabs.AddHandler(ContextRequestedEvent, OnTabContext, RoutingStrategies.Bubble);
     }
 
     private static ITab? TabAt(object? source) =>
         (source as Visual)?.GetSelfAndVisualAncestors().OfType<ListBoxItem>().FirstOrDefault()?.DataContext as ITab;
-
-    private void OnTabContext(object? sender, ContextRequestedEventArgs e)
-    {
-        if (TabAt(e.Source) is not TerminalTab tab)
-        {
-            return;
-        }
-        e.Handled = true;
-        new ContextMenu { Items = { ListMenus.Item("Move to Terminal Panel", () => MoveToPanel(tab)), ListMenus.Item("Close", () => tabBar.Close(tab)) } }
-            .Open((Control)e.Source!);
-    }
 
     private Rect ZoneOf(Control control) => new(control.TranslatePoint(default, this) ?? default, control.Bounds.Size);
 

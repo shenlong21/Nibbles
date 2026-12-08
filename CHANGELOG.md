@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A right-click menu in the editor (also Shift+F10 and the menu key), on a file's tab (close others or those to the right,
+  copy its path, show it in the file manager, open a terminal in its folder) and on a changed file in Source Control (open,
+  stage, discard, add to `.gitignore`).
 - A new editor, taken from Passenger. Wrapped lines keep their indentation, large files take less memory (about half
   for a 10 MB log in a trial), and there can be several carets (Ctrl+D, Ctrl+Shift+L).
 - The side panels (Explorer, Source Control, Connections) look alike: one row and heading, buttons that show on the row

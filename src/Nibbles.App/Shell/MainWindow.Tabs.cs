@@ -13,6 +13,7 @@ internal sealed partial class MainWindow : ITabsHost
     void ITabsHost.Configure(EditorTab tab)
     {
         tab.Editor.SoftWrap = settings.WordWrap;
+        OfferEditorMenu(tab.Editor);
         tab.Editor.SelectionChanged += (_, _) => ShowCaret();
         tab.PropertyChanged += (_, _) => ShowProblem();
         tab.RunRequested += selection => terminal.Run(tab, selection);

@@ -34,7 +34,10 @@ internal sealed class SourceControlController
         panel.DiffRequested += (change, staged) => OpenDiff(change, staged);
         panel.StashDiffRequested += OpenStashDiff;
         panel.Operate = OperateAsync;
-        panel.Confirm = message => Dialogs.ConfirmAsync(host.Owner, "Git", message, "Delete");
+        panel.Confirm = (message, button) => Dialogs.ConfirmAsync(host.Owner, "Git", message, button);
+        panel.OpenRequested += change => host.OpenFile(FullPath(change));
+        panel.CopyPathRequested += change => host.CopyText(FullPath(change));
+        panel.ShowRequested += change => host.ShowInFileManager(FullPath(change));
         panel.Ask = (title, value) => Dialogs.AskAsync(host.Owner, title, value);
         branchButton.Click += (_, _) => ShowBranches();
     }
@@ -171,6 +174,9 @@ internal sealed class SourceControlController
             await ReadMarksAsync(editor);
         }
     }
+
+    /// <summary>Where a change's file is, by the repository's root.</summary>
+    private string FullPath(GitChange change) => Path.GetFullPath(Path.Combine(Repository!.Root, change.Path));
 
     private async void OpenDiff(GitChange change, bool staged)
     {

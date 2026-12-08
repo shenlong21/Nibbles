@@ -26,6 +26,12 @@ internal sealed partial class MainWindow : ISourceControlHost
 
     void ISourceControlHost.OpenFileAt(string path, int line) => OpenFileAt(path, line);
 
+    void ISourceControlHost.OpenFile(string path) => OpenFile(path);
+
+    void ISourceControlHost.CopyText(string text) => CopyText(text);
+
+    void ISourceControlHost.ShowInFileManager(string path) => ShowInFileManager(path);
+
     void ISourceControlHost.Say(string text) => StatusBar.Said = text;
 
     void ISourceControlHost.Refresh() => Refresh();

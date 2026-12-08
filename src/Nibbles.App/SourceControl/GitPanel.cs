@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Nibbles.Core.Files;
 using Nibbles.Core.SourceControl;
 
 namespace Nibbles.App.SourceControl;
@@ -98,11 +99,21 @@ internal sealed class GitPanel : PanelView
     /// <summary>Set by the window: runs a Git operation, saving and refreshing around it.</summary>
     public Func<Func<Git, Task>, bool, Task<string?>> Operate { get; set; } = (_, _) => Task.FromResult<string?>(null);
 
-    /// <summary>Set by the window: asks before something that cannot be taken back.</summary>
-    public Func<string, Task<bool>> Confirm { get; set; } = _ => Task.FromResult(false);
+    /// <summary>Set by the window: asks before something that cannot be taken back (what is asked, and the button that
+    /// does it).</summary>
+    public Func<string, string, Task<bool>> Confirm { get; set; } = (_, _) => Task.FromResult(false);
 
     /// <summary>Set by the window: asks for a line of text (a title and what it starts as); null when cancelled.</summary>
     public Func<string, string, Task<string?>> Ask { get; set; } = (_, _) => Task.FromResult<string?>(null);
+
+    /// <summary>Raised to open a changed file itself, by its path from the repository's root.</summary>
+    public event Action<GitChange>? OpenRequested;
+
+    /// <summary>Raised to copy a changed file's full path.</summary>
+    public event Action<GitChange>? CopyPathRequested;
+
+    /// <summary>Raised to show a changed file in the computer's file manager.</summary>
+    public event Action<GitChange>? ShowRequested;
 
     public void Update(Git? repository, GitStatus? now, IReadOnlyList<GitStash> saved)
     {
@@ -189,6 +200,7 @@ internal sealed class GitPanel : PanelView
         }
         // One click, or Enter, shows the file's changes; with Ctrl or Shift a click picks rows.
         ListKeys.Act(list, new ListActs { Enter = DiffChosen, Click = DiffChosen });
+        OfferMenu(list, staged);
         lists.Children.Add(list);
 
         void DiffChosen()
@@ -248,6 +260,57 @@ internal sealed class GitPanel : PanelView
         move.AddHandler(PointerPressedEvent, (_, e) => e.Handled = true, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
         item = FileRow(change, level: 1, move);
         return item;
+    }
+
+    /// <summary>A change's right-click menu, for the rows chosen (a right-click outside them chooses its own row first):
+    /// what shows one file acts on the row in front, the rest on all of them.</summary>
+    private void OfferMenu(ListBox list, bool staged)
+    {
+        ContextMenu menu = new();
+        menu.Opening += (_, e) =>
+        {
+            IReadOnlyList<GitChange> chosen = [.. list.SelectedItems!.OfType<ListBoxItem>().Select(item => (GitChange)item.Tag!)];
+            if (list.SelectedItem is not ListBoxItem { Tag: GitChange front } || chosen.Count == 0)
+            {
+                e.Cancel = true;
+                return;
+            }
+            menu.Items.Clear();
+            menu.Items.Add(ListMenus.Item("Open Changes", () => DiffRequested?.Invoke(front, staged)));
+            menu.Items.Add(ListMenus.Item("Open File", () => OpenRequested?.Invoke(front), enabled: front.Letter != 'D'));
+            menu.Items.Add(new Separator());
+            if (staged)
+            {
+                menu.Items.Add(ListMenus.Item("Unstage Changes", () => Do(null, repository => repository.UnstageAsync(chosen)), enabled: !busy));
+            }
+            else
+            {
+                menu.Items.Add(ListMenus.Item("Stage Changes", () => Do(null, repository => repository.StageAsync(chosen)), enabled: !busy));
+                menu.Items.Add(ListMenus.Item("Discard Changes…", () => Discard(chosen), enabled: !busy && chosen.All(Git.CanDiscard)));
+                // Only a file Git does not track yet: a rule does nothing for one it does.
+                menu.Items.Add(ListMenus.Item("Add to .gitignore", () => Do(null, repository => repository.IgnoreAsync(chosen)),
+                    enabled: !busy && chosen.All(change => change.Letter == 'U')));
+            }
+            menu.Items.Add(new Separator());
+            menu.Items.Add(ListMenus.Item("Copy Path", () => CopyPathRequested?.Invoke(front)));
+            menu.Items.Add(ListMenus.Item(FileManager.Words, () => ShowRequested?.Invoke(front), enabled: front.Letter != 'D'));
+        };
+        list.ContextMenu = menu;
+    }
+
+    /// <summary>Throws away what is not staged in these files, once the person agrees, told what cannot be taken back.</summary>
+    private async void Discard(IReadOnlyList<GitChange> changes)
+    {
+        int added = changes.Count(change => change.Letter == 'U');
+        string name = changes.Count == 1 ? changes[0].Path : $"{changes.Count} files";
+        string asked = added == changes.Count
+            ? Trash.Keeps ? $"Move {name} to the Recycle Bin?" : $"Delete {name}? This cannot be undone."
+            : $"Discard the changes in {name}? This cannot be undone."
+                + (added == 0 ? string.Empty : Trash.Keeps ? " New files go to the Recycle Bin." : " New files are deleted.");
+        if (await Confirm(asked, added == changes.Count ? "Delete" : "Discard"))
+        {
+            await Run(null, repository => repository.DiscardAsync(changes), changesFiles: true);
+        }
     }
 
     private void StashSection()
@@ -344,7 +407,7 @@ internal sealed class GitPanel : PanelView
 
     private async void Drop(GitStash saved)
     {
-        if (await Confirm($"Delete the stash \"{saved.Title}\"? Its changes will be lost."))
+        if (await Confirm($"Delete the stash \"{saved.Title}\"? Its changes will be lost.", "Delete"))
         {
             open.Remove(saved.Commit);
             Do(null, repository => repository.DropAsync(saved));

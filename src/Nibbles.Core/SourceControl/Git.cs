@@ -2,7 +2,9 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using Nibbles.Core.Files;
 using Nibbles.Core.Scripts;
+using Nibbles.Core.Text;
 
 namespace Nibbles.Core.SourceControl;
 
@@ -109,6 +111,77 @@ public sealed class Git
         RunAsync(["reset", "-q", "--", .. changes.SelectMany(Paths)]);
 
     public Task UnstageAllAsync() => RunAsync("reset", "-q");
+
+    /// <summary>Whether a change not yet staged can be thrown away: an edit, a deletion, a change of kind or a new file. A
+    /// file only marked to be added (<c>git add -N</c>) would be emptied, and a conflict is for the person to settle.</summary>
+    public static bool CanDiscard(GitChange change) => change.Letter is 'M' or 'D' or 'T' or 'U';
+
+    /// <summary>Throws away changes not yet staged: a tracked file goes back to what is staged, and a new file is removed
+    /// (<see cref="Trash"/>, or <paramref name="remove"/>). What is staged is left as it is.</summary>
+    public async Task DiscardAsync(IReadOnlyList<GitChange> changes, Action<string>? remove = null)
+    {
+        string[] tracked = [.. changes.Where(change => change.Letter != 'U' && CanDiscard(change)).Select(change => change.Path)];
+        if (tracked.Length > 0)
+        {
+            await RunAsync(["restore", "--worktree", "--", .. tracked]);
+        }
+        try
+        {
+            foreach (GitChange change in changes.Where(change => change.Letter == 'U'))
+            {
+                (remove ?? Trash.Remove)(System.IO.Path.Combine(Root, change.Path));
+            }
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or OperationCanceledException)
+        {
+            throw new GitException(failed.Message);
+        }
+    }
+
+    /// <summary>Adds files to the repository's <c>.gitignore</c>, each by its own path from the root.</summary>
+    public Task IgnoreAsync(IReadOnlyList<GitChange> changes)
+    {
+        string path = System.IO.Path.Combine(Root, ".gitignore");
+        try
+        {
+            (TextFile? file, string text) = File.Exists(path) ? TextFile.Load(path) : (null, string.Empty);
+            string newLine = text.Contains("\r\n") ? "\r\n" : "\n";
+            string added = (text.Length == 0 || text.EndsWith('\n') ? string.Empty : newLine)
+                + string.Concat(changes.Select(change => IgnoreRule(change.Path) + newLine));
+            if (file is null)
+            {
+                AtomicFile.Write(path, added);
+            }
+            else if (file.Save(text + added) != SaveResult.Saved)
+            {
+                throw new GitException(".gitignore changed while it was being written. Try again.");
+            }
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            throw new GitException(failed.Message);
+        }
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The rule that ignores one file and no other: anchored at the root, what a rule reads as a pattern escaped.</summary>
+    public static string IgnoreRule(string path)
+    {
+        StringBuilder rule = new("/");
+        foreach (char c in path)
+        {
+            if (c is '\\' or '*' or '?' or '[')
+            {
+                rule.Append('\\');
+            }
+            rule.Append(c);
+        }
+        if (rule[^1] == ' ')
+        {
+            rule.Insert(rule.Length - 1, '\\');
+        }
+        return rule.ToString();
+    }
 
     public Task CommitAsync(string message) => RunAsync(["commit", "--file=-"], message);
 

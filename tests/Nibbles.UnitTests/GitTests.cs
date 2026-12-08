@@ -62,6 +62,53 @@ public sealed class GitTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task DiscardingKeepsWhatIsStagedAndRemovesNewFiles()
+    {
+        Write("a file.txt", "staged\n");
+        await git.StageAllAsync();
+        Write("a file.txt", "not staged\n");
+        File.Delete(Path.Combine(Work, "old.txt"));
+        Write("[n]ew.txt", "new\n");
+        Write("n.txt", "left alone\n");
+
+        GitStatus status = await git.StatusAsync();
+        // Removed for good here, so that a test run leaves nothing in the Recycle Bin.
+        await git.DiscardAsync([.. status.Unstaged.Where(change => change.Path != "n.txt")], File.Delete);
+
+        Assert.Equal("staged\n", File.ReadAllText(Path.Combine(Work, "a file.txt")));
+        Assert.True(File.Exists(Path.Combine(Work, "old.txt")));
+        GitStatus after = await git.StatusAsync();
+        Assert.Equal([new GitChange("n.txt", 'U')], after.Unstaged);
+        Assert.Equal(["a file.txt"], after.Staged.Select(change => change.Path));
+    }
+
+    [Fact]
+    public async Task AFileOnlyMarkedToBeAddedIsNotDiscarded()
+    {
+        Write("meant.txt", "keep me\n");
+        Run(Work, "add", "--intent-to-add", "meant.txt");
+
+        GitChange change = (await git.StatusAsync()).Unstaged.Single();
+        await git.DiscardAsync([change], File.Delete);
+
+        Assert.False(Git.CanDiscard(change));
+        Assert.Equal("keep me\n", File.ReadAllText(Path.Combine(Work, "meant.txt")));
+    }
+
+    [Fact]
+    public async Task IgnoringAFileIgnoresThatFileAlone()
+    {
+        Write(".gitignore", "*.log");
+        Write("[ab].txt", "pattern\n");
+        Write("a.txt", "other\n");
+
+        await git.IgnoreAsync([new GitChange("[ab].txt", 'U')]);
+
+        Assert.Equal("*.log\n/\\[ab].txt\n", File.ReadAllText(Path.Combine(Work, ".gitignore")));
+        Assert.Equal([".gitignore", "a.txt"], (await git.StatusAsync()).Unstaged.Select(change => change.Path));
+    }
+
+    [Fact]
     public async Task UnstagingARenameRestoresBothNames()
     {
         File.Move(Path.Combine(Work, "old.txt"), Path.Combine(Work, "new.txt"));

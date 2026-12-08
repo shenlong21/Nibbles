@@ -72,8 +72,8 @@ Commit and push, amend and earlier commit messages (S). History of a file and si
 
 ### Right-click menus
 
-Ours were checked by searching the source. **The editor has none**: the editor asks for one
-(`ContextMenuRequested`) and nothing answers.
+Ours were checked by searching the source. The editor's, a file tab's and a changed file's have since been built
+(`docs/STATUS.md`); the table says how things stood before.
 
 | Where | Passenger | Ours | Worth taking | Size |
 | --- | --- | --- | --- | --- |

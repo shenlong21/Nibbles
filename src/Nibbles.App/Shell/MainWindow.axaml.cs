@@ -67,6 +67,7 @@ internal sealed partial class MainWindow : Window
         StartCommands();
         StartMenu();
         StartMoving();
+        StartContextMenus();
         StartStatus();
         StartTips();
         Tabs.SelectionChanged += (_, _) => ShowActive();

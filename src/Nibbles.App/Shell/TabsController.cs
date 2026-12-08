@@ -153,6 +153,15 @@ internal sealed class TabsController
         }
     }
 
+    /// <summary>Closes every file and diff but this one, or those after it; terminals stay, as for <see cref="CloseAll"/>.</summary>
+    public void CloseOthers(ITab keep, bool onlyAfter = false)
+    {
+        foreach (ITab tab in tabs.Skip(onlyAfter ? tabs.IndexOf(keep) + 1 : 0).Where(tab => tab != keep && tab is not TerminalTab).ToList())
+        {
+            Close(tab);
+        }
+    }
+
     /// <summary>Takes a tab out of the bar without asking (an editor's edits let go), showing its neighbour if it was in front.</summary>
     public void Remove(ITab tab)
     {

@@ -43,4 +43,5 @@ internal static class Shortcuts
     public const string QuickInfo = "Ctrl+Q";
     public const string Rename = "F2";
     public const string Delete = "Delete";
+    public const string ContextMenu = "Shift+F10";
 }

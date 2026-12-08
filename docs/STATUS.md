@@ -47,6 +47,20 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
 - Problems and the terminal share a bar (`BottomView`): checked by a test and headless pictures in light. Not seen: dark,
   a narrow window, many terminal tabs, and the Copy password button of a connection's terminal.
 
+## Right-click menus (merged 2026-12-08)
+
+The editor, a file's tab and a changed file in Source Control. Discard puts a file back to what is staged, after asking; a
+new file goes to the Recycle Bin on Windows and is deleted elsewhere.
+
+- Checked headless on Windows: by tests, the editor's menu by mouse and Shift+F10, closing other tabs and those to the
+  right, and discarding an edit; by pictures, the three menus and the question in light, the editor's in dark. Git's
+  discard (deleted and new files included) and ignore are tested against a real repository.
+- **Not yet checked:** by hand in a real window, Linux, Copy Path, Show in File Explorer, Open Terminal Here, a new file
+  reaching the Recycle Bin, the menu of staged changes and of several chosen files.
+- Not built: discarding some lines only; a menu in the diff view.
+- Seen on the way, not fixed: the Explorer's Delete asks for the Recycle Bin, which .NET offers on Windows only, so on
+  Linux it should fail (not tried). `Files/Trash` is what it would use.
+
 ## One look (merged 2026-12-08)
 
 Every area of the window was searched for parts built in place; what was found now comes from the design system, and
