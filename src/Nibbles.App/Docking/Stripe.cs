@@ -8,15 +8,15 @@ namespace Nibbles.App.Docking;
 /// top, the bottom panel's at its foot. A button shows or hides its window, and stands pressed while its window shows.</summary>
 internal sealed class Stripe : Border
 {
-    private readonly StackPanel side = new();
-    private readonly StackPanel bottom = new() { VerticalAlignment = VerticalAlignment.Bottom, Margin = Insets.StripeFoot };
+    private readonly StackPanel side = new() { Spacing = Gaps.Tight };
+    private readonly StackPanel bottom = new() { Spacing = Gaps.Tight, VerticalAlignment = VerticalAlignment.Bottom };
     private readonly Dictionary<string, Button> buttons = [];
 
     public Stripe()
     {
         Width = Sizes.StripeBar;
         this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.Frame).ToBinding();
-        Child = new Panel { Children = { side, bottom } };
+        Child = new Panel { Margin = Insets.StripeBar, Children = { side, bottom } };
     }
 
     /// <summary>Puts the window's button in its place's group; a click on it runs <paramref name="pressed"/>.</summary>

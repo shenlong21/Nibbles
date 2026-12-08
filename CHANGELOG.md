@@ -7,6 +7,8 @@
 - The side panels (Explorer, Source Control, Connections) look alike: one row and heading, buttons that show on the row
   under the pointer, and a Hide button in each header. The Explorer can select the open file and close all folders, and the
   saved connections can be filtered.
+- The stripe's buttons stand clear of the title bar and apart from each other, and the open window's has a mark down its
+  side.
 - A file's icon in the Explorer stood slightly right of a folder's.
 - Closing Nibbles while a language server was still starting left it running; PowerShell's takes long enough for that.
 

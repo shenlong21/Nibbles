@@ -50,6 +50,28 @@ public sealed class PanelTests
     });
 
     [Fact]
+    public Task The_stripe_stands_clear_of_the_title_bar_and_marks_the_open_window() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        Stripe stripe = rig.Find<Stripe>()!;
+        List<Button> buttons = [.. stripe.GetVisualDescendants().OfType<Button>()];
+
+        Assert.Equal(rig.Of(stripe).Top + Gaps.Small, rig.Of(buttons[0]).Top);
+        Assert.Equal(rig.Of(buttons[0]).Bottom + Gaps.Tight, rig.Of(buttons[1]).Top);
+        Assert.Equal(rig.Of(stripe).Bottom - Gaps.Small, buttons.Max(button => rig.Of(button).Bottom));
+        Assert.True(Marked(buttons[0]));
+        Assert.False(Marked(buttons[1]));
+
+        await rig.Click(buttons[1]);
+
+        Assert.False(Marked(buttons[0]));
+        Assert.True(Marked(buttons[1]));
+
+        static bool Marked(Button button) => button.GetVisualDescendants().OfType<Border>()
+            .Single(border => border.Classes.Contains(StyleClasses.ChosenMark)).IsVisible;
+    });
+
+    [Fact]
     public Task Source_control_rows_and_headings_are_as_high_as_the_trees() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "a\n");

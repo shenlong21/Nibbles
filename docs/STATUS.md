@@ -31,7 +31,7 @@ here:
   sideways where the old popup could hang past the window.
 - To look at: `LargeText` was made for AvaloniaEdit; the new editor may not need it.
 
-## Side panels (branch `side-panels`, 2026-12-08)
+## Side panels (merged 2026-12-08)
 
 Explorer, Source Control and Connections are built from the same parts, after Passenger's explorer; the rules are in
 `docs/side-panels.md`.
@@ -40,6 +40,8 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
   Explorer, a chosen change with its button, an opened stash, and the header's three buttons.
 - **Not yet checked:** by hand in a real window (the hover over rows and headings, the menus, the keys on a heading),
   Linux, a narrow panel, and a long list scrolling.
+- The stripe takes Passenger's spacing and chosen mark: checked by a test and a headless picture in light, not yet seen in
+  a real window. Passenger also puts buttons that do not fit behind a More button; ours has five and does not.
 
 ## Done
 

@@ -109,11 +109,8 @@ public static class Insets
     /// <summary>The room after an item that stands apart from the ones beside it (the branch, the changes).</summary>
     public static readonly Thickness StatusGroup = new(0, 0, Gaps.Wide, 0);
 
-    /// <summary>A button of the stripe: a little room above and below, centred between the sides.</summary>
-    public static readonly Thickness Stripe = new(0, Gaps.Hair);
-
-    /// <summary>The stripe's bottom group, as far up from its foot as the top group's first button is from its top.</summary>
-    public static readonly Thickness StripeFoot = new(0, 0, 0, Gaps.Tight);
+    /// <summary>The stripe's buttons: clear of the title bar above and the status bar below, as Passenger's are.</summary>
+    public static readonly Thickness StripeBar = new(0, Gaps.Small);
 
     /// <summary>A tool window's tab's words (PanelTabs), in from its ends.</summary>
     public static readonly Thickness PanelTab = new(Gaps.Wide, 0);
