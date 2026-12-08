@@ -42,14 +42,14 @@ internal sealed partial class MainWindow
             Keys = Shortcuts.Problems,
             View = problemsView,
             Shown = () => problems.Opened(),
-            Hidden = () => Active?.Editor.TextArea.Focus(),
+            Hidden = () => Active?.Editor.Focus(),
         });
         tools.Add(new ToolWindow(ToolWindowIds.Terminal, "Terminal", IconKeys.Terminal, ToolPlace.Bottom)
         {
             Keys = Shortcuts.Terminal,
             View = Terminals,
             Shown = () => terminal.Opened(),
-            Hidden = () => Active?.Editor.TextArea.Focus(),
+            Hidden = () => Active?.Editor.Focus(),
         });
         tools.Show(ToolWindowIds.Explorer);
     }

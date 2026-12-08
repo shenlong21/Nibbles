@@ -4,14 +4,12 @@ using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using AvaloniaEdit;
 using Avalonia.Threading;
-using AvaloniaEdit.Document;
-using AvaloniaEdit.Editing;
-using AvaloniaEdit.Rendering;
 using Nibbles.Editor;
 using Nibbles.Core.SourceControl;
 using Nibbles.Core.Text;
+using Passenger.Editor;
+using Passenger.Text;
 
 namespace Nibbles.App.SourceControl;
 
@@ -20,7 +18,7 @@ namespace Nibbles.App.SourceControl;
 /// stash's are read only.</summary>
 internal sealed class DiffTab : ITab
 {
-    private readonly TextEditor editor;
+    private readonly CodeEditor editor;
     private readonly Panel host = new DockPanel();
     private readonly Banner banner = new();
     private readonly DispatcherTimer autosave = new() { Interval = Timing.Autosave };
@@ -28,6 +26,7 @@ internal sealed class DiffTab : ITab
     private TextFile? file;
     private bool loading;
     private bool dirty;
+    private bool rejecting;
 
     public DiffTab(string path, GitChange change, bool staged, double fontSize, GitStash? stash = null)
     {
@@ -35,14 +34,12 @@ internal sealed class DiffTab : ITab
         Path = path;
         Change = change;
         Staged = staged;
-        editor = new TextEditor { IsReadOnly = !CanEdit, FontSize = fontSize };
-        EditorLook.Apply(editor);
-        editor.TextArea.LeftMargins.Insert(0, new Numbers(this));
-        editor.TextArea.TextView.Margin = new Thickness(Gaps.Small, 0, 0, 0);
-        editor.TextArea.TextView.BackgroundRenderers.Add(new Tints(this));
-        EditorLook.Highlight(editor, path);
-        editor.TextArea.ReadOnlySectionProvider = new RemovedLines(this);
-        editor.Document.Changing += OnChanging;
+        editor = CodeEditors.Create(fontSize);
+        editor.IsReadOnly = !CanEdit;
+        editor.ChangeBackgrounds = true;
+        editor.SetGutterColumns([new Numbers(this)], []);
+        CodeEditors.Highlight(editor, path);
+        editor.Document.ChangedFirst += OnChanged;
         editor.LostFocus += (_, _) => Save();
         autosave.Tick += (_, _) => Save();
         host.Children.Add(banner);
@@ -70,7 +67,7 @@ internal sealed class DiffTab : ITab
     /// <summary>The line of the file the caret is on: the diff's own numbering counts the removed lines.</summary>
     private int CaretLine()
     {
-        for (int number = editor.TextArea.Caret.Line; number >= 1; number--)
+        for (int number = editor.CaretPosition.Line + 1; number >= 1; number--)
         {
             if (Line(number)?.After is { } after)
             {
@@ -116,29 +113,44 @@ internal sealed class DiffTab : ITab
         bool first = lines.Count == 0;
         lines = [.. diff];
         string text = diff.Count > 0 ? string.Join('\n', diff.Select(line => line.Text)) : whenEmpty;
-        int caretLine = editor.TextArea.Caret.Line, caretColumn = editor.TextArea.Caret.Column;
-        double scrolled = editor.VerticalOffset;
+        TextPosition caret = editor.CaretPosition;
+        Vector scrolled = editor.ScrollOffset;
         loading = true;
         editor.IsReadOnly = !CanEdit || diff.Count == 0;
-        editor.Document.Replace(0, editor.Document.TextLength, text);
-        editor.Document.UndoStack.ClearAll();
+        // A diff read afresh is not an edit: nothing to undo back past it.
+        editor.Document.Rewrite(0, editor.Document.Snapshot.Length, text);
         loading = false;
         LoadFile();
+        TintLines();
         if (first)
         {
             if (diff.ToList().FindIndex(line => line.Kind != DiffKind.Same) is var changed and > 0)
             {
-                Avalonia.Threading.Dispatcher.UIThread.Post(() => editor.ScrollToLine(changed + 1));
+                Dispatcher.UIThread.Post(() => editor.GoTo(new TextPosition(Math.Min(changed, editor.Document.Snapshot.LineCount - 1), 0)));
             }
         }
         else
         {
             // The text was replaced under the user's caret: it goes back to where it was.
-            editor.TextArea.Caret.Position = new TextViewPosition(Math.Min(caretLine, editor.Document.LineCount), caretColumn);
-            editor.ScrollToVerticalOffset(scrolled);
+            editor.CaretOffset = editor.Document.Snapshot.GetOffset(
+                new TextPosition(Math.Min(caret.Line, editor.Document.Snapshot.LineCount - 1), caret.Column));
+            editor.ScrollTo(scrolled);
         }
         ShowBanner();
-        editor.TextArea.TextView.Redraw();
+    }
+
+    /// <summary>Lays the added lines' and the removed lines' colours behind them.</summary>
+    private void TintLines()
+    {
+        List<Passenger.Text.ChangeMark> marks = [];
+        for (int i = 0; i < lines.Count; i++)
+        {
+            if (lines[i].Kind != DiffKind.Same)
+            {
+                marks.Add(new Passenger.Text.ChangeMark(i, 1, lines[i].Kind == DiffKind.Added ? ChangeMarkKind.Added : ChangeMarkKind.Deleted));
+            }
+        }
+        editor.SetChangeMarks(marks);
     }
 
     /// <summary>Reads the file as it is, to write the edits over: it keeps the encoding and tells if it was changed meanwhile.</summary>
@@ -160,29 +172,62 @@ internal sealed class DiffTab : ITab
     }
 
     /// <summary>Keeps the list of lines in step with the text as it is edited: the lines a change touches are one set of new
-    /// lines, which count as added until the diff is read afresh.</summary>
-    private void OnChanging(object? sender, DocumentChangeEventArgs e)
+    /// lines, which count as added until the diff is read afresh. A change that touches a removed line is taken back: those
+    /// lines are not in the file, so they are not for editing.</summary>
+    private void OnChanged(object? sender, DocumentChangedEventArgs e)
     {
-        if (loading || !CanEdit)
+        if (loading || rejecting || !CanEdit)
         {
             return;
         }
-        var document = editor.Document;
-        int first = document.GetLineByOffset(e.Offset).LineNumber;
-        int last = document.GetLineByOffset(Math.Min(e.Offset + e.RemovalLength, document.TextLength)).LineNumber;
-        int inserted = e.InsertedText.Text.Count(c => c == '\n');
-        if (first - 1 < lines.Count)
+        if (e.Edits.Any(edit => TouchesRemoved(e.Before, edit)))
         {
-            lines.RemoveRange(first - 1, Math.Min(last - first + 1, lines.Count - first + 1));
+            // After this change has been told to everyone: the document cannot be changed from inside it.
+            Dispatcher.UIThread.Post(() =>
+            {
+                rejecting = true;
+                if (editor.Document.Undo() is { } before)
+                {
+                    editor.Selections = before;
+                }
+                rejecting = false;
+            });
+            return;
         }
-        for (int i = 0; i <= inserted; i++)
+        for (int i = e.Edits.Count - 1; i >= 0; i--)
         {
-            lines.Insert(Math.Min(first - 1 + i, lines.Count), new DiffLine(DiffKind.Added, string.Empty, null, null));
+            TextEdit edit = e.Edits[i];
+            int first = e.Before.GetLineFromOffset(edit.Start);
+            int last = e.Before.GetLineFromOffset(edit.Start + edit.Length);
+            if (first < lines.Count)
+            {
+                lines.RemoveRange(first, Math.Min(last - first + 1, lines.Count - first));
+            }
+            for (int added = 0; added <= edit.Text.Count(c => c == '\n'); added++)
+            {
+                lines.Insert(Math.Min(first + added, lines.Count), new DiffLine(DiffKind.Added, string.Empty, null, null));
+            }
         }
+        TintLines();
         dirty = true;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsDirty)));
         autosave.Stop();
         autosave.Start();
+    }
+
+    /// <summary>Whether an edit puts text into a removed line, or takes any of one, its line break included.</summary>
+    private bool TouchesRemoved(TextSnapshot before, TextEdit edit)
+    {
+        int first = before.GetLineFromOffset(edit.Start);
+        int last = before.GetLineFromOffset(edit.Start + Math.Max(0, edit.Length - 1));
+        for (int i = first; i <= last; i++)
+        {
+            if (Line(i + 1)?.Kind == DiffKind.Removed)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>Writes the edits to the file: the lines of the diff that are in it, in the file's own line endings.</summary>
@@ -193,13 +238,13 @@ internal sealed class DiffTab : ITab
         {
             return;
         }
-        var document = editor.Document;
+        TextSnapshot snapshot = editor.Document.Snapshot;
         List<string> kept = [];
-        for (int number = 1; number <= document.LineCount; number++)
+        for (int number = 1; number <= snapshot.LineCount; number++)
         {
             if (Line(number)?.Kind != DiffKind.Removed)
             {
-                kept.Add(document.GetText(document.GetLineByNumber(number)).TrimEnd('\r'));
+                kept.Add(snapshot.GetLineText(number - 1));
             }
         }
         string original;
@@ -236,108 +281,38 @@ internal sealed class DiffTab : ITab
     /// <summary>Stops saving, for a tab that is being closed.</summary>
     public void Abandon() => autosave.Stop();
 
-    /// <summary>The removed lines are not in the file, so they are not for editing: nothing is typed into them or taken out.</summary>
-    private sealed class RemovedLines(DiffTab tab) : IReadOnlySectionProvider
-    {
-        public bool CanInsert(int offset)
-        {
-            var document = tab.editor.Document;
-            if (offset < 0 || offset > document.TextLength)
-            {
-                return true;
-            }
-            DocumentLine line = document.GetLineByOffset(offset);
-            return tab.Line(line.LineNumber)?.Kind != DiffKind.Removed;
-        }
-
-        public IEnumerable<ISegment> GetDeletableSegments(ISegment segment)
-        {
-            var document = tab.editor.Document;
-            int start = segment.Offset, end = segment.EndOffset;
-            int from = start;
-            // Each removed line inside the span, with its line break, is cut out of what may be deleted.
-            for (int number = document.GetLineByOffset(Math.Min(start, document.TextLength)).LineNumber;
-                 number <= document.GetLineByOffset(Math.Min(end, document.TextLength)).LineNumber; number++)
-            {
-                if (tab.Line(number)?.Kind != DiffKind.Removed)
-                {
-                    continue;
-                }
-                DocumentLine line = document.GetLineByNumber(number);
-                int lineStart = line.Offset, lineEnd = line.EndOffset + line.DelimiterLength;
-                if (lineStart > from)
-                {
-                    yield return new SimpleSegment(from, Math.Min(lineStart, end) - from);
-                }
-                from = Math.Max(from, lineEnd);
-            }
-            if (from < end)
-            {
-                yield return new SimpleSegment(from, end - from);
-            }
-        }
-    }
-
     private DiffLine? Line(int number) => number >= 1 && number <= lines.Count ? lines[number - 1] : null;
 
-    private sealed class Tints(DiffTab tab) : IBackgroundRenderer
+    /// <summary>Each line's number before and after, and its sign.</summary>
+    private sealed class Numbers(DiffTab tab) : IGutterColumn
     {
-        public KnownLayer Layer => KnownLayer.Background;
-
-        public void Draw(TextView textView, DrawingContext drawingContext)
+        public event EventHandler? Changed
         {
-            if (!textView.VisualLinesValid)
-            {
-                return;
-            }
-            foreach (VisualLine visual in textView.VisualLines)
-            {
-                if (tab.Line(visual.FirstDocumentLine.LineNumber) is { Kind: not DiffKind.Same } line)
-                {
-                    drawingContext.FillRectangle(Theming.Brush(textView, line.Kind == DiffKind.Added ? BrushKeys.DiffAdded : BrushKeys.DiffRemoved),
-                        new Rect(0, visual.VisualTop - textView.VerticalOffset, textView.Bounds.Width, visual.Height));
-                }
-            }
-        }
-    }
-
-    /// <summary>Each line's number before and after, and its sign, so that colour is not the only difference.</summary>
-    private sealed class Numbers(DiffTab tab) : AbstractMargin
-    {
-        protected override Size MeasureOverride(Size availableSize) => new(Text("00000 00000 +").Width + 14, 0);
-
-        protected override void OnTextViewChanged(TextView? oldTextView, TextView? newTextView)
-        {
-            base.OnTextViewChanged(oldTextView, newTextView);
-            if (newTextView is not null)
-            {
-                newTextView.VisualLinesChanged += (_, _) => InvalidateVisual();
-            }
+            add { }
+            remove { }
         }
 
-        public override void Render(DrawingContext context)
+        public double Width(GutterFont font) => font.CharWidth * "00000 00000 ".Length;
+
+        public void Draw(GutterFrame frame)
         {
-            if (TextView is not { VisualLinesValid: true } view)
+            foreach (GutterLine shown in frame.Lines)
             {
-                return;
-            }
-            foreach (VisualLine visual in view.VisualLines)
-            {
-                if (tab.Line(visual.FirstDocumentLine.LineNumber) is not { } line)
+                // The editor's own number counts the removed lines, so it gives way: to the sign, so that colour is not the
+                // only difference.
+                frame.Cover(shown.Line);
+                if (tab.Line(shown.Line + 1) is not { } line)
                 {
                     continue;
                 }
                 char sign = line.Kind switch { DiffKind.Added => '+', DiffKind.Removed => '-', _ => ' ' };
-                context.DrawText(
-                    Text(string.Create(CultureInfo.InvariantCulture, $"{line.Before,5} {line.After,5} {sign}")),
-                    new Point(8, visual.VisualTop - view.VerticalOffset));
+                frame.Label(string.Create(CultureInfo.InvariantCulture, $"{line.Before,5} {line.After,5}"), BrushKeys.LineNumber)
+                    .Draw(frame.Context, new Point(frame.Left, shown.Top));
+                frame.Label(sign.ToString(), BrushKeys.LineNumber)
+                    .Draw(frame.Context, new Point(frame.NumbersRight - frame.CharWidth, shown.Top));
             }
         }
 
-        private FormattedText Text(string text) => new(
-            text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            new Typeface(GetValue(Avalonia.Controls.Documents.TextElement.FontFamilyProperty)),
-            GetValue(Avalonia.Controls.Documents.TextElement.FontSizeProperty),
-            this.TryFindResource(BrushKeys.LineNumber, ActualThemeVariant, out object? found) ? found as IBrush : Brushes.Gray);
+        public GutterAnswer Press(GutterPress press) => GutterAnswer.Passed;
     }
 }

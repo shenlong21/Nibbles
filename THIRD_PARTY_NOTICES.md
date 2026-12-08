@@ -38,7 +38,7 @@ SOFTWARE.
 
 | Package | Licence |
 |---|---|
-| Avalonia, Avalonia.AvaloniaEdit, AvaloniaEdit.TextMate | MIT |
+| Avalonia | MIT |
 | TextMateSharp.Grammars | MIT |
 | Porta.Pty, Microsoft.Windows.Console.ConPTY | MIT |
 | System.Security.Cryptography.ProtectedData | MIT |

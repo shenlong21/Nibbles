@@ -42,7 +42,7 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
   command), `Tips.Set` and `Tips.Text` for every tip, `CopyButton`, `HairlineSplitter`,
   `DialogWindow` and `Dialogs` (with `Dialogs.WithFooter`), `Icons.Get`. A style only one feature uses stays in the App's
   `App.axaml`. In `src/Nibbles.Editor`: `HoverHost` for hover, `DiagnosticMarks` for problems.
-- `Nibbles.Ui` never takes the App, the Terminal or AvaloniaEdit (`LayeringTests`); something shared that needs them
+- `Nibbles.Ui` never takes the App, the Terminal or the editor (`LayeringTests`); something shared that needs them
   belongs elsewhere.
 - `dotnet test Nibbles.slnx` runs them all: `tests/Nibbles.UnitTests` (Core's logic, no window) and `tests/Nibbles.Tests`
   (the design, theme and layering rules, and what needs the built app). Use `-c Release` when a copy of the app is running,

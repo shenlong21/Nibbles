@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Nibbles.Editor;
 using Nibbles.Ui;
 using Xunit;
 
@@ -130,4 +131,65 @@ public sealed class EditorTests
         await Headless.Until(() => rig.HasStickyLines, "the function's line to stay");
         rig.Shot("sticky-lines");
     });
+
+    [Fact]
+    public Task AWrappedLineCarriesItsIndentOn() => Headless.Run(async () =>
+    {
+        string line = "        " + string.Concat(Enumerable.Repeat("word ", 80));
+        using Rig rig = await Rig.Open("a.ps1", line + "\n");
+
+        await rig.Press(PhysicalKey.Z, RawInputModifiers.Alt);
+
+        await Headless.Until(() => rig.Editor.PointOf(line.Length).Y > rig.Editor.PointOf(0).Y, "the line to wrap");
+        int wrapped = Enumerable.Range(1, line.Length).First(offset => rig.Editor.PointOf(offset).Y > rig.Editor.PointOf(0).Y);
+        rig.Shot("wrapped-indent");
+        Assert.True(rig.Editor.PointOf(wrapped).X >= rig.Editor.PointOf(8).X, "A wrapped row starts left of its line's code.");
+        // Wrapping is kept for the next window: put back.
+        await rig.Press(PhysicalKey.Z, RawInputModifiers.Alt);
+    });
+
+    [Fact]
+    public Task ACompletionListNarrowsAsItIsTypedAndEnterTakesTheChosenOne() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "\n");
+        CompletionList list = new(rig.Editor, rig.Layer);
+        await rig.Type("Ge");
+        list.Open([new Word("Get-Item"), new Word("Get-ChildItem"), new Word("Set-Item")], 0, asked: true);
+
+        await rig.Type("t-C");
+        rig.Shot("completion");
+        await rig.Press(PhysicalKey.Enter);
+
+        Assert.Equal("Get-ChildItem", rig.Text.ReplaceLineEndings("\n").TrimEnd('\n'));
+        Assert.False(list.IsOpen, "The list stayed after its choice was taken.");
+    });
+
+    [Fact]
+    public Task ReplaceAllIsOneStepToUndo() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "cat cat\ncat\n");
+
+        await rig.Press(PhysicalKey.H, RawInputModifiers.Control);
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        await rig.Type("cat");
+        await rig.Click("Replace all", with: "dog");
+        Assert.Equal("dog dog\ndog\n", rig.Text.ReplaceLineEndings("\n"));
+
+        rig.Editor.Focus();
+        await rig.Press(PhysicalKey.Z, RawInputModifiers.Control);
+
+        Assert.Equal("cat cat\ncat\n", rig.Text.ReplaceLineEndings("\n"));
+    });
+
+    private sealed class Word(string text) : ICompletion
+    {
+        public string Filter => text;
+
+        public Control Row() => new TextBlock { Text = text };
+
+        public Control? Card() => null;
+
+        public void Take(Passenger.Editor.CodeEditor editor, int start, int caret) =>
+            editor.ApplyEdits([new Passenger.Text.TextEdit(start, caret - start, text)], Passenger.Text.SelectionSet.Single(start + text.Length));
+    }
 }

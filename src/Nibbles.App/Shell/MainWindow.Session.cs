@@ -48,7 +48,7 @@ internal sealed partial class MainWindow
                 OpenFile(open.Path);
                 if (Active is { } tab && string.Equals(tab.Path, open.Path, Paths.Comparison))
                 {
-                    tab.Editor.CaretOffset = Math.Clamp(open.Caret, 0, tab.Editor.Document.TextLength);
+                    tab.Editor.CaretOffset = open.Caret;
                     tab.Previewing = open.Preview && tab.IsMarkdown;
                     tab.ScrollToCaretWhenShown();
                 }

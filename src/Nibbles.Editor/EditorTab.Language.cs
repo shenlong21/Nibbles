@@ -22,7 +22,7 @@ public sealed partial class EditorTab
     /// <summary>Starts this file's language server, if there is one for its kind and the text is one to send.</summary>
     public void AttachLanguage(LspHub hub, string folder)
     {
-        if (language is not null || large != LargeMode.None || Editor.Document.TextLength > Limits.HighlightedText
+        if (language is not null || large != LargeMode.None || Editor.Document.Snapshot.Length > Limits.HighlightedText
             || LspServers.For(file.Path) is not { } kind)
         {
             return;
@@ -35,7 +35,7 @@ public sealed partial class EditorTab
             ShowMarks();
         };
         Hover.Sources.Add(new LspHover(language, WordAt));
-        typing = new LspTyping(Editor, language, Hover);
+        typing = new LspTyping(Editor, language, Hover, completions);
         _ = language.StartAsync();
     }
 
@@ -47,6 +47,7 @@ public sealed partial class EditorTab
             Hover.Sources.RemoveAll(source => source is LspHover);
             language.Dispose();
             language = null;
+            typing?.Detach();
             typing = null;
             AttachLanguage(hub, folder);
         }
@@ -90,14 +91,14 @@ public sealed partial class EditorTab
 
     private (int Start, int Length) WordAt(int offset)
     {
-        var document = Editor.Document;
+        var text = Editor.Document.Snapshot;
         int start = offset;
-        while (start > 0 && IsWord(document.GetCharAt(start - 1)))
+        while (start > 0 && IsWord(text[start - 1]))
         {
             start--;
         }
         int end = offset;
-        while (end < document.TextLength && IsWord(document.GetCharAt(end)))
+        while (end < text.Length && IsWord(text[end]))
         {
             end++;
         }
@@ -120,7 +121,7 @@ public sealed partial class EditorTab
     public string WordAtCaret()
     {
         (int start, int length) = WordAt(Editor.CaretOffset);
-        return Editor.Document.GetText(start, Math.Min(length, Editor.Document.TextLength - start)).Trim();
+        return Editor.Document.Snapshot.GetText(start, Math.Min(length, Editor.Document.Snapshot.Length - start)).Trim();
     }
 
     /// <summary>Lays the text out by the language server; false where it has no formatter.</summary>
@@ -146,8 +147,7 @@ public sealed partial class EditorTab
     public void GoToOffset(int offset)
     {
         Previewing = false;
-        Editor.CaretOffset = Math.Clamp(offset, 0, Editor.Document.TextLength);
-        Editor.TextArea.Caret.BringCaretToView();
-        Dispatcher.UIThread.Post(() => Editor.TextArea.Focus());
+        Editor.CaretOffset = offset;
+        Dispatcher.UIThread.Post(() => Editor.Focus());
     }
 }

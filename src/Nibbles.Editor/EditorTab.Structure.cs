@@ -1,7 +1,8 @@
 using Avalonia.Threading;
-using AvaloniaEdit.Folding;
 using Nibbles.Core.Files;
 using Nibbles.Core.Text;
+using Passenger.Editor;
+using Passenger.Text;
 
 namespace Nibbles.Editor;
 
@@ -12,7 +13,6 @@ public sealed partial class EditorTab
     private const int MostStructured = 2 * 1024 * 1024;
 
     private readonly DispatcherTimer reshape = new() { Interval = TimeSpan.FromMilliseconds(400) };
-    private FoldingManager? folding;
     private StickyLines? sticky;
     private JsonProblem? jsonProblem;
     private bool headerFolded;
@@ -47,9 +47,9 @@ public sealed partial class EditorTab
         string formatted = Json.Format(text, indent, newLine);
         if (formatted != text)
         {
-            int line = Editor.TextArea.Caret.Line;
-            Editor.Document.Replace(0, Editor.Document.TextLength, formatted);
-            Editor.CaretOffset = Editor.Document.GetLineByNumber(Math.Min(line, Editor.Document.LineCount)).Offset;
+            int line = Editor.CaretPosition.Line;
+            Editor.Document.SetText(formatted, Editor.Selections);
+            Editor.CaretOffset = Editor.Document.Snapshot.GetLineStart(Math.Min(line, Editor.Document.Snapshot.LineCount - 1));
         }
     }
 
@@ -57,25 +57,14 @@ public sealed partial class EditorTab
     public void FoldAll(bool folded)
     {
         Reshape();
-        foreach (FoldingSection section in folding?.AllFoldings ?? [])
-        {
-            section.IsFolded = folded;
-        }
-        gutter.InvalidateVisual();
+        Editor.SetFoldRegions([.. Editor.FoldRegions.Select(region => region with { Folded = folded })]);
     }
 
     private void StartStructure()
     {
-        folding = FoldingManager.Install(Editor.TextArea);
-        // The gutter draws the folds' chevrons in place of the editor's own boxed markers.
-        foreach (FoldingMargin margin in Editor.TextArea.LeftMargins.OfType<FoldingMargin>().ToList())
-        {
-            Editor.TextArea.LeftMargins.Remove(margin);
-        }
-        gutter.Folding = folding;
         sticky = new StickyLines(Editor, gutter, file.Path);
         reshape.Tick += (_, _) => Reshape();
-        Editor.TextChanged += (_, _) =>
+        Editor.Document.Changed += (_, _) =>
         {
             reshape.Stop();
             reshape.Start();
@@ -86,46 +75,44 @@ public sealed partial class EditorTab
     private void Reshape()
     {
         reshape.Stop();
-        var document = Editor.Document;
-        if (folding is null || document.TextLength > MostStructured)
+        TextSnapshot text = Editor.Document.Snapshot;
+        if (text.Length > MostStructured)
         {
             return;
         }
-        List<string> lines = [.. document.Lines.Select(line => document.GetText(line))];
-        IReadOnlyList<Fold> folds = IsMarkdown ? Folds.ForMarkdown(lines) : Folds.ByIndentation(lines, Editor.Options.IndentationSize);
+        List<string> lines = [.. Enumerable.Range(0, text.LineCount).Select(text.GetLineText)];
+        IReadOnlyList<Fold> folds = IsMarkdown ? Folds.ForMarkdown(lines) : Folds.ByIndentation(lines, Editor.Indent.Size);
 
+        // What was folded stays so: the editor carries a region's start along with the edits.
+        HashSet<int> closed = [.. Editor.FoldRegions.Where(region => region.Folded).Select(region => region.Start)];
         Fold? header = Header(lines);
-        List<NewFolding> sections = [];
+        List<FoldRegion> regions = [];
         foreach (Fold fold in folds)
         {
-            // The heading line stays; what folds begins at its end.
             if (fold.Start != header?.Start)
             {
-                sections.Add(new NewFolding(document.GetLineByNumber(fold.Start).EndOffset, document.GetLineByNumber(fold.End).EndOffset));
+                int start = text.GetLine(fold.Start - 1).End;
+                regions.Add(new FoldRegion(start, text.GetLine(fold.End - 1).End, "…", closed.Contains(start)));
             }
         }
         if (header is not null)
         {
-            // The header folds whole, behind a "# …" of its own, and starts folded the first time.
-            sections.Add(new NewFolding(document.GetLineByNumber(header.Start).Offset, document.GetLineByNumber(header.End).EndOffset)
-            {
-                Name = "# …",
-                DefaultClosed = !headerFolded,
-            });
+            // The header folds behind its first line, and starts folded the first time.
+            int start = text.GetLine(header.Start - 1).End;
+            regions.Add(new FoldRegion(start, text.GetLine(header.End - 1).End, "# …", !headerFolded || closed.Contains(start)));
             headerFolded = true;
         }
-        sections.Sort((a, b) => a.StartOffset.CompareTo(b.StartOffset));
-        folding.UpdateFoldings(sections, -1);
+        Editor.SetFoldRegions([.. regions.OrderBy(region => region.Start)]);
         sticky?.SetFolds(folds);
-        gutter.InvalidateVisual();
 
         if (IsJson)
         {
-            JsonProblem? problem = Json.Check(document.Text, AllowsComments);
+            string whole = text.ToString();
+            JsonProblem? problem = Json.Check(whole, AllowsComments);
             if (problem != jsonProblem)
             {
                 jsonProblem = problem;
-                jsonDiagnostics = Diagnostics.FromJson(problem, document.Text);
+                jsonDiagnostics = Diagnostics.FromJson(problem, whole);
                 ShowMarks();
                 ProblemChanged?.Invoke(this, EventArgs.Empty);
             }

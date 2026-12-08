@@ -73,7 +73,7 @@ internal sealed partial class MainWindow
         settings.Save();
         foreach (EditorTab tab in tabBar.All.OfType<EditorTab>())
         {
-            tab.Editor.WordWrap = settings.WordWrap;
+            tab.Editor.SoftWrap = settings.WordWrap;
         }
         StatusBar.Said = settings.WordWrap ? "Word wrap on" : "Word wrap off";
     }
@@ -129,7 +129,7 @@ internal sealed partial class MainWindow
         {
             return;
         }
-        string? typed = await Dialogs.AskAsync(this, $"Go to line (1–{tab.Editor.Document.LineCount})", string.Empty);
+        string? typed = await Dialogs.AskAsync(this, $"Go to line (1–{tab.Editor.Document.Snapshot.LineCount})", string.Empty);
         if (int.TryParse(typed, out int line))
         {
             tab.Go(line, 1, 0);

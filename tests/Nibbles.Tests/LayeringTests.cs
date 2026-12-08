@@ -9,9 +9,9 @@ public sealed class LayeringTests
 {
     private static readonly (Assembly Assembly, string[] Forbidden)[] Rules =
     [
-        (typeof(Core.Files.AtomicFile).Assembly, ["Avalonia", "AvaloniaEdit", "Nibbles.App", "Nibbles.Terminal"]),
+        (typeof(Core.Files.AtomicFile).Assembly, ["Avalonia", "Passenger", "Nibbles.App", "Nibbles.Terminal"]),
         (typeof(Terminal.TerminalLine).Assembly, ["Nibbles.App"]),
-        (typeof(Ui.Gaps).Assembly, ["Nibbles.App", "Nibbles.Terminal", "Nibbles.Editor", "AvaloniaEdit"]),
+        (typeof(Ui.Gaps).Assembly, ["Nibbles.App", "Nibbles.Terminal", "Nibbles.Editor", "Passenger.Editor"]),
         (typeof(Editor.EditorTab).Assembly, ["Nibbles.App", "Nibbles.Terminal"]),
         (typeof(Passenger.Editor.CodeEditor).Assembly, ["Nibbles"]),
         (typeof(Passenger.Text.TextDocument).Assembly, ["Nibbles", "Avalonia"]),

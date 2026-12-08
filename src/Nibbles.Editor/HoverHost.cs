@@ -1,11 +1,8 @@
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
-using AvaloniaEdit;
-using AvaloniaEdit.Document;
-using AvaloniaEdit.Rendering;
 using Nibbles.Core.Text;
+using Passenger.Editor;
 
 namespace Nibbles.Editor;
 
@@ -35,43 +32,39 @@ public sealed class DiagnosticHover(DiagnosticMarks marks) : IHoverSource
 }
 
 /// <summary>The card that shows when the pointer rests on a word, or when asked for at the caret. It shows after the pointer
-/// has rested (<see cref="Timing.HoverRest"/>), stays while the pointer is on the word or the card, so the card's words can be
+/// has rested (as long as the editor takes that to be), stays while the pointer is on the word or the card, so the card's words can be
 /// selected and copied, and goes a moment after the pointer leaves both (<see cref="Timing.HoverLeave"/>), at a key, a
-/// scroll or an edit.
-///
-/// The card is drawn inside the window, over the editor, and never in a popup window of its own: such a window takes the
-/// pointer from the text wherever it covers it, its shadow's room included, which closed the card as it was being read.</summary>
+/// scroll or an edit. It lies on the editor's layer (<see cref="EditorLayer"/>).</summary>
 public sealed class HoverHost
 {
-    private readonly TextEditor editor;
-    private readonly TextView view;
-
-    /// <summary>Where the card lies, over the editor: it takes no pointer where there is no card.</summary>
-    private readonly Canvas layer = new() { ZIndex = 1 };
-
+    private readonly CodeEditor editor;
+    private readonly EditorLayer layer;
     private readonly InfoCard card = new() { IsVisible = false };
-    private readonly DispatcherTimer rest = new() { Interval = Timing.HoverRest };
     private readonly DispatcherTimer leave = new() { Interval = Timing.HoverLeave };
     private CancellationTokenSource? asking;
-    private int pending = -1;
     private (int Start, int End)? shown;
 
-    public HoverHost(TextEditor editor, Panel host)
+    public HoverHost(CodeEditor editor, EditorLayer layer)
     {
         this.editor = editor;
-        view = editor.TextArea.TextView;
+        this.layer = layer;
         layer.Children.Add(card);
-        host.Children.Add(layer);
 
-        view.PointerMoved += (_, e) => Moved(e.GetPosition(view));
-        view.PointerExited += (_, _) => Left();
+        editor.Hovered += (_, e) =>
+        {
+            if (shown is not var (start, end) || e.Offset < start || e.Offset >= end)
+            {
+                _ = Ask(e.Offset, atCaret: false);
+            }
+        };
+        editor.HoverEnded += (_, _) => asking?.Cancel();
+        editor.PointerMoved += (_, e) => Moved(e.GetPosition(layer));
+        editor.PointerExited += (_, _) => Left();
         card.PointerEntered += (_, _) =>
         {
             // The pointer has reached the card: it stays, and nothing else is asked for on the way there.
             leave.Stop();
-            rest.Stop();
             asking?.Cancel();
-            pending = -1;
         };
         card.PointerExited += (_, _) => Left();
         card.KeyDown += (_, e) =>
@@ -82,17 +75,12 @@ public sealed class HoverHost
                 e.Handled = true;
             }
         };
-        editor.TextArea.AddHandler(InputElement.KeyDownEvent, (_, _) => Hide(), Avalonia.Interactivity.RoutingStrategies.Tunnel);
-        view.ScrollOffsetChanged += (_, _) => Hide();
-        editor.TextChanged += (_, _) => Hide();
+        editor.AddHandler(InputElement.KeyDownEvent, (_, _) => Hide(), Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        editor.ScrollChanged += (_, _) => Hide();
+        editor.Document.Changed += (_, _) => Hide();
         // The card was placed for the editor as it was: resized or left, it goes.
         layer.SizeChanged += (_, _) => Hide();
         layer.DetachedFromVisualTree += (_, _) => Hide();
-        rest.Tick += (_, _) =>
-        {
-            rest.Stop();
-            _ = Ask(pending, atCaret: false);
-        };
         leave.Tick += (_, _) =>
         {
             leave.Stop();
@@ -112,9 +100,7 @@ public sealed class HoverHost
 
     public void Hide()
     {
-        rest.Stop();
         asking?.Cancel();
-        pending = -1;
         Close();
     }
 
@@ -127,14 +113,12 @@ public sealed class HoverHost
         card.IsVisible = false;
         if (keys)
         {
-            editor.TextArea.Focus();
+            editor.Focus();
         }
     }
 
     private void Left()
     {
-        rest.Stop();
-        pending = -1;
         if (card.IsVisible && !card.IsPointerOver)
         {
             leave.Stop();
@@ -144,45 +128,19 @@ public sealed class HoverHost
 
     private void Moved(Point at)
     {
-        int offset = OffsetAt(at);
-        if (offset >= 0 && shown is var (start, end) && offset >= start && offset <= end)
+        if (shown is not var (start, end) || !card.IsVisible)
         {
-            leave.Stop();
-            rest.Stop();
-            pending = -1;
             return;
         }
+        if (layer.Of(start, end - start).Contains(at))
+        {
+            leave.Stop();
+        }
         // Off the word the card goes after a moment, in which the pointer may reach it; moving on does not put that off.
-        if (card.IsVisible && !leave.IsEnabled)
+        else if (!leave.IsEnabled)
         {
             leave.Start();
         }
-        if (offset == pending)
-        {
-            return;
-        }
-        pending = offset;
-        rest.Stop();
-        if (offset >= 0)
-        {
-            rest.Start();
-        }
-    }
-
-    /// <summary>The offset of the character under a point, or -1 where the point is not on one (past a line's end).</summary>
-    private int OffsetAt(Point at)
-    {
-        if (!view.VisualLinesValid || view.GetPositionFloor(at) is not { } position)
-        {
-            return -1;
-        }
-        int offset = editor.Document.GetOffset(position.Location);
-        if (offset >= editor.Document.TextLength)
-        {
-            return -1;
-        }
-        TextSegment character = new() { StartOffset = offset, Length = 1 };
-        return BackgroundGeometryBuilder.GetRectsForSegment(view, character).Any(rect => rect.Contains(at)) ? offset : -1;
     }
 
     private async Task Ask(int offset, bool atCaret)
@@ -245,34 +203,11 @@ public sealed class HoverHost
         {
             return;
         }
-        TextSegment range = new() { StartOffset = info.Start, Length = Math.Max(1, info.Length) };
-        Rect? place = BackgroundGeometryBuilder.GetRectsForSegment(view, range).Cast<Rect?>().FirstOrDefault();
         shown = (info.Start, info.Start + info.Length);
-        Place(place ?? new Rect(0, 0, 1, 1));
+        layer.Place(card, layer.Of(info.Start, info.Length), PopupFrame.Medium);
         if (atCaret)
         {
             leave.Stop();
         }
-    }
-
-    /// <summary>Puts the card just under a range of the text (given in the view's coordinates), or over it where there is
-    /// more room there, inside the editor and never over the range itself; too tall for that room, it scrolls.</summary>
-    private void Place(Rect range)
-    {
-        Point at = view.TranslatePoint(range.TopLeft, layer) ?? range.TopLeft;
-        Size room = layer.Bounds.Size;
-        double under = at.Y + range.Height + Gaps.Hair;
-        double roomUnder = Math.Max(0, room.Height - under);
-        double roomOver = Math.Max(0, at.Y - Gaps.Hair);
-        card.IsVisible = true;
-        card.MaxWidth = Math.Min(PopupFrame.Medium, room.Width);
-        card.MaxHeight = double.PositiveInfinity;
-        card.Measure(Size.Infinity);
-        bool below = card.DesiredSize.Height <= roomUnder || roomUnder >= roomOver;
-        card.MaxHeight = below ? roomUnder : roomOver;
-        card.Measure(Size.Infinity);
-        Size size = card.DesiredSize;
-        Canvas.SetLeft(card, Math.Clamp(at.X, 0, Math.Max(0, room.Width - size.Width)));
-        Canvas.SetTop(card, below ? under : at.Y - Gaps.Hair - size.Height);
     }
 }

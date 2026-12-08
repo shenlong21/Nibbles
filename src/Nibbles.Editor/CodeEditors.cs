@@ -1,0 +1,77 @@
+using Avalonia.Controls;
+using Nibbles.Core.Scripts;
+using Nibbles.Editor.Colouring;
+using Passenger.Editor;
+using Passenger.Text;
+
+namespace Nibbles.Editor;
+
+/// <summary>An editor as Nibbles has every one: Passenger's, with Nibbles' font and VS Code's keys, and its highlighting.</summary>
+public static class CodeEditors
+{
+    public static CodeEditor Create(double fontSize)
+    {
+        // The editor names its font through a collection of its own, which each font manager is given once, before anything
+        // draws. Passenger asks the system for what the font lacks there too; Nibbles leaves that to the system.
+        FallbackFonts.Install((_, _, _, _) => null, _ => { });
+        CodeEditor editor = new()
+        {
+            FontSize = fontSize,
+            LineSpacing = TextSizes.EditorLeading,
+            Keymap = Keys(),
+            // No comment sign until the file says which it is: one of another language's would be written into it.
+            LineCommentPrefix = null,
+            BlockComment = null,
+            Markup = default,
+        };
+        editor.Bind(CodeEditor.FontFamilyProperty, editor.GetResourceObservable(ResourceKeys.CodeFont));
+        return editor;
+    }
+
+    /// <summary>Gives an editor the highlighting and comment sign of the file at <paramref name="path"/>; returns the
+    /// language's name.</summary>
+    public static string Highlight(CodeEditor editor, string path, bool colour = true)
+    {
+        editor.LineCommentPrefix = Shells.ForScript(path) is null ? null : "#";
+        if (!colour)
+        {
+            // Too large to read through for its colours: the text is plain.
+            editor.Highlighter = null;
+            return "Plain text (large file)";
+        }
+        GrammarHighlighter? highlighter = GrammarHighlighter.For(editor.Document, path);
+        editor.Highlighter = highlighter;
+        return Nibbles.Core.Files.Languages.Of(path)?.Name ?? highlighter?.Name ?? "Plain text";
+    }
+
+    /// <summary>VS Code's keys, without its chords after Ctrl+K, which is Nibbles' Open Folder.</summary>
+    private static Keymap Keys()
+    {
+        Keymap keys = DefaultKeymaps.For(KeymapPreset.VSCode);
+        string[] chorded =
+        [
+            EditorActions.Comment, EditorActions.Uncomment, EditorActions.FoldAll, EditorActions.UnfoldAll,
+            EditorActions.FoldDocComments, EditorActions.UnfoldRecursively, EditorActions.FoldRecursively,
+        ];
+        foreach (string action in chorded)
+        {
+            keys.Set(action, [], []);
+        }
+        return keys;
+    }
+
+    extension(CodeEditor editor)
+    {
+        /// <summary>Where the primary caret is. Setting it drops the selection and shows the place.</summary>
+        public int CaretOffset
+        {
+            get => editor.Selections.Primary.Caret;
+            set => editor.Selections = SelectionSet.Single(Math.Clamp(value, 0, editor.Document.Snapshot.Length));
+        }
+
+        /// <summary>The whole text.</summary>
+        public string Text => editor.Document.Snapshot.ToString();
+
+        public string SelectedText => editor.Document.Snapshot.GetText(editor.Selections.Primary.Range);
+    }
+}

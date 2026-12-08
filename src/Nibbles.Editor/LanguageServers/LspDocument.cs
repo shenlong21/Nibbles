@@ -1,10 +1,10 @@
 using System.Text.Json.Nodes;
 using Avalonia.Threading;
-using AvaloniaEdit;
-using AvaloniaEdit.Document;
 using Nibbles.Core.Files;
 using Nibbles.Core.Lsp;
 using Nibbles.Core.Text;
+using Passenger.Editor;
+using Passenger.Text;
 
 namespace Nibbles.Editor.LanguageServers;
 
@@ -30,7 +30,7 @@ public sealed class LspDocument : IDisposable
 {
     private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(200);
 
-    private readonly TextEditor editor;
+    private readonly CodeEditor editor;
     private readonly string path;
     private readonly string folder;
     private readonly LspHub hub;
@@ -40,7 +40,7 @@ public sealed class LspDocument : IDisposable
     private int version;
     private bool disposed;
 
-    public LspDocument(TextEditor editor, string path, LspServerKind kind, string folder, LspHub hub)
+    public LspDocument(CodeEditor editor, string path, LspServerKind kind, string folder, LspHub hub)
     {
         this.editor = editor;
         this.path = path;
@@ -78,7 +78,7 @@ public sealed class LspDocument : IDisposable
         }
         Session = session;
         session.Diagnosed += OnDiagnosed;
-        editor.Document.Changing += OnChanging;
+        editor.Document.ChangedFirst += OnChanged;
         version = 1;
         _ = session.OpenAsync(path, LspServerKind.LanguageId(path), version, editor.Text);
         SetState(LspState.Ready);
@@ -92,7 +92,7 @@ public sealed class LspDocument : IDisposable
 
     // ---- keeping the server's copy of the text in step ----
 
-    private void OnChanging(object? sender, DocumentChangeEventArgs e)
+    private void OnChanged(object? sender, DocumentChangedEventArgs e)
     {
         if (Session is not { } session)
         {
@@ -104,11 +104,21 @@ public sealed class LspDocument : IDisposable
         }
         else
         {
-            // The positions are as the text stands before this change, which is how the server applies them one after another.
-            pending.Add(new LspChange(new LspRange(PositionAt(e.Offset), PositionAt(e.Offset + e.RemovalLength)), e.InsertedText.Text));
+            // The edits' places are of the text before the change, and the server applies one after another: last first.
+            for (int i = e.Edits.Count - 1; i >= 0; i--)
+            {
+                TextEdit edit = e.Edits[i];
+                pending.Add(new LspChange(new LspRange(Place(e.Before, edit.Start), Place(e.Before, edit.Start + edit.Length)), edit.Text));
+            }
         }
         flushing.Stop();
         flushing.Start();
+    }
+
+    private static LspPosition Place(TextSnapshot text, int offset)
+    {
+        TextPosition position = text.GetPosition(offset);
+        return new LspPosition(position.Line, position.Column);
     }
 
     /// <summary>Sends what has changed, now. Called before a question, so that the server answers about the text as it is.</summary>
@@ -152,19 +162,9 @@ public sealed class LspDocument : IDisposable
 
     // ---- places ----
 
-    public LspPosition PositionAt(int offset)
-    {
-        TextLocation location = editor.Document.GetLocation(Math.Clamp(offset, 0, editor.Document.TextLength));
-        return new LspPosition(location.Line - 1, location.Column - 1);
-    }
+    public LspPosition PositionAt(int offset) => Place(editor.Document.Snapshot, Math.Clamp(offset, 0, editor.Document.Snapshot.Length));
 
-    public int OffsetAt(LspPosition position)
-    {
-        TextDocument document = editor.Document;
-        int line = Math.Clamp(position.Line + 1, 1, document.LineCount);
-        DocumentLine found = document.GetLineByNumber(line);
-        return found.Offset + Math.Clamp(position.Character, 0, found.Length);
-    }
+    public int OffsetAt(LspPosition position) => LspEdits.Offset(editor.Document.Snapshot, position);
 
     public bool Can(string capability) => State == LspState.Ready && Session?.Has(capability) == true;
 
@@ -229,7 +229,7 @@ public sealed class LspDocument : IDisposable
         }
         Flush();
         IReadOnlyList<LspTextEdit> edits = await Session!.FormatAsync(path, tabSize, spaces, cancel);
-        LspEdits.Apply(editor.Document, edits);
+        LspEdits.Apply(editor, edits);
         return true;
     }
 
@@ -241,7 +241,7 @@ public sealed class LspDocument : IDisposable
         }
         disposed = true;
         flushing.Stop();
-        editor.Document.Changing -= OnChanging;
+        editor.Document.ChangedFirst -= OnChanged;
         if (Session is { } session)
         {
             session.Diagnosed -= OnDiagnosed;
@@ -253,33 +253,36 @@ public sealed class LspDocument : IDisposable
     }
 }
 
-/// <summary>Edits from a language server, put into a document.</summary>
+/// <summary>Edits from a language server, put into an editor's text.</summary>
 public static class LspEdits
 {
-    /// <summary>Applies edits whose ranges are all of the document as it is now, as one step to undo.</summary>
-    public static void Apply(TextDocument document, IEnumerable<LspTextEdit> edits)
+    /// <summary>Applies edits whose ranges are all of the text as it is now, as one step to undo.</summary>
+    public static void Apply(CodeEditor editor, IEnumerable<LspTextEdit> edits)
     {
-        List<(int Start, int End, string Text)> spans = [];
-        foreach (LspTextEdit edit in edits)
+        TextSnapshot text = editor.Document.Snapshot;
+        List<TextEdit> changes = [];
+        // Several put in at one place go in the order they were given.
+        foreach (TextEdit edit in edits.Select(edit =>
         {
-            spans.Add((Offset(document, edit.Range.Start), Offset(document, edit.Range.End), edit.NewText));
-        }
-        if (spans.Count == 0)
+            int start = Offset(text, edit.Range.Start);
+            return new TextEdit(start, Math.Max(0, Offset(text, edit.Range.End) - start), edit.NewText);
+        }).OrderBy(edit => edit.Start).ThenBy(edit => edit.Length))
         {
-            return;
-        }
-        using (document.RunUpdate())
-        {
-            foreach ((int start, int end, string text) in spans.OrderByDescending(s => s.Start).ThenByDescending(s => s.End))
+            if (changes.Count > 0 && changes[^1] is { Length: 0 } before && before.Start == edit.Start)
             {
-                document.Replace(start, end - start, text);
+                changes[^1] = new TextEdit(edit.Start, edit.Length, before.Text + edit.Text);
+            }
+            else
+            {
+                changes.Add(edit);
             }
         }
+        editor.ApplyEdits(changes);
     }
 
-    private static int Offset(TextDocument document, LspPosition position)
+    public static int Offset(TextSnapshot text, LspPosition position)
     {
-        DocumentLine line = document.GetLineByNumber(Math.Clamp(position.Line + 1, 1, document.LineCount));
-        return line.Offset + Math.Clamp(position.Character, 0, line.Length);
+        LineSpan line = text.GetLine(Math.Clamp(position.Line, 0, text.LineCount - 1));
+        return line.Start + Math.Clamp(position.Character, 0, line.Length);
     }
 }

@@ -3,12 +3,11 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
-using AvaloniaEdit;
-using AvaloniaEdit.Document;
-using AvaloniaEdit.Rendering;
 using Nibbles.App;
 using Nibbles.App.Shell;
+using Nibbles.Editor;
 using Nibbles.Ui;
+using Passenger.Editor;
 
 namespace Nibbles.Tests.Window;
 
@@ -36,14 +35,14 @@ internal sealed class Rig : IDisposable
         Rig rig = new();
         File.WriteAllText(rig.PathOf(name), text);
         rig.Window.OpenFile(rig.PathOf(name));
-        await Headless.Until(() => rig.Find<TextEditor>() is { Bounds.Height: > 0 }, "the editor to show");
-        rig.Editor.TextArea.Focus();
+        await Headless.Until(() => rig.Find<CodeEditor>() is { Bounds.Height: > 0 }, "the editor to show");
+        rig.Editor.Focus();
         return rig;
     }
 
     public string PathOf(string name) => Path.Combine(folder, name);
 
-    private TextEditor Editor => Find<TextEditor>()!;
+    public CodeEditor Editor => Find<CodeEditor>()!;
 
     /// <summary>The open file's text as the editor holds it.</summary>
     public string Text => Editor.Text;
@@ -55,14 +54,31 @@ internal sealed class Rig : IDisposable
     public void CaretTo(int offset) => Editor.CaretOffset = offset;
 
     /// <summary>The text area's middle, in the window.</summary>
-    public Point MiddleOfText => Of(Editor.TextArea.TextView).Center;
+    public Point MiddleOfText => Of(Editor).Center;
 
     /// <summary>Where the middle of the character at an offset is in the window.</summary>
     public Point PointOf(int offset)
     {
-        TextView view = Editor.TextArea.TextView;
-        Rect at = BackgroundGeometryBuilder.GetRectsForSegment(view, new TextSegment { StartOffset = offset, Length = 1 }).First();
-        return view.TranslatePoint(at.Center, Window)!.Value;
+        Point from = Editor.PointOf(offset);
+        Point to = Editor.PointOf(offset + 1);
+        return Editor.TranslatePoint(new Point((from.X + to.X) / 2, from.Y + (Editor.LineHeight / 2)), Window)!.Value;
+    }
+
+    /// <summary>The open file's layer of cards and lists.</summary>
+    public EditorLayer Layer => Find<EditorLayer>()!;
+
+    /// <summary>Types what to replace by into the find bar's second field, and presses one of its buttons.</summary>
+    public async Task Click(string button, string with)
+    {
+        TextBox field = Window.GetVisualDescendants().OfType<TextBox>().First(box => box.PlaceholderText == "Replace" && box.IsEffectivelyVisible);
+        field.Text = with;
+        Control found = Window.GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, button) && b.IsEffectivelyVisible);
+        Shot("find-and-replace");
+        Point at = Of(found).Center;
+        Window.MouseMove(at);
+        Window.MouseDown(at, MouseButton.Left);
+        Window.MouseUp(at, MouseButton.Left);
+        await Headless.Pass(TimeSpan.FromMilliseconds(50));
     }
 
     /// <summary>The first shown control of a kind, if any.</summary>

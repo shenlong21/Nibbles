@@ -44,8 +44,9 @@ public sealed class GrammarHighlighter : IHighlighter
 
     private bool queued;
 
-    private GrammarHighlighter(TextDocument document, IGrammar grammar)
+    private GrammarHighlighter(TextDocument document, IGrammar grammar, string? name)
     {
+        Name = name;
         this.document = document;
         this.grammar = grammar;
         lines = [.. Enumerable.Repeat<Line?>(null, document.Snapshot.LineCount)];
@@ -53,6 +54,9 @@ public sealed class GrammarHighlighter : IHighlighter
     }
 
     public event EventHandler? Changed;
+
+    /// <summary>The grammar's own name for its language.</summary>
+    public string? Name { get; }
 
     public TextRange? ChangedWithin { get; private set; }
 
@@ -65,7 +69,7 @@ public sealed class GrammarHighlighter : IHighlighter
             return null;
         }
         IGrammar? grammar = new Registry(Options).LoadGrammar(Options.GetScopeByLanguageId(language.Id));
-        return grammar is null ? null : new GrammarHighlighter(document, grammar);
+        return grammar is null ? null : new GrammarHighlighter(document, grammar, language.Aliases?.FirstOrDefault());
     }
 
     public IReadOnlyList<SyntaxSpan> GetSpans(TextSnapshot text, int start, int length)

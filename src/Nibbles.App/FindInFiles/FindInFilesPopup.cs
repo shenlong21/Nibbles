@@ -8,7 +8,9 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
-using AvaloniaEdit;
+using Passenger.Editor;
+using Passenger.Text;
+using SearchQuery = Nibbles.Core.Files.SearchQuery;
 using Nibbles.Core.Files;
 using Nibbles.Core.Text;
 using Nibbles.Editor;
@@ -25,6 +27,9 @@ internal sealed class FindInFilesPopup : UserControl
     private static readonly OptionToggles.Option MatchCaseOption = new("Match case", IconKeys.MatchCase, Shortcuts.MatchCase);
     private static readonly OptionToggles.Option WordsOption = new("Words", IconKeys.WholeWord, Shortcuts.WholeWords);
     private static readonly OptionToggles.Option RegexOption = new("Regex", null, Shortcuts.Regex);
+
+    /// <summary>The options of a search, as the bar that finds in one file has them too.</summary>
+    public static FindOptions Options => new(MatchCaseOption, WordsOption, RegexOption);
 
     /// <summary>The results' height, the least they give way to, and the preview's least.</summary>
     private const double ResultsHeight = ListRow.Height * 10;
@@ -46,7 +51,7 @@ internal sealed class FindInFilesPopup : UserControl
     private readonly Border previewFrame = new() { BorderThickness = Hairlines.Above, Padding = new Thickness(0, 0, 0, Gaps.Normal), Height = Sizes.Preview + Gaps.Normal };
     private readonly DispatcherTimer typing = new() { Interval = Timing.Typing };
     private CancellationTokenSource? asking;
-    private TextEditor? preview;
+    private CodeEditor? preview;
     private string? previewed;
 
     /// <param name="folder">The folder searched.</param>
@@ -242,22 +247,25 @@ internal sealed class FindInFilesPopup : UserControl
                 return;
             }
             // An editor of its own for each file, its highlighting the file's.
-            preview = new TextEditor { IsReadOnly = true, ShowLineNumbers = true, FontSize = fontSize(), Focusable = false, Text = text };
-            EditorLook.Apply(preview);
-            EditorLook.Highlight(preview, line.File);
+            preview = CodeEditors.Create(fontSize());
+            preview.IsReadOnly = true;
+            preview.Focusable = false;
+            preview.Document = new TextDocument(text);
+            CodeEditors.Highlight(preview, line.File);
             previewFrame.Child = preview;
             previewed = line.File;
         }
-        TextEditor shown = preview;
+        CodeEditor shown = preview;
         Dispatcher.UIThread.Post(() =>
         {
-            if (shown != preview || line.Line > shown.Document.LineCount)
+            TextSnapshot snapshot = shown.Document.Snapshot;
+            if (shown != preview || line.Line > snapshot.LineCount)
             {
                 return;
             }
-            int start = shown.Document.GetLineByNumber(line.Line).Offset + line.Column - 1;
-            shown.Select(Math.Min(start, shown.Document.TextLength), line.Length);
-            shown.ScrollTo(line.Line, line.Column);
+            int start = Math.Min(snapshot.GetLineStart(line.Line - 1) + line.Column - 1, snapshot.Length);
+            shown.GoTo(snapshot.GetPosition(start));
+            shown.Select(new TextRange(start, Math.Min(line.Length, snapshot.Length - start)));
         }, DispatcherPriority.Loaded);
     }
 
