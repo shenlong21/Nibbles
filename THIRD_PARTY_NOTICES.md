@@ -46,10 +46,13 @@ SOFTWARE.
 | Avalonia.Fonts.Inter (the package; the font is below), Avalonia.Themes.Fluent, Avalonia.Desktop | MIT |
 | Markdig, Copyright (c) 2018-2019 Alexandre Mutel | BSD-2-Clause |
 
-## Unicode Character Database
+## Unicode Character Database and CLDR
 
 `src/Nibbles.Terminal/Support/WideCharacters.cs` is derived from the Unicode Character
 Database 16.0.0 (https://www.unicode.org/Public/16.0.0/ucd/).
+
+The `*.Cldr.cs` files in `external/passenger/Passenger.Core` are derived from the Unicode CLDR 49 (plural rules and likely
+scripts), under the same licence.
 
 ```
 UNICODE LICENSE V3

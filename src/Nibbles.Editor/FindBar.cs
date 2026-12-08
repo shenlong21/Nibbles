@@ -130,7 +130,7 @@ public sealed class FindBar : Border
     private void Show()
     {
         editor.SetHighlights(found.Matches, current);
-        count.Text = found.Problem ?? (find.Text is not { Length: > 0 } ? string.Empty
+        count.Text = found.Problem?.Shown ?? (find.Text is not { Length: > 0 } ? string.Empty
             : found.Matches.Count == 0 ? "No results"
             : $"{current + 1} of {found.Matches.Count}{(found.Truncated ? "+" : string.Empty)}");
     }

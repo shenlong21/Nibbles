@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Ours: of Passenger's analyzers, only the generator that makes classes of words from the editor's .resx files. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Passenger.Analyzers</RootNamespace>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md;AnalyzerReleases.Unshipped.md" />
+    <Compile Include="../Passenger.Core/Plural.cs" Link="Plural.cs" />
+    <Compile Include="../Passenger.Core/Numbers.cs" Link="Numbers.cs" />
+    <Compile Include="../Passenger.Core/MessagePattern.cs" Link="MessagePattern.cs" />
+    <Compile Include="../Passenger.Core/CSharpNames.cs" Link="CSharpNames.cs" />
+  </ItemGroup>
+</Project>
