@@ -5,7 +5,7 @@ S a few hours, M a day or two, L more. Nothing here is built or decided.
 
 "Have" was checked by searching Nibbles' source, not by using the app.
 
-## 1. Take the newer editor first (M)
+## 1. Take the newer editor first (M): done 2026-12-08
 
 Our copy is from `91ab762a2`. Passenger's `Editor` and `Text` have changed a lot since (187 files). In it, and useful here:
 

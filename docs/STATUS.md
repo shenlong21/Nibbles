@@ -47,6 +47,18 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
 - Problems and the terminal share a bar (`BottomView`): checked by a test and headless pictures in light. Not seen: dark,
   a narrow window, many terminal tabs, and the Copy password button of a connection's terminal.
 
+## Newer editor, and shell scripts scrolling (branch `new-editor`)
+
+The editor and text engine are Passenger's at `c89e40903` (0.5.1), with the generator its words need
+(`external/passenger/README.md`). Scrolling a `.sh` file jerked: the sticky lines loaded the grammar for every row they
+drew. Grammars are now loaded once (`Colouring/Grammars`).
+
+- Checked on Windows: every test; a release publish; headless, the time of a wheel notch in a made-up script (median
+  185 ms before, 11 ms after).
+- **Not yet checked:** scrolling by hand in a real window, Linux, and what the newer editor brings (tab stops, Find past
+  a thousand matches, multi-caret paste, middle-click scrolling), which was not tried.
+- Opening the first shell script still waits about a third of a second for its grammar.
+
 ## Right-click menus (merged 2026-12-08)
 
 The editor, a file's tab and a changed file in Source Control. Discard puts a file back to what is staged, after asking; a

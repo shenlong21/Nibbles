@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Shell scripts no longer jerk while scrolled: the lines pinned at the top loaded the grammar again for each of them.
+- A newer editor from Passenger: a tab reaches the next tab stop, Find reaches every match, pasting with several carets
+  gives each its own line, and middle-click scrolls.
 - A right-click menu in the editor (also Shift+F10 and the menu key), on a file's tab (close others or those to the right,
   copy its path, show it in the file manager, open a terminal in its folder) and on a changed file in Source Control (open,
   stage, discard, add to `.gitignore`).
