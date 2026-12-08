@@ -201,7 +201,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ## Icons
 
-`src/Nibbles.App/Icons.axaml` holds path data, taken from Passenger, from Microsoft's
+`src/Nibbles.Ui/Icons.axaml` holds path data, taken from Passenger, from Microsoft's
 Fluent UI System Icons (https://github.com/microsoft/fluentui-system-icons):
 
 ```

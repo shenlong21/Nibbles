@@ -19,6 +19,59 @@ public static class ListRow
     /// <summary>A row's detail at its end: a wide step from the words before it, a tight one from the row's end.</summary>
     public static readonly Thickness Detail = new(Gaps.Wide, 0, Gaps.Tight, 0);
 
+    /// <summary>Where what a side window's row shows starts, from the row's own start, at a level of a tree: past the
+    /// level's indent and the chevron's place, as the Explorer's icons stand. What lists in a panel starts here.</summary>
+    public static double ContentStart(int level) =>
+        (level * Sizes.TreeIndent) + Insets.TreeChevron.Left + Sizes.IconTiny + Insets.TreeChevron.Right + Insets.TreeIcon.Left;
+
+    /// <summary>What a row of a side window's list shows (the list has the rows class): an icon, a name, a detail set back
+    /// after it, at the end a mark (a status letter), and before the mark the row's buttons, which show under the pointer
+    /// and on the chosen row. It stands at <see cref="ContentStart"/> of its level.</summary>
+    public static DockPanel Content(Geometry? glyph, IBrush? tint, string name, string? detail = null, int level = 0,
+        Control? mark = null, bool detailIsPath = false, params Button[] actions)
+    {
+        DockPanel row = new()
+        {
+            Background = Brushes.Transparent,
+            Height = Height,
+            Margin = new Thickness(ContentStart(level) - Insets.TreeRow.Left, 0, 0, 0),
+        };
+        if (mark is not null)
+        {
+            mark.VerticalAlignment = VerticalAlignment.Center;
+            mark.Margin = new Thickness(Gaps.Small, 0, 0, 0);
+            DockPanel.SetDock(mark, Dock.Right);
+            row.Children.Add(mark);
+        }
+        foreach (Button action in actions.Reverse())
+        {
+            action.Classes.Add(StyleClasses.RowAction);
+            DockPanel.SetDock(action, Dock.Right);
+            row.Children.Add(action);
+        }
+        PathIcon icon = new() { Data = glyph!, Margin = new Thickness(0, 0, Gaps.Tight, 0) };
+        if (tint is not null)
+        {
+            icon.Foreground = tint;
+        }
+        DockPanel.SetDock(icon, Dock.Left);
+        row.Children.Add(icon);
+        // The name keeps its room; the detail takes what is left and is cut first.
+        TextBlock title = new() { Text = name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        DockPanel.SetDock(title, Dock.Left);
+        row.Children.Add(title);
+        // Always there, so that it, not the name, takes what room is left.
+        row.Children.Add(new TextBlock
+        {
+            Text = detail,
+            Classes = { StyleClasses.Muted, StyleClasses.Caption },
+            Margin = new Thickness(Gaps.Normal, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = detailIsPath ? TextTrimming.PrefixCharacterEllipsis : TextTrimming.CharacterEllipsis,
+        });
+        return row;
+    }
+
     /// <summary>A row's detail: muted at the caption's size, docked at the row's end (<see cref="Detail"/>), cut with an
     /// ellipsis where the row has no room for it.</summary>
     public static TextBlock DetailText()

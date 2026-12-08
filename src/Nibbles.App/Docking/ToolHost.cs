@@ -48,6 +48,14 @@ internal sealed class ToolHost
         column.MaxWidth = Sizes.SideMost;
         body.SizeChanged += (_, _) => Fit();
         work.SizeChanged += (_, _) => Fit();
+        // The header's Hide puts the side window away as its stripe button does.
+        pane.HideRequested += () =>
+        {
+            if (chosen is not null)
+            {
+                Toggle(chosen.Id);
+            }
+        };
         ShowBottom(null);
     }
 
@@ -59,6 +67,10 @@ internal sealed class ToolHost
     /// <summary>Declares a window: its stripe button shows or hides it.</summary>
     public void Add(ToolWindow window)
     {
+        if (window.Place == ToolPlace.Side && window.View is not PanelView)
+        {
+            throw new InvalidOperationException($"{window.Title}: a side window's view is a PanelView (docs/side-panels.md).");
+        }
         windows.Add(window.Id, window);
         stripe.Add(window, () => Toggle(window.Id));
         if (window.Place == ToolPlace.Bottom && window.View is { } view)

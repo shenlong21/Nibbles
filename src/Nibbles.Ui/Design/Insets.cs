@@ -70,14 +70,8 @@ public static class Insets
     /// <summary>A little room above only, a hint under its title.</summary>
     public static readonly Thickness Above = new(0, Gaps.Hair, 0, 0);
 
-    /// <summary>A section's header in the source control view: its chevron in from the edge, room before the count.</summary>
-    public static readonly Thickness ScmHeader = new(Gaps.Small, 0, Gaps.Normal, 0);
-
-    /// <summary>A file's row there, in as far as the message box, so the icons stand under its words.</summary>
-    public static readonly Thickness ScmRow = new(Gaps.Page, 0, Gaps.Normal, 0);
-
-    /// <summary>The message box and the commit button: in as far as the rows, and a little above and below.</summary>
-    public static readonly Thickness ScmInput = new(Gaps.Page, Gaps.Tight, Gaps.Normal, Gaps.Tight);
+    /// <summary>A side window's section heading: room at its end, as a row has.</summary>
+    public static readonly Thickness SectionEnd = new(0, 0, Gaps.Small, 0);
 
     /// <summary>The welcome page: in from the window's edges, less below.</summary>
     public static readonly Thickness Welcome = new(Gaps.Screen, Gaps.Screen, Gaps.Screen, Gaps.Page);

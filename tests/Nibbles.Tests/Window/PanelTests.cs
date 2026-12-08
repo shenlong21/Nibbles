@@ -1,0 +1,106 @@
+using System.Diagnostics;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using Nibbles.App.Docking;
+using Nibbles.Core.Remote;
+using Nibbles.Core.State;
+using Nibbles.Ui;
+using Xunit;
+
+namespace Nibbles.Tests.Window;
+
+/// <summary>The side windows keep one look (docs/side-panels.md).</summary>
+public sealed class PanelTests
+{
+    private const RawInputModifiers CtrlShift = RawInputModifiers.Control | RawInputModifiers.Shift;
+
+    [Fact]
+    public Task A_file_and_a_folder_at_one_level_have_their_icons_in_line() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        Directory.CreateDirectory(rig.PathOf("folder"));
+        await Headless.Until(() => Rows(rig).Count == 2, "the folder to be listed");
+
+        double[] starts = [.. Rows(rig).Select(row => rig.Of(row.GetVisualDescendants().OfType<PathIcon>()
+            .First(icon => icon.Bounds.Width == Sizes.Icon && icon.IsEffectivelyVisible)).X)];
+
+        Assert.Equal(starts[0], starts[1]);
+        rig.Shot("panel-explorer");
+    });
+
+    [Fact]
+    public Task The_explorers_header_selects_the_open_file_closes_the_folders_and_hides_it() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        Directory.CreateDirectory(rig.PathOf("folder"));
+        File.WriteAllText(rig.PathOf(Path.Combine("folder", "deep.txt")), "d\n");
+        rig.Window.OpenFile(rig.PathOf(Path.Combine("folder", "deep.txt")));
+        await Headless.Until(() => Rows(rig).Count == 2, "the folder to be listed");
+        TreeView tree = rig.Find<TreeView>()!;
+
+        await rig.Click(Header(rig, IconKeys.Locate));
+        await Headless.Until(() => Rows(rig).Count == 3 && tree.SelectedItem is not null, "the open file to be selected");
+
+        await rig.Click(Header(rig, IconKeys.CollapseAll));
+        await Headless.Until(() => Rows(rig).Count == 2, "the folder to close");
+
+        await rig.Click(Header(rig, IconKeys.Minimize));
+        Assert.Null(rig.Find<PanelView>());
+    });
+
+    [Fact]
+    public Task Source_control_rows_and_headings_are_as_high_as_the_trees() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        Git(rig, "init", "-q");
+
+        await rig.Press(PhysicalKey.G, CtrlShift);
+        await Headless.Until(() => rig.Find<PanelSection>() is { Bounds.Height: > 0 } && Row(rig) is { Bounds.Height: > 0 },
+            "the changes to be listed");
+
+        Assert.Equal(Sizes.Row, rig.Find<PanelSection>()!.Bounds.Height);
+        ListBoxItem row = Row(rig)!;
+        Assert.Equal(Sizes.Row, row.Bounds.Height);
+        Assert.Contains(StyleClasses.Rows, row.FindAncestorOfType<ListBox>()!.Classes);
+        rig.Shot("panel-source-control");
+    });
+
+    [Fact]
+    public Task A_connection_is_one_row() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        new ConnectionStore(DataFolder.Of("connections.json"))
+            .Save(Path.GetDirectoryName(rig.PathOf("a.txt"))!, new Connection(Guid.NewGuid(), "database", "db.example.com", 22, "admin"));
+
+        // Its stripe button is the third.
+        Button stripe = rig.Find<Stripe>()!.GetVisualDescendants().OfType<Button>().ElementAt(2);
+        await rig.Click(stripe);
+        await Headless.Until(() => Row(rig) is { Bounds.Height: > 0 }, "the connection to be listed");
+
+        Assert.Equal(Sizes.Row, Row(rig)!.Bounds.Height);
+        rig.Shot("panel-connections");
+    });
+
+    private static List<TreeViewItem> Rows(Rig rig) =>
+        [.. rig.Window.GetVisualDescendants().OfType<TreeViewItem>().Where(item => item.IsEffectivelyVisible)];
+
+    /// <summary>The button with this icon in the side panel's header.</summary>
+    private static Button Header(Rig rig, string icon) => rig.Find<ToolPane>()!.GetVisualDescendants().OfType<Button>()
+        .First(button => button.IsEffectivelyVisible
+            && button.GetVisualDescendants().OfType<PathIcon>().Any(glyph => glyph.Data == Icons.Get(icon)));
+
+    private static ListBoxItem? Row(Rig rig) => rig.Find<PanelView>()?.GetVisualDescendants().OfType<ListBoxItem>()
+        .FirstOrDefault(item => item.IsEffectivelyVisible);
+
+    private static void Git(Rig rig, params string[] arguments)
+    {
+        ProcessStartInfo start = new("git") { WorkingDirectory = Path.GetDirectoryName(rig.PathOf("a.txt")) };
+        foreach (string argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+        using Process process = Process.Start(start)!;
+        process.WaitForExit();
+    }
+}

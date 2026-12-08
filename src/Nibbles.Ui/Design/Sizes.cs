@@ -49,9 +49,6 @@ public static class Sizes
     /// <summary>The least a button at a dialog's foot is wide.</summary>
     public const double ButtonLeast = 80;
 
-    /// <summary>A row of the source control view, as VS Code's lists are.</summary>
-    public const double ScmRow = 22;
-
     /// <summary>A count in a round badge.</summary>
     public const double Count = 18;
 
