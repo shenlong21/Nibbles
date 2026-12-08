@@ -16,6 +16,20 @@ here:
    listed under *Not yet checked*.
 4. **The reference is Passenger** (https://github.com/Zaneris/passenger, MIT) for the look, VS Code for the keys.
 
+## Passenger's themes (branch `passenger-themes`, 2026-12-09)
+
+All thirteen themes Passenger comes with, with their colours, shapes, fonts, pictures and layouts; High Contrast follows
+the system. What they are made of: `docs/themes.md`; what was done differently: `docs/passenger-decisions.md`.
+
+**Checked** by the tests and by looking at their pictures: every variant's contrast, shapes and tabs of several themes,
+Moss's, Sorbet's, Nocturne's and Orbit's pictures, the layouts of Orbit, Ledger, Cubicle and Slate. The built app was
+started with Ledger, Orbit, High Contrast and Phosphor and stayed up.
+
+**Not checked:** nobody has used the themes in the running app (no look at it, no clicks); a real Windows contrast theme
+turned on and off; themes' own fonts where installed (only Cascadia was); menus, popups and dialogs in the new shapes;
+dragging the dividers of a split side or panel; dragging a terminal out and back with the panel split; light variants of
+most themes by eye; Linux.
+
 ## Updates and the 0.1.1 release (2026-12-08)
 
 An installer for Windows and a self-update, modelled on Passenger's (`docs/passenger-decisions.md`). The code is in
@@ -403,6 +417,7 @@ tool, blame, a branch graph, WSL, Explorer right-click.
 | 20 | every button centres its content; the side panel's drag limits; a sweep of what was unchecked |
 | 21 | Linux: shells, programs and paths found and compared as Linux has them; a Linux package; CI on Ubuntu; saved SSH passwords in the keyring, or an owner-only file |
 | 22 | release 0.1.0, a preview; the hover card drawn inside the window; the panels stop short of the editor's room |
+| 23 | Passenger's thirteen themes: colours, shapes, fonts, pictures and layouts; a right side and split panels |
 
 `git log` has each step.
 
@@ -418,7 +433,7 @@ Read this, then `CLAUDE.md` (the project rules), `docs/architecture.md` (how the
   Do not add features before the *Next* list above is done. The owner's best feedback is an annotated screenshot (arrows on the
   image); ask for reference screenshots at 100% scale instead of guessing colours from memory.
 - **Git panels follow VS Code's Source Control view** (no-nonsense, the owner's words), not Passenger's; the owner sent screenshots of it. Everything else follows Passenger exactly (`docs/passenger-diff.md` lists each component, what is done and what is not).
-- **The look:** Passenger's Dark is the default and the reference; Dracula is the second theme. The IntelliJ/Rider "Darcula"
+- **The look:** Passenger's Dark is the default and the reference; Dracula and Passenger's own themes are the others. The IntelliJ/Rider "Darcula"
   look was tried and removed at the owner's request. Keys follow VS Code.
 - **No release until told.** 0.1.1 is out and installed copies update from what is published, so do not bump, tag or
   publish until the owner says so.

@@ -39,7 +39,7 @@ Two causes sit under it:
 | 11 | Colour contrast | A test holds every colour to WCAG AA on what it is read on | None; contrast is a known complaint | **Take** the test |
 | 12 | Package versions | Lock files, locked restore in CI | Central versions, no lock files | **Take**, cheap |
 | 13 | Control styles | Restyles Fluent too, mapping Fluent's keys once | Restyles Fluent by selectors | **Keep**; map keys when a Fluent size leaks |
-| 14 | Docking | Many anchors, drag, kept layouts | One side panel, one bottom panel | **Keep**: Nibbles is meant to be small. The side panel runs the full height and the bottom panel stands beside it, a line between (Passenger runs its bottom panel under the side one) |
+| 14 | Docking | Many anchors, drag, kept layouts | Six places (two a side, two under the editor), set by the theme; no drag | **Keep**: Nibbles is meant to be small. A side runs the full height and the bottom panel stands between the sides, a line between (Passenger runs its bottom panel under them) |
 | 15 | Language server client | StreamJsonRpc | Hand-written | **Keep**: it is small and does what we ask of it |
 | 16 | Publishing | Self-contained, ReadyToRun | The same | No difference (an earlier draft here wrongly said ours was compiled ahead of time) |
 | 17 | Themes | Tokens per theme, a tool makes the others | Made from palettes in code | **Keep** |
@@ -154,6 +154,18 @@ runs; a copy that is not installed only says a newer one is out. Different:
   there and has been seen little on Linux.
 - **No marking of security releases,** and nothing read from Velopack's log.
 - **Each window is a process of its own here,** so each looks for itself; the last one closed installs.
+
+### Themes (2026-12-09)
+
+- **A theme is still a palette.** Passenger's files list every token; ours name a shape (`pill`, `card`, `soft`, `square`,
+  `stark`, `glass`) and fix only the colours that differ from what is worked out.
+- **Tool windows by name** are names written down the stripes. Passenger removes the stripes and puts tabs at the foot of
+  each place.
+- **A layout's places hold while its theme does,** since Nibbles has no way to drag a window. Passenger keeps the user's
+  own arrangement over a theme's. Open windows and sizes are taken once, as the theme is chosen.
+- **Left out:** the windows Nibbles does not have (build, run, debug, tests, bookmarks), `closedWindows` (our windows
+  have no close apart from hiding), a picture's `tint` (none of the built-in themes uses one), and Reef, which is a colour
+  scheme for code and not a theme of the window.
 
 ## Proposed order
 
