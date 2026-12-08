@@ -16,6 +16,47 @@ public sealed partial class CodeEditor
     /// <summary>Whether a template is being filled in.</summary>
     public bool IsInSnippet => snippet is not null;
 
+    /// <summary>Whether the carets fill a template's variable used in several places, one in each, every place holding what
+    /// the others do and its caret where theirs are: what goes in at the primary caret goes in at each alike.</summary>
+    public bool FillsLinkedPlaces
+    {
+        get
+        {
+            if (snippet is not { Current: >= 0 } session || !selections.HasMultiple)
+            {
+                return false;
+            }
+            List<AnchoredRange> places = session.Fields[session.Current];
+            if (selections.Count != places.Count)
+            {
+                return false;
+            }
+            TextSnapshot text = document.Snapshot;
+            TextRange first = places[0].Range;
+            int into = -1;
+            foreach (AnchoredRange place in places)
+            {
+                TextRange range = place.Range;
+                int caret = -1;
+                foreach (Selection held in selections.Items)
+                {
+                    if (held.IsEmpty && range.Start <= held.Caret && held.Caret <= range.End)
+                    {
+                        caret = held.Caret;
+                        break;
+                    }
+                }
+                if (caret < 0 || range.End > text.Length || range.Length != first.Length || text.GetText(range) != text.GetText(first)
+                    || (into >= 0 && caret - range.Start != into))
+                {
+                    return false;
+                }
+                into = caret - range.Start;
+            }
+            return true;
+        }
+    }
+
     /// <summary>Puts a template's text over a range, its line breaks the document's, and selects its first variable's
     /// places.</summary>
     public void InsertSnippet(TextRange replace, Snippet inserted)
@@ -144,9 +185,20 @@ public sealed partial class CodeEditor
                 {
                     continue;
                 }
+                double y = (row * metrics.LineHeight) - scroll.Y;
+                RowSpan span = RowOfOffset(text, place.Start, beforeWrap: false).Span;
+                LineView view = ViewOf(text, span);
+                if (view.Reordered && place.Length > 0)
+                {
+                    // Right-to-left text: a box around each stretch the field is drawn in.
+                    foreach ((double from, double to) in Across(view, GapsOn(span), left + span.Indent, place.Start, place.End))
+                    {
+                        context.DrawRectangle(null, pen, new Rect(from - 1, y + 1, Math.Max(2, to - from) + 2, metrics.LineHeight - 2), 2, 2);
+                    }
+                    continue;
+                }
                 double x1 = left + start;
                 double x2 = Math.Max(x1 + 2, left + end);
-                double y = (row * metrics.LineHeight) - scroll.Y;
                 context.DrawRectangle(null, pen, new Rect(x1 - 1, y + 1, x2 - x1 + 2, metrics.LineHeight - 2), 2, 2);
             }
         }

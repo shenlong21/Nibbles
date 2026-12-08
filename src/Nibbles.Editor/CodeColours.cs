@@ -1,20 +1,24 @@
+using System.Runtime.CompilerServices;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Nibbles.Editor.Colouring;
 using TextMateSharp.Grammars;
 using TextMateSharp.Registry;
+using TextMateSharp.Themes;
 
 namespace Nibbles.Editor;
 
 /// <summary>Colours a block of code as inline runs, with the editor's grammars and themes.</summary>
 public static class CodeColours
 {
-    private static readonly RegistryOptions Options = new(ThemeName.DarkPlus);
+    /// <summary>A syntax theme made ready to match, once.</summary>
+    private static readonly ConditionalWeakTable<IRawTheme, Theme> Themes = [];
 
     public static IReadOnlyList<Run> Runs(string code, string? language, ThemeVariant variant)
     {
         string name = (language ?? string.Empty).Trim().ToLowerInvariant();
-        Language? found = name.Length == 0 ? null : Options.GetAvailableLanguages().FirstOrDefault(candidate =>
+        Language? found = name.Length == 0 ? null : Grammars.Options.GetAvailableLanguages().FirstOrDefault(candidate =>
             candidate.Id == name
             || candidate.Aliases?.Any(alias => alias.Equals(name, StringComparison.OrdinalIgnoreCase)) == true
             || candidate.Extensions?.Contains("." + name) == true);
@@ -23,10 +27,13 @@ public static class CodeColours
             return [new Run(code)];
         }
 
-        Registry registry = new(Options);
-        registry.SetTheme(EditorTheme.Syntax(variant));
-        var theme = registry.GetTheme();
-        var grammar = registry.LoadGrammar(Options.GetScopeByLanguageId(found.Id));
+        Theme theme = Themes.GetValue(EditorTheme.Syntax(variant), static raw =>
+        {
+            Registry registry = new(Grammars.Options);
+            registry.SetTheme(raw);
+            return registry.GetTheme();
+        });
+        IGrammar? grammar = Grammars.Of(found.Id);
         if (grammar is null)
         {
             return [new Run(code)];

@@ -3,7 +3,6 @@ using Avalonia.Threading;
 using Passenger.Editor;
 using Passenger.Text;
 using TextMateSharp.Grammars;
-using TextMateSharp.Registry;
 
 namespace Nibbles.Editor.Colouring;
 
@@ -20,8 +19,6 @@ public sealed class GrammarHighlighter : IHighlighter
 
     /// <summary>A line that takes longer than this to read is left as far as it got.</summary>
     private static readonly TimeSpan LineLimit = TimeSpan.FromMilliseconds(100);
-
-    private static readonly RegistryOptions Options = new(ThemeName.DarkPlus);
 
     private readonly TextDocument document;
     private readonly IGrammar grammar;
@@ -63,12 +60,12 @@ public sealed class GrammarHighlighter : IHighlighter
     /// <summary>The highlighter of the document of the file at <paramref name="path"/>, or null where no grammar takes it.</summary>
     public static GrammarHighlighter? For(TextDocument document, string path)
     {
-        Language? language = Options.GetLanguageByExtension(Nibbles.Core.Files.Languages.Extension(path));
+        Language? language = Grammars.Options.GetLanguageByExtension(Nibbles.Core.Files.Languages.Extension(path));
         if (language is null)
         {
             return null;
         }
-        IGrammar? grammar = new Registry(Options).LoadGrammar(Options.GetScopeByLanguageId(language.Id));
+        IGrammar? grammar = Grammars.Of(language.Id);
         return grammar is null ? null : new GrammarHighlighter(document, grammar, language.Aliases?.FirstOrDefault());
     }
 

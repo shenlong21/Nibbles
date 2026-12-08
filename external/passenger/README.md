@@ -1,15 +1,22 @@
 # Passenger's editor and text engine
 
-From [Passenger](https://github.com/Zaneris/passenger) at `91ab762a2` (MIT, `LICENSE` here), copied so that Nibbles'
+From [Passenger](https://github.com/Zaneris/passenger) at `c89e40903` (0.5.1; MIT, `LICENSE` here), copied so that Nibbles'
 editor can stand on it (`docs/passenger-decisions.md`).
 
 | Folder | From | Taken |
 |---|---|---|
 | `Passenger.Editor` | `src/Passenger.Editor` | all of it |
 | `Passenger.Text` | `src/Passenger.Text` | all of it |
-| `Passenger.Core` | `src/Passenger.Core` | only the 24 files the two above reach |
+| `Passenger.Core` | `src/Passenger.Core` | only the files the two above reach |
+| `Passenger.Analyzers` | `src/Passenger.Analyzers` | only what makes classes of words from `.resx` files |
 
-Ours, not Passenger's: the project files, `Passenger.Editor/Keys.cs` (the theme's key names, which Passenger generates
+Not taken: the translations (`xlf/`), so the editor speaks English. Passenger itself is on .NET 11; this copy builds on
+.NET 10 unchanged.
+
+Ours, not Passenger's: the project files, `Passenger.Analyzers`' `Rules.cs` and release files, `Passenger.Editor/Keys.cs` (the theme's key names, which Passenger generates
 from its theme) and `Passenger.Core/IdentifierAttributes.cs` (the attributes its source generator writes).
+
+To take a newer one: replace the `.cs`, `.resx` and font files of Editor and Text and the Core files here with the new
+ones, build, and add the Core files and `Keys.cs` names the build says are missing.
 
 A change to a copied file is listed here, so that taking a newer Passenger does not lose it. So far: none.

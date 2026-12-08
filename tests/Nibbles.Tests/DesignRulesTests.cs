@@ -387,6 +387,15 @@ public sealed partial class DesignRulesTests
     [GeneratedRegex(@"GetExtension\(|""\.[a-z0-9]{1,8}""\s+(or|=>)\s")]
     private static partial Regex ExtensionRead();
 
+    /// <summary>A grammar loaded by whoever colours something is loaded again each time: for shell scripts a third of a
+    /// second, which made them jerk as they were scrolled.</summary>
+    [Fact]
+    public void A_grammar_is_loaded_in_one_place() =>
+        Outside("Take a grammar from Colouring/Grammars, which loads each once.", GrammarLoaded(), "Grammars.cs");
+
+    [GeneratedRegex(@"LoadGrammar\(")]
+    private static partial Regex GrammarLoaded();
+
     private static readonly Regex IconButtonMade = IconButtonMadePattern();
 
     private static readonly Regex BarMade = BarMadePattern();

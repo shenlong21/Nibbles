@@ -3,6 +3,7 @@ namespace Passenger;
 
 public static class TokenKeys
 {
+    public const string Debug_Changed = "Passenger.Debug.Changed";
     public const string Diff_Added = "Passenger.Diff.Added";
     public const string Diff_AddedWord = "Passenger.Diff.AddedWord";
     public const string Diff_Conflict = "Passenger.Diff.Conflict";
