@@ -33,6 +33,7 @@ internal static class Shortcuts
     public const string SidePanel = "Ctrl+B";
     public const string Commands = "Ctrl+Shift+P";
     public const string Preview = "Ctrl+Shift+V";
+    public const string RunScript = "F5";
     public const string GoToFile = "Ctrl+P";
     public const string GoToLine = "Ctrl+G";
     public const string NextTab = "Ctrl+PageDown";

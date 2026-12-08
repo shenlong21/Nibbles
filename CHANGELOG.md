@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- F5 runs the script in front, or what is selected in it.
+- A save no longer fails when another program (Git, a virus scanner) has the file open for a moment.
+- A long signature wraps in the completion card and the hover.
+- Structure marks a Markdown heading with `#`.
 - Change bars show in the editor's margin again (they were lost in the move to the new editor). A press on one offers to
   discard that change or show the diff; Ctrl+Alt+Z discards the change at the caret.
 - A diff can be shown side by side.

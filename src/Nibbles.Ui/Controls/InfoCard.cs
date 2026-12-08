@@ -95,7 +95,7 @@ public sealed class InfoCard : Border
 
     private Border Code(string text)
     {
-        SelectableTextBlock block = new() { Text = text, Classes = { StyleClasses.Code, StyleClasses.Caption } };
+        SelectableTextBlock block = new() { Text = text, TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Code, StyleClasses.Caption } };
         block.Bind(TextBlock.ForegroundProperty, block.GetResourceObservable(BrushKeys.EditorText));
         Border box = new() { CornerRadius = Radii.Control, Padding = Insets.Small, Child = block };
         box.Bind(BackgroundProperty, box.GetResourceObservable(BrushKeys.Editor));

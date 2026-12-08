@@ -36,5 +36,6 @@ public sealed class SymbolTests
         IReadOnlyList<LspSymbol> found = MarkdownHeadings.Of("# One\n\n```\n# not\n```\n## Two ##\n#none\n");
 
         Assert.Equal([("One", 0, 0), ("Two", 1, 5)], found.Select(symbol => (symbol.Name, symbol.Depth, symbol.At.Line)));
+        Assert.All(found, symbol => Assert.Equal("#", KindBadges.OfSymbol(symbol.Kind).Letter));
     }
 }

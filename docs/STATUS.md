@@ -15,6 +15,20 @@ here:
    listed under *Not yet checked*.
 4. **The reference is Passenger** (https://github.com/Zaneris/passenger, MIT) for the look, VS Code for the keys.
 
+## Stabilising (branch `stabilize`)
+
+The app run by hand (Windows) on a throwaway repository, before the first release that is given to others.
+
+- Seen working: Source Control's two tabs, Commit and Push to a bare repository on the same disk, both diff views, the
+  change bars and their card, Stashes, file history and a commit shown, word wrap keeping a line's indentation,
+  Structure, running a PowerShell script, Find in Files, completion with its card, Markdown preview, the menu, the
+  command palette, Settings.
+- Fixed: a save failing while another program held the file (found by a History test that failed now and then); F5 did
+  nothing (running a script had no key); a long signature cut off in cards; Settings' labels out of line; the
+  side-by-side headings against the banner; a Markdown heading's badge a dot.
+- **Not checked:** Linux; ssh connections; Push to a remote over the network; menus' shadows on a real desktop (the tool
+  draws the window itself, so it cannot see them).
+
 ## Git extras (merged 2026-12-08)
 
 Discarding single changes, a side-by-side diff and a file's history from Git.
@@ -285,14 +299,12 @@ tests fail on the code as it was.
 ## Known to be wrong
 
 - **No shadow on menus and flyouts** (a hint to the window manager had no effect).
-- **A wrapped line does not keep its indentation.**
 - **A huge one-line file still takes about 560 MB** (the editor lays out whole lines).
 - **Contrast and colour choices are not settled.** Passenger's look is reproduced from its own colours; Dracula is the official
   Dracula palette placed in Passenger's layering (its side panel is lighter than its editor, which Dracula's own is not).
 - **Dracula has no light variant of its own.** It borrows Passenger's, whose light takes Passenger Light's own values for its
   text, icon, hover, chosen row, marks and selection (seen running 2026-12-04). Dracula's bright yellow and bright cyan show
   near white in the terminal: that is the official palette.
-- **A long signature in a card is cut, not wrapped** (the InfoCard's code boxes: the completion card and the hover alike).
 
 ## Not yet checked
 
@@ -322,10 +334,9 @@ the diff, the stash Drop dialog, Bash hover, a long status bar message, Copy pas
    dialogs. Needs reference screenshots at 100% scale in the same states. Includes the contrast complaints (the explorer list,
    the selected row and tab, borders), and the light variants.
 3. **Check everything under *Not yet checked*.**
-4. **Fix what is under *Known to be wrong*** that can be fixed (menu shadows, wrapped-line indentation).
+4. **Fix what is under *Known to be wrong*** that can be fixed (menu shadows).
 
-### Not built, from REQUIREMENTS (both optional)
-- A side-by-side diff (only the inline one exists).
+### Not built, from REQUIREMENTS (optional)
 - A side-by-side Markdown split (only full-width preview or source, with a toggle).
 
 ### Then

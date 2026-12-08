@@ -36,6 +36,17 @@ public sealed class TerminalCommandTests
     });
 
     [Fact]
+    public Task F5_runs_the_script_in_front() => Headless.Run(async () =>
+    {
+        // A script of the system's own shell: PowerShell on Windows, Bash elsewhere.
+        using Rig rig = await Rig.Open(OperatingSystem.IsWindows() ? "hello.ps1" : "hello.sh", "echo from-f5\n");
+
+        await rig.Press(PhysicalKey.F5);
+
+        await Headless.Until(() => rig.Find<TerminalView>() is { Session: not null, Bounds.Height: > 0 }, "the run to show");
+    });
+
+    [Fact]
     public Task Bash_says_which_command_failed() => Headless.Run(async () =>
     {
         if (Shells.Find(ShellType.GitBash) is null)

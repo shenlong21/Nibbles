@@ -68,7 +68,7 @@ internal sealed class SideBySideView : Grid
 
     private CodeEditor Side(string path, double fontSize, int column, string title, Func<int, int?> number)
     {
-        TextBlock name = new() { Text = title, Margin = Insets.Chip, Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ColumnProperty] = column };
+        TextBlock name = new() { Text = title, Margin = Insets.Flat, Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ColumnProperty] = column };
         CodeEditor editor = CodeEditors.Create(fontSize);
         editor.IsReadOnly = true;
         editor.ChangeBackgrounds = true;

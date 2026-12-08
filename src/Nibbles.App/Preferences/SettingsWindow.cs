@@ -73,13 +73,22 @@ internal sealed class SettingsWindow : DialogWindow
                 FormRows.Row("Appearance", looks),
                 FormRows.Row(null, folder, themesNote),
                 FormRows.Row("Font size", size),
-                FormRows.Row("Editor", new StackPanel { Spacing = Gaps.Tight, Children = { spaces, vimKeys } }),
+                FormRows.Row("Editor", spaces),
+                FormRows.Row(null, vimKeys),
                 FormRows.Row("On save", trim),
                 FormRows.Row(null, final, FormRows.Note("An .editorconfig over a file wins.")),
                 FormRows.Row("Local history", versions, FormRows.Note($"Kept on this computer for {FileHistory.Days} days.")),
                 FormRows.Row("Open folders", folders),
-                FormRows.Row(null, unasked),
+                Deleting(unasked),
                 FormRows.Row("Version", new TextBlock { Text = Product.Version })),
             Buttons.Of("Close", Close));
+    }
+
+    /// <summary>The row about deleting, which is not there where nothing keeps what is deleted.</summary>
+    private static Grid Deleting(CheckBox unasked)
+    {
+        Grid row = FormRows.Row("Deleting", unasked);
+        row.IsVisible = unasked.IsVisible;
+        return row;
     }
 }

@@ -26,7 +26,7 @@ public static class MarkdownHeadings
             string name = trimmed[level..].Trim().TrimEnd('#').TrimEnd().ToString();
             if (name.Length > 0)
             {
-                found.Add(new LspSymbol(name, 15, new LspPosition(line, 0), level - 1));
+                found.Add(new LspSymbol(name, KindBadges.Heading, new LspPosition(line, 0), level - 1));
             }
         }
         return found;

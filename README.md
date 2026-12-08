@@ -70,6 +70,7 @@ If a copy of Nibbles is running it locks the Debug build; test with `-c Release`
 | Explorer / Git / side panel | Ctrl+Shift+E / Ctrl+Shift+G / Ctrl+B |
 | Terminal / new PowerShell terminal | Ctrl+` / Ctrl+Shift+` |
 | Markdown preview | Ctrl+Shift+V |
+| Run the script or selection | F5 |
 | Word wrap | Alt+Z |
 | Format document | Shift+Alt+F |
 | Go to definition / rename symbol | F12 / F2 |

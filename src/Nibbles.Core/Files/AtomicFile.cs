@@ -6,6 +6,9 @@ namespace Nibbles.Core.Files;
 /// leaves half a file where a whole one was. <c>File.WriteAll*</c> is banned everywhere else (src/BannedSymbols.txt).</summary>
 public static class AtomicFile
 {
+    private const int Attempts = 10;
+    private const int Pause = 10;
+
     /// <param name="path">The file.</param>
     /// <param name="bytes">All it holds.</param>
     /// <param name="ownerOnly">Off Windows, the file is made readable and writable by its owner alone (0600), from the moment
@@ -26,21 +29,39 @@ public static class AtomicFile
                 stream.Write(bytes);
                 stream.Flush(flushToDisk: true);
             }
-            if (File.Exists(path))
-            {
-                // Replace keeps the file's own: its attributes, its permissions, its creation time.
-                File.Replace(temporary, path, null);
-            }
-            else
-            {
-                File.Move(temporary, path);
-            }
+            SwapIn(temporary, path);
         }
         finally
         {
             if (File.Exists(temporary))
             {
                 File.Delete(temporary);
+            }
+        }
+    }
+
+    /// <summary>Windows refuses the swap while another program holds the file for a moment (Git reading it, a virus scanner,
+    /// an indexer), so it is tried again for about half a second before the save is said to have failed.</summary>
+    private static void SwapIn(string temporary, string path)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                if (File.Exists(path))
+                {
+                    // Replace keeps the file's own: its attributes, its permissions, its creation time.
+                    File.Replace(temporary, path, null);
+                }
+                else
+                {
+                    File.Move(temporary, path);
+                }
+                return;
+            }
+            catch (Exception held) when (held is IOException or UnauthorizedAccessException && attempt < Attempts)
+            {
+                Thread.Sleep(attempt * Pause);
             }
         }
     }

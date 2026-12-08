@@ -53,7 +53,7 @@ internal sealed partial class MainWindow
         private bool Repository => w.scm.Repository is not null;
 
         // The file shown.
-        public AppAction RunScript { get; } = new("Run Script or Selection", null, () => w.terminal.Run(w.Active!, w.Active!.Selection))
+        public AppAction RunScript { get; } = new("Run Script or Selection", Shortcuts.RunScript, () => w.terminal.Run(w.Active!, w.Active!.Selection))
         {
             Can = () => w.Active is { } tab && Shells.ForScript(tab.Path) is not null,
         };

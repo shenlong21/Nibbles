@@ -6,9 +6,12 @@ namespace Nibbles.Core.Lsp;
 /// colour (the theme's brush of that key), so a kind shows alike wherever a badge marks it.</summary>
 public static class KindBadges
 {
+    /// <summary>A Markdown heading's kind, which the protocol has no number for.</summary>
+    public const int Heading = 100;
+
     /// <summary>The letter and brush of a name of the protocol's SymbolKind (1 File … 26 TypeParameter), which numbers the
     /// kinds otherwise than a completion's are.</summary>
-    public static (string Letter, string Brush) OfSymbol(int kind) => Of(kind switch
+    public static (string Letter, string Brush) OfSymbol(int kind) => kind == Heading ? ("#", BrushKeys.KindKeyword) : Of(kind switch
     {
         2 or 3 or 4 => 9,
         5 or 19 => 7,
