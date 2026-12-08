@@ -15,7 +15,7 @@ here:
    listed under *Not yet checked*.
 4. **The reference is Passenger** (https://github.com/Zaneris/passenger, MIT) for the look, VS Code for the keys.
 
-## Panels (branch `panels`)
+## Panels (merged 2026-12-08)
 
 Structure, Find and Local History.
 
