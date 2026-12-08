@@ -41,7 +41,7 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
   mirrored for XAML in `Design/Tokens.axaml`.
 - `Icons.axaml`, and `Styles.axaml`: the styles every control takes, whichever feature it is in.
 - `Keys/`: `StyleClasses`, `IconKeys`, `ResourceKeys` (the brushes' home, `BrushKeys`, is in Core beside `ThemeBuilder`).
-- `Controls/`: `Banner`, `CopyButton`, `DialogWindow` and `Dialogs` (with `WithFooter`), `Draggable`, `EmptyState`,
+- `Controls/`: `Banner`, `BottomView` (a bottom window's view and bar), `CopyButton`, `DialogWindow` and `Dialogs` (with `WithFooter`), `Draggable`, `EmptyState`,
   `HairlineSplitter`, `Icons`, `InfoCard`, `ITab` (what the tab bar shows), `KeyWords` (shown keys to a gesture), `ListKeys`
   (a list's keys and clicks), `ListMenus` and `MenuChoice` (every menu's items), `ListRow`, `OptionToggles`, `PanelSection` and `PanelView` (a side window's heading and view, `side-panels.md`), `SearchBox`,
   `StatusBar` (the window's status bar: its items declared once with `StatusBar.Add`, in `Shell/MainWindow.Status.cs`, the branch going first when narrow), `StatusItem`, `Tags` (count, initials, key chip), `Theming`, `Tips` (every tip), `ToolButtons` (every icon button), `ToolbarRow` and `ShrinkingRow` (every bar: the title bar, a tool window's header, the terminal's bar, whose parts give way in turn as it narrows), `Underlines`, `WorkingRing`.

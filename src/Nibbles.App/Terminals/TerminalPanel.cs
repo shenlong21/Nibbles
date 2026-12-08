@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
-using Avalonia.Layout;
 using Avalonia.VisualTree;
 using Nibbles.Core.Files;
 using Nibbles.Core.Remote;
@@ -11,7 +10,7 @@ using Nibbles.Core.Scripts;
 namespace Nibbles.App.Terminals;
 
 /// <summary>The terminal tabs under the editor.</summary>
-internal sealed class TerminalPanel : DockPanel
+internal sealed class TerminalPanel : BottomView
 {
     private readonly List<Tab> tabs = [];
     private readonly PanelTabs headers = new();
@@ -22,7 +21,6 @@ internal sealed class TerminalPanel : DockPanel
 
     public TerminalPanel()
     {
-        this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.TerminalBackground).ToBinding();
         headers.Chosen += header =>
         {
             if (tabs.FirstOrDefault(tab => tab.Header == header) is { } chosen)
@@ -39,8 +37,6 @@ internal sealed class TerminalPanel : DockPanel
             menu.Items.Add(ListMenus.Item(Shells.Name(type), () => Open(type)));
         }
         choose.Flyout = menu;
-        Button hide = Bar(ToolButtons.Glyph(IconKeys.Minimize, "Hide", () => HideRequested?.Invoke(), Shortcuts.Terminal));
-
         copy.Click += (_, _) =>
         {
             if (active?.Handle.Server is { } server)
@@ -55,21 +51,12 @@ internal sealed class TerminalPanel : DockPanel
             VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
             Content = headers,
         };
-        ToolbarRow bar = new()
-        {
-            Height = Sizes.Header,
-            Children =
-            {
-                new StackPanel { Orientation = Orientation.Horizontal, [DockProperty] = Dock.Right, Children = { copy, hide } },
-                new ShrinkingRow { HorizontalAlignment = HorizontalAlignment.Left, Children = { shown, add, choose } },
-            },
-        };
-        SetDock(bar, Dock.Top);
-        Children.Add(bar);
-        Children.Add(views);
+        AddBar("Terminal", new ShrinkingRow { Children = { shown, add, choose } }, Shortcuts.Terminal, copy);
+        // The terminals stand on their own ground under the bar, their text under its title.
+        Border ground = new() { Padding = Insets.TerminalText, Child = views };
+        ground.Bind(Border.BackgroundProperty, ground.GetResourceObservable(BrushKeys.TerminalBackground));
+        Children.Add(ground);
     }
-
-    public event Action? HideRequested;
 
     /// <summary>Raised by the Copy password button of a connection's terminal.</summary>
     public event Action<Connection>? CopyRequested;
@@ -252,7 +239,7 @@ internal sealed class TerminalPanel : DockPanel
             }
             else
             {
-                HideRequested?.Invoke();
+                RequestHide();
             }
         }
         return true;

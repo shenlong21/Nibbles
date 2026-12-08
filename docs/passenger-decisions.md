@@ -39,7 +39,7 @@ Two causes sit under it:
 | 11 | Colour contrast | A test holds every colour to WCAG AA on what it is read on | None; contrast is a known complaint | **Take** the test |
 | 12 | Package versions | Lock files, locked restore in CI | Central versions, no lock files | **Take**, cheap |
 | 13 | Control styles | Restyles Fluent too, mapping Fluent's keys once | Restyles Fluent by selectors | **Keep**; map keys when a Fluent size leaks |
-| 14 | Docking | Many anchors, drag, kept layouts | One side panel, one bottom panel | **Keep**: Nibbles is meant to be small |
+| 14 | Docking | Many anchors, drag, kept layouts | One side panel, one bottom panel | **Keep**: Nibbles is meant to be small. The side panel runs the full height and the bottom panel stands beside it, a line between (Passenger runs its bottom panel under the side one) |
 | 15 | Language server client | StreamJsonRpc | Hand-written | **Keep**: it is small and does what we ask of it |
 | 16 | Publishing | Self-contained, ReadyToRun | The same | No difference (an earlier draft here wrongly said ours was compiled ahead of time) |
 | 17 | Themes | Tokens per theme, a tool makes the others | Made from palettes in code | **Keep** |

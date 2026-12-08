@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Media;
 
@@ -11,9 +12,15 @@ public sealed class HairlineSplitter : GridSplitter
 {
     private bool dragging;
 
+    static HairlineSplitter() => AffectsRender<HairlineSplitter>(BackgroundProperty);
+
     public HairlineSplitter()
     {
         Background = Brushes.Transparent;
+        // The theme's template paints the ground over what the control draws, which hid the line: it is given nothing to
+        // paint, and the ground and the line are both drawn here.
+        Template = new FuncControlTemplate<GridSplitter>((_, _) => new Panel());
+        ActualThemeVariantChanged += (_, _) => InvalidateVisual();
     }
 
     protected override Type StyleKeyOverride => typeof(GridSplitter);
@@ -46,7 +53,7 @@ public sealed class HairlineSplitter : GridSplitter
 
     public override void Render(DrawingContext context)
     {
-        base.Render(context);
+        context.FillRectangle(Background ?? Brushes.Transparent, new Rect(Bounds.Size));
         bool lit = dragging || IsPointerOver;
         IBrush line = Theming.Brush(this, lit ? BrushKeys.Accent : BrushKeys.BorderLine);
         bool vertical = Bounds.Height > Bounds.Width;

@@ -39,8 +39,8 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
   and size, and its switching. Nothing builds those by hand (a rule test fails a panel, splitter or stripe touched elsewhere).
 - A side window (Explorer, Source Control, Connections and any new one) is built as `docs/side-panels.md` says: its view is
   a `PanelView`, filters and forms go in `AddBar`, lists have the `rows` class with `ListRow.Content` for each row, a part
-  that folds is headed by a `PanelSection`, and its buttons in the header are the window's `HeaderActions`. Read that file
-  before building or changing one.
+  that folds is headed by a `PanelSection`, and its buttons in the header are the window's `HeaderActions`. A bottom window's
+  view is a `BottomView`, its bar made by `AddBar`. Read that file before building or changing either.
 - A kind of file is one entry in Core's `Files/Languages.cs`: its name, extensions, icon, colour, language server and the
   shell it runs in. Nothing else reads a file's extension (a rule test fails `GetExtension` anywhere else); ask `Languages.Of`.
 - Paths are compared only through Core's `Files/Paths` (`Paths.Same`, `Paths.Comparer`, `Paths.Key`): Windows ignores the

@@ -109,6 +109,9 @@ public static class Insets
     /// <summary>The room after an item that stands apart from the ones beside it (the branch, the changes).</summary>
     public static readonly Thickness StatusGroup = new(0, 0, Gaps.Wide, 0);
 
+    /// <summary>A terminal's text: in from the panel's side as its bar's title nearly is, the view having its own edge.</summary>
+    public static readonly Thickness TerminalText = new(Gaps.Normal, Gaps.Hair, 0, 0);
+
     /// <summary>The stripe's buttons: clear of the title bar above and the status bar below, as Passenger's are.</summary>
     public static readonly Thickness StripeBar = new(0, Gaps.Small);
 
