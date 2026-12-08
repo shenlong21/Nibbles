@@ -50,6 +50,7 @@ Two causes sit under it:
 | 22 | Right-click menus | Built from every action, with submenus (Git, Local History); a tab's actions are told which tab was asked on | Short lists of the window's commands; a right-click brings the tab to the front, so the same commands serve the menu and the palette | **Keep** |
 | 23 | Vim mode | The whole of it: command line, quickfix, mappings from a `.ideavimrc` | The editor's Vim keys, off by default; the window does `:w`, `:q`, `:e` and `=` and says no to the rest; Ctrl keys the window has stay its own | **Keep** until someone asks for more |
 | 24 | Project and branch drop-downs | Menus with submenus; favourite branches; other open windows | One searchable list for both, as the command palette; choosing a branch or a remote opens a second list; no favourites, no list of windows, no deleting a remote's branch | **Keep**: typing narrows without a second way to build lists |
+| 25 | Files cut and copied in the tree | On the system's clipboard, so they paste into the file manager too | Kept by the Explorer for itself; a pasted name that is taken gets "- copy", with no question | **Keep** until someone needs to paste across programs |
 | 20 | .NET | 11 | 10 | **Keep** until the trial in 3 says otherwise |
 
 ## The editor

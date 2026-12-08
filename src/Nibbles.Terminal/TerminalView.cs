@@ -118,7 +118,7 @@ public sealed partial class TerminalView : Control
         AddHandler(TextInputMethodClientRequestedEvent, (_, e) => e.Client = InputMethod);
     }
 
-    /// <summary>The terminal's menu: Copy, Paste and Clear Buffer, with their keys.</summary>
+    /// <summary>The terminal's menu: Copy, Paste, Select All and Clear Buffer, with their keys.</summary>
     private ContextMenu Menu()
     {
         bool mac = OperatingSystem.IsMacOS();
@@ -127,9 +127,11 @@ public sealed partial class TerminalView : Control
         copy.Click += (_, _) => Observed.Observe(CopyAsync());
         MenuItem paste = new() { Header = "Paste", InputGesture = new KeyGesture(Key.V, clipboard) };
         paste.Click += (_, _) => Observed.Observe(PasteAsync());
+        MenuItem all = new() { Header = "Select All" };
+        all.Click += (_, _) => SelectAll();
         MenuItem clear = new() { Header = "Clear Buffer", InputGesture = mac ? new KeyGesture(Key.K, KeyModifiers.Meta) : null };
         clear.Click += (_, _) => ClearBuffer();
-        ContextMenu menu = new() { Items = { copy, paste, new Separator(), clear } };
+        ContextMenu menu = new() { Items = { copy, paste, all, new Separator(), clear } };
         menu.Opening += (_, _) =>
         {
             copy.IsEnabled = SelectedText.Length > 0;
@@ -296,6 +298,22 @@ public sealed partial class TerminalView : Control
         anchor = (fromLine, fromColumn);
         active = (toLine, toColumn);
         InvalidateVisual();
+    }
+
+    /// <summary>Chooses all there is, scrollback and screen, to the last line with anything on it.</summary>
+    public void SelectAll()
+    {
+        if (session is null)
+        {
+            return;
+        }
+        TerminalScreen screen = session.Screen;
+        long last = screen.ScreenTop + screen.Rows - 1;
+        while (last > screen.FirstLine && screen.LineAt(last).Text().Length == 0)
+        {
+            last--;
+        }
+        Select(screen.FirstLine, 0, last, screen.Columns - 1);
     }
 
     public void ClearSelection()

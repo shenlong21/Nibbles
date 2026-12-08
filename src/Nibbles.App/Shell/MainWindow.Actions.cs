@@ -189,6 +189,18 @@ internal sealed partial class MainWindow
             OverShell = true,
         };
 
+        public AppAction MaximisePanel { get; } = new("Maximise Bottom Panel", null, () => w.tools.ToggleMaximised())
+        {
+            Can = () => w.tools.Bottom is not null,
+            On = () => w.tools.Maximised,
+        };
+
+        public AppAction HideAllPanels { get; } = new("Hide or Restore All Panels", null, () => w.tools.ToggleAll());
+
+        public AppAction ReleaseNotes { get; } = new("Release Notes", null, () => w.OpenWeb(Product.Releases));
+
+        public AppAction ReportProblem { get; } = new("Report a Problem…", null, () => w.OpenWeb(Product.Issues));
+
         public AppAction Terminal { get; } = new("Terminal", Shortcuts.Terminal, () => w.tools.Toggle(ToolWindowIds.Terminal))
         {
             Palette = "Toggle Terminal",
@@ -319,13 +331,13 @@ internal sealed partial class MainWindow
             RunScript, MarkdownPreview, FormatJson, GoToDefinition, RenameSymbol, FormatDocument,
             GoToFile, FindInFiles, OpenFolder, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
             CopyPath, ShowInFileManager, TerminalHere,
-            SidePanel, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Settings, GoToLine, NewWindow,
+            SidePanel, MaximisePanel, HideAllPanels, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Settings, GoToLine, NewWindow,
             Commit, Fetch, Pull, Push, StashAll, PopStash, NewBranch, Branches,
             Undo, Redo, Cut, Copy, Paste, SelectAll, Find, Replace, WordWrap, CommandPalette, NextTab, PreviousTab,
             QuickInfo, Complete, FoldAll, UnfoldAll, NewConnection,
             MoveLineUp, MoveLineDown, DuplicateLine, DeleteLine, JoinLines, ToggleCase, LineComment, BlockComment,
             NextOccurrence, AllOccurrences, CaretAbove, CaretBelow, ColumnMode, MatchBracket,
-            ZoomIn, ZoomOut, ZoomReset, Whitespace, VimKeys, About, Exit,
+            ZoomIn, ZoomOut, ZoomReset, Whitespace, VimKeys, ReleaseNotes, ReportProblem, About, Exit,
         ];
 
         private IReadOnlyList<AppAction>? all;

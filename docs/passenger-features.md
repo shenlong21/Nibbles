@@ -70,7 +70,7 @@ Commit and push, amend and earlier commit messages (S). History of a file and si
 
 ## 7. Menus
 
-### Right-click menus
+### Right-click menus (done on `more-menus`, but for what STATUS names)
 
 Ours were checked by searching the source. The editor's, a file tab's and a changed file's have since been built
 (`docs/STATUS.md`); the table says how things stood before.
@@ -86,7 +86,7 @@ Ours were checked by searching the source. The editor's, a file tab's and a chan
 
 The menu key (Shift+F10) opens the menu of whatever has the focus: take it with these (S).
 
-### The menu bar
+### The menu bar (done on `more-menus`, but for what STATUS names)
 
 Ours has most of what applies. Worth adding: File → Recent Folders; View → maximise the bottom panel and hide all
 panels; Window → the open files; Help → release notes, open the log, report a problem (S each). A greyed item in

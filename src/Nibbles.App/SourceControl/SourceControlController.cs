@@ -290,6 +290,21 @@ internal sealed class SourceControlController
         }
     }
 
+    /// <summary>Whether a path is one the repository's <c>.gitignore</c> could name: inside it, and not its top.</summary>
+    public bool CanIgnore(string path) => Repository is not null && !Paths.Same(path, Repository.Root)
+        && FileCopies.Inside(path, Repository.Root);
+
+    /// <summary>Adds a file or folder to the repository's <c>.gitignore</c>.</summary>
+    public void Ignore(string path)
+    {
+        if (CanIgnore(path))
+        {
+            string relative = Path.GetRelativePath(Repository!.Root, path).Replace(Path.DirectorySeparatorChar, '/');
+            string rule = Directory.Exists(path) ? relative + "/" : relative;
+            Run(repository => repository.IgnoreAsync([new GitChange(rule, 'U')]), true);
+        }
+    }
+
     /// <summary>Where a change's file is, by the repository's root.</summary>
     private string FullPath(GitChange change) => Path.GetFullPath(Path.Combine(Repository!.Root, change.Path));
 

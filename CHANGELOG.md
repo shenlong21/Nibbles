@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The Explorer's right-click menu has cut, copy and paste of files (Ctrl+X, C, V), copy path, find in this folder, open
+  a terminal here, show in the file manager and add to `.gitignore`.
+- The menu has recent folders, the open files, maximise the bottom panel, hide all panels, release notes and report a
+  problem. A terminal's menu has Select All.
+- Deleting in the Explorer works on Linux, where it deletes for good and says so first.
 - The project button drops a list: open a folder or file, a new window, and the folders lately open, narrowed by typing.
 - The branch button drops the Git commands and the branches, narrowed by typing. Choosing a branch asks what to do with
   it (switch, merge, new branch from it, delete), and where there is no repository it offers to make one.

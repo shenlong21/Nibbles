@@ -2,14 +2,13 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
-using Microsoft.VisualBasic.FileIO;
 using Nibbles.Editor;
 using Nibbles.Core.Files;
 
 namespace Nibbles.App.Explorer;
 
 /// <summary>The Explorer view: the open folder's tree, the filter that lists files by name instead, opening a file or a
-/// folder with one click, and making, renaming and deleting files and folders (to the Recycle Bin), with the editors they
+/// folder with one click, and making, renaming copying, moving and deleting files and folders, with the editors they
 /// are open in following. The window keeps the folder's other concerns (its watcher, reading it again).</summary>
 internal sealed class ExplorerController
 {
@@ -50,19 +49,15 @@ internal sealed class ExplorerController
         // The tree's own double-click toggle would undo the second click's.
         tree.AddHandler(InputElement.DoubleTappedEvent, (_, e) => e.Handled = true, RoutingStrategies.Tunnel);
         // One click, or Enter, opens a file, or opens and closes a folder. The arrow does its own folders.
-        ListKeys.Act(tree, new ListActs { Enter = ActivateChosen, Click = ActivateChosen, Edit = Rename, Remove = Delete });
-        tree.ContextMenu = new ContextMenu
-        {
-            Items =
-            {
-                ListMenus.Item("New File…", () => Create(folder: false)),
-                ListMenus.Item("New Folder…", () => Create(folder: true)),
-                new Separator(),
-                ListMenus.Edit("Rename…", Rename),
-                ListMenus.Remove("Delete", Delete),
-            },
-        };
+        ListKeys.Act(tree, new ListActs { Enter = ActivateChosen, Click = ActivateChosen, Edit = Rename, Remove = Delete, Keys = Clipboard });
+        // Filled as it opens, for the row it was asked on and what there is to paste.
+        ContextMenu menu = new();
+        menu.Opening += (_, _) => Fill(menu);
+        tree.ContextMenu = menu;
     }
+
+    /// <summary>What Cut or Copy took, until it is pasted: a path, and whether Paste moves it.</summary>
+    private (string Path, bool Cut)? held;
 
     /// <summary>The open folder.</summary>
     public string Folder => root.Path;
@@ -156,6 +151,134 @@ internal sealed class ExplorerController
         });
     }
 
+    /// <summary>The tree's right-click menu, for the row chosen (a right-click chooses the row under it).</summary>
+    private void Fill(ContextMenu menu)
+    {
+        ExplorerNode? node = tree.SelectedItem as ExplorerNode;
+        string path = node?.Path ?? root.Path;
+        string within = TargetFolder();
+        menu.Items.Clear();
+        foreach (Control item in new Control[]
+        {
+            ListMenus.Item("New File…", () => Create(folder: false)),
+            ListMenus.Item("New Folder…", () => Create(folder: true)),
+            new Separator(),
+            ListMenus.Item("Cut", () => Take(cut: true), Shortcuts.Cut, node is not null),
+            ListMenus.Item("Copy", () => Take(cut: false), Shortcuts.Copy, node is not null),
+            ListMenus.Item("Paste", Paste, Shortcuts.Paste, held is not null),
+            new Separator(),
+            ListMenus.Item("Copy Path", () => host.CopyText(path)),
+            ListMenus.Item("Copy Relative Path", () => host.CopyText(Path.GetRelativePath(root.Path, path)), enabled: node is not null),
+            new Separator(),
+            ListMenus.Item("Find in Folder…", () => host.FindIn(within)),
+            ListMenus.Item("Open Terminal Here", () => host.TerminalHere(within)),
+            ListMenus.Item(FileManager.Words, () => host.ShowInFileManager(path)),
+            ListMenus.Item("Add to .gitignore", () => host.Ignore(path), enabled: node is not null && host.CanIgnore(path)),
+            new Separator(),
+            ListMenus.Edit("Rename…", Rename),
+            ListMenus.Remove("Delete", Delete),
+        })
+        {
+            menu.Items.Add(item);
+        }
+    }
+
+    /// <summary>Ctrl+X, C and V on the tree: files cut, copied and pasted, kept here rather than on the system's
+    /// clipboard.</summary>
+    private bool Clipboard(KeyEventArgs e)
+    {
+        if (e.KeyModifiers != (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control))
+        {
+            return false;
+        }
+        switch (e.Key)
+        {
+            case Key.X:
+                Take(cut: true);
+                return true;
+            case Key.C:
+                Take(cut: false);
+                return true;
+            case Key.V:
+                Paste();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private void Take(bool cut)
+    {
+        if (tree.SelectedItem is ExplorerNode node)
+        {
+            held = (node.Path, cut);
+            host.Say(cut ? $"Cut {node.Name}: paste to move it." : $"Copied {node.Name}.");
+        }
+    }
+
+    private void Paste()
+    {
+        if (held is not { } taken)
+        {
+            return;
+        }
+        string folder = TargetFolder();
+        // Pasting a cut file where it already is leaves it there.
+        if (taken.Cut && Paths.Same(Path.GetDirectoryName(taken.Path)!, folder))
+        {
+            held = null;
+            return;
+        }
+        if (taken.Cut && !host.CanLeave())
+        {
+            return;
+        }
+        host.Try(() =>
+        {
+            if (FileCopies.Inside(folder, taken.Path))
+            {
+                throw new IOException("A folder cannot go into itself.");
+            }
+            string to = FileCopies.FreeName(folder, taken.Path);
+            if (taken.Cut)
+            {
+                Move(taken.Path, to);
+                held = null;
+            }
+            else
+            {
+                FileCopies.Copy(taken.Path, to);
+            }
+        });
+    }
+
+    /// <summary>Moves a file or folder, the editors it is open in going with it.</summary>
+    private void Move(string from, string to)
+    {
+        List<EditorTab> moved = TabsUnder(from);
+        if (Directory.Exists(from))
+        {
+            Directory.Move(from, to);
+        }
+        else
+        {
+            File.Move(from, to);
+        }
+        string? active = host.ActiveEditor?.Path;
+        foreach (EditorTab tab in moved)
+        {
+            string now = to + tab.Path[from.Length..];
+            bool wasActive = tab.Path == active;
+            host.CloseEditor(tab);
+            host.OpenFile(now);
+            active = wasActive ? now : active;
+        }
+        if (active is not null && File.Exists(active))
+        {
+            host.OpenFile(active);
+        }
+    }
+
     /// <summary>A click or Enter: a folder opens or closes, a file opens.</summary>
     private void ActivateChosen()
     {
@@ -237,35 +360,14 @@ internal sealed class ExplorerController
             {
                 path = NewPath(Path.GetDirectoryName(node.Path)!, name);
             }
-            List<EditorTab> moved = TabsUnder(node.Path);
-            if (node.IsFolder)
-            {
-                Directory.Move(node.Path, path);
-            }
-            else
-            {
-                File.Move(node.Path, path);
-            }
-            string? active = host.ActiveEditor?.Path;
-            foreach (EditorTab tab in moved)
-            {
-                string now = path + tab.Path[node.Path.Length..];
-                bool wasActive = tab.Path == active;
-                host.CloseEditor(tab);
-                host.OpenFile(now);
-                active = wasActive ? now : active;
-            }
-            if (active is not null && File.Exists(active))
-            {
-                host.OpenFile(active);
-            }
+            Move(node.Path, path);
         });
     }
 
     private async void Delete()
     {
-        if (tree.SelectedItem is not ExplorerNode node
-            || !await Dialogs.ConfirmAsync(host.Owner, "Delete", $"Move {node.Name} to the Recycle Bin?", "Delete"))
+        if (tree.SelectedItem is not ExplorerNode node || !await Dialogs.ConfirmAsync(host.Owner, "Delete",
+            Trash.Keeps ? $"Move {node.Name} to the Recycle Bin?" : $"Delete {node.Name}? It cannot be taken back.", "Delete"))
         {
             return;
         }
@@ -276,15 +378,7 @@ internal sealed class ExplorerController
             {
                 tab.Save();
             }
-            // Windows' Recycle Bin, so a delete can be taken back.
-            if (node.IsFolder)
-            {
-                FileSystem.DeleteDirectory(node.Path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
-            }
-            else
-            {
-                FileSystem.DeleteFile(node.Path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
-            }
+            Trash.Remove(node.Path);
             gone.ForEach(host.CloseEditor);
         });
     }

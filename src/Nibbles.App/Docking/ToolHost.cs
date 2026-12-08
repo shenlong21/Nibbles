@@ -124,6 +124,49 @@ internal sealed class ToolHost
         }
     }
 
+    /// <summary>The height the bottom panel had before it was maximised, while it is.</summary>
+    private double? before;
+
+    /// <summary>Whether the bottom panel is as tall as the window lets it be.</summary>
+    public bool Maximised => before is not null && Bottom is not null;
+
+    /// <summary>Makes the bottom panel as tall as the window lets it be, or puts it back.</summary>
+    public void ToggleMaximised()
+    {
+        if (before is { } was)
+        {
+            before = null;
+            BottomHeight = was;
+        }
+        else if (Bottom is not null)
+        {
+            before = BottomHeight;
+            BottomHeight = Sizes.PanelMost;
+        }
+    }
+
+    /// <summary>What Hide All Panels put away, to bring back.</summary>
+    private (bool Side, string? Bottom)? away;
+
+    /// <summary>Puts every panel away, leaving the editor; again, brings back what was there.</summary>
+    public void ToggleAll()
+    {
+        if (SideShown || Bottom is not null)
+        {
+            away = (SideShown, Bottom?.Id);
+            ShowSide(false);
+            ShowBottom(null);
+        }
+        else
+        {
+            ShowSide(away?.Side ?? true);
+            if (away?.Bottom is { } id)
+            {
+                Show(id);
+            }
+        }
+    }
+
     /// <summary>A stripe button's press or a window's keys: a window that shows is put away, one that does not is brought
     /// into view (a side window chosen in place of the one there, a bottom one in place of the one there).</summary>
     public void Toggle(string id)

@@ -124,7 +124,7 @@ internal sealed partial class MainWindow
 
     private void TerminalHere(string path)
     {
-        if (Path.GetDirectoryName(path) is { } folder && Directory.Exists(folder))
+        if ((Directory.Exists(path) ? path : Path.GetDirectoryName(path)) is { } folder && Directory.Exists(folder))
         {
             terminal.New(ShellType.PowerShell, folder);
         }

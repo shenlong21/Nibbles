@@ -25,7 +25,7 @@ internal sealed partial class MainWindow
         Actions a = actions;
         MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
         menu.Items.Add(Sub("File",
-            Entry(a.NewFile), Entry(a.OpenFolder), Entry(a.OpenFile), Entry(a.NewWindow),
+            Entry(a.NewFile), Entry(a.OpenFolder), Entry(a.OpenFile), RecentFoldersMenu(), Entry(a.NewWindow),
             null,
             Entry(a.Save), Entry(a.SaveAll), Entry(a.CloseTab), Entry(a.CloseAll), Entry(a.ReopenClosed),
             null,
@@ -46,8 +46,9 @@ internal sealed partial class MainWindow
                 null,
                 Entry(a.ColumnMode))));
         menu.Items.Add(Sub("View",
-            Entry(a.Explorer), Entry(a.Git), Entry(a.Connections), Entry(a.Terminal), Entry(a.Problems), Entry(a.SidePanel), Entry(a.WordWrap),
+            Entry(a.Explorer), Entry(a.Git), Entry(a.Connections), Entry(a.Terminal), Entry(a.Problems), Entry(a.SidePanel), Entry(a.MaximisePanel), Entry(a.HideAllPanels),
             null,
+            Entry(a.WordWrap),
             Entry(a.Whitespace), Entry(a.ZoomIn), Entry(a.ZoomOut), Entry(a.ZoomReset),
             null,
             Entry(a.CommandPalette), Entry(a.MarkdownPreview)));
@@ -72,11 +73,31 @@ internal sealed partial class MainWindow
             Entry(a.StashAll), Entry(a.PopStash),
             null,
             Entry(a.NewBranch), Entry(a.Branches)));
-        menu.Items.Add(Sub("Window",
+        menu.Items.Add(Sub("Window", [
             Item("Minimize", () => WindowState = WindowState.Minimized),
-            Item(WindowState == WindowState.Maximized ? "Restore" : "Maximize", () => OnMaximize(this, new RoutedEventArgs()))));
-        menu.Items.Add(Sub("Help", Entry(a.About)));
+            Item(WindowState == WindowState.Maximized ? "Restore" : "Maximize", () => OnMaximize(this, new RoutedEventArgs())),
+            .. OpenTabItems()]));
+        menu.Items.Add(Sub("Help", Entry(a.ReleaseNotes), Entry(a.ReportProblem), null, Entry(a.About)));
         return menu;
+    }
+
+    private MenuItem RecentFoldersMenu()
+    {
+        MenuItem recent = Sub("Recent Folders", RecentFolders().Select(folder => Item(folder, () => OpenFolderAt(folder))));
+        recent.IsEnabled = recent.Items.Count > 0;
+        return recent;
+    }
+
+    /// <summary>The open tabs, after a line, the one shown ticked.</summary>
+    private IEnumerable<Control?> OpenTabItems() => tabBar.Count == 0 ? []
+        : tabBar.All.Select(tab => (Control?)MenuChoice.Of(tab.Title, tab == tabBar.Selected, () => tabBar.Show(tab))).Prepend(null);
+
+    private async void OpenWeb(Uri page)
+    {
+        if (!await Launcher.LaunchUriAsync(page))
+        {
+            StatusBar.Said = $"No browser was found. The page is {page}";
+        }
     }
 
     /// <summary>Wraps long lines at the editor's edge, or lets them run on; every open file follows, and the choice is kept.</summary>

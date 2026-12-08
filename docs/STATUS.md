@@ -47,6 +47,14 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
 - Problems and the terminal share a bar (`BottomView`): checked by a test and headless pictures in light. Not seen: dark,
   a narrow window, many terminal tabs, and the Copy password button of a connection's terminal.
 
+## The rest of the menus (branch `more-menus`, on top of `drop-downs`)
+
+- Checked on Windows, headless: every test; a copy pasted and a cut file moved; hiding and restoring the panels; a
+  picture of the Explorer's menu.
+- **Not yet checked:** by hand in a real window, Linux (Delete there too), the terminal's Select All, Find in Folder,
+  Add to `.gitignore` from the Explorer, Maximise Bottom Panel, the menu bar's new items and the two web pages.
+- Not built: comparing two files, saying why a menu item is greyed, and opening a log (Nibbles writes none).
+
 ## Project and branch drop-downs (branch `drop-downs`, on top of `editor-commands`)
 
 Both are the command palette's list, dropped under their button (`Palette`, `PopupLayer.Show(popup, under)`).

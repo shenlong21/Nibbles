@@ -25,4 +25,21 @@ internal interface IExplorerHost
 
     /// <summary>Does something to the disk, then reads the folder again, saying why in the status bar if it failed.</summary>
     void Try(Action work);
+
+    void Say(string text);
+
+    void CopyText(string text);
+
+    void ShowInFileManager(string path);
+
+    /// <summary>Opens a terminal in a folder.</summary>
+    void TerminalHere(string folder);
+
+    /// <summary>Opens Find in Files on a folder.</summary>
+    void FindIn(string folder);
+
+    /// <summary>Whether there is a repository that could ignore this path.</summary>
+    bool CanIgnore(string path);
+
+    void Ignore(string path);
 }
