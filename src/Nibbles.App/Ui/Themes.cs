@@ -28,6 +28,9 @@ internal static class Themes
     public static Func<Application, bool> SystemAsksContrast { get; set; } =
         app => app.PlatformSettings?.GetColorValues().ContrastPreference == ColorContrastPreference.High;
 
+    /// <summary>The typeface Nibbles carries for code, and what stands in for a glyph it lacks.</summary>
+    private const string CodeFonts = "avares://nibbles/Assets/Fonts#JetBrains Mono, Cascadia Mono, Consolas";
+
     private static readonly List<ThemePalette> All = [];
     private static readonly List<string> Failed = [];
     private static readonly Dictionary<bool, IRawTheme> Syntaxes = [];
@@ -110,8 +113,10 @@ internal static class Themes
         light = ThemeBuilder.Build(lightVariant, lightOwner, dark: false);
         Syntaxes.Clear();
 
-        app.Resources.ThemeDictionaries[ThemeVariant.Dark] = Resources(dark, current.FlatTabs, current.ItalicComments);
-        app.Resources.ThemeDictionaries[ThemeVariant.Light] = Resources(light, lightOwner.FlatTabs, lightOwner.ItalicComments);
+        ThemeShape shape = ThemeShape.Of(current.Shape);
+        app.Resources.ThemeDictionaries[ThemeVariant.Dark] = Resources(dark, shape, current.ItalicComments);
+        app.Resources.ThemeDictionaries[ThemeVariant.Light] = Resources(light, shape, lightOwner.ItalicComments);
+        UseFonts(app, current.Fonts);
         app.RequestedThemeVariant = appearance switch
         {
             "Dark" => ThemeVariant.Dark,
@@ -133,6 +138,22 @@ internal static class Themes
 
     private static bool followingSystem;
 
+    /// <summary>The theme's typefaces ahead of Nibbles' own, which takes their place where they are not installed.</summary>
+    private static void UseFonts(Application app, ThemeFonts fonts)
+    {
+        FontFamily code = new(fonts.Code is null or "JetBrains Mono" ? CodeFonts : $"{fonts.Code}, {CodeFonts}");
+        app.Resources[ResourceKeys.CodeFont] = code;
+        app.Resources[ResourceKeys.EditorPartsFont] = code;
+        if (fonts.Window is null)
+        {
+            app.Resources.Remove(ResourceKeys.WindowFont);
+        }
+        else
+        {
+            app.Resources[ResourceKeys.WindowFont] = new FontFamily($"{fonts.Window}, fonts:Inter#Inter");
+        }
+    }
+
     /// <summary>Recolours what is drawn from brushes kept for good (file icons, Git marks) with the variant in force.</summary>
     private static void UseLive(Application app)
     {
@@ -141,8 +162,8 @@ internal static class Themes
         GitLook.Use(theme);
     }
 
-    /// <summary>Colours as a variant's resources, and the shape of a tab, which a theme chooses.</summary>
-    private static ResourceDictionary Resources(ThemeColours colours, bool flatTabs, bool italicComments)
+    /// <summary>Colours as a variant's resources, and the shape the theme chooses.</summary>
+    private static ResourceDictionary Resources(ThemeColours colours, ThemeShape shape, bool italicComments)
     {
         ResourceDictionary resources = [];
         foreach ((string key, Fill fill) in colours.Brushes)
@@ -150,9 +171,21 @@ internal static class Themes
             resources[key] = Brush(fill);
         }
         resources[ResourceKeys.PopupShadow] = Shadows.Popup(Avalonia(colours.Brushes[BrushKeys.PopupShadow].First));
-        resources[ResourceKeys.TabShadow] = Shadows.Tab(Avalonia(colours.Brushes[BrushKeys.TabShadow].First));
-        resources[ResourceKeys.TabCorner] = flatTabs ? Radii.None : Radii.Tab;
-        resources[ResourceKeys.TabInset] = flatTabs ? Insets.None : Insets.Tab;
+        resources[ResourceKeys.TabShadow] = shape.Shadow(Avalonia(colours.Brushes[BrushKeys.TabShadow].First));
+        resources[ResourceKeys.RadiusSmall] = shape.Small;
+        resources[ResourceKeys.RadiusControl] = resources[ResourceKeys.ControlCorner] = shape.Control;
+        resources[ResourceKeys.RadiusTool] = shape.Tool;
+        resources[ResourceKeys.RadiusCard] = resources[ResourceKeys.OverlayCorner] = shape.Card;
+        resources[ResourceKeys.RadiusCount] = shape.Count;
+        resources[ResourceKeys.RadiusTab] = resources[ResourceKeys.TabCorner] = shape.Tab;
+        resources[ResourceKeys.TabInset] = shape.TabInset;
+        resources[ResourceKeys.TabLabel] = shape.TabLabel;
+        resources[ResourceKeys.TabStripHeight] = shape.TabStrip;
+        resources[ResourceKeys.TabHeight] = shape.TabHeight;
+        resources[ResourceKeys.TabMarkSide] = shape.TabMark;
+        resources[ResourceKeys.HeaderHeight] = shape.Header;
+        resources[ResourceKeys.ToolTitle] = shape.ToolTitle;
+        resources[ResourceKeys.PopupEdge] = shape.PopupEdge;
         PassengerTheme.AddTo(resources, colours, italicComments);
         return resources;
     }

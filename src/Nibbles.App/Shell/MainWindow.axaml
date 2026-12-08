@@ -60,7 +60,7 @@
         <Border DockPanel.Dock="Top" Background="{DynamicResource FrameBrush}" Padding="{StaticResource Inset.TabStrip}">
         <DockPanel>
         <Button x:Name="AllTabs" DockPanel.Dock="Right" Margin="{StaticResource Inset.TabTool}" IsVisible="False" />
-        <ListBox x:Name="Tabs" Classes="tabs" Height="{StaticResource Size.TabStrip}" Background="Transparent"
+        <ListBox x:Name="Tabs" Classes="tabs" Height="{DynamicResource Size.TabStrip}" Background="Transparent"
                  ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollBarVisibility="Disabled">
           <ListBox.ItemsPanel>
             <ItemsPanelTemplate>
@@ -92,7 +92,7 @@
       </Panel>
       <!-- Where a dragged terminal would land. -->
       <Border x:Name="DropHint" Grid.RowSpan="3" IsVisible="False" IsHitTestVisible="False" HorizontalAlignment="Left"
-              VerticalAlignment="Top" BorderThickness="{StaticResource Hairline.Ring}" CornerRadius="{StaticResource Radius.Control}" BorderBrush="{DynamicResource AccentBrush}"
+              VerticalAlignment="Top" BorderThickness="{StaticResource Hairline.Ring}" CornerRadius="{DynamicResource Radius.Control}" BorderBrush="{DynamicResource AccentBrush}"
               Background="{DynamicResource DropHintBrush}" />
       </Grid>
     </Grid>

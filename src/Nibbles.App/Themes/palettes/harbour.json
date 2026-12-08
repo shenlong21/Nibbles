@@ -2,8 +2,9 @@
   "format": 1,
   "name": "Harbour",
   "description": "Warm and quiet: teal on linen by day and on a warm charcoal by night.",
-  "tabs": "rounded",
+  "shape": "card",
   "italicComments": true,
+  "fonts": {"code": {"family": "Source Code Pro"}, "window": {"family": "Atkinson Hyperlegible"}},
   "dark": {
     "ground": "#1B1916", "text": "#EDE6DB", "muted": "#ADA497", "accent": "#2CB5A3", "glance": "#4FCDBA",
     "red": "#E8666B", "orange": "#F4B57C", "yellow": "#F5C76E", "green": "#8DB45F", "cyan": "#4FCDBA",

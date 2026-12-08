@@ -2,9 +2,10 @@
   "format": 1,
   "name": "Orbit",
   "description": "Deep space with signal teal and periwinkle; by day a pale observatory.",
-  "tabs": "rounded",
+  "shape": "pill",
   "italicComments": false,
   "scopes": { "markup.heading": "green", "markup.inline.raw": "yellow" },
+  "fonts": {"code": {"family": "JetBrains Mono"}, "window": {"family": "Space Grotesk"}},
   "dark": {
     "ground": "#16181D", "text": "#EDEFF7", "muted": "#9A9FAD", "accent": "#4CEFC6", "glance": "#FFD18F",
     "red": "#F2667F", "orange": "#FFB37A", "yellow": "#FCD196", "green": "#4CEFC6", "cyan": "#0AD6EC",

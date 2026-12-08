@@ -27,7 +27,7 @@ internal sealed class SettingsWindow : DialogWindow
             // The system's own opener (Explorer, Finder, xdg-open), which says no rather than throwing where there is none.
             await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(Themes.UserFolder));
         };
-        NumericUpDown size = new() { Minimum = (decimal)TextSizes.EditorLeast, Maximum = (decimal)TextSizes.EditorMost, Increment = 1, FormatString = "0", Value = (decimal)settings.FontSize };
+        NumericUpDown size = new() { Minimum = (decimal)TextSizes.EditorLeast, Maximum = (decimal)TextSizes.EditorMost, Increment = 1, FormatString = "0", Value = (decimal)settings.EditorSize };
         size.ValueChanged += (_, e) =>
         {
             if (e.NewValue is { } value)

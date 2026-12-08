@@ -111,6 +111,9 @@ internal sealed partial class MainWindow : Window
             tabBar.SaveAll();
             RememberSession();
         };
+        // Another theme may bring its own size of code.
+        Themes.Changed += ApplyFontSize;
+        Closed += (_, _) => Themes.Changed -= ApplyFontSize;
         Closing += OnClosing;
         Closed += (_, _) =>
         {

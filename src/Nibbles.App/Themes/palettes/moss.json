@@ -2,8 +2,9 @@
   "format": 1,
   "name": "Moss",
   "description": "A green-grey woodland, sage and leaf with honey strings, easy on the eye night and day.",
-  "tabs": "rounded",
+  "shape": "card",
   "italicComments": true,
+  "fonts": {"code": {"family": "Source Code Pro"}, "window": {"family": "Source Sans 3"}},
   "dark": {
     "ground": "#1D2321", "text": "#D3DCD5", "muted": "#9AA69E", "accent": "#8DBF7E", "glance": "#E7C77A",
     "red": "#E5847A", "orange": "#E9A97D", "yellow": "#E5C890", "green": "#9CCB86", "cyan": "#86CBB8",

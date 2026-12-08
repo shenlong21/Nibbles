@@ -2,8 +2,9 @@
   "format": 1,
   "name": "Slate",
   "description": "A soft blue-grey with lilac keywords and sage strings. The colours of One Dark Pro by Binaryify (MIT).",
-  "tabs": "rounded",
+  "shape": "card",
   "italicComments": true,
+  "fonts": {"code": {"family": "JetBrains Mono"}},
   "dark": {
     "ground": "#282C34", "text": "#ABB2BF", "muted": "#9198A6", "accent": "#4D78CC", "glance": "#528BFF",
     "red": "#E06C75", "orange": "#D19A66", "yellow": "#E5C07B", "green": "#98C379", "cyan": "#56B6C2",

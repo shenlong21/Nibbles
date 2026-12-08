@@ -2,8 +2,9 @@
   "format": 1,
   "name": "Cubicle",
   "description": "Calm and dense for long working days: square corners, tight margins and a clear blue on cool greys.",
-  "tabs": "flat",
+  "shape": "square",
   "italicComments": false,
+  "fonts": {"code": {"size": 12}},
   "dark": {
     "ground": "#1E1F24", "text": "#DCDEE3", "muted": "#A0A5AF", "accent": "#2D70D0", "glance": "#6AAAF5",
     "red": "#F07B7B", "orange": "#E8A272", "yellow": "#E6D9A2", "green": "#8CC97E", "cyan": "#62C9B5",

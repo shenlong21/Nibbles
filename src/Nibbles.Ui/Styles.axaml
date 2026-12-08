@@ -21,7 +21,7 @@
     <Setter Property="FocusAdorner">
       <FocusAdornerTemplate>
         <Border BorderThickness="{StaticResource Hairline.Ring}" BorderBrush="{DynamicResource FocusRingBrush}"
-                CornerRadius="{StaticResource Radius.Control}" Margin="{StaticResource Inset.Ring}" IsHitTestVisible="False" />
+                CornerRadius="{DynamicResource Radius.Control}" Margin="{StaticResource Inset.Ring}" IsHitTestVisible="False" />
       </FocusAdornerTemplate>
     </Setter>
   </Style>
@@ -77,7 +77,7 @@
     <Setter Property="Margin" Value="{StaticResource Inset.MenuRow}" />
     <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
     <Setter Property="Padding" Value="{StaticResource Inset.MenuItem}" />
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
   </Style>
   <!-- A menu's frame, and the shadow round it, drawn in room inside its popup so that the popup places the frame where it
        would stand without it. A submenu's too, lifted level with the item that opened it. -->
@@ -115,8 +115,8 @@
   <Style Selector="Border.popup">
     <Setter Property="Background" Value="{DynamicResource PopupBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource PopupCrownBrush}" />
-    <Setter Property="BorderThickness" Value="{StaticResource Hairline.Popup}" />
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Card}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Hairline.Popup}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Card}" />
     <Setter Property="BoxShadow" Value="{DynamicResource PopupShadow}" />
   </Style>
   <!-- A card: what a hover, a signature or a notice is shown on. -->
@@ -129,17 +129,17 @@
   <Style Selector="Border.countBadge">
     <Setter Property="MinWidth" Value="{StaticResource Size.Count}" />
     <Setter Property="Height" Value="{StaticResource Size.Count}" />
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Count}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Count}" />
     <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
   </Style>
   <Style Selector="Border.initials">
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
     <Setter Property="Background" Value="{DynamicResource BadgeBrush}" />
   </Style>
   <Style Selector="Border.kindBadge">
     <Setter Property="Width" Value="{StaticResource Size.KindBadge}" />
     <Setter Property="Height" Value="{StaticResource Size.KindBadge}" />
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
   </Style>
   <Style Selector="TextBlock.badgeText">
     <Setter Property="FontSize" Value="{StaticResource Text.Small}" />
@@ -151,7 +151,7 @@
     <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
   </Style>
   <Style Selector="Border.keyChip">
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Small}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
     <Setter Property="Padding" Value="{StaticResource Inset.Chip}" />
     <Setter Property="BorderThickness" Value="{StaticResource Hairline.Round}" />
     <Setter Property="BorderBrush" Value="{DynamicResource PopupBorderBrush}" />
@@ -168,7 +168,7 @@
     <Setter Property="VerticalAlignment" Value="Stretch" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Small}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
     <Setter Property="Focusable" Value="False" />
   </Style>
   <Style Selector="Button.flat:pointerover /template/ ContentPresenter">
@@ -182,7 +182,7 @@
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="FontSize" Value="{StaticResource Text.Caption}" />
     <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
   </Style>
   <Style Selector="Button.status:pointerover /template/ ContentPresenter">
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
@@ -194,7 +194,7 @@
   <Style Selector="Button.flat.tool, Button.flat.widget">
     <Setter Property="Height" Value="{StaticResource Size.Control}" />
     <Setter Property="VerticalAlignment" Value="Center" />
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Tool}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Tool}" />
   </Style>
   <Style Selector="Button.flat.tool">
     <Setter Property="Width" Value="{StaticResource Size.Control}" />
@@ -210,7 +210,7 @@
     <Setter Property="MinHeight" Value="0" />
     <Setter Property="Padding" Value="{StaticResource Inset.None}" />
     <Setter Property="VerticalAlignment" Value="Center" />
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
   </Style>
   <Style Selector="PathIcon">
     <Setter Property="Width" Value="{StaticResource Size.Icon}" />
@@ -239,7 +239,7 @@
     <Setter Property="Padding" Value="{StaticResource Inset.Chip}" />
     <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
     <Setter Property="VerticalAlignment" Value="Center" />
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
     <Setter Property="FontSize" Value="{StaticResource Text.Caption}" />
     <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
   </Style>
@@ -267,7 +267,7 @@
 
   <!-- The tab bar: a pill for the open tab, with the chosen mark along its foot. -->
   <Style Selector="ListBox.tabs ListBoxItem">
-    <Setter Property="Padding" Value="{StaticResource Inset.TabLabel}" />
+    <Setter Property="Padding" Value="{DynamicResource Inset.TabLabel}" />
     <Setter Property="Margin" Value="{DynamicResource TabInset}" />
     <Setter Property="CornerRadius" Value="{DynamicResource TabCorner}" />
     <Setter Property="Cursor" Value="Hand" />
@@ -338,7 +338,7 @@
   </Style>
   <Style Selector="TreeViewItem /template/ Border#PART_LayoutRoot">
     <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
   </Style>
   <Style Selector="Button.flat:disabled /template/ ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
@@ -354,6 +354,10 @@
   <Style Selector="Border.chosenMark.foot">
     <Setter Property="Height" Value="{StaticResource Hairline.Marker}" />
     <Setter Property="VerticalAlignment" Value="Bottom" />
+  </Style>
+  <!-- The open editor tab's mark runs along the edge the theme's shape names. -->
+  <Style Selector="ListBox.tabs Border.chosenMark.foot">
+    <Setter Property="VerticalAlignment" Value="{DynamicResource TabMarkSide}" />
   </Style>
   <Style Selector="Border.chosenMark.side">
     <Setter Property="Width" Value="{StaticResource Hairline.Marker}" />
@@ -382,7 +386,7 @@
   <Style Selector=":is(ListBox).rows ListBoxItem">
     <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
     <Setter Property="Padding" Value="{StaticResource Inset.TreeRow}" />
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Template">
       <ControlTemplate>
@@ -414,14 +418,14 @@
   <Style Selector=":is(ListBox).popup">
     <Setter Property="Background" Value="{DynamicResource PopupBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource PopupCrownBrush}" />
-    <Setter Property="BorderThickness" Value="{StaticResource Hairline.Popup}" />
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Card}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Hairline.Popup}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Card}" />
     <Setter Property="Padding" Value="{StaticResource Inset.Small}" />
   </Style>
   <!-- A search field (SearchBox): its words at the body's size. -->
   <Style Selector="TextBox.search">
     <Setter Property="FontSize" Value="{StaticResource Text.Body}" />
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
   </Style>
   <Style Selector="TextBox.search PathIcon">
     <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
@@ -455,7 +459,7 @@
   <!-- A tab's x (ToolButtons.Small): a small radius, its own band under the pointer; on a tool window's tab, shown on the
        open one and the one under the pointer (an editor's tab shows it so too, by its own template). -->
   <Style Selector="Button.tabClose">
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Small}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
   </Style>
   <Style Selector="Button.tabClose:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource TabCloseHoverBrush}" />
@@ -473,7 +477,7 @@
     <Setter Property="MinWidth" Value="0" />
     <Setter Property="MinHeight" Value="0" />
     <Setter Property="Padding" Value="{StaticResource Inset.StatusItem}" />
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -501,7 +505,7 @@
     <Setter Property="MinWidth" Value="0" />
     <Setter Property="MinHeight" Value="0" />
     <Setter Property="Padding" Value="{StaticResource Inset.None}" />
-    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />

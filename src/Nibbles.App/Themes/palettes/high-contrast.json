@@ -2,7 +2,7 @@
   "format": 1,
   "name": "High Contrast",
   "description": "Every word and edge at its clearest: words at 7 to 1, strong edges, a yellow accent by night and a deep blue by day.",
-  "tabs": "flat",
+  "shape": "stark",
   "italicComments": true,
   "contrast": "high",
   "dark": {

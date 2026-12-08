@@ -539,6 +539,30 @@ public sealed partial class DesignRulesTests
         return value.Split(',', StringSplitOptions.TrimEntries).All(part => part is "0" or "*" or "Auto" or "NaN");
     }
 
+    /// <summary>What a theme's shape sets (<see cref="ThemeShape"/>) is read again when the theme changes: a StaticResource or
+    /// the token's own constant would keep the default's.</summary>
+    [Fact]
+    public void WhatAThemeShapesFollowsTheTheme()
+    {
+        Regex fixedOnce = new(@"\{StaticResource (Radius\.(Small|Control|Tool|Card|Count|Tab)|Size\.(TabStrip|Header)|Inset\.(TabLabel|ToolTitle)|Hairline\.Popup)\}"
+            + @"|Radii\.(Small|Control|Tool|Card|Count|Tab)|Sizes\.(TabStrip|Header)|Insets\.(TabLabel|ToolTitle)|Hairlines\.Popup");
+        List<string> found = [];
+        foreach (string file in Files("*.axaml").Concat(Files("*.cs"))
+            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}Design{Path.DirectorySeparatorChar}")))
+        {
+            string[] lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (fixedOnce.IsMatch(lines[i]))
+                {
+                    found.Add($"{Short(file)}:{i + 1}: {lines[i].Trim()}");
+                }
+            }
+        }
+        Assert.True(found.Count == 0,
+            "Take {DynamicResource ...}, or bind the ResourceKeys one, so the theme's shape holds" + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
     [Fact]
     public void XamlTakesItsMeasuresFromTheTokens()
     {

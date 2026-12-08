@@ -2,12 +2,13 @@
   "format": 1,
   "name": "Saffron",
   "description": "Ink-dark slate with saffron and tangerine; by day the same on chalk.",
-  "tabs": "rounded",
+  "shape": "pill",
   "italicComments": true,
   "scopes": {
     "support.type.property-name.json": "orange", "entity.name.tag.localname.xml": "orange",
     "entity.other.attribute-name.localname.xml": "yellow"
   },
+  "fonts": {"code": {"family": "Fira Code"}, "window": {"family": "Fira Sans"}},
   "dark": {
     "ground": "#0E1219", "text": "#C4C2BA", "muted": "#8E939D", "accent": "#E8B04D", "glance": "#E8B04D",
     "red": "#F0717A", "orange": "#FF9442", "yellow": "#FFB65A", "green": "#A8D553", "cyan": "#95E3C8",

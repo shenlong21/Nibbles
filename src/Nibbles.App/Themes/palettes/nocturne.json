@@ -2,8 +2,9 @@
   "format": 1,
   "name": "Nocturne",
   "description": "A violet night of hot pink keywords and lemon strings. The colours of Dracula Theme by the Dracula Theme team (MIT).",
-  "tabs": "rounded",
+  "shape": "pill",
   "italicComments": false,
+  "fonts": {"code": {"family": "Fira Code"}},
   "dark": {
     "ground": "#282A36", "text": "#F8F8F2", "muted": "#B9BCD0", "accent": "#BD93F9", "glance": "#FFB86C",
     "red": "#FF5555", "orange": "#FFB86C", "yellow": "#F1FA8C", "green": "#50FA7B", "cyan": "#8BE9FD",

@@ -2,8 +2,9 @@
   "format": 1,
   "name": "Nightjar",
   "description": "A navy night sky of violet keywords and apricot strings. The colours of Night Owl by Sarah Drasner (MIT).",
-  "tabs": "rounded",
+  "shape": "card",
   "italicComments": true,
+  "fonts": {"code": {"family": "Victor Mono"}},
   "dark": {
     "ground": "#011627", "text": "#D6DEEB", "muted": "#8BA3BA", "accent": "#7E57C2", "glance": "#80A4C2",
     "red": "#EF5350", "orange": "#F78C6C", "yellow": "#FFCB8B", "green": "#C5E478", "cyan": "#21C7A8",

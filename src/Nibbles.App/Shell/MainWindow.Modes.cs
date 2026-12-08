@@ -41,11 +41,21 @@ internal sealed partial class MainWindow : IModesHost
         }
     }
 
-    /// <summary>Makes the text larger or smaller by a step; no step is back to the size Nibbles began with.</summary>
+    /// <summary>Makes the text larger or smaller by a step; no step is back to the theme's size, or the one Nibbles began
+    /// with.</summary>
     private void Zoom(int steps)
     {
-        double size = steps == 0 ? TextSizes.EditorFirst : Math.Clamp(settings.FontSize + steps, TextSizes.EditorLeast, TextSizes.EditorMost);
-        SetFontSize(size);
-        StatusBar.Said = $"Text size {size}";
+        if (steps == 0)
+        {
+            settings.FontSize = TextSizes.EditorFirst;
+            settings.FontSizeChosen = false;
+            ApplyFontSize();
+            settings.Save();
+        }
+        else
+        {
+            SetFontSize(Math.Clamp(settings.EditorSize + steps, TextSizes.EditorLeast, TextSizes.EditorMost));
+        }
+        StatusBar.Said = $"Text size {settings.EditorSize}";
     }
 }

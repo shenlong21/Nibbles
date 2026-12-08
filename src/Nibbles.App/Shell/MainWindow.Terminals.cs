@@ -6,7 +6,7 @@ namespace Nibbles.App.Shell;
 /// <summary>The window as the terminals see it (<see cref="ITerminalsHost"/>).</summary>
 internal sealed partial class MainWindow : ITerminalsHost
 {
-    double ITerminalsHost.FontSize => settings.FontSize;
+    double ITerminalsHost.FontSize => settings.EditorSize;
 
     IEnumerable<ITab> ITerminalsHost.OpenTabs => tabBar.All;
 

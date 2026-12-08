@@ -40,14 +40,23 @@ public readonly record struct Fill(Colour First, Colour? Second = null)
     public bool IsGradient => Second is not null;
 }
 
+/// <summary>The typefaces a theme asks for, used where they are installed; the user's own size wins over its size.</summary>
+public sealed record ThemeFonts(string? Code = null, double? CodeSize = null, string? Window = null);
+
 /// <summary>A theme: a name and a palette for each of its variants, and which hue the code's kinds take. A palette with no
 /// light variant leaves its light mode to the default palette.
 /// <paramref name="HighContrast"/> holds every word to 7:1 and every mark to 4.5:1. <paramref name="Scopes"/> gives a TextMate
-/// scope a hue of its own, over the code's (a Markdown heading, a JSON key).</summary>
+/// scope a hue of its own, over the code's (a Markdown heading, a JSON key). <paramref name="Shape"/> is one of
+/// <see cref="Shapes"/>: how round the window's corners are and how its tabs stand.</summary>
 public sealed record ThemePalette(
     string Name, string Description, PaletteVariant Dark, PaletteVariant? Light, IReadOnlyDictionary<string, string> Code, bool ItalicComments,
-    bool FlatTabs, bool HighContrast, IReadOnlyDictionary<string, string> Scopes)
+    string Shape, bool HighContrast, IReadOnlyDictionary<string, string> Scopes, ThemeFonts Fonts)
 {
+    public static readonly string[] Shapes = ["pill", "flat", "square", "stark", "glass", "card", "soft"];
+
+    /// <summary>Whether the shape's tabs lie flat on their strip, so the open one joins the editor.</summary>
+    public bool FlatTabs => Shape is "flat" or "square" or "stark" or "glass";
+
     public static readonly string[] CodeRoles =
         ["keyword", "string", "escape", "number", "type", "struct", "method", "member", "event", "tag", "attribute", "heading"];
 
@@ -107,6 +116,12 @@ public sealed record ThemePalette(
         {
             throw new PaletteException("\"tabs\" is \"rounded\" or \"flat\".");
         }
+        // "tabs" is what a theme file said before it could name a shape.
+        string shape = Text(obj, "shape") ?? (tabs == "flat" ? "flat" : "pill");
+        if (!Shapes.Contains(shape))
+        {
+            throw new PaletteException($"\"shape\" is one of {string.Join(", ", Shapes)}.");
+        }
         string contrast = Text(obj, "contrast") ?? "normal";
         if (contrast is not ("normal" or "high"))
         {
@@ -124,7 +139,32 @@ public sealed record ThemePalette(
             }
         }
         return new ThemePalette(name, Text(obj, "description") ?? string.Empty, dark, light, code, obj["italicComments"]?.GetValue<bool>() ?? false,
-            tabs == "flat", contrast == "high", scopes);
+            shape, contrast == "high", scopes, ReadFonts(obj["fonts"] as JsonObject));
+    }
+
+    private static ThemeFonts ReadFonts(JsonObject? part)
+    {
+        JsonObject? code = part?["code"] as JsonObject, window = part?["window"] as JsonObject;
+        double? size = null;
+        if (code?["size"] is JsonValue given)
+        {
+            size = given.TryGetValue(out double points) && points is >= 8 and <= 32
+                ? points
+                : throw new PaletteException("\"fonts\".\"code\".\"size\" is a number from 8 to 32.");
+        }
+        return new ThemeFonts(Family(code, "code"), size, Family(window, "window"));
+    }
+
+    /// <summary>A font's name alone: a theme file does not point at a file or an address.</summary>
+    private static string? Family(JsonObject? part, string where)
+    {
+        if (part is null || Text(part, "family") is not { } name)
+        {
+            return null;
+        }
+        return name.Length is > 0 and <= 64 && name.All(c => char.IsLetterOrDigit(c) || c is ' ' or '-')
+            ? name
+            : throw new PaletteException($"\"fonts\".\"{where}\".\"family\" is a font's name.");
     }
 
     private static string? Text(JsonObject obj, string key) => obj[key] is JsonValue value && value.TryGetValue(out string? text) ? text : null;

@@ -13,7 +13,6 @@ internal sealed class ToolPane : DockPanel
     private readonly TextBlock title = new()
     {
         Classes = { StyleClasses.PaneTitle },
-        Margin = Insets.ToolTitle,
         VerticalAlignment = VerticalAlignment.Center,
         TextTrimming = TextTrimming.CharacterEllipsis,
         [ShrinkingRow.LeastProperty] = Sizes.TitleLeast,
@@ -37,9 +36,10 @@ internal sealed class ToolPane : DockPanel
         SetDock(end, Dock.Right);
         ToolbarRow header = new()
         {
-            Height = Sizes.Header,
             Children = { end, new ShrinkingRow { VerticalAlignment = VerticalAlignment.Center, Children = { title } } },
         };
+        header.Bind(HeightProperty, header.GetResourceObservable(ResourceKeys.HeaderHeight));
+        title.Bind(MarginProperty, title.GetResourceObservable(ResourceKeys.ToolTitle));
         SetDock(header, Dock.Top);
         Children.Add(header);
         Children.Add(views);

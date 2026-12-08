@@ -325,12 +325,11 @@ public sealed class MarkdownView : ScrollViewer
             block.Inlines!.Add(run);
         }
         // As Passenger's: in a box of the field's edge, rounded as a control, on the editor's ground its colours are read on.
-        return new Border
+        return Rounded(new Border
         {
             Background = Resource(BrushKeys.Editor),
             BorderBrush = Resource(BrushKeys.FieldBorder),
             BorderThickness = new Thickness(Hairlines.Width),
-            CornerRadius = Radii.Control,
             Padding = new Thickness(Gaps.Normal, Gaps.Small),
             Child = new ScrollViewer
             {
@@ -338,7 +337,14 @@ public sealed class MarkdownView : ScrollViewer
                 VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
                 Content = block,
             },
-        };
+        }, ResourceKeys.RadiusControl);
+    }
+
+    /// <summary>A border with the corners the theme gives such a thing.</summary>
+    private static Border Rounded(Border border, string radius)
+    {
+        border.Bind(Border.CornerRadiusProperty, border.GetResourceObservable(radius));
+        return border;
     }
 
     private Control Quote(QuoteBlock quote, int depth)
@@ -399,7 +405,6 @@ public sealed class MarkdownView : ScrollViewer
         {
             Width = Sizes.IconSmall,
             Height = Sizes.IconSmall,
-            CornerRadius = Radii.Small,
             BorderThickness = Hairlines.Round,
             BorderBrush = Resource(done ? BrushKeys.Accent : BrushKeys.Muted),
             Background = done ? Resource(BrushKeys.Accent) : null,
@@ -409,6 +414,7 @@ public sealed class MarkdownView : ScrollViewer
                 ? new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M2.5,6 L5,8.5 L9.5,3.5"), Stroke = Brushes.White, StrokeThickness = Hairlines.Thick }
                 : null,
         };
+        Rounded(box, ResourceKeys.RadiusSmall);
         Avalonia.Automation.AutomationProperties.SetName(box, done ? "Done" : "Not done");
         return box;
     }
@@ -464,15 +470,14 @@ public sealed class MarkdownView : ScrollViewer
             HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
             // As Passenger's: a frame round the table, rounded as a control, its header row on the hover's tint.
-            Content = new Border
+            Content = Rounded(new Border
             {
                 BorderBrush = Resource(BrushKeys.PopupBorder),
                 BorderThickness = new Thickness(Hairlines.Width),
-                CornerRadius = Radii.Control,
                 ClipToBounds = true,
                 HorizontalAlignment = HorizontalAlignment.Left,
                 Child = grid,
-            },
+            }, ResourceKeys.RadiusControl),
         };
     }
 

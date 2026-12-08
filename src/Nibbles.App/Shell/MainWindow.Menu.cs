@@ -152,6 +152,15 @@ internal sealed partial class MainWindow
     private void SetFontSize(double size)
     {
         settings.FontSize = size;
+        settings.FontSizeChosen = true;
+        ApplyFontSize();
+        settings.Save();
+    }
+
+    /// <summary>Gives every open view of code the size that holds now: another theme may bring its own.</summary>
+    private void ApplyFontSize()
+    {
+        double size = settings.EditorSize;
         foreach (EditorTab tab in tabBar.All.OfType<EditorTab>())
         {
             tab.Editor.FontSize = size;
@@ -161,7 +170,6 @@ internal sealed partial class MainWindow
             diff.FontSize = size;
         }
         terminal.FontSize = size;
-        settings.Save();
     }
 
     private void NewWindow() => NewWindow(Folder);

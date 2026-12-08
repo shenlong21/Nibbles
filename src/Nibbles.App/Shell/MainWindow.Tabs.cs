@@ -8,7 +8,7 @@ internal sealed partial class MainWindow : ITabsHost
 {
     Window ITabsHost.Owner => this;
 
-    double ITabsHost.FontSize => settings.FontSize;
+    double ITabsHost.FontSize => settings.EditorSize;
 
     void ITabsHost.Configure(EditorTab tab)
     {

@@ -15,7 +15,7 @@ public sealed class TabHeader : Grid
     private TabHeader(Action<ITab?> close)
     {
         Background = Brushes.Transparent;
-        Height = Sizes.Control;
+        Bind(HeightProperty, this.GetResourceObservable(ResourceKeys.TabHeight));
         Bind(ToolTip.TipProperty, CompiledBinding.Create<ITab, string>(tab => tab.Path));
 
         PathIcon glyph = new() { Width = Sizes.IconSmall, Height = Sizes.IconSmall };

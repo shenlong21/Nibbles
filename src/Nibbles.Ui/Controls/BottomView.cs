@@ -31,12 +31,13 @@ public class BottomView : DockPanel
         };
         buttons.Children.AddRange(end);
         buttons.Children.Add(ToolButtons.Glyph(IconKeys.Minimize, "Hide", RequestHide, keys));
-        TextBlock name = new() { Text = title, Classes = { StyleClasses.PaneTitle }, Margin = Insets.ToolTitle, VerticalAlignment = VerticalAlignment.Center };
+        TextBlock name = new() { Text = title, Classes = { StyleClasses.PaneTitle }, VerticalAlignment = VerticalAlignment.Center };
         ToolbarRow row = new()
         {
-            Height = Sizes.Header,
             Children = { buttons, new ShrinkingRow { HorizontalAlignment = HorizontalAlignment.Left, Spacing = Gaps.Normal, Children = { name, parts } } },
         };
+        row.Bind(HeightProperty, row.GetResourceObservable(ResourceKeys.HeaderHeight));
+        name.Bind(MarginProperty, name.GetResourceObservable(ResourceKeys.ToolTitle));
         Border bar = new() { BorderThickness = Hairlines.Below, Child = row, [DockProperty] = Dock.Top };
         bar.Bind(Border.BorderBrushProperty, bar.GetResourceObservable(BrushKeys.BorderLine));
         Children.Insert(0, bar);

@@ -2,8 +2,9 @@
   "format": 1,
   "name": "Ledger",
   "description": "Plain neutral greys with a clear blue and coral keywords: dense and square, for long days.",
-  "tabs": "flat",
+  "shape": "square",
   "italicComments": false,
+  "fonts": {"code": {"family": "IBM Plex Mono", "size": 13}, "window": {"family": "IBM Plex Sans"}},
   "dark": {
     "ground": "#0E1218", "text": "#E4E9F0", "muted": "#9099A3", "accent": "#2468D0", "glance": "#4D94F7",
     "red": "#FA7D74", "orange": "#FCA65A", "yellow": "#E3B341", "green": "#82E390", "cyan": "#76D3E0",

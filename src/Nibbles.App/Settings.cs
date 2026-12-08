@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Avalonia;
 using Nibbles.Core.State;
 
@@ -19,6 +20,15 @@ internal sealed class Settings
     public bool HighContrastWithSystem { get; set; } = true;
 
     public double FontSize { get; set; } = TextSizes.EditorFirst;
+
+    /// <summary>Whether the size is the user's own choice; until it is, a theme's size holds.</summary>
+    public bool FontSizeChosen { get; set; }
+
+    /// <summary>The size code is written at: the user's, else the theme's, else the first one.</summary>
+    [JsonIgnore]
+    public double EditorSize =>
+        // A size other than the first one, from before the choice was kept apart, was chosen.
+        FontSizeChosen || FontSize != TextSizes.EditorFirst ? FontSize : Themes.Current?.Fonts.CodeSize ?? FontSize;
 
     /// <summary>Whether long lines wrap at the editor's edge instead of running off it.</summary>
     public bool WordWrap { get; set; }
