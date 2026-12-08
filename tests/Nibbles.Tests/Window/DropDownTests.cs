@@ -30,6 +30,14 @@ public sealed class DropDownTests
         await rig.Click(Named<Button>(rig, "ProjectButton"));
         await Headless.Until(() => Row(rig, Path.GetFileName(before)) is not null, "the folder open before");
         await rig.Click(Row(rig, Path.GetFileName(before))!);
+        // With a file open, it is asked where.
+        await Headless.Until(() => rig.Window.OwnedWindows.Count == 1, "to be asked where");
+        rig.Window.OwnedWindows[0].Close();
+        await Headless.Until(() => rig.Window.OwnedWindows.Count == 0, "the question to go");
+        await rig.Press(PhysicalKey.W, RawInputModifiers.Control);
+        await rig.Click(Named<Button>(rig, "ProjectButton"));
+        await Headless.Until(() => Row(rig, Path.GetFileName(before)) is not null, "the folder open before");
+        await rig.Click(Row(rig, Path.GetFileName(before))!);
         await Headless.Until(() => Named<TextBlock>(rig, "ProjectName").Text == Path.GetFileName(before), "that folder to open");
     });
 

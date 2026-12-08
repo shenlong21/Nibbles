@@ -42,4 +42,7 @@ internal interface IExplorerHost
     bool CanIgnore(string path);
 
     void Ignore(string path);
+
+    /// <summary>Asks before deleting, unless the person has said not to and it can be taken back.</summary>
+    Task<bool> ConfirmDeleteAsync(string name);
 }

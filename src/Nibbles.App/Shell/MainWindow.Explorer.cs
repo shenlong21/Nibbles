@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Nibbles.App.Explorer;
+using Nibbles.Core.Files;
 using Nibbles.Editor;
 
 namespace Nibbles.App.Shell;
@@ -34,4 +35,24 @@ internal sealed partial class MainWindow : IExplorerHost
     bool IExplorerHost.CanIgnore(string path) => scm.CanIgnore(path);
 
     void IExplorerHost.Ignore(string path) => scm.Ignore(path);
+
+    async Task<bool> IExplorerHost.ConfirmDeleteAsync(string name)
+    {
+        if (!Trash.Keeps)
+        {
+            return await Dialogs.ConfirmAsync(this, "Delete", $"Delete {name}? It cannot be taken back.", "Delete");
+        }
+        if (settings.DeleteUnasked)
+        {
+            return true;
+        }
+        CheckBox never = Dialogs.NeverAgain();
+        bool agreed = await Dialogs.ConfirmAsync(this, "Delete", $"Move {name} to the Recycle Bin?", "Delete", never: never);
+        if (agreed && never.IsChecked == true)
+        {
+            settings.DeleteUnasked = true;
+            settings.Save();
+        }
+        return agreed;
+    }
 }

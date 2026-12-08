@@ -366,8 +366,7 @@ internal sealed class ExplorerController
 
     private async void Delete()
     {
-        if (tree.SelectedItem is not ExplorerNode node || !await Dialogs.ConfirmAsync(host.Owner, "Delete",
-            Trash.Keeps ? $"Move {node.Name} to the Recycle Bin?" : $"Delete {node.Name}? It cannot be taken back.", "Delete"))
+        if (tree.SelectedItem is not ExplorerNode node || !await host.ConfirmDeleteAsync(node.Name))
         {
             return;
         }

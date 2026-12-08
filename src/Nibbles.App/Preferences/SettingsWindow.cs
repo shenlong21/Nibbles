@@ -31,6 +31,19 @@ internal sealed class SettingsWindow : DialogWindow
         spaces.IsCheckedChanged += (_, _) => whitespace();
         CheckBox vimKeys = new() { Content = "Vim keys", IsChecked = settings.VimKeys };
         vimKeys.IsCheckedChanged += (_, _) => vim();
+        ComboBox folders = new() { ItemsSource = new[] { "Ask", "This window", "A new window" } };
+        folders.SelectedIndex = settings.OpenFolders switch { "Here" => 1, "New" => 2, _ => 0 };
+        folders.SelectionChanged += (_, _) =>
+        {
+            settings.OpenFolders = folders.SelectedIndex switch { 1 => "Here", 2 => "New", _ => "Ask" };
+            settings.Save();
+        };
+        CheckBox unasked = new() { Content = "Delete to the Recycle Bin without asking", IsChecked = settings.DeleteUnasked, IsVisible = Nibbles.Core.Files.Trash.Keeps };
+        unasked.IsCheckedChanged += (_, _) =>
+        {
+            settings.DeleteUnasked = unasked.IsChecked == true;
+            settings.Save();
+        };
         TextBlock themesNote = FormRows.Note(Themes.Problems.Count == 0
             ? "Put a palette file (.json) there to add a theme."
             : string.Join(Environment.NewLine, Themes.Problems));
@@ -42,6 +55,8 @@ internal sealed class SettingsWindow : DialogWindow
                 FormRows.Row(null, folder, themesNote),
                 FormRows.Row("Font size", size),
                 FormRows.Row("Editor", new StackPanel { Spacing = Gaps.Tight, Children = { spaces, vimKeys } }),
+                FormRows.Row("Open folders", folders),
+                FormRows.Row(null, unasked),
                 FormRows.Row("Version", new TextBlock { Text = Product.Version })),
             Buttons.Of("Close", Close));
     }

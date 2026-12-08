@@ -278,6 +278,41 @@ internal sealed partial class MainWindow : Window
         var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Open Folder" });
         if (picked is [var folder] && folder.TryGetLocalPath() is { } path)
         {
+            ChooseWindow(path);
+        }
+    }
+
+    /// <summary>Opens a folder here or in a new window, as the person says or has said. A window with nothing open takes it
+    /// without asking: there is nothing to keep.</summary>
+    private async void ChooseWindow(string path)
+    {
+        string where = settings.OpenFolders;
+        if (!tabBar.All.Any() || Paths.Same(Path.TrimEndingDirectorySeparator(path), Path.TrimEndingDirectorySeparator(Folder)))
+        {
+            where = "Here";
+        }
+        else if (where == "Ask")
+        {
+            CheckBox never = Dialogs.NeverAgain();
+            string? answer = await Dialogs.ChooseAsync(this, "Open Folder", $"Open {path} in this window, or in a new one?",
+                ["This Window", "New Window"], never);
+            if (answer is null)
+            {
+                return;
+            }
+            where = answer == "This Window" ? "Here" : "New";
+            if (never.IsChecked == true)
+            {
+                settings.OpenFolders = where;
+                settings.Save();
+            }
+        }
+        if (where == "New")
+        {
+            NewWindow(path);
+        }
+        else
+        {
             OpenFolderAt(path);
         }
     }

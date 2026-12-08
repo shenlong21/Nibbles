@@ -24,16 +24,35 @@ public static class Dialogs
         return dialog.ShowDialog<string?>(owner);
     }
 
-    public static Task<bool> ConfirmAsync(Window owner, string title, string message, string action)
+    /// <summary>The box a question is given so that it need not be asked again.</summary>
+    public static CheckBox NeverAgain() => new() { Content = "Don't ask again" };
+
+    /// <summary>Asks whether to go on. <paramref name="affected"/> names what it would act on, listed under the question;
+    /// <paramref name="never"/> is a box to tick so as not to be asked again, which the caller reads and keeps.</summary>
+    public static Task<bool> ConfirmAsync(Window owner, string title, string message, string action,
+        IReadOnlyList<string>? affected = null, CheckBox? never = null)
     {
         DialogWindow dialog = Make(title);
         Button ok = Buttons.Default(action, () => dialog.Close(true));
-        dialog.Content = Layout(dialog, new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, ok);
+        StackPanel body = new() { Spacing = Gaps.Normal, Children = { new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap } } };
+        if (affected is { Count: > 0 })
+        {
+            body.Children.Add(new ScrollViewer
+            {
+                MaxHeight = Sizes.ListMost,
+                Content = new TextBlock { Text = string.Join(Environment.NewLine, affected), Classes = { StyleClasses.Muted } },
+            });
+        }
+        if (never is not null)
+        {
+            body.Children.Add(never);
+        }
+        dialog.Content = Layout(dialog, body, ok);
         return dialog.ShowDialog<bool>(owner);
     }
 
     /// <summary>Puts a message with answers to choose from; null when cancelled.</summary>
-    public static Task<string?> ChooseAsync(Window owner, string title, string message, IReadOnlyList<string> choices)
+    public static Task<string?> ChooseAsync(Window owner, string title, string message, IReadOnlyList<string> choices, CheckBox? never = null)
     {
         DialogWindow dialog = Make(title);
         List<Button> buttons = [];
@@ -43,7 +62,12 @@ public static class Dialogs
             buttons.Add(buttons.Count == 0 ? Buttons.Default(choice, Answer) : Buttons.Of(choice, Answer));
         }
         buttons.Add(Buttons.Of("Cancel", dialog.Close));
-        dialog.Content = WithFooter(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, [.. buttons]);
+        StackPanel body = new() { Spacing = Gaps.Normal, Children = { new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap } } };
+        if (never is not null)
+        {
+            body.Children.Add(never);
+        }
+        dialog.Content = WithFooter(body, [.. buttons]);
         return dialog.ShowDialog<string?>(owner);
     }
 

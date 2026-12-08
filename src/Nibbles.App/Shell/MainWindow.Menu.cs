@@ -25,7 +25,7 @@ internal sealed partial class MainWindow
         Actions a = actions;
         MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
         menu.Items.Add(Sub("File",
-            Entry(a.NewFile), Entry(a.OpenFolder), Entry(a.OpenFile), RecentFoldersMenu(), Entry(a.NewWindow),
+            Entry(a.NewFile), Entry(a.OpenFolder), Entry(a.OpenFile), RecentFoldersMenu(), Entry(a.Clone), Entry(a.NewWindow),
             null,
             Entry(a.Save), Entry(a.SaveAll), Entry(a.CloseTab), Entry(a.CloseAll), Entry(a.ReopenClosed),
             null,
@@ -74,7 +74,9 @@ internal sealed partial class MainWindow
             null,
             Entry(a.StashAll), Entry(a.PopStash),
             null,
-            Entry(a.NewBranch), Entry(a.Branches)));
+            Entry(a.NewBranch), Entry(a.Branches),
+            null,
+            Entry(a.Clone)));
         menu.Items.Add(Sub("Window", [
             Item("Minimize", () => WindowState = WindowState.Minimized),
             Item(WindowState == WindowState.Maximized ? "Restore" : "Maximize", () => OnMaximize(this, new RoutedEventArgs())),
@@ -85,7 +87,7 @@ internal sealed partial class MainWindow
 
     private MenuItem RecentFoldersMenu()
     {
-        MenuItem recent = Sub("Recent Folders", RecentFolders().Select(folder => Item(folder, () => OpenFolderAt(folder))));
+        MenuItem recent = Sub("Recent Folders", RecentFolders().Select(folder => Item(folder, () => ChooseWindow(folder))));
         recent.IsEnabled = recent.Items.Count > 0;
         return recent;
     }
@@ -93,6 +95,20 @@ internal sealed partial class MainWindow
     /// <summary>The open tabs, after a line, the one shown ticked.</summary>
     private IEnumerable<Control?> OpenTabItems() => tabBar.Count == 0 ? []
         : tabBar.All.Select(tab => (Control?)MenuChoice.Of(tab.Title, tab == tabBar.Selected, () => tabBar.Show(tab))).Prepend(null);
+
+    /// <summary>The licences of what Nibbles is made with: the file a release carries beside the program, else its page.</summary>
+    private void ShowLicences()
+    {
+        string carried = Path.Combine(AppContext.BaseDirectory, "THIRD_PARTY_NOTICES.md");
+        if (File.Exists(carried))
+        {
+            OpenFile(carried);
+        }
+        else
+        {
+            OpenWeb(Product.Notices);
+        }
+    }
 
     private async void OpenWeb(Uri page)
     {
@@ -145,12 +161,14 @@ internal sealed partial class MainWindow
         settings.Save();
     }
 
-    private void NewWindow()
+    private void NewWindow() => NewWindow(Folder);
+
+    private void NewWindow(string folder)
     {
         try
         {
             ProcessStartInfo start = new(Environment.ProcessPath!) { UseShellExecute = false };
-            start.ArgumentList.Add(Folder);
+            start.ArgumentList.Add(folder);
             Process.Start(start)?.Dispose();
         }
         catch (Exception failed) when (failed is Win32Exception or InvalidOperationException)
@@ -165,10 +183,10 @@ internal sealed partial class MainWindow
         {
             return;
         }
-        string? typed = await Dialogs.AskAsync(this, $"Go to line (1–{tab.Editor.Document.Snapshot.LineCount})", string.Empty);
-        if (int.TryParse(typed, out int line))
+        string? typed = await Dialogs.AskAsync(this, $"Go to line[:column] (1–{tab.Editor.Document.Snapshot.LineCount})", string.Empty);
+        if (Nibbles.Core.Text.LinePlace.Of(typed) is var (line, column))
         {
-            tab.Go(line, 1, 0);
+            tab.Go(line, column, 0);
         }
         tab.Focus();
     }
