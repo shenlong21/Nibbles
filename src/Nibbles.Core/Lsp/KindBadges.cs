@@ -6,6 +6,29 @@ namespace Nibbles.Core.Lsp;
 /// colour (the theme's brush of that key), so a kind shows alike wherever a badge marks it.</summary>
 public static class KindBadges
 {
+    /// <summary>The letter and brush of a name of the protocol's SymbolKind (1 File … 26 TypeParameter), which numbers the
+    /// kinds otherwise than a completion's are.</summary>
+    public static (string Letter, string Brush) OfSymbol(int kind) => Of(kind switch
+    {
+        2 or 3 or 4 => 9,
+        5 or 19 => 7,
+        6 => 2,
+        7 or 20 => 10,
+        8 => 5,
+        9 => 4,
+        10 => 13,
+        11 => 8,
+        12 => 3,
+        13 => 6,
+        14 => 21,
+        22 => 20,
+        23 => 22,
+        24 => 23,
+        25 => 24,
+        26 => 25,
+        _ => 0,
+    });
+
     /// <summary>The letter and brush of an item of the protocol's CompletionItemKind (1 Text … 25 TypeParameter).</summary>
     public static (string Letter, string Brush) Of(int kind) => kind switch
     {

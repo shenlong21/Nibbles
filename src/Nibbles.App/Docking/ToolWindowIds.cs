@@ -7,6 +7,7 @@ internal static class ToolWindowIds
     public const string Explorer = "explorer";
     public const string Git = "git";
     public const string Connections = "connections";
+    public const string Structure = "structure";
     public const string Problems = "problems";
     public const string Terminal = "terminal";
 }
