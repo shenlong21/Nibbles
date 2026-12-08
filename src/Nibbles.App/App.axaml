@@ -146,43 +146,5 @@
       <Setter Property="Background" Value="{DynamicResource StripeSelectedBrush}" />
       <Setter Property="Foreground" Value="{DynamicResource StripeSelectedIconBrush}" />
     </Style>
-
-    <!-- Tabs: a close button that shows when wanted, and a dot for what is not yet saved. -->
-    <Style Selector="PathIcon.closeGlyph">
-      <Setter Property="Opacity" Value="0" />
-    </Style>
-    <Style Selector="ListBoxItem:selected PathIcon.closeGlyph, ListBoxItem:pointerover PathIcon.closeGlyph">
-      <Setter Property="Opacity" Value="{StaticResource Fade.Soft}" />
-    </Style>
-    <Style Selector="Grid.dirty PathIcon.closeGlyph">
-      <Setter Property="Opacity" Value="0" />
-    </Style>
-    <Style Selector="ListBoxItem:pointerover Grid.dirty PathIcon.closeGlyph">
-      <Setter Property="Opacity" Value="{StaticResource Fade.Soft}" />
-    </Style>
-    <Style Selector="ListBoxItem:pointerover Ellipse.dot">
-      <Setter Property="Opacity" Value="0" />
-    </Style>
-
-    <!-- The tab bar: a pill for the open tab, with the chosen mark along its foot. -->
-    <Style Selector="ListBox.tabs ListBoxItem">
-      <Setter Property="Padding" Value="{StaticResource Inset.TabLabel}" />
-      <Setter Property="Margin" Value="{DynamicResource TabInset}" />
-      <Setter Property="CornerRadius" Value="{DynamicResource TabCorner}" />
-      <Setter Property="Cursor" Value="Hand" />
-    </Style>
-    <Style Selector="ListBox.tabs ListBoxItem TextBlock.tabName">
-      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
-    </Style>
-    <Style Selector="ListBox.tabs ListBoxItem:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
-    </Style>
-    <Style Selector="ListBox.tabs ListBoxItem:selected /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource TabActiveBrush}" />
-      <Setter Property="BoxShadow" Value="{DynamicResource TabShadow}" />
-    </Style>
-    <Style Selector="ListBox.tabs ListBoxItem:selected TextBlock.tabName">
-      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-    </Style>
   </Application.Styles>
 </Application>

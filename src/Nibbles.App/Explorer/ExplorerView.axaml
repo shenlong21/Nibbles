@@ -22,7 +22,7 @@
                   </Style>
                 </TextBlock.Styles>
               </TextBlock>
-              <TextBlock Text="{Binding Letter}" Foreground="{Binding NameBrush}" FontWeight="Bold" FontSize="{StaticResource Text.Caption}"
+              <TextBlock Text="{Binding Letter}" Foreground="{Binding NameBrush}" Classes="caption strong"
                          VerticalAlignment="Center" />
             </StackPanel>
           </TreeDataTemplate>

@@ -1,0 +1,37 @@
+# One look: what each part of the window is made from
+
+The rule: **nothing is built in place.** A window or a feature says what it holds; the design system (`src/Nibbles.Ui`)
+says how it looks. A part that does not exist yet is made there first, after reading how Passenger makes it
+(`docs/passenger-decisions.md`), and then used.
+
+## Each area
+
+| Area | Made from | Held by |
+| --- | --- | --- |
+| Title bar | `ToolbarRow` of `ShrinkingRow`s, `ToolButtons`, `CaptionButtons` | `DesignRulesTests` |
+| Stripe, side panels, bottom panels | `ToolWindow` in `MainWindow.ToolWindows.cs`, `PanelView`, `BottomView` (`docs/side-panels.md`) | `DesignRulesTests`, `ToolHost`, `PanelTests` |
+| Tab bar | `TabHeader.Template` for an `ITab` | `LookTests` |
+| Breadcrumbs | `PathCrumbs`, filled by `PathBar/PathBarController` | `LookTests` |
+| Editor area | `CodeEditors.Create`, `Banner`, `HoverHost`, `DiagnosticMarks`, `EditorLayer` | `EditorKeyTests` |
+| Find in a file | `FindBar`: a `popup`, `SearchBox`, `OptionToggles`, `Buttons` | `LookTests`, `DesignRulesTests` |
+| Palette, Find in Files, completion | the `popup` class, `SearchBox.InPopup`, a list with `rows`, `ListKeys` | `DesignRulesTests` |
+| Menus | `ListMenus`, `MenuChoice` | `DesignRulesTests` |
+| Dialogs and Settings | `DialogWindow`, `Dialogs.WithFooter`, `FormRows`, `Buttons.Default` | `DesignRulesTests`, `LookTests` |
+| Status bar | `StatusBar.Add` | `DesignRulesTests` |
+| Any button | `Buttons` (words), `ToolButtons` and `ActionButtons` (an icon) | `DesignRulesTests` |
+| Words, badges, tips, icons | the text classes, `Tags`, `Tips`, `Icons.axaml` with `IconKeys` | `DesignRulesTests`, `KeyRulesTests` |
+| Sizes and colours | the tokens in `Design/`, a theme's brushes by name | `DesignRulesTests`, `ThemeTests` |
+
+## Not covered by a shared part
+
+These draw their own, and are left to: a Markdown document's preview (`MarkdownView`), the welcome page's tiles (its own
+styles in `App.axaml`), and a card of a hover (`InfoCard`, itself shared).
+
+## What a rule test cannot see
+
+The tests read the source for the ways a thing was built in place before. They do not see a part that is merely laid out
+badly, or a new kind of thing nobody has a rule for. So a new feature still takes its picture (`Rig.Shot`) and is looked at
+beside the reference, in light and in dark, and a fault that could come again elsewhere becomes a rule.
+
+A subclass of a styled control must give `StyleKeyOverride` (`typeof(Border)`), or its class styles do nothing: this has
+caught a side panel's heading and the find bar.

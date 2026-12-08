@@ -14,6 +14,9 @@
 - Problems and the terminal have the same bar: a title, a line under it, and the same ground. A problem's place and a
   file's count stand beside it, not at the far end.
 - A file's icon in the Explorer stood slightly right of a folder's.
+- Settings and the connection dialog are laid out the same way, labels beside their fields.
+- The command palette's rows are like every other list's, and the find bar looks like the other popups.
+- A long path over the editor is shortened to fit, keeping the file's name.
 - Closing Nibbles while a language server was still starting left it running; PowerShell's takes long enough for that.
 
 ## 0.1.0, a preview (2026-12-05)

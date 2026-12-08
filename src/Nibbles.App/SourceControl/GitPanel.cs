@@ -29,12 +29,7 @@ internal sealed class GitPanel : PanelView
         MaxHeight = Sizes.TextAreaMost,
     };
 
-    private readonly Button commit = new()
-    {
-        Classes = { StyleClasses.Accent },
-        HorizontalAlignment = HorizontalAlignment.Stretch,
-        HorizontalContentAlignment = HorizontalAlignment.Center,
-    };
+    private readonly Button commit = Buttons.Primary(string.Empty);
 
     private readonly Button commitAction = ToolButtons.Of(IconKeys.Check, "Commit");
     private readonly Button refresh = ToolButtons.Of(IconKeys.Rerun, "Refresh");
@@ -56,6 +51,8 @@ internal sealed class GitPanel : PanelView
     public GitPanel()
     {
         Actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Children = { commitAction, refresh, more } };
+        commit.HorizontalAlignment = HorizontalAlignment.Stretch;
+        commit.HorizontalContentAlignment = HorizontalAlignment.Center;
         commit.Content = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -220,7 +217,7 @@ internal sealed class GitPanel : PanelView
         {
             Text = change.Letter.ToString(),
             Foreground = GitLook.Of(change.Letter),
-            FontWeight = FontWeight.Bold,
+            Classes = { StyleClasses.Strong },
             MinWidth = Sizes.Icon,
             TextAlignment = TextAlignment.Right,
         };
@@ -292,9 +289,9 @@ internal sealed class GitPanel : PanelView
         // Under the stash's name, where its files' icons stand.
         Thickness under = new(Insets.Tree.Left + ListRow.ContentStart(2), Gaps.Hair, Gaps.Small, Gaps.Hair);
         StackPanel actions = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Margin = under };
-        actions.Children.Add(Labelled("Apply", "Bring the changes back and keep this stash", () => Do("Applying…", repository => repository.ApplyAsync(saved), changesFiles: true)));
-        actions.Children.Add(Labelled("Pop", "Bring the changes back and delete this stash", () => Do("Popping…", repository => repository.PopAsync(saved), changesFiles: true)));
-        actions.Children.Add(Labelled("Drop", "Delete this stash and its changes", () => Drop(saved)));
+        actions.Children.Add(Buttons.Compact("Apply", "Bring the changes back and keep this stash", () => Do("Applying…", repository => repository.ApplyAsync(saved), changesFiles: true)));
+        actions.Children.Add(Buttons.Compact("Pop", "Bring the changes back and delete this stash", () => Do("Popping…", repository => repository.PopAsync(saved), changesFiles: true)));
+        actions.Children.Add(Buttons.Compact("Drop", "Delete this stash and its changes", () => Drop(saved)));
         entry.Children.Add(actions);
 
         if (held.TryGetValue(saved.Commit, out IReadOnlyList<GitChange>? files))
@@ -381,15 +378,6 @@ internal sealed class GitPanel : PanelView
         {
             await Run("Stashing…", repository => repository.StashAsync(text.Trim()), changesFiles: true);
         }
-    }
-
-    /// <summary>A small button with words, for what can be done with one thing.</summary>
-    private static Button Labelled(string text, string tip, Action action)
-    {
-        Button button = new() { Content = text, Padding = Insets.Chip, MinHeight = 0, FontSize = TextSizes.Caption };
-        Tips.Text(button, tip);
-        button.Click += (_, _) => action();
-        return button;
     }
 
     private static EmptyState Note(string text)

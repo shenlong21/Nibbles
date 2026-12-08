@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Nibbles.Core.Remote;
@@ -18,12 +17,12 @@ internal sealed class ConnectionDialog : DialogWindow
     private readonly TextBox host = new() { PlaceholderText = "server.example.com or 10.0.0.5" };
     private readonly NumericUpDown port = new() { Minimum = 1, Maximum = 65535, Increment = 1, FormatString = "0", Value = 22 };
     private readonly TextBox user = new();
-    private readonly ComboBox method = new() { ItemsSource = new[] { "Password", "Key file" }, SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly ComboBox method = new() { ItemsSource = new[] { "Password", "Key file" }, SelectedIndex = 0 };
     private readonly TextBox keyFile = new() { IsReadOnly = true, PlaceholderText = "No file chosen" };
     private readonly TextBox secret = new() { PasswordChar = '●' };
     private readonly CheckBox forget = new() { Content = "Remove the saved passphrase" };
     private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false };
-    private readonly TextBlock kept = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Caption, StyleClasses.Muted } };
+    private readonly TextBlock kept = FormRows.Note();
     private readonly Connection? before;
 
     /// <param name="connection">The one to change, or null for a new one.</param>
@@ -42,7 +41,7 @@ internal sealed class ConnectionDialog : DialogWindow
             keyFile.Text = connection.KeyFile;
         }
 
-        Button browse = new() { Content = "Browse…" };
+        Button browse = Buttons.Of("Browse…");
         browse.Click += async (_, _) =>
         {
             string ssh = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ssh");
@@ -56,15 +55,7 @@ internal sealed class ConnectionDialog : DialogWindow
                 keyFile.Text = path;
             }
         };
-        DockPanel keyRow = new();
-        DockPanel.SetDock(browse, Dock.Right);
-        browse.Margin = new Thickness(Gaps.Small, 0, 0, 0);
-        keyRow.Children.Add(browse);
-        keyRow.Children.Add(keyFile);
-
-        StackPanel key = Field("Key file", keyRow);
-        StackPanel password = Field("Password", secret);
-        TextBlock label = (TextBlock)password.Children[0];
+        Grid key = FormRows.Row("Key file", FormRows.Browse(keyFile, browse));
         kept.Text = place switch
         {
             SecretPlace.Keyring => "Kept in your system's keyring.",
@@ -72,42 +63,33 @@ internal sealed class ConnectionDialog : DialogWindow
             _ => string.Empty,
         };
         kept.IsVisible = kept.Text.Length > 0;
-        password.Children.Add(kept);
+        Grid password = FormRows.Row("Password", secret, out TextBlock label, kept);
+        Grid removal = FormRows.Row(null, forget);
         void Fit()
         {
             bool byKey = method.SelectedIndex == 1;
             key.IsVisible = byKey;
-            label.Text = byKey ? "Passphrase (if the key has one)" : "Password";
+            label.Text = byKey ? "Passphrase" : "Password";
             // The saved secret belongs to the way it was saved for.
             bool saved = before?.HasSavedSecret == true && before.UsesKey == byKey;
-            secret.PlaceholderText = saved ? "Saved. Leave empty to keep it." : string.Empty;
-            forget.IsVisible = byKey && saved;
+            secret.PlaceholderText = saved ? "Saved. Leave empty to keep it." : byKey ? "If the key has one" : string.Empty;
+            removal.IsVisible = byKey && saved;
         }
         method.SelectionChanged += (_, _) => Fit();
         Fit();
 
-        Button save = new() { Content = "Save", IsDefault = true, Classes = { StyleClasses.Accent } };
-        save.Click += (_, _) => Accept();
-        Button cancel = new() { Content = "Cancel" };
-        cancel.Click += (_, _) => Close();
-
-        Content = Dialogs.WithFooter(new StackPanel
-        {
-            Spacing = Gaps.Wide,
-            Children =
-            {
-                Field("Name", name), Field("Host", host), Field("Port", port), Field("Username", user),
-                Field("Log in with", method), key, password, forget, problem,
-            },
-        }, save, cancel);
+        Content = Dialogs.WithFooter(
+            FormRows.Page(
+                FormRows.Row("Name", name),
+                FormRows.Row("Host", host),
+                FormRows.Row("Port", port),
+                FormRows.Row("Username", user),
+                FormRows.Row("Log in with", method),
+                key, password, removal, problem),
+            Buttons.Default("Save", Accept),
+            Buttons.Of("Cancel", Close));
         Opened += (_, _) => name.Focus();
     }
-
-    private static StackPanel Field(string title, Control control) => new()
-    {
-        Spacing = Gaps.Tight,
-        Children = { new TextBlock { Text = title, Classes = { StyleClasses.Caption } }, control },
-    };
 
     private void Accept()
     {

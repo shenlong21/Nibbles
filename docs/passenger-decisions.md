@@ -45,6 +45,8 @@ Two causes sit under it:
 | 17 | Themes | Tokens per theme, a tool makes the others | Made from palettes in code | **Keep** |
 | 18 | Terminal | Has shell marks, accessibility, a macOS pseudo-terminal | A copy of an earlier shape of it, without those | **Keep**; compare when a terminal fault appears |
 | 19 | Git view | Its own | VS Code's, the owner's choice | **Keep** |
+| 20 | Forms and dialog buttons | `FormRows`, `DialogFooter` (order per platform, buttons stack when narrow) | The same form rows; `Buttons` in one order (default, then Cancel), no stacking | **Keep**: our dialogs have two or three short buttons and no macOS build |
+| 21 | Breadcrumbs | Path and symbols, in the status bar | Path over the editor, each step a menu; shortened as Passenger's `PathCrumbs` does | **Keep**: ours has no symbols to show |
 | 20 | .NET | 11 | 10 | **Keep** until the trial in 3 says otherwise |
 
 ## The editor

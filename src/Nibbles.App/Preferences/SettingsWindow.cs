@@ -8,18 +8,18 @@ internal sealed class SettingsWindow : DialogWindow
 {
     public SettingsWindow(Settings settings, Action<string> theme, Action<string> appearance, Action<double> fontSize) : base("Settings", PopupFrame.Narrow)
     {
-        ComboBox themes = new() { ItemsSource = Themes.Palettes.Select(p => p.Name).ToList(), SelectedItem = Themes.Find(settings.Theme).Name, Width = Sizes.Field };
+        ComboBox themes = new() { ItemsSource = Themes.Palettes.Select(p => p.Name).ToList(), SelectedItem = Themes.Find(settings.Theme).Name };
         themes.SelectionChanged += (_, _) => theme((string)themes.SelectedItem!);
-        ComboBox looks = new() { ItemsSource = new[] { "System", "Dark", "Light" }, SelectedItem = settings.Appearance, Width = Sizes.Field };
+        ComboBox looks = new() { ItemsSource = new[] { "System", "Dark", "Light" }, SelectedItem = settings.Appearance };
         looks.SelectionChanged += (_, _) => appearance((string)looks.SelectedItem!);
-        Button folder = new() { Content = "Open themes folder", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
+        Button folder = Buttons.Of("Open themes folder");
         folder.Click += async (_, _) =>
         {
             Directory.CreateDirectory(Themes.UserFolder);
             // The system's own opener (Explorer, Finder, xdg-open), which says no rather than throwing where there is none.
             await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(Themes.UserFolder));
         };
-        NumericUpDown size = new() { Minimum = (decimal)TextSizes.EditorLeast, Maximum = (decimal)TextSizes.EditorMost, Increment = 1, FormatString = "0", Value = (decimal)settings.FontSize, Width = Sizes.Field };
+        NumericUpDown size = new() { Minimum = (decimal)TextSizes.EditorLeast, Maximum = (decimal)TextSizes.EditorMost, Increment = 1, FormatString = "0", Value = (decimal)settings.FontSize };
         size.ValueChanged += (_, e) =>
         {
             if (e.NewValue is { } value)
@@ -27,34 +27,17 @@ internal sealed class SettingsWindow : DialogWindow
                 fontSize((double)value);
             }
         };
-        Button close = new() { Content = "Close", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right };
-        close.Click += (_, _) => Close();
+        TextBlock themesNote = FormRows.Note(Themes.Problems.Count == 0
+            ? "Put a palette file (.json) there to add a theme."
+            : string.Join(Environment.NewLine, Themes.Problems));
 
-        Content = Dialogs.WithFooter(new StackPanel
-        {
-            Spacing = Gaps.Group,
-            Children =
-            {
-                Row("Theme", themes), Row("Appearance", looks), folder,
-                new TextBlock
-                {
-                    Text = Themes.Problems.Count == 0 ? "Put a palette file (.json) there to add a theme."
-                        : string.Join(Environment.NewLine, Themes.Problems),
-                    TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-                    Opacity = Fades.Dim,
-                },
-                Row("Font size", size), Row("Version", new TextBlock { Text = Product.Version }),
-            },
-        }, close);
-    }
-
-    private static DockPanel Row(string name, Control control)
-    {
-        DockPanel row = new() { Height = Sizes.Control };
-        DockPanel.SetDock(control, Dock.Right);
-        control.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
-        row.Children.Add(control);
-        row.Children.Add(new TextBlock { Text = name, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
-        return row;
+        Content = Dialogs.WithFooter(
+            FormRows.Page(
+                FormRows.Row("Theme", themes),
+                FormRows.Row("Appearance", looks),
+                FormRows.Row(null, folder, themesNote),
+                FormRows.Row("Font size", size),
+                FormRows.Row("Version", new TextBlock { Text = Product.Version })),
+            Buttons.Of("Close", Close));
     }
 }
