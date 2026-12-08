@@ -1,5 +1,4 @@
 using Avalonia.Input.Platform;
-using Avalonia.Threading;
 using Nibbles.App.Docking;
 using Nibbles.App.Problems;
 using Nibbles.Editor;
@@ -15,11 +14,7 @@ internal sealed partial class MainWindow : IProblemsHost
 
     EditorTab? IProblemsHost.Current => Active;
 
-    void IProblemsHost.OpenAt(string path, int line, int column, int length)
-    {
-        OpenFile(path);
-        Dispatcher.UIThread.Post(() => Active?.Go(line, column, length));
-    }
+    void IProblemsHost.OpenAt(string path, int line, int column, int length) => JumpTo(path, line, column, length);
 
     void IProblemsHost.ShowPanel(bool shown)
     {

@@ -42,6 +42,10 @@ internal sealed class FindInFilesPopup : UserControl
     private readonly Func<double> fontSize;
     private readonly Action saveAll;
     private readonly TextBox query;
+    private readonly TextBox replacement = SearchBox.InPopup("Replacement", "Replace with");
+    private readonly DockPanel replaceRow;
+    private readonly TextBlock title;
+    private readonly string? within;
     private readonly ToggleButton matchCase = OptionToggles.Of(MatchCaseOption);
     private readonly ToggleButton words = OptionToggles.Of(WordsOption);
     private readonly ToggleButton regex = OptionToggles.Of(RegexOption);
@@ -66,13 +70,28 @@ internal sealed class FindInFilesPopup : UserControl
         this.folder = folder;
         this.fontSize = fontSize;
         this.saveAll = saveAll;
+        this.within = within;
         Width = PopupFrame.Widest;
 
-        TextBlock title = new() { Text = within is null ? "Find in Files" : $"Find in {within}", Classes = { StyleClasses.PaneTitle }, Margin = new Thickness(Gaps.Wide, Gaps.Normal, Gaps.Wide, Gaps.Small) };
+        title = new TextBlock { Classes = { StyleClasses.PaneTitle }, Margin = new Thickness(Gaps.Wide, Gaps.Normal, Gaps.Wide, Gaps.Small) };
         query = SearchBox.InPopup("Find in Files", "Text to find");
         StackPanel toggles = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Children = { matchCase, words, regex } };
         DockPanel.SetDock(toggles, Dock.Right);
         DockPanel find = new() { Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small), Children = { toggles, query } };
+        Button all = Buttons.Default("Replace All", RequestReplace);
+        all.IsDefault = false;
+        all.Margin = new Thickness(Gaps.Small, 0, 0, 0);
+        DockPanel.SetDock(all, Dock.Right);
+        replaceRow = new DockPanel { Margin = find.Margin, Children = { all, replacement } };
+        replacement.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                RequestReplace();
+            }
+        };
+        Replacing = false;
         StackPanel said = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small), Children = { working, status } };
 
         results.ItemTemplate = new FuncDataTemplate<SearchLine>((line, _) => line is null ? new Panel() : Row(line));
@@ -83,7 +102,7 @@ internal sealed class FindInFilesPopup : UserControl
         Content = new Border
         {
             Classes = { StyleClasses.Popup },
-            Child = new StackPanel { Children = { title, find, said, results, previewFrame } },
+            Child = new StackPanel { Children = { title, find, replaceRow, said, results, previewFrame } },
         };
 
         typing.Tick += (_, _) => Refresh();
@@ -94,6 +113,36 @@ internal sealed class FindInFilesPopup : UserControl
         }
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         ListKeys.Search(query, results, Choose);
+    }
+
+    /// <summary>Raised by Replace All, with what is searched for and what to put in its place.</summary>
+    public event Action<SearchQuery, string>? ReplaceRequested;
+
+    /// <summary>Whether it is Replace in Files, with its replacement shown, rather than Find in Files.</summary>
+    public bool Replacing
+    {
+        get => replaceRow.IsVisible;
+        set
+        {
+            replaceRow.IsVisible = value;
+            string what = value ? "Replace" : "Find";
+            title.Text = within is null ? $"{what} in Files" : $"{what} in {within}";
+        }
+    }
+
+    /// <summary>Searches again, the files having changed.</summary>
+    public void SearchAgain()
+    {
+        previewed = null;
+        Begin(null);
+    }
+
+    private void RequestReplace()
+    {
+        if (Query.Text.Length > 0)
+        {
+            ReplaceRequested?.Invoke(Query, replacement.Text ?? string.Empty);
+        }
     }
 
     /// <summary>A line to go to, or null when the popup is dismissed.</summary>

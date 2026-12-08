@@ -42,7 +42,9 @@ public sealed partial class EditorTab
         }
         (bool tabs, int size) = Workspace.Indentation(text);
         // A file on one line says nothing of its indentation.
-        string indent = tabs ? "\t" : new string(' ', text.TrimEnd().Contains('\n') ? size : 2);
+        size = text.TrimEnd().Contains('\n') ? size : 2;
+        Passenger.Text.IndentOptions asked = Configured(new Passenger.Text.IndentOptions(size, tabs, size));
+        string indent = asked.UseTabs ? "\t" : new string(' ', asked.Size);
         string newLine = Workspace.LineEndings(text) == "LF" ? "\n" : "\r\n";
         string formatted = Json.Format(text, indent, newLine);
         if (formatted != text)

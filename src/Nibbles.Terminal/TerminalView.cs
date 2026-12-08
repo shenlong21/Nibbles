@@ -129,12 +129,19 @@ public sealed partial class TerminalView : Control
         paste.Click += (_, _) => Observed.Observe(PasteAsync());
         MenuItem all = new() { Header = "Select All" };
         all.Click += (_, _) => SelectAll();
+        MenuItem find = new() { Header = "Find…", InputGesture = new KeyGesture(Key.F, mac ? KeyModifiers.Meta : KeyModifiers.Control) };
+        find.Click += (_, _) => FindRequested?.Invoke(this, EventArgs.Empty);
+        MenuItem before = new() { Header = "Previous Command", InputGesture = new KeyGesture(Key.Up, KeyModifiers.Control) };
+        before.Click += (_, _) => StepCommand(-1);
+        MenuItem after = new() { Header = "Next Command", InputGesture = new KeyGesture(Key.Down, KeyModifiers.Control) };
+        after.Click += (_, _) => StepCommand(1);
         MenuItem clear = new() { Header = "Clear Buffer", InputGesture = mac ? new KeyGesture(Key.K, KeyModifiers.Meta) : null };
         clear.Click += (_, _) => ClearBuffer();
-        ContextMenu menu = new() { Items = { copy, paste, all, new Separator(), clear } };
+        ContextMenu menu = new() { Items = { copy, paste, all, find, new Separator(), before, after, new Separator(), clear } };
         menu.Opening += (_, _) =>
         {
             copy.IsEnabled = SelectedText.Length > 0;
+            before.IsEnabled = after.IsEnabled = HasCommands;
             ToolTip.SetTip(copy, copy.IsEnabled ? null : NothingSelected);
         };
         return menu;
@@ -403,6 +410,9 @@ public sealed partial class TerminalView : Control
         background = Find(TokenKeys.Terminal_Background) ?? Brushes.Transparent;
         cursor = Find(TokenKeys.Terminal_Cursor) ?? foreground;
         selection = Find(TokenKeys.Terminal_Selection) ?? Brushes.Transparent;
+        searchMatch = Find(TokenKeys.Editor_SearchMatch) ?? selection;
+        ranMark = Find(TokenKeys.Terminal_Ansi4) ?? foreground;
+        failedMark = Find(TokenKeys.Terminal_Ansi1) ?? foreground;
         link = Find(TokenKeys.Syntax_Link) ?? Brushes.Transparent;
         linkUnderline = Find(TokenKeys.Editor_LinkUnderline) ?? link;
         Measure();
@@ -437,6 +447,7 @@ public sealed partial class TerminalView : Control
             anchor = null;
             active = null;
             heldTop = null;
+            ClearSearch();
         }
         session.Resize(columns, rows);
         InvalidateVisual();
@@ -779,6 +790,18 @@ public sealed partial class TerminalView : Control
             || (!mac && mods == KeyModifiers.Control && e.Key == Key.C && SelectedText.Length > 0))
         {
             Observed.Observe(CopyAsync());
+            e.Handled = true;
+            return;
+        }
+        if (mods == (mac ? KeyModifiers.Meta : KeyModifiers.Control) && e.Key == Key.F && FindRequested is not null)
+        {
+            FindRequested(this, EventArgs.Empty);
+            e.Handled = true;
+            return;
+        }
+        if (mods == KeyModifiers.Control && e.Key is Key.Up or Key.Down && HasCommands)
+        {
+            StepCommand(e.Key == Key.Up ? -1 : 1);
             e.Handled = true;
             return;
         }

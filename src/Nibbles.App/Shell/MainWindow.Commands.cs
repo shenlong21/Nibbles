@@ -135,10 +135,10 @@ internal sealed partial class MainWindow
         commandBox.Open("Search folders", choices, searchNote: true, ProjectButton);
     }
 
-    private void FindInFiles()
+    private void FindInFiles(bool replace)
     {
         // What is selected on one line is most likely what to look for.
         string? selected = Active?.Selection is { } text && !text.Contains('\n') ? text : null;
-        search.Start(selected);
+        search.Start(selected, replace: replace);
     }
 }

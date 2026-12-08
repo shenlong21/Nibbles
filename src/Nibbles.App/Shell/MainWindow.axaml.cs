@@ -16,6 +16,7 @@ using Nibbles.App.Terminals;
 using Nibbles.App.Connections;
 
 using Nibbles.App.FindInFiles;
+using Nibbles.App.Navigation;
 
 using Nibbles.App.Explorer;
 using Nibbles.App.Problems;
@@ -51,6 +52,7 @@ internal sealed partial class MainWindow : Window
         InitializeComponent();
         Body.ColumnDefinitions[2].Width = new GridLength(Gaps.Tight);
 
+        navigation = new NavigationController(this);
         modes = new ModesController(this, settings);
         tabBar = new TabsController(this, Tabs, AllTabs);
         Tabs.ItemTemplate = TabHeader.Template(tabBar.Close);
@@ -71,6 +73,7 @@ internal sealed partial class MainWindow : Window
         StartMenu();
         StartMoving();
         StartContextMenus();
+        StartNavigation();
         StartStatus();
         StartTips();
         Tabs.SelectionChanged += (_, _) => ShowActive();
@@ -202,20 +205,21 @@ internal sealed partial class MainWindow : Window
     private void ShowDocument()
     {
         EditorTab? tab = Active;
+        navigation.Shown(tab);
         StatusBar.Said = Crumbs(tabBar.Selected?.Path);
         // What the status bar says of the text is read from its start: a large file is not copied for it.
         string? text = tab?.Sample;
         eolStatus.Text = text is null ? string.Empty : Workspace.LineEndings(text);
         encodingStatus.Text = tab?.EncodingName;
-        (bool tabsUsed, int size) = Workspace.Indentation(text ?? string.Empty);
-        indentStatus.Text = text is null ? string.Empty : tabsUsed ? "Tabs" : $"{size} spaces";
+        indentStatus.Text = string.Empty;
         languageStatus.Text = tab?.LanguageName;
         if (tab is not null)
         {
-            // What the status bar's menu chose wins over what the text suggests.
-            (bool tabsChosen, int sizeChosen) = tab.IndentOverride ?? (tabsUsed, size);
-            indentStatus.Text = tabsChosen ? "Tabs" : $"{sizeChosen} spaces";
-            tab.Editor.Indent = new Passenger.Text.IndentOptions(sizeChosen, tabsChosen, sizeChosen);
+            // An .editorconfig may have been changed since the tab was last shown.
+            tab.ReadConventions();
+            Passenger.Text.IndentOptions indent = tab.Indent;
+            indentStatus.Text = indent.UseTabs ? "Tabs" : $"{indent.Size} spaces";
+            tab.Editor.Indent = indent;
         }
     }
 

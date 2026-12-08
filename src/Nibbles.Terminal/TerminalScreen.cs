@@ -100,6 +100,11 @@ public sealed class TerminalScreen
 
     public ShellCommand? CommandBefore { get; private set; }
 
+    private readonly List<ShellCommand> commands = [];
+
+    /// <summary>The commands marked whose lines are still numbered as they were, the oldest first.</summary>
+    public IReadOnlyList<ShellCommand> Commands => commands;
+
     /// <summary>Whether the shell marks a command's run (OSC 133's C), so a prompt's command ran only where it says so.</summary>
     public bool MarksRuns { get; private set; }
 
@@ -188,6 +193,7 @@ public sealed class TerminalScreen
             return;
         }
         scrollback.Clear();
+        commands.Clear();
         TerminalLine prompt = Lines[CursorRow];
         for (int row = 0; row < Rows; row++)
         {
@@ -311,6 +317,7 @@ public sealed class TerminalScreen
             main = Reflow(main, columns, ref mainCursor);
             // The lines are numbered again, so what was marked by number is forgotten.
             (Command, CommandBefore, EnteredAt) = (null, null, null);
+            commands.Clear();
         }
         int mainRow = mainCursor.Row;
         main = Fit(main, rows, columns, toScrollback: true, ref mainRow);
@@ -1390,6 +1397,9 @@ public sealed class TerminalScreen
                 {
                     CommandBefore = Command;
                     Command = new ShellCommand(line);
+                    // Gone from the scrollback, or written over once the screen was cleared.
+                    commands.RemoveAll(old => old.Prompt < FirstLine || old.Prompt >= line);
+                    commands.Add(Command);
                 }
                 break;
             case 'C':
@@ -1604,6 +1614,7 @@ public sealed class TerminalScreen
     {
         SoftReset();
         scrollback.Clear();
+        commands.Clear();
         main = NewLines(Rows);
         alternate = null;
         Lines = main;

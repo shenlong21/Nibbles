@@ -26,6 +26,12 @@ internal sealed class Settings
     /// <summary>Whether the editor takes Vim's keys and modes.</summary>
     public bool VimKeys { get; set; }
 
+    /// <summary>Whether a save takes the space off the ends of lines, where no .editorconfig says.</summary>
+    public bool TrimOnSave { get; set; }
+
+    /// <summary>Whether a save ends a file with a line break, where no .editorconfig says.</summary>
+    public bool FinalNewlineOnSave { get; set; }
+
     /// <summary>Where a folder opens while files are open: "Ask", "Here" or "New" (a new window).</summary>
     public string OpenFolders { get; set; } = "Ask";
 

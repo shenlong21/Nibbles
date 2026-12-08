@@ -190,6 +190,26 @@ public sealed class LspDocument : IDisposable
         return await Session!.DefinitionAsync(path, PositionAt(offset), cancel);
     }
 
+    public async Task<IReadOnlyList<LspLocation>> ReferencesAsync(int offset, CancellationToken cancel)
+    {
+        if (!Can("referencesProvider"))
+        {
+            return [];
+        }
+        Flush();
+        return await Session!.ReferencesAsync(path, PositionAt(offset), cancel);
+    }
+
+    public async Task<IReadOnlyList<LspSymbol>> SymbolsAsync(CancellationToken cancel)
+    {
+        if (!Can("documentSymbolProvider"))
+        {
+            return [];
+        }
+        Flush();
+        return await Session!.SymbolsAsync(path, cancel);
+    }
+
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<LspTextEdit>>> RenameAsync(int offset, string newName, CancellationToken cancel)
     {
         if (!Can("renameProvider"))

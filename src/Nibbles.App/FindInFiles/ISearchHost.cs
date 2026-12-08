@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Nibbles.Editor;
 
 namespace Nibbles.App.FindInFiles;
 
@@ -10,6 +11,15 @@ internal interface ISearchHost
 
     /// <summary>Saves the editors, so that what is searched is what is seen.</summary>
     void SaveAll();
+
+    /// <summary>The window a question belongs to.</summary>
+    Window Owner { get; }
+
+    /// <summary>The editor a file is open in, if it is.</summary>
+    EditorTab? Editor(string path);
+
+    /// <summary>Says something in the status bar.</summary>
+    void Say(string text);
 
     /// <summary>Shows the popup over the window.</summary>
     void ShowPopup(Control popup);

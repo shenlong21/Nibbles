@@ -47,6 +47,19 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
 - Problems and the terminal share a bar (`BottomView`): checked by a test and headless pictures in light. Not seen: dark,
   a narrow window, many terminal tabs, and the Copy password button of a connection's terminal.
 
+## Larger everyday things (branch `everyday-more`)
+
+- Checked on Windows, headless: every test; an `.editorconfig` trimming, ending the file and setting the indentation with
+  the caret left where it was; Replace in Files asked, done and undone in the open file; Back and Forward across a jump
+  and two files; find in a terminal; a failed command marked and stepped to in PowerShell, and told in Git Bash; Go to
+  Symbol over Markdown, bash and PowerShell, Find Usages over bash and PowerShell (the real servers); pictures of each.
+- **Not yet checked:** by hand in a real window; Linux; the mouse's side buttons; `charset` and `end_of_line` of an
+  `.editorconfig`; command marks with a prompt theme (oh-my-posh and the like); symbols of JSON and YAML; usages across
+  several files.
+- Known limits: Back's places are line numbers, so edits above one move it; a diff's save and a rename's edits to closed
+  files do not follow the `.editorconfig`; the terminal's find reads what is there when typed, not output that comes
+  after.
+
 ## Dialogs (merged 2026-12-08)
 
 - Checked on Windows, headless: every test; cloning a local repository, a failed clone leaving nothing, a folder with

@@ -6,6 +6,7 @@ using Avalonia.VisualTree;
 using Nibbles.Core.Files;
 using Nibbles.Core.Remote;
 using Nibbles.Core.Scripts;
+using Nibbles.Terminal;
 
 namespace Nibbles.App.Terminals;
 
@@ -168,8 +169,8 @@ internal sealed class TerminalPanel : BottomView
             e => Dragged?.Invoke(handle, e, false),
             e => Dragged?.Invoke(handle, e, true));
         tabs.Insert(at, tab);
-        handle.View.IsVisible = false;
-        views.Children.Add(handle.View);
+        handle.Surface.IsVisible = false;
+        views.Children.Add(handle.Surface);
         Show(tab);
         return tab;
     }
@@ -190,7 +191,8 @@ internal sealed class TerminalPanel : BottomView
         {
             // Keeps Git Bash in the folder it is started in.
             Dictionary<string, string> variables = new(extra ?? []) { ["CHERE_INVOKING"] = "1" };
-            await handle.Session.StartAsync(folder ?? Folder, command.Program, command.Arguments, variables);
+            IReadOnlyList<string> arguments = ShellMarks.Give(command.Program, command.Arguments, variables);
+            await handle.Session.StartAsync(folder ?? Folder, command.Program, arguments, variables);
         }
         catch (Exception failed)
         {
@@ -206,7 +208,7 @@ internal sealed class TerminalPanel : BottomView
         headers.Open(tab.Header);
         foreach (Tab other in tabs)
         {
-            other.Handle.View.IsVisible = other == tab;
+            other.Handle.Surface.IsVisible = other == tab;
         }
         FocusActive();
     }
@@ -229,7 +231,7 @@ internal sealed class TerminalPanel : BottomView
         }
         tabs.RemoveAt(index);
         headers.Remove(tab.Header);
-        views.Children.Remove(tab.Handle.View);
+        views.Children.Remove(tab.Handle.Surface);
         if (active == tab)
         {
             active = null;

@@ -23,8 +23,8 @@ internal sealed class TerminalTab : ITab
     public TerminalTab(TerminalHandle handle)
     {
         Handle = handle;
-        handle.View.IsVisible = true;
-        host.Children.Add(handle.View);
+        handle.Surface.IsVisible = true;
+        host.Children.Add(handle.Surface);
         if (handle.Server?.HasSavedSecret == true)
         {
             copy.Label = handle.Server.UsesKey ? "Copy passphrase" : "Copy password";
@@ -57,5 +57,5 @@ internal sealed class TerminalTab : ITab
     public Control View => host;
 
     /// <summary>Lets the terminal's view go, for its next home.</summary>
-    public void Release() => host.Children.Remove(Handle.View);
+    public void Release() => host.Children.Remove(Handle.Surface);
 }

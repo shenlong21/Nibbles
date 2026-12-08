@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Go to Symbol in File (Ctrl+Shift+O), from the language server or a Markdown file's headings, and Find Usages
+  (Shift+F12).
+- PowerShell and bash terminals mark each command (red where it failed); Ctrl+Up and Ctrl+Down step between them.
+- Find in the terminal (Ctrl+F, or its right-click menu).
+- Back and Forward (Alt+Left, Alt+Right, the mouse side buttons) through jumps and the files left.
+- Replace in Files (Ctrl+Shift+H): asks first, naming the files. Files open in a tab can be undone.
+- `.editorconfig` is followed: indentation, charset, line endings, trimming and the final new line. Two settings do the
+  last two where no `.editorconfig` speaks. A line with the caret on it keeps its trailing space.
 - Clone Repository (File and Git menus, and the project button): the address and the folder, with progress and a way to
   stop it.
 - Opening a folder while files are open asks: this window or a new one, with "Don't ask again" and a setting.

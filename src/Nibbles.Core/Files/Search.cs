@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using Nibbles.Core.Text;
 
@@ -14,6 +15,9 @@ public readonly record struct SearchSpan(int Start, int Length);
 /// first match is in the line (its column, from 1, and length), and the line as shown, its indent left off and cut short
 /// round the first match, with every match in it.</summary>
 public sealed record SearchLine(string File, int Line, int Column, int Length, string Text, IReadOnlyList<SearchSpan> Spans);
+
+/// <summary>A file holding what was searched for, and how many times.</summary>
+public sealed record SearchedFile(string File, int Matches);
 
 public static class Search
 {
@@ -76,23 +80,8 @@ public static class Search
         }
         Regex? pattern = Pattern(query);
         StringComparison comparison = query.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-        foreach (string file in Workspace.Find(folder, string.Empty, cancel))
+        foreach ((string file, string text) in Texts(folder, cancel))
         {
-            cancel.ThrowIfCancellationRequested();
-            string text;
-            try
-            {
-                if (new FileInfo(file).Length > LargestFile)
-                {
-                    continue;
-                }
-                (_, text) = TextFile.Load(file);
-            }
-            catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException
-                or System.Text.DecoderFallbackException)
-            {
-                continue;
-            }
             int number = 0;
             foreach (ReadOnlySpan<char> line in text.AsSpan().EnumerateLines())
             {
@@ -110,6 +99,108 @@ public static class Search
             }
         }
         return found;
+    }
+
+    /// <summary>Every file of the folder that holds the query, with how often: what replacing it would change.</summary>
+    /// <exception cref="ArgumentException">The query is a regular expression that does not parse.</exception>
+    public static IReadOnlyList<SearchedFile> Matching(string folder, SearchQuery query, CancellationToken cancel = default) =>
+        query.Text.Length == 0 ? [] : [.. Texts(folder, cancel)
+            .Select(found => new SearchedFile(found.File, Replace(found.Text, query, string.Empty).Count))
+            .Where(found => found.Matches > 0)];
+
+    /// <summary>The text with every match replaced, line by line as it is searched, its line breaks kept; and how many
+    /// there were. A regular expression's replacement may name its groups (<c>$1</c>); other words go in as they are.</summary>
+    /// <exception cref="ArgumentException">The query is a regular expression that does not parse.</exception>
+    public static (string Text, int Count) Replace(string text, SearchQuery query, string replacement)
+    {
+        if (query.Text.Length == 0)
+        {
+            return (text, 0);
+        }
+        Regex? pattern = Pattern(query);
+        StringComparison comparison = query.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        StringBuilder result = new(text.Length);
+        int count = 0;
+        int at = 0;
+        while (at < text.Length)
+        {
+            int end = text.IndexOfAny(['\r', '\n'], at);
+            end = end < 0 ? text.Length : end;
+            string line = text[at..end];
+            if (pattern is null)
+            {
+                count += Plain(line, query.Text, comparison).Count;
+                result.Append(line.Replace(query.Text, replacement, comparison));
+            }
+            else
+            {
+                try
+                {
+                    int here = 0;
+                    result.Append(pattern.Replace(line, match =>
+                    {
+                        if (match.Length == 0)
+                        {
+                            return match.Value;
+                        }
+                        here++;
+                        return query.Regex ? match.Result(replacement) : replacement;
+                    }));
+                    count += here;
+                }
+                catch (RegexMatchTimeoutException)
+                {
+                    // A pattern too slow for this line leaves it as it is.
+                    result.Append(line);
+                }
+            }
+            int next = end;
+            while (next < text.Length && text[next] is '\r' or '\n')
+            {
+                next++;
+            }
+            result.Append(text, end, next - end);
+            at = next;
+        }
+        return (result.ToString(), count);
+    }
+
+    /// <summary>Replaces a query's matches in a file on disk, which keeps its encoding; how many were replaced.</summary>
+    /// <exception cref="IOException">The file changed while it was being replaced in, or could not be written.</exception>
+    /// <exception cref="EncoderFallbackException">The replacement has a character the file's encoding cannot hold.</exception>
+    public static int ReplaceInFile(string path, SearchQuery query, string replacement)
+    {
+        (TextFile file, string text) = TextFile.Load(path);
+        (string replaced, int count) = Replace(text, query, replacement);
+        if (count > 0 && file.Save(replaced) == SaveResult.ChangedOnDisk)
+        {
+            throw new IOException("It changed while being replaced in.");
+        }
+        return count;
+    }
+
+    /// <summary>The folder's text files that are searched, each with its text: those too large or not text are passed over.</summary>
+    private static IEnumerable<(string File, string Text)> Texts(string folder, CancellationToken cancel)
+    {
+        foreach (string file in Workspace.Find(folder, string.Empty, cancel))
+        {
+            cancel.ThrowIfCancellationRequested();
+            string text;
+            try
+            {
+                if (new FileInfo(file).Length > LargestFile)
+                {
+                    continue;
+                }
+                (_, text) = TextFile.Load(file);
+            }
+            catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException
+                or DecoderFallbackException)
+            {
+                continue;
+            }
+            yield return (file, text);
+        }
     }
 
     /// <summary>The query as a pattern where it needs one (whole words, or a regular expression); null for plain text.</summary>

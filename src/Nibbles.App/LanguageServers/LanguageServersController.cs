@@ -11,7 +11,7 @@ namespace Nibbles.App.LanguageServers;
 /// <summary>The language servers as the window uses them: starting one for an editor, offering to install a missing one,
 /// putting a server's questions to the person, and the jumps and edits a server makes possible (Go to Definition, Rename
 /// Symbol, Format Document) with their keys.</summary>
-internal sealed class LanguageServersController : IDisposable
+internal sealed partial class LanguageServersController : IDisposable
 {
     private readonly LspHub languageServers = new();
     private readonly ILanguageServersHost host;
@@ -113,12 +113,15 @@ internal sealed class LanguageServersController : IDisposable
                 return;
             }
             LspLocation place = found[0];
-            host.OpenFile(place.Path);
-            if (host.ActiveEditor is { } target && string.Equals(target.Path, place.Path, Paths.Comparison))
+            host.Jump(() =>
             {
-                target.GoToOffset(target.Language?.OffsetAt(place.Range.Start)
-                    ?? OffsetOf(target, place.Range.Start));
-            }
+                host.OpenFile(place.Path);
+                if (host.ActiveEditor is { } target && string.Equals(target.Path, place.Path, Paths.Comparison))
+                {
+                    target.GoToOffset(target.Language?.OffsetAt(place.Range.Start)
+                        ?? OffsetOf(target, place.Range.Start));
+                }
+            });
         }
         catch (Exception failed) when (IsServerFault(failed))
         {

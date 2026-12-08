@@ -107,6 +107,16 @@ from Passenger: sticky lines are ours (it has none), and the find bar and comple
 - **Git's questions** (login, passphrase, new host) are not asked in a window as Passenger does. Git fails and says to use
   the terminal or ssh-agent, which keeps secrets out of Nibbles.
 
+### Larger everyday things (2026-12-08)
+
+- **Trimming on save** is also a setting (off), where Passenger leaves it to `.editorconfig`; it skips Markdown, whose
+  trailing spaces mean a line break.
+- **Back and Forward** keep line numbers, not anchors that follow edits: far less code, and a place a few lines off is
+  still found.
+- **Go to Symbol and Find Usages** are lists in the palette, not popups of their own. A kept list and a Structure panel
+  come with the panels.
+- **Keys** are VS Code's: Alt+Left and Right, Ctrl+Shift+O, Shift+F12, Ctrl+F and Ctrl+Up and Down in the terminal.
+
 ## Proposed order
 
 1. The headless harness with `--screenshot` and `--hover`, and a test for each fault already found by hand.

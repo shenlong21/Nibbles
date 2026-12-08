@@ -31,6 +31,18 @@ internal sealed class SettingsWindow : DialogWindow
         spaces.IsCheckedChanged += (_, _) => whitespace();
         CheckBox vimKeys = new() { Content = "Vim keys", IsChecked = settings.VimKeys };
         vimKeys.IsCheckedChanged += (_, _) => vim();
+        CheckBox trim = new() { Content = "Remove space at the ends of lines", IsChecked = settings.TrimOnSave };
+        trim.IsCheckedChanged += (_, _) =>
+        {
+            settings.TrimOnSave = trim.IsChecked == true;
+            settings.Save();
+        };
+        CheckBox final = new() { Content = "End the file with a new line", IsChecked = settings.FinalNewlineOnSave };
+        final.IsCheckedChanged += (_, _) =>
+        {
+            settings.FinalNewlineOnSave = final.IsChecked == true;
+            settings.Save();
+        };
         ComboBox folders = new() { ItemsSource = new[] { "Ask", "This window", "A new window" } };
         folders.SelectedIndex = settings.OpenFolders switch { "Here" => 1, "New" => 2, _ => 0 };
         folders.SelectionChanged += (_, _) =>
@@ -55,6 +67,8 @@ internal sealed class SettingsWindow : DialogWindow
                 FormRows.Row(null, folder, themesNote),
                 FormRows.Row("Font size", size),
                 FormRows.Row("Editor", new StackPanel { Spacing = Gaps.Tight, Children = { spaces, vimKeys } }),
+                FormRows.Row("On save", trim),
+                FormRows.Row(null, final, FormRows.Note("An .editorconfig over a file wins.")),
                 FormRows.Row("Open folders", folders),
                 FormRows.Row(null, unasked),
                 FormRows.Row("Version", new TextBlock { Text = Product.Version })),

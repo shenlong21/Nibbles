@@ -17,6 +17,9 @@ internal sealed class TerminalHandle
         Session = new TerminalSession();
         View = new TerminalView { Session = Session, FontSize = fontSize, CursorBlinking = true };
         View[!TerminalView.FontFamilyProperty] = View.GetResourceObservable(ResourceKeys.CodeFont).ToBinding();
+        TerminalFindBar find = new(View);
+        View.FindRequested += (_, _) => find.Open();
+        Surface = new Panel { Children = { View, find } };
         Session.Exited += (_, code) =>
         {
             // A shell the user left goes with its tab; a failure or a run stays to be read.
@@ -39,6 +42,9 @@ internal sealed class TerminalHandle
     public TerminalSession Session { get; }
 
     public TerminalView View { get; }
+
+    /// <summary>The view with its find bar over it: what is shown wherever the terminal is.</summary>
+    public Panel Surface { get; }
 
     /// <summary>The server this terminal is logged in to, if it is one's.</summary>
     public Connection? Server { get; set; }

@@ -111,6 +111,20 @@ public sealed partial class EditorTab
     public async Task<IReadOnlyList<LspLocation>> DefinitionsAsync() =>
         language is null ? [] : await language.DefinitionAsync(Editor.CaretOffset, CancellationToken.None);
 
+    /// <summary>The places the server says the symbol at the caret is used.</summary>
+    public async Task<IReadOnlyList<LspLocation>> UsagesAsync() =>
+        language is null ? [] : await language.ReferencesAsync(Editor.CaretOffset, CancellationToken.None);
+
+    /// <summary>The names the file declares: a Markdown file's headings, else what its language server says.</summary>
+    public async Task<IReadOnlyList<LspSymbol>> SymbolsAsync()
+    {
+        if (IsMarkdown)
+        {
+            return MarkdownHeadings.Of(Editor.Text);
+        }
+        return language is null ? [] : await language.SymbolsAsync(CancellationToken.None);
+    }
+
     /// <summary>The server's edits for renaming the symbol at the caret, by file.</summary>
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<LspTextEdit>>> RenameEditsAsync(string newName) =>
         language is null
@@ -131,11 +145,11 @@ public sealed partial class EditorTab
         {
             return false;
         }
-        (bool tabs, int size) = IndentOverride ?? Workspace.Indentation(Editor.Text);
+        Passenger.Text.IndentOptions indent = Indent;
         using CancellationTokenSource limit = new(TimeSpan.FromSeconds(15));
         try
         {
-            return await language.FormatAsync(size, !tabs, limit.Token);
+            return await language.FormatAsync(indent.Size, !indent.UseTabs, limit.Token);
         }
         catch (Exception failed) when (failed is OperationCanceledException or LspException or IOException)
         {

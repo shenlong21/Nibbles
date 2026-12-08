@@ -70,6 +70,20 @@ internal sealed partial class MainWindow
             Heard = false,
         };
 
+        public AppAction GoToSymbol { get; } = new("Go to Symbol in File", Shortcuts.GoToSymbol, w.languageServers.GoToSymbol)
+        {
+            Can = () => w.actions.File,
+        };
+
+        public AppAction FindUsages { get; } = new("Find Usages", Shortcuts.FindUsages, w.languageServers.FindUsages)
+        {
+            Can = () => w.actions.File,
+        };
+
+        public AppAction Back { get; } = new("Back", Shortcuts.Back, () => w.navigation.Back()) { Can = () => w.navigation.CanGoBack };
+
+        public AppAction Forward { get; } = new("Forward", Shortcuts.Forward, () => w.navigation.Forward()) { Can = () => w.navigation.CanGoForward };
+
         public AppAction GoToDefinition { get; } = new("Go to Definition", Shortcuts.GoToDefinition, w.languageServers.GoToDefinition)
         {
             Can = () => w.actions.Ready,
@@ -135,7 +149,9 @@ internal sealed partial class MainWindow
         // Files and the window.
         public AppAction GoToFile { get; } = new("Go to File…", Shortcuts.GoToFile, w.GoToFile) { OverShell = true };
 
-        public AppAction FindInFiles { get; } = new("Find in Files", Shortcuts.FindInFiles, w.FindInFiles) { OverShell = true };
+        public AppAction FindInFiles { get; } = new("Find in Files", Shortcuts.FindInFiles, () => w.FindInFiles(replace: false)) { OverShell = true };
+
+        public AppAction ReplaceInFiles { get; } = new("Replace in Files", Shortcuts.ReplaceInFiles, () => w.FindInFiles(replace: true)) { OverShell = true };
 
         public AppAction OpenFolder { get; } = new("Open Folder…", Shortcuts.OpenFolder, () => w.OnOpenFolder(w, None));
 
@@ -346,8 +362,8 @@ internal sealed partial class MainWindow
         /// <summary>Every command, the palette's order.</summary>
         public IReadOnlyList<AppAction> All => all ??=
         [
-            RunScript, MarkdownPreview, FormatJson, GoToDefinition, RenameSymbol, FormatDocument,
-            GoToFile, FindInFiles, OpenFolder, Clone, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
+            RunScript, MarkdownPreview, FormatJson, Back, Forward, GoToSymbol, FindUsages, GoToDefinition, RenameSymbol, FormatDocument,
+            GoToFile, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
             CopyPath, ShowInFileManager, TerminalHere,
             SidePanel, MaximisePanel, HideAllPanels, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Settings, GoToLine, NewWindow,
             Commit, Fetch, Pull, Push, StashAll, PopStash, NewBranch, Branches,
