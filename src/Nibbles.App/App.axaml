@@ -4,9 +4,6 @@
              x:Class="Nibbles.App.App">
   <Application.Resources>
     <ResourceDictionary>
-      <!-- A completion's card is an InfoCard (LspCompletionData): AvaloniaEdit's own tip around it draws nothing. -->
-      <SolidColorBrush x:Key="CompletionToolTipBackground" Color="Transparent" />
-      <SolidColorBrush x:Key="CompletionToolTipBorderBrush" Color="Transparent" />
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://Nibbles.Ui/Icons.axaml" />
         <ResourceInclude Source="avares://Nibbles.Ui/Design/Tokens.axaml" />
@@ -14,6 +11,8 @@
       <StaticResource x:Key="ControlCornerRadius" ResourceKey="Radius.Control" />
       <StaticResource x:Key="OverlayCornerRadius" ResourceKey="Radius.Card" />
       <FontFamily x:Key="CodeFont">avares://nibbles/Assets/Fonts#JetBrains Mono, Cascadia Mono, Consolas</FontFamily>
+      <!-- The same, under the name the editor's own parts ask for (a fold's preview, the stripe's tips). -->
+      <FontFamily x:Key="Passenger.CodeFont">avares://nibbles/Assets/Fonts#JetBrains Mono, Cascadia Mono, Consolas</FontFamily>
       <!-- The colours of the Dark and Light variants are made from the theme's palette when it is chosen (Ui/Themes.cs).
            A control names a brush by its key, and never a colour. -->
     </ResourceDictionary>
@@ -26,7 +25,6 @@
         <ColorPaletteResources x:Key="Light" Accent="#2F6BF2" />
       </FluentTheme.Palettes>
     </FluentTheme>
-    <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
 
     <!-- The design system's styles (src/Nibbles.Ui/Styles.axaml), then the features' own. -->
     <StyleInclude Source="avares://Nibbles.Ui/Styles.axaml" />

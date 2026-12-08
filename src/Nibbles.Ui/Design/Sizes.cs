@@ -112,6 +112,10 @@ public static class Sizes
     /// <summary>The least a completion list is wide.</summary>
     public const double CompletionLeast = 240;
 
+    /// <summary>The fields of the bar that finds in a file, and the room for its count of matches.</summary>
+    public const double FindField = 220;
+    public const double FindCount = 72;
+
     /// <summary>The first height of the bottom panel.</summary>
     public const double PanelFirst = 260;
 

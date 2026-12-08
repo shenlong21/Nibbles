@@ -1,82 +1,58 @@
-using Avalonia;
-using AvaloniaEdit;
-using AvaloniaEdit.Document;
-using AvaloniaEdit.Rendering;
-using Avalonia.Media;
 using Nibbles.Core.Text;
+using Passenger.Editor;
+using Passenger.Text;
 
 namespace Nibbles.Editor;
 
-/// <summary>What is wrong with an editor's text, and the underlines that say where: each diagnostic's range is underlined in
-/// the shape of its severity (<see cref="Underlines"/>). The error stripe and the hover card read the same list, so what is
-/// underlined, what is marked on the scrollbar and what the card tells are one thing. A language server's diagnostics are
-/// set here the same way a JSON file's are.</summary>
-public sealed class DiagnosticMarks : IBackgroundRenderer
+/// <summary>What is wrong with an editor's text. The editor underlines each range and marks it down its scrollbar, and the
+/// hover card reads the same list, so what is underlined, what is marked and what the card tells are one thing. A language
+/// server's diagnostics are set here the same way a JSON file's are.</summary>
+public sealed class DiagnosticMarks(CodeEditor editor)
 {
-    private readonly TextEditor editor;
-    private IReadOnlyList<Diagnostic> items = [];
-
-    public DiagnosticMarks(TextEditor editor)
-    {
-        this.editor = editor;
-        editor.TextArea.TextView.BackgroundRenderers.Add(this);
-    }
-
-    /// <summary>Raised when the diagnostics change.</summary>
-    public event EventHandler? Changed;
-
-    public IReadOnlyList<Diagnostic> Items => items;
-
-    public KnownLayer Layer => KnownLayer.Selection;
+    public IReadOnlyList<Diagnostic> Items { get; private set; } = [];
 
     public void Set(IReadOnlyList<Diagnostic> diagnostics)
     {
-        if (diagnostics.SequenceEqual(items))
+        if (diagnostics.SequenceEqual(Items))
         {
             return;
         }
-        items = diagnostics;
-        editor.TextArea.TextView.InvalidateLayer(Layer);
-        Changed?.Invoke(this, EventArgs.Empty);
+        Items = diagnostics;
+        List<Marker> markers = [];
+        foreach (Diagnostic diagnostic in diagnostics)
+        {
+            if (Range(diagnostic) is var (start, length))
+            {
+                MarkerKind kind = diagnostic.Severity switch
+                {
+                    Severity.Error => MarkerKind.Error,
+                    Severity.Warning => MarkerKind.Warning,
+                    _ => MarkerKind.Info,
+                };
+                markers.Add(new Marker(new TextRange(start, Math.Min(length, editor.Document.Snapshot.Length - start)), kind,
+                    $"Line {diagnostic.Line}: {diagnostic.Message}"));
+            }
+        }
+        editor.SetMarkers([.. markers.OrderBy(marker => marker.Range.Start)]);
     }
 
     /// <summary>The range a diagnostic is of, in offsets; null where its line is no longer in the text.</summary>
     public (int Start, int Length)? Range(Diagnostic diagnostic)
     {
-        TextDocument document = editor.Document;
-        if (diagnostic.Line < 1 || diagnostic.Line > document.LineCount)
+        TextSnapshot text = editor.Document.Snapshot;
+        if (diagnostic.Line < 1 || diagnostic.Line > text.LineCount)
         {
             return null;
         }
-        DocumentLine line = document.GetLineByNumber(diagnostic.Line);
+        LineSpan line = text.GetLine(diagnostic.Line - 1);
         int column = Math.Clamp(diagnostic.Column - 1, 0, Math.Max(0, line.Length - 1));
-        int start = line.Offset + column;
-        int length = Math.Clamp(diagnostic.Length, 1, Math.Max(1, document.TextLength - start));
+        int start = line.Start + column;
+        int length = Math.Clamp(diagnostic.Length, 1, Math.Max(1, text.Length - start));
         return (start, length);
     }
 
     /// <summary>The diagnostics whose ranges hold an offset, the most serious first.</summary>
     public IEnumerable<Diagnostic> At(int offset) =>
-        items.Where(d => Range(d) is var (start, length) && offset >= start && offset <= start + length)
+        Items.Where(d => Range(d) is var (start, length) && offset >= start && offset <= start + length)
             .OrderBy(d => d.Severity);
-
-    public void Draw(TextView textView, DrawingContext drawingContext)
-    {
-        if (!textView.VisualLinesValid)
-        {
-            return;
-        }
-        foreach (Diagnostic diagnostic in items.OrderByDescending(d => d.Severity))
-        {
-            if (Range(diagnostic) is not var (start, length))
-            {
-                continue;
-            }
-            IBrush brush = Theming.Brush(editor, Underlines.BrushKey(diagnostic.Severity));
-            foreach (Rect rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, new TextSegment { StartOffset = start, Length = length }))
-            {
-                Underlines.Draw(drawingContext, rect, diagnostic.Severity, brush);
-            }
-        }
-    }
 }

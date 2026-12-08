@@ -1,15 +1,12 @@
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
-using AvaloniaEdit;
-using AvaloniaEdit.CodeCompletion;
-using AvaloniaEdit.Document;
-using AvaloniaEdit.Editing;
 using Nibbles.Core.Lsp;
+using Passenger.Editor;
+using Passenger.Text;
 
 namespace Nibbles.Editor.LanguageServers;
 
@@ -19,20 +16,21 @@ public sealed class LspTyping
 {
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(180);
 
-    private readonly TextEditor editor;
+    private readonly CodeEditor editor;
     private readonly LspDocument document;
     private readonly HoverHost hover;
     private readonly DispatcherTimer pause = new() { Interval = Pause };
-    private CompletionWindow? window;
+    private readonly CompletionList list;
     private CancellationTokenSource? asking;
     private char? triggered;
 
-    public LspTyping(TextEditor editor, LspDocument document, HoverHost hover)
+    public LspTyping(CodeEditor editor, LspDocument document, HoverHost hover, CompletionList list)
     {
+        this.list = list;
         this.editor = editor;
         this.document = document;
         this.hover = hover;
-        editor.TextArea.TextEntered += OnEntered;
+        editor.Typed += OnTyped;
         pause.Tick += (_, _) =>
         {
             pause.Stop();
@@ -45,9 +43,17 @@ public sealed class LspTyping
 
     private static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c is '_' or '-' or '$';
 
-    private void OnEntered(object? sender, TextInputEventArgs e)
+    /// <summary>Stops listening, for a server that is being started again.</summary>
+    public void Detach()
     {
-        if (e.Text is not { Length: 1 } typed || document.State != LspState.Ready)
+        editor.Typed -= OnTyped;
+        pause.Stop();
+        list.Close();
+    }
+
+    private void OnTyped(object? sender, string text)
+    {
+        if (text is not { Length: 1 } typed || document.State != LspState.Ready)
         {
             return;
         }
@@ -66,7 +72,7 @@ public sealed class LspTyping
                 return;
             }
         }
-        if (IsWordChar(c) && window is null)
+        if (IsWordChar(c) && !list.IsOpen)
         {
             triggered = null;
             pause.Stop();
@@ -98,74 +104,22 @@ public sealed class LspTyping
 
     private void Show(IReadOnlyList<LspCompletionItem> items, bool manual)
     {
-        window?.Close();
+        list.Close();
         // Where the typed word begins: what the server's edits replace, or the word's start before the caret.
         int start = items[0].Edit is { } range ? document.OffsetAt(range.Start) : WordStart(editor.CaretOffset);
-        int caret = editor.CaretOffset;
-        if (start > caret)
+        if (start > editor.CaretOffset)
         {
             return;
         }
-        string typed = editor.Document.GetText(start, caret - start);
-        CompletionWindow shown = new(editor.TextArea) { StartOffset = start, CloseWhenCaretAtBeginning = !manual };
-        Frame(shown);
-        foreach (LspCompletionItem item in items.GroupBy(i => i.Label).Select(g => g.First())
-            .OrderBy(i => i.SortText, StringComparer.OrdinalIgnoreCase).Take(300))
-        {
-            if (typed.Length == 0 || item.FilterText.Contains(typed, StringComparison.OrdinalIgnoreCase))
-            {
-                shown.CompletionList.CompletionData.Add(new LspCompletionData(item, document));
-            }
-        }
-        if (shown.CompletionList.CompletionData.Count == 0)
-        {
-            return;
-        }
-        if (typed.Length > 0)
-        {
-            shown.CompletionList.SelectItem(typed);
-        }
-        window = shown;
-        shown.Closed += (_, _) =>
-        {
-            if (window == shown)
-            {
-                window = null;
-            }
-        };
-        shown.Show();
-        // A row is always chosen, as VS Code's: with nothing typed (an empty line) none was, and Enter took nothing. Chosen
-        // once the list is laid out, so the chosen row's card has a place to stand beside it.
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (window == shown && shown.CompletionList.ListBox is { SelectedIndex: < 0, ItemCount: > 0 } rows)
-            {
-                rows.SelectedIndex = 0;
-            }
-        }, DispatcherPriority.Loaded);
-    }
-
-    /// <summary>The list in the popups' look, its rows the design's (<c>ListBox.rows</c>), as wide as its rows up to the
-    /// popups' Wide: AvaloniaEdit's own is a fixed 175 with no frame.</summary>
-    private static void Frame(CompletionWindow shown)
-    {
-        CompletionList list = shown.CompletionList;
-        shown.Width = double.NaN;
-        shown.MinWidth = Sizes.CompletionLeast;
-        shown.MaxWidth = PopupFrame.Wide;
-        shown.MaxHeight = Sizes.ListMost;
-        // The list box is the frame (ListBox.popup): the window's Child is left as it is, since its card's popup hangs on it.
-        list.TemplateApplied += (_, _) =>
-        {
-            list.ListBox!.Classes.Add(StyleClasses.Rows);
-            list.ListBox.Classes.Add(StyleClasses.Popup);
-        };
+        list.Open([.. items.GroupBy(i => i.Label).Select(g => g.First())
+            .OrderBy(i => i.SortText, StringComparer.OrdinalIgnoreCase).Take(300)
+            .Select(item => new LspCompletion(item, document))], start, manual);
     }
 
     private int WordStart(int offset)
     {
         int start = offset;
-        while (start > 0 && IsWordChar(editor.Document.GetCharAt(start - 1)))
+        while (start > 0 && IsWordChar(editor.Document.Snapshot[start - 1]))
         {
             start--;
         }
@@ -204,72 +158,55 @@ public sealed class LspTyping
 
 /// <summary>One line of the completion list, as Passenger's: its kind's badge, its name in the code's font and the server's
 /// detail at its end; and what it puts in the text.</summary>
-public sealed class LspCompletionData(LspCompletionItem item, LspDocument document) : ICompletionData
+public sealed class LspCompletion(LspCompletionItem item, LspDocument document) : ICompletion
 {
-    public IImage? Image => null;
+    public string Filter => item.FilterText;
 
-    /// <summary>What the list matches the typed text against as it filters (the row shows the label).</summary>
-    public string Text => item.FilterText;
-
-    /// <summary>The row, made for each container that shows it (a control has one parent).</summary>
-    public object Content
+    public Control Row()
     {
-        get
+        (string letter, string brush) = KindBadges.Of(item.Kind);
+        Border badge = Tags.Kind(letter, brush);
+        badge.Margin = new Thickness(0, 0, Gaps.Normal, 0);
+        DockPanel.SetDock(badge, Dock.Left);
+        TextBlock detail = ListRow.DetailText();
+        detail.Text = item.Detail?.ReplaceLineEndings(" ");
+        detail.MaxWidth = Sizes.CompletionDetail;
+        TextBlock label = new()
         {
-            (string letter, string brush) = KindBadges.Of(item.Kind);
-            Border badge = Tags.Kind(letter, brush);
-            badge.Margin = new Thickness(0, 0, Gaps.Normal, 0);
-            DockPanel.SetDock(badge, Dock.Left);
-            TextBlock detail = ListRow.DetailText();
-            detail.Text = item.Detail?.ReplaceLineEndings(" ");
-            detail.MaxWidth = Sizes.CompletionDetail;
-            TextBlock label = new()
-            {
-                Text = item.Label,
-                Classes = { StyleClasses.Code },
-                VerticalAlignment = VerticalAlignment.Center,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-            };
-            return new DockPanel { Children = { badge, detail, label } };
-        }
+            Text = item.Label,
+            Classes = { StyleClasses.Code },
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+        return new DockPanel { Children = { badge, detail, label } };
     }
 
-    /// <summary>The chosen item's card beside the list, as a hover's: the server's detail as code, then its documentation.</summary>
-    public object? Description
+    /// <summary>The chosen item's card, as a hover's: the server's detail as code, then its documentation.</summary>
+    public Control? Card()
     {
-        get
+        InfoCard card = new();
+        if (!string.IsNullOrWhiteSpace(item.Detail))
         {
-            InfoCard card = new();
-            if (!string.IsNullOrWhiteSpace(item.Detail))
-            {
-                card.AddMarkdown($"```\n{item.Detail.Trim()}\n```");
-            }
-            if (!string.IsNullOrWhiteSpace(item.Documentation))
-            {
-                card.AddMarkdown(item.Documentation.Length > Limits.Hint ? item.Documentation[..Limits.Hint] + "…" : item.Documentation);
-            }
-            return card.HasContent ? card : null;
+            card.AddMarkdown($"```\n{item.Detail.Trim()}\n```");
         }
+        if (!string.IsNullOrWhiteSpace(item.Documentation))
+        {
+            card.AddMarkdown(item.Documentation.Length > Limits.Hint ? item.Documentation[..Limits.Hint] + "…" : item.Documentation);
+        }
+        return card.HasContent ? card : null;
     }
 
-    public double Priority => 0;
-
-    public void Complete(TextArea textArea, ISegment completionSegment, EventArgs insertionRequestEventArgs)
+    public void Take(CodeEditor editor, int start, int caret)
     {
-        int start = completionSegment.Offset;
-        int end = completionSegment.EndOffset;
+        int end = caret;
         if (item.Edit is { } range)
         {
             start = document.OffsetAt(range.Start);
             end = Math.Max(end, document.OffsetAt(range.End));
         }
-        if (!item.Snippet)
-        {
-            textArea.Document.Replace(start, end - start, item.InsertText);
-            return;
-        }
-        PlainSnippet plain = Snippets.Plain(item.InsertText);
-        textArea.Document.Replace(start, end - start, plain.Text);
-        textArea.Caret.Offset = start + plain.Caret;
+        PlainSnippet? plain = item.Snippet ? Snippets.Plain(item.InsertText) : null;
+        string text = plain?.Text ?? item.InsertText;
+        end = Math.Min(end, editor.Document.Snapshot.Length);
+        editor.ApplyEdits([new TextEdit(start, end - start, text)], SelectionSet.Single(start + (plain?.Caret ?? text.Length)));
     }
 }

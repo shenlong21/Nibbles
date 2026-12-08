@@ -15,6 +15,17 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
 - This is meant to be public open source: no private or work code, names or screenshots
   in the repository.
 
+## Starting a feature
+
+1. Read how Passenger (https://github.com/Zaneris/passenger) does it before building something it has. A different choice
+   is written, with its reason, in `docs/passenger-decisions.md`.
+2. Build from what exists: the shared controls and tokens, one `AppAction` a command, the feature's own folder and
+   controller (the sections below).
+3. Write the feature's window test with it (`tests/Nibbles.Tests/Window`), take a picture (`Rig.Shot`) and look at it
+   beside the reference: a passing test does not show that a thing is out of line.
+4. Each fault found becomes a test, and a fault that could come again elsewhere a rule test (as `EditorKeyTests` is).
+5. It is done when `docs/STATUS.md` says what was checked and what was not.
+
 ## Keeping the look alike
 
 - No number of its own where a size stands: a margin, padding, spacing, width, height, radius, font size or
@@ -41,8 +52,9 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
   `paneTitle`, `code`) for a text's role, `ToolbarRow` of `ShrinkingRow`s for every bar (the title bar, a header), `StatusBar.Add` for a status bar's item, `ToolButtons` for every icon button (`ActionButtons` in the App for one that runs a
   command), `Tips.Set` and `Tips.Text` for every tip, `CopyButton`, `HairlineSplitter`,
   `DialogWindow` and `Dialogs` (with `Dialogs.WithFooter`), `Icons.Get`. A style only one feature uses stays in the App's
-  `App.axaml`. In `src/Nibbles.Editor`: `HoverHost` for hover, `DiagnosticMarks` for problems.
-- `Nibbles.Ui` never takes the App, the Terminal or AvaloniaEdit (`LayeringTests`); something shared that needs them
+  `App.axaml`. In `src/Nibbles.Editor`: `CodeEditors.Create` for every editor, `HoverHost` for hover, `DiagnosticMarks` for problems,
+  `CompletionList` for a list under the caret, `EditorLayer` to place a card over the text.
+- `Nibbles.Ui` never takes the App, the Terminal or the editor (`LayeringTests`); something shared that needs them
   belongs elsewhere.
 - `dotnet test Nibbles.slnx` runs them all: `tests/Nibbles.UnitTests` (Core's logic, no window) and `tests/Nibbles.Tests`
   (the design, theme and layering rules, and what needs the built app). Use `-c Release` when a copy of the app is running,

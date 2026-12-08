@@ -86,6 +86,12 @@ Twelve files.
 **Recommendation: take it.** The gains are real and the unknowns that could have stopped it did not. Move one editor
 feature at a time on the branch, and merge only when the twelve files are all moved.
 
+### The move (2026-12-08)
+
+Done on the branch: the app's editor, diff and search preview are Passenger's, and AvaloniaEdit is gone. Two choices differ
+from Passenger: sticky lines are ours (it has none), and the find bar and completion list are ours (its are part of its app).
+`docs/STATUS.md` says what is not yet checked.
+
 ## Proposed order
 
 1. The headless harness with `--screenshot` and `--hover`, and a test for each fault already found by hand.

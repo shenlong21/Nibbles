@@ -128,9 +128,7 @@ internal sealed class LanguageServersController : IDisposable
 
     private static int OffsetOf(EditorTab tab, LspPosition position)
     {
-        var document = tab.Editor.Document;
-        var line = document.GetLineByNumber(Math.Clamp(position.Line + 1, 1, document.LineCount));
-        return line.Offset + Math.Clamp(position.Character, 0, line.Length);
+        return LspEdits.Offset(tab.Editor.Document.Snapshot, position);
     }
 
     public async void RenameSymbol()
@@ -171,7 +169,7 @@ internal sealed class LanguageServersController : IDisposable
         EditorTab? open = host.OpenTabs.OfType<EditorTab>().FirstOrDefault(t => string.Equals(t.Path, path, Paths.Comparison));
         if (open is not null)
         {
-            LspEdits.Apply(open.Editor.Document, edits);
+            LspEdits.Apply(open.Editor, edits);
             return;
         }
         (TextFile file, string text) = TextFile.Load(path);
@@ -215,7 +213,7 @@ internal sealed class LanguageServersController : IDisposable
             case Key.F12 when e.KeyModifiers == KeyModifiers.None:
                 GoToDefinition();
                 break;
-            case Key.F2 when e.KeyModifiers == KeyModifiers.None && e.Source is AvaloniaEdit.Editing.TextArea:
+            case Key.F2 when e.KeyModifiers == KeyModifiers.None && e.Source is Passenger.Editor.CodeEditor:
                 RenameSymbol();
                 break;
             case Key.Space when e.KeyModifiers == KeyModifiers.Control:

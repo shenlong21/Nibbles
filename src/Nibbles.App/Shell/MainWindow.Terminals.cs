@@ -14,7 +14,7 @@ internal sealed partial class MainWindow : ITerminalsHost
 
     void ITerminalsHost.TogglePanel() => tools.Toggle(ToolWindowIds.Terminal);
 
-    void ITerminalsHost.FocusEditor() => Active?.Editor.TextArea.Focus();
+    void ITerminalsHost.FocusEditor() => Active?.Editor.Focus();
 
     void ITerminalsHost.Try(Action work) => Try(work);
 }

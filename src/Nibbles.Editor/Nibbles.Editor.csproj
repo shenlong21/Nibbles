@@ -3,12 +3,11 @@
        and its side of the language servers. It knows nothing of the window that holds it (LayeringTests). -->
   <ItemGroup>
     <PackageReference Include="Avalonia" />
-    <PackageReference Include="Avalonia.AvaloniaEdit" />
-    <PackageReference Include="AvaloniaEdit.TextMate" />
     <PackageReference Include="TextMateSharp.Grammars" />
     <PackageReference Include="Markdig" />
     <ProjectReference Include="../Nibbles.Core/Nibbles.Core.csproj" />
     <ProjectReference Include="../Nibbles.Ui/Nibbles.Ui.csproj" />
+    <ProjectReference Include="../../external/passenger/Passenger.Editor/Passenger.Editor.csproj" />
     <Using Include="Nibbles.Ui" />
     <Using Include="Nibbles.Core.Theming" />
   </ItemGroup>

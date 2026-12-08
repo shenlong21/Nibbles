@@ -16,6 +16,10 @@
     <PublishReadyToRunComposite>true</PublishReadyToRunComposite>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The tests of the window make it and drive it. -->
+    <InternalsVisibleTo Include="Nibbles.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <AvaloniaResource Include="Themes/palettes/*.json" />
     <AvaloniaResource Include="Assets/Icon.png" />
     <AvaloniaResource Include="Assets/Fonts/*.ttf" />
@@ -24,8 +28,6 @@
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
-    <PackageReference Include="Avalonia.AvaloniaEdit" />
-    <PackageReference Include="AvaloniaEdit.TextMate" />
     <PackageReference Include="TextMateSharp.Grammars" />
     <PackageReference Include="Markdig" />
     <ProjectReference Include="../Nibbles.Core/Nibbles.Core.csproj" />

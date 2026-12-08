@@ -12,8 +12,8 @@ internal sealed partial class MainWindow : ITabsHost
 
     void ITabsHost.Configure(EditorTab tab)
     {
-        tab.Editor.WordWrap = settings.WordWrap;
-        tab.Editor.TextArea.Caret.PositionChanged += (_, _) => ShowCaret();
+        tab.Editor.SoftWrap = settings.WordWrap;
+        tab.Editor.SelectionChanged += (_, _) => ShowCaret();
         tab.PropertyChanged += (_, _) => ShowProblem();
         tab.RunRequested += selection => terminal.Run(tab, selection);
         tab.FileRequested += OpenFile;

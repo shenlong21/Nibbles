@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Nibbles.Core.Files;
+using Nibbles.Core.State;
 
 namespace Nibbles.Core.Remote;
 
@@ -29,8 +30,7 @@ public static class Secrets
     private const string FileMark = "file:";
 
     /// <summary>The file a secret is kept in unencrypted.</summary>
-    public static SecretFile File { get; } = new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nibbles", "secrets.json"));
+    public static SecretFile File { get; } = new(DataFolder.Of("secrets.json"));
 
     /// <summary>Where a new secret would be kept here.</summary>
     public static async Task<SecretPlace> PlaceAsync()

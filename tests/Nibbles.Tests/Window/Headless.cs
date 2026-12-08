@@ -1,0 +1,52 @@
+using System.Runtime.CompilerServices;
+using Avalonia;
+using Avalonia.Headless;
+using Avalonia.Threading;
+using Nibbles.Core.State;
+using Xunit;
+
+namespace Nibbles.Tests.Window;
+
+/// <summary>The app with no screen: its real styles, drawing and input, on the one thread its window needs. Its files go to
+/// a folder of the run's own, never the user's.</summary>
+internal static class Headless
+{
+    private static readonly Lazy<HeadlessUnitTestSession> Session = new(() => HeadlessUnitTestSession.StartNew(typeof(Entry)));
+
+    [ModuleInitializer]
+    internal static void KeepToItsOwnFolder() =>
+        Environment.SetEnvironmentVariable(DataFolder.Variable, Directory.CreateTempSubdirectory("nibbles-window-").FullName);
+
+    public static Task Run(Func<Task> test) => Session.Value.Dispatch(async () =>
+    {
+        await test();
+        return true;
+    }, CancellationToken.None);
+
+    /// <summary>Waits for what the test is about to check, however slow the machine.</summary>
+    public static async Task Until(Func<bool> holds, string what, int seconds = 20)
+    {
+        DateTime end = DateTime.UtcNow.AddSeconds(seconds);
+        while (!holds())
+        {
+            Assert.True(DateTime.UtcNow < end, $"Waited {seconds} s for {what}.");
+            await Pass(TimeSpan.FromMilliseconds(20));
+        }
+    }
+
+    /// <summary>Lets time pass with the window running: its timers fire and it is drawn.</summary>
+    public static async Task Pass(TimeSpan time)
+    {
+        await Task.Delay(time);
+        Dispatcher.UIThread.RunJobs();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+    }
+
+    public static class Entry
+    {
+        public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App.App>()
+            .UseSkia()
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+            .WithInterFont();
+    }
+}

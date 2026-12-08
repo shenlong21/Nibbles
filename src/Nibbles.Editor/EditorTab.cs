@@ -4,11 +4,12 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
-using AvaloniaEdit;
 using Nibbles.Core.Files;
 using Nibbles.Core.Scripts;
 using Nibbles.Core.SourceControl;
 using Nibbles.Core.Text;
+using Passenger.Editor;
+using Passenger.Text;
 
 namespace Nibbles.Editor;
 
@@ -18,6 +19,9 @@ public sealed partial class EditorTab : ITab
     private readonly DispatcherTimer autosave = new() { Interval = Timing.Autosave };
     private readonly Gutter gutter;
     private readonly Panel host = new();
+    private readonly EditorLayer layer;
+    private readonly CompletionList completions;
+    private FindBar? findBar;
     private MarkdownView? preview;
     private TextFile file;
     private bool loading;
@@ -29,36 +33,25 @@ public sealed partial class EditorTab : ITab
     private EditorTab(TextFile file, string text, double fontSize)
     {
         this.file = file;
-        Editor = new TextEditor
-        {
-            FontSize = fontSize,
-        };
-        gutter = new Gutter(Editor.TextArea);
-        Editor.TextArea.LeftMargins.Insert(0, gutter);
-        Editor.TextArea.TextView.Margin = new Thickness(Gaps.Small, 0, 0, 0);
-        EditorLook.Apply(Editor);
-        Editor.Options.HighlightCurrentLine = true;
-        Editor.Options.AllowScrollBelowDocument = true;
-        // A wrapped line carries its indentation on, so the code under it reads as one block.
-        Editor.Options.InheritWordWrapIndentation = true;
-
-        gutter.Runnable = Shells.ForScript(file.Path) is not null;
-        gutter.RunRequested += () => RunRequested?.Invoke(
-            Editor.SelectionLength > 0 ? Editor.SelectedText : null);
+        Editor = CodeEditors.Create(fontSize);
+        gutter = new Gutter(Editor) { Runnable = Shells.ForScript(file.Path) is not null };
+        Editor.SetGutterColumns([gutter], []);
+        gutter.RunRequested += () => RunRequested?.Invoke(Selection);
 
         // A line too long to lay out is shown laid out in lines (JSON) or in pieces, so that the window does not freeze.
         LargeShape shaped = LargeText.Shape(text, IsJson, AllowsComments);
-        LanguageName = EditorLook.Highlight(Editor, file.Path, Limits.Highlights(shaped.Text));
-
         Show(shaped);
+        LanguageName = CodeEditors.Highlight(Editor, file.Path, Limits.Highlights(shaped.Text));
         host.Children.Add(Editor);
+        layer = new EditorLayer(Editor);
         Marks = new DiagnosticMarks(Editor);
-        host.Children.Add(new ErrorStripe(Editor, Marks));
-        Hover = new HoverHost(Editor, host);
+        Hover = new HoverHost(Editor, layer);
+        completions = new CompletionList(Editor, layer);
         Hover.Sources.Add(new DiagnosticHover(Marks));
         StartStructure();
         host.Children.Add(sticky!);
-        Editor.TextChanged += (_, _) =>
+        host.Children.Add(layer);
+        Editor.Document.Changed += (_, _) =>
         {
             if (loading)
             {
@@ -77,7 +70,7 @@ public sealed partial class EditorTab : ITab
     /// <summary>Raised by the gutter's Run button, with the selected text, or null for the whole file.</summary>
     public event Action<string?>? RunRequested;
 
-    public TextEditor Editor { get; }
+    public CodeEditor Editor { get; }
 
     /// <summary>What is wrong with the text, underlined, marked on the scrollbar and told on hover.</summary>
     public DiagnosticMarks Marks { get; }
@@ -115,6 +108,11 @@ public sealed partial class EditorTab : ITab
                 preview.IsVisible = false;
             }
             Editor.IsVisible = !Previewing;
+            layer.IsVisible = !Previewing;
+            if (Previewing)
+            {
+                findBar?.Close();
+            }
             if (sticky is not null)
             {
                 sticky.Opacity = Previewing ? 0 : 1;
@@ -131,7 +129,7 @@ public sealed partial class EditorTab : ITab
         }
         else
         {
-            Editor.TextArea.Focus();
+            Editor.Focus();
         }
     });
 
@@ -140,30 +138,29 @@ public sealed partial class EditorTab : ITab
         void Scroll(object? sender, VisualTreeAttachmentEventArgs e)
         {
             Editor.AttachedToVisualTree -= Scroll;
-            Dispatcher.UIThread.Post(() => Editor.TextArea.Caret.BringCaretToView(), DispatcherPriority.Background);
+            Dispatcher.UIThread.Post(() => Editor.GoTo(Editor.CaretPosition), DispatcherPriority.Background);
         }
         Editor.AttachedToVisualTree += Scroll;
     }
 
     /// <summary>The start of the text, as much as tells its line endings and indentation.</summary>
-    public string Sample => Editor.Document.GetText(0, Math.Min(Editor.Document.TextLength, Limits.Sample));
+    public string Sample => Editor.Document.Snapshot.GetText(0, Math.Min(Editor.Document.Snapshot.Length, Limits.Sample));
 
-    public string? Selection => Editor.SelectionLength > 0 ? Editor.SelectedText : null;
+    public string? Selection => Editor.Selections.Primary.IsEmpty ? null : Editor.SelectedText;
 
     /// <summary>Opens the bar that finds in this file, with or without the one that replaces.</summary>
-    public void Find(bool replace)
+    public void Find(bool replace, FindOptions options)
     {
         if (Previewing)
         {
             return;
         }
-        Editor.SearchPanel.Open();
-        Editor.SearchPanel.IsReplaceMode = replace;
-        if (Selection is { } text && !text.Contains('\n'))
+        if (findBar is null)
         {
-            Editor.SearchPanel.SearchPattern = text;
+            findBar = new FindBar(Editor, options);
+            host.Children.Add(findBar);
         }
-        Dispatcher.UIThread.Post(Editor.SearchPanel.Reactivate);
+        findBar.Open(replace, Selection is { } text && !text.Contains('\n') ? text : null);
     }
 
     /// <summary>Puts the caret on a match, selected, in the middle of the view.</summary>
@@ -171,16 +168,20 @@ public sealed partial class EditorTab : ITab
     {
         // A place in the source is shown in the source.
         Previewing = false;
-        var target = Editor.Document.GetLineByNumber(Math.Clamp(line, 1, Editor.Document.LineCount));
-        int start = target.Offset + Math.Clamp(column - 1, 0, target.Length);
-        Editor.CaretOffset = start;
-        Editor.Select(start, Math.Min(length, target.EndOffset - start));
-        Editor.ScrollTo(target.LineNumber, column);
-        Editor.TextArea.Focus();
+        TextSnapshot text = Editor.Document.Snapshot;
+        LineSpan target = text.GetLine(Math.Clamp(line, 1, text.LineCount) - 1);
+        int start = target.Start + Math.Clamp(column - 1, 0, target.Length);
+        Editor.GoTo(text.GetPosition(start));
+        Editor.Select(new TextRange(start, Math.Min(length, target.End - start)));
+        Editor.Focus();
     }
 
     /// <summary>Shows in the gutter which lines differ from what is staged.</summary>
-    public void Mark(IReadOnlyList<ChangeMark> marks) => gutter.Marks = marks;
+    public void Mark(IReadOnlyList<Nibbles.Core.SourceControl.ChangeMark> marks) => Editor.SetChangeMarks([.. marks.Select(mark =>
+        mark.Kind == MarkKind.Deleted
+            // A mark of no lines is a rule between two: after the line it names, or before the first.
+            ? new Passenger.Text.ChangeMark(mark.First, 0, ChangeMarkKind.Deleted)
+            : new Passenger.Text.ChangeMark(mark.First - 1, mark.Count, mark.Kind == MarkKind.Added ? ChangeMarkKind.Added : ChangeMarkKind.Modified))]);
 
     public string Path => file.Path;
 
@@ -222,9 +223,10 @@ public sealed partial class EditorTab : ITab
     {
         string text = Editor.Text;
         string converted = text.ReplaceLineEndings(newLine);
+        Editor.Document.LineEnding = newLine;
         if (converted != text)
         {
-            Editor.Document.Replace(0, text.Length, converted);
+            Editor.Document.SetText(converted, Editor.Selections);
         }
     }
 
@@ -322,7 +324,7 @@ public sealed partial class EditorTab : ITab
             int caret = Editor.CaretOffset;
             LargeShape shaped = LargeText.Shape(text, IsJson, AllowsComments, showInPieces);
             Show(shaped);
-            Editor.CaretOffset = Math.Min(caret, shaped.Text.Length);
+            Editor.CaretOffset = caret;
             Dirty = false;
             Problem = null;
             if (Previewing)
@@ -395,7 +397,9 @@ public sealed partial class EditorTab : ITab
     private void SetText(string text)
     {
         loading = true;
-        Editor.Text = text;
+        // The file's text, not an edit: nothing to undo back past it.
+        Editor.Document.Rewrite(0, Editor.Document.Snapshot.Length, text);
+        Editor.Document.LineEnding = TextDocument.DetectLineEnding(text);
         loading = false;
     }
 }

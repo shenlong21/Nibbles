@@ -1,4 +1,3 @@
-using Nibbles.Editor;
 using System.Text;
 using System.Text.Json;
 using Avalonia;
@@ -6,6 +5,9 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
+using Nibbles.Core.State;
+using Nibbles.Editor;
+using Nibbles.Editor.Colouring;
 using TextMateSharp.Internal.Themes.Reader;
 using TextMateSharp.Themes;
 
@@ -42,8 +44,7 @@ internal static class Themes
     public static ThemePalette Current => current;
 
     /// <summary>Where the user's own themes are: a palette per JSON file.</summary>
-    public static string UserFolder { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nibbles", "themes");
+    public static string UserFolder { get; } = DataFolder.Of("themes");
 
     /// <summary>Reads the palettes: those the app carries, then the user's (a user's palette of a built-in's name replaces it).</summary>
     public static void Load()
@@ -102,8 +103,8 @@ internal static class Themes
         light = ThemeBuilder.Build(lightVariant, lightOwner, dark: false);
         Syntaxes.Clear();
 
-        app.Resources.ThemeDictionaries[ThemeVariant.Dark] = Resources(dark, current.FlatTabs);
-        app.Resources.ThemeDictionaries[ThemeVariant.Light] = Resources(light, lightOwner.FlatTabs);
+        app.Resources.ThemeDictionaries[ThemeVariant.Dark] = Resources(dark, current.FlatTabs, current.ItalicComments);
+        app.Resources.ThemeDictionaries[ThemeVariant.Light] = Resources(light, lightOwner.FlatTabs, lightOwner.ItalicComments);
         app.RequestedThemeVariant = appearance switch
         {
             "Dark" => ThemeVariant.Dark,
@@ -134,7 +135,7 @@ internal static class Themes
     }
 
     /// <summary>Colours as a variant's resources, and the shape of a tab, which a theme chooses.</summary>
-    private static ResourceDictionary Resources(ThemeColours colours, bool flatTabs)
+    private static ResourceDictionary Resources(ThemeColours colours, bool flatTabs, bool italicComments)
     {
         ResourceDictionary resources = [];
         foreach ((string key, Fill fill) in colours.Brushes)
@@ -145,6 +146,7 @@ internal static class Themes
         resources[ResourceKeys.TabShadow] = Shadows.Tab(Avalonia(colours.Brushes[BrushKeys.TabShadow].First));
         resources[ResourceKeys.TabCorner] = flatTabs ? Radii.None : Radii.Tab;
         resources[ResourceKeys.TabInset] = flatTabs ? Insets.None : Insets.Tab;
+        PassengerTheme.AddTo(resources, colours, italicComments);
         return resources;
     }
 

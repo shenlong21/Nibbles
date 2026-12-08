@@ -201,7 +201,7 @@ internal sealed class TabsController
             Open(last.Path);
             if (ActiveEditor is { } tab && string.Equals(tab.Path, last.Path, Paths.Comparison))
             {
-                tab.Editor.CaretOffset = Math.Clamp(last.Caret, 0, tab.Editor.Document.TextLength);
+                tab.Editor.CaretOffset = last.Caret;
                 tab.Previewing = last.Preview && tab.IsMarkdown;
                 tab.ScrollToCaretWhenShown();
                 tab.Focus();

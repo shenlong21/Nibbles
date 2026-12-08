@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Nibbles.App.Docking;
 using Nibbles.App.Terminals;
 using Nibbles.Editor.LanguageServers;
+using Passenger.Editor;
 using Nibbles.Core.Scripts;
 
 namespace Nibbles.App.Shell;
@@ -182,29 +183,29 @@ internal sealed partial class MainWindow
         public AppAction Branches { get; } = new("Branches…", null, () => w.scm.ShowBranches()) { Can = () => w.actions.Repository, Palette = "Git: Branches…" };
 
         // Editing, the editor's own keys.
-        public AppAction Undo { get; } = new("Undo", Shortcuts.Undo, () => w.Active?.Editor.Undo())
+        public AppAction Undo { get; } = new("Undo", Shortcuts.Undo, () => w.Active?.Editor.TryExecute(EditorActions.Undo))
         {
-            Can = () => w.actions.Source && w.Active!.Editor.CanUndo,
+            Can = () => w.actions.Source && w.Active!.Editor.Document.CanUndo,
             Heard = false,
         };
 
-        public AppAction Redo { get; } = new("Redo", Shortcuts.Redo, () => w.Active?.Editor.Redo())
+        public AppAction Redo { get; } = new("Redo", Shortcuts.Redo, () => w.Active?.Editor.TryExecute(EditorActions.Redo))
         {
-            Can = () => w.actions.Source && w.Active!.Editor.CanRedo,
+            Can = () => w.actions.Source && w.Active!.Editor.Document.CanRedo,
             Heard = false,
         };
 
-        public AppAction Cut { get; } = new("Cut", Shortcuts.Cut, () => w.Active?.Editor.Cut()) { Can = () => w.actions.Source, Heard = false };
+        public AppAction Cut { get; } = new("Cut", Shortcuts.Cut, () => w.Active?.Editor.TryExecute(EditorActions.Cut)) { Can = () => w.actions.Source, Heard = false };
 
-        public AppAction Copy { get; } = new("Copy", Shortcuts.Copy, () => w.Active?.Editor.Copy()) { Can = () => w.actions.Source, Heard = false };
+        public AppAction Copy { get; } = new("Copy", Shortcuts.Copy, () => w.Active?.Editor.TryExecute(EditorActions.Copy)) { Can = () => w.actions.Source, Heard = false };
 
-        public AppAction Paste { get; } = new("Paste", Shortcuts.Paste, () => w.Active?.Editor.Paste()) { Can = () => w.actions.Source, Heard = false };
+        public AppAction Paste { get; } = new("Paste", Shortcuts.Paste, () => w.Active?.Editor.TryExecute(EditorActions.Paste)) { Can = () => w.actions.Source, Heard = false };
 
-        public AppAction SelectAll { get; } = new("Select All", Shortcuts.SelectAll, () => w.Active?.Editor.SelectAll()) { Can = () => w.actions.Source, Heard = false };
+        public AppAction SelectAll { get; } = new("Select All", Shortcuts.SelectAll, () => w.Active?.Editor.TryExecute(EditorActions.SelectAll)) { Can = () => w.actions.Source, Heard = false };
 
-        public AppAction Find { get; } = new("Find", Shortcuts.Find, () => w.Active?.Find(replace: false)) { Can = () => w.actions.Source, Heard = false };
+        public AppAction Find { get; } = new("Find", Shortcuts.Find, () => w.Active?.Find(replace: false, Nibbles.App.FindInFiles.FindInFilesPopup.Options)) { Can = () => w.actions.Source };
 
-        public AppAction Replace { get; } = new("Replace", Shortcuts.Replace, () => w.Active?.Find(replace: true)) { Can = () => w.actions.Source };
+        public AppAction Replace { get; } = new("Replace", Shortcuts.Replace, () => w.Active?.Find(replace: true, Nibbles.App.FindInFiles.FindInFilesPopup.Options)) { Can = () => w.actions.Source };
 
         public AppAction WordWrap { get; } = new("Word Wrap", Shortcuts.WordWrap, w.ToggleWordWrap) { On = () => w.settings.WordWrap };
 

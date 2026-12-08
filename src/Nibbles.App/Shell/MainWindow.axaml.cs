@@ -217,7 +217,7 @@ internal sealed partial class MainWindow : Window
             {
                 MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
                 Fill(menu.Items, parent);
-                menu.Closed += (_, _) => Dispatcher.UIThread.Post(() => Active?.Editor.TextArea.Focus());
+                menu.Closed += (_, _) => Dispatcher.UIThread.Post(() => Active?.Editor.Focus());
                 menu.ShowAt(crumb);
             };
             if (Breadcrumbs.Children.Count > 0)
@@ -269,14 +269,13 @@ internal sealed partial class MainWindow : Window
             // What the status bar's menu chose wins over what the text suggests.
             (bool tabsChosen, int sizeChosen) = tab.IndentOverride ?? (tabsUsed, size);
             indentStatus.Text = tabsChosen ? "Tabs" : $"{sizeChosen} spaces";
-            tab.Editor.Options.IndentationSize = sizeChosen;
-            tab.Editor.Options.ConvertTabsToSpaces = !tabsChosen;
+            tab.Editor.Indent = new Passenger.Text.IndentOptions(sizeChosen, tabsChosen, sizeChosen);
         }
     }
 
     private void ShowCaret()
     {
-        caretStatus.Text = Active is { } tab ? $"{tab.Editor.TextArea.Caret.Line}:{tab.Editor.TextArea.Caret.Column}" : string.Empty;
+        caretStatus.Text = Active is { } tab ? $"{tab.Editor.CaretPosition.Line + 1}:{tab.Editor.CaretPosition.Column + 1}" : string.Empty;
         // A JSON file's mistake is told where its path is.
         string? path = Crumbs(tabBar.Selected?.Path);
         StatusBar.Said = Active?.JsonProblem is { } problem
