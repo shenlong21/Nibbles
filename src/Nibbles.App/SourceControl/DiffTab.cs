@@ -90,11 +90,18 @@ internal sealed class DiffTab : ITab
     /// <summary>Raised with the file's text before and after its edits are written here, for Local History.</summary>
     public event Action<string, string>? Written;
 
+    /// <summary>The commit whose change this shows, or null.</summary>
+    public GitCommit? Commit { get; }
+
+    /// <summary>Whether this is a change of the working tree or of the index, and not of the past.</summary>
+    public bool IsCurrent => Version is null && Stash is null && Commit is null;
+
     /// <summary>The Local History version this compares with, or null for a change of Git's.</summary>
     public string? Version { get; }
 
-    public DiffTab(string path, GitChange change, bool staged, double fontSize, GitStash? stash = null, string? version = null)
+    public DiffTab(string path, GitChange change, bool staged, double fontSize, GitStash? stash = null, string? version = null, GitCommit? commit = null)
     {
+        Commit = commit;
         Version = version;
         Stash = stash;
         Path = path;
@@ -117,7 +124,7 @@ internal sealed class DiffTab : ITab
     public event Action<string, int>? OpenFileRequested;
 
     /// <summary>Whether the text can be edited here: only the working tree's changes to a file that is there.</summary>
-    public bool CanEdit => Version is null && Stash is null && !Staged && Change.Letter != 'D' && File.Exists(Path);
+    public bool CanEdit => IsCurrent && !Staged && Change.Letter != 'D' && File.Exists(Path);
 
     private void ShowBanner()
     {
@@ -130,7 +137,8 @@ internal sealed class DiffTab : ITab
             }
             return;
         }
-        string text = Stash is not null ? "This is what the stash holds, and it cannot be edited."
+        string text = Commit is not null ? $"What commit {Commit.ShortHash} changed: {Commit.Subject}"
+            : Stash is not null ? "This is what the stash holds, and it cannot be edited."
             : Staged ? "Staged changes cannot be edited here. Unstage them, or open the file."
             : !CanEdit ? "This file is not in the folder any more."
             : SideBySide ? "To edit here, change to the inline view."
@@ -214,7 +222,7 @@ internal sealed class DiffTab : ITab
 
     public bool IsDirty => dirty;
 
-    public string Title => $"{System.IO.Path.GetFileName(Path)} ({when ?? (Stash is { } stash ? stash.Name : Staged ? "staged" : "changes")})";
+    public string Title => $"{System.IO.Path.GetFileName(Path)} ({when ?? Commit?.ShortHash ?? (Stash is { } stash ? stash.Name : Staged ? "staged" : "changes")})";
 
     public Geometry Glyph => FileLook.File(Path).Glyph;
 

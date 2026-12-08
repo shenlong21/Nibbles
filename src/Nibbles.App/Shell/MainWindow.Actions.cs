@@ -243,7 +243,19 @@ internal sealed partial class MainWindow
 
         public AppAction Connections { get; } = Showing(w, ToolWindowIds.Connections);
         public AppAction Structure { get; } = Showing(w, ToolWindowIds.Structure);
-        public AppAction LocalHistory { get; } = Showing(w, ToolWindowIds.History);
+        public AppAction LocalHistory { get; } = new("Local History", null, () =>
+        {
+            w.tools.Show(ToolWindowIds.History);
+            w.history.ShowVersions();
+        })
+        { Palette = "Show Local History", OverShell = true };
+
+        public AppAction FileHistory { get; } = new("File History", null, () =>
+        {
+            w.tools.Show(ToolWindowIds.History);
+            w.history.ShowCommits();
+        })
+        { Can = () => w.actions.Repository, Palette = "Git: File History" };
         public AppAction FindWindow { get; } = Showing(w, ToolWindowIds.Find);
 
         public AppAction Settings { get; } = new("Settings…", Shortcuts.Settings, w.ShowSettings) { OverShell = true };
@@ -375,7 +387,7 @@ internal sealed partial class MainWindow
             GoToFile, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
             CopyPath, ShowInFileManager, TerminalHere,
             SidePanel, MaximisePanel, HideAllPanels, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,
-            Commit, Fetch, Pull, Push, StashAll, PopStash, DiscardChange, NewBranch, Branches,
+            Commit, Fetch, Pull, Push, StashAll, PopStash, DiscardChange, FileHistory, NewBranch, Branches,
             Undo, Redo, Cut, Copy, Paste, SelectAll, Find, Replace, WordWrap, CommandPalette, NextTab, PreviousTab,
             QuickInfo, Complete, FoldAll, UnfoldAll, NewConnection,
             MoveLineUp, MoveLineDown, DuplicateLine, DeleteLine, JoinLines, ToggleCase, LineComment, BlockComment,

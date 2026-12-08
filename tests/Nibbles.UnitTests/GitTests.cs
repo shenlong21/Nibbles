@@ -121,6 +121,25 @@ public sealed class GitTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AFilesHistoryIsFollowedThroughARename()
+    {
+        File.Move(Path.Combine(Work, "old.txt"), Path.Combine(Work, "new name.txt"));
+        await git.StageAllAsync();
+        await git.CommitAsync("renamed");
+        Write("new name.txt", "some text to be recognised\nafter a rename\nand more\n");
+        await git.StageAllAsync();
+        await git.CommitAsync("added to");
+
+        IReadOnlyList<GitCommit> commits = await git.FileHistoryAsync(Path.Combine(Work, "new name.txt"), 10);
+
+        Assert.Equal(["added to", "renamed", "first"], commits.Select(commit => commit.Subject));
+        Assert.Equal(["new name.txt", "new name.txt", "old.txt"], commits.Select(commit => commit.Change.Path));
+        Assert.Equal([DiffKind.Same, DiffKind.Same, DiffKind.Added], (await git.CommitDiffAsync(commits[0])).Select(line => line.Kind));
+        Assert.All(await git.CommitDiffAsync(commits[2]), line => Assert.Equal(DiffKind.Added, line.Kind));
+        Assert.Equal("some text to be recognised\nafter a rename\n", await git.TextAtAsync(commits[2]));
+    }
+
+    [Fact]
     public async Task APathThatLooksLikeAPatternNamesOnlyItself()
     {
         Write("[ab].txt", "pattern\n");

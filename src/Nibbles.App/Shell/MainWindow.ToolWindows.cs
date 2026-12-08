@@ -49,7 +49,7 @@ internal sealed partial class MainWindow
             View = structureView,
             Shown = () => structure.Refresh(),
         });
-        tools.Add(new ToolWindow(ToolWindowIds.History, "Local History", IconKeys.History, ToolPlace.Side)
+        tools.Add(new ToolWindow(ToolWindowIds.History, "History", IconKeys.History, ToolPlace.Side)
         {
             View = historyView,
             Shown = () => history.Refresh(),

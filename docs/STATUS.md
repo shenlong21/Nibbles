@@ -15,6 +15,21 @@ here:
    listed under *Not yet checked*.
 4. **The reference is Passenger** (https://github.com/Zaneris/passenger, MIT) for the look, VS Code for the keys.
 
+## Git extras (branch `git-extras`)
+
+Discarding single changes, a side-by-side diff and a file's history from Git.
+
+- Checked on Windows, headless: every test; putting changed, added and removed lines back at the start, middle and end of
+  a file, with and without a last line break and with CRLF; the change card, the keys and the diff's button; the two
+  columns; a file's history through a rename, a commit's changes shown and a version restored; pictures of each.
+- Found on the way: the editor had drawn no change bars since the move to Passenger's editor (the gutter column was never
+  added, and no test looked); a refresh could move the chosen stash to the newest one; and a list made again between a
+  press and its release could lose the click on Pop, Apply, Drop or a History row.
+- **Not yet checked:** by hand in a real window; Linux; a history of many commits; merge commits in a history; files that
+  are not UTF-8.
+- Known limits: the side-by-side view is read only and marks whole lines, not words; a change discarded from a diff is
+  taken back through Local History, not Ctrl+Z; a file's history stops at 200 commits.
+
 ## Git window (merged 2026-12-08)
 
 Source Control as Passenger's Commit window: tabs Changes and Stashes, tick boxes, one list with new files in it.

@@ -68,7 +68,7 @@ floating them are not (`passenger-decisions.md`, 14).
 
 ## 6. Git beyond version 1
 
-Commit and push, amend and earlier commit messages are built. History of a file and side-by-side diff (M).
+Built: commit and push, amend, earlier commit messages, history of a file, side-by-side diff, discarding one change.
 `REQUIREMENTS.md` puts blame, the branch graph and a merge conflict tool out of version 1.
 
 ## 7. Menus

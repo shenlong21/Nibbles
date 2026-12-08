@@ -65,6 +65,12 @@ public sealed record ChangeMark(MarkKind Kind, int First, int Count);
 
 public sealed class GitException(string message) : Exception(message);
 
+/// <summary>A commit that changed a file, with the change as that commit made it (the file's path then).</summary>
+public sealed record GitCommit(string Hash, string Author, string When, string Subject, GitChange Change)
+{
+    public string ShortHash => Hash[..Math.Min(7, Hash.Length)];
+}
+
 /// <summary>A repository, worked with through the user's own git.</summary>
 public sealed class Git
 {
@@ -371,6 +377,57 @@ public sealed class Git
 
     /// <summary>Deletes a local branch; <paramref name="lose"/> also one whose commits are nowhere else.</summary>
     public Task DeleteBranchAsync(string branch, bool lose) => RunAsync("branch", lose ? "-D" : "-d", branch);
+
+    /// <summary>The commits that changed a file, the newest first, followed through its renames; none for a file Git does
+    /// not have.</summary>
+    public async Task<IReadOnlyList<GitCommit>> FileHistoryAsync(string file, int most)
+    {
+        string said;
+        try
+        {
+            said = await RunAsync("log", "--follow", $"--max-count={most}", "-z", "--name-status",
+                "--format=%x1e%H%x1f%an%x1f%ar%x1f%s%x1f", "--", Relative(file));
+        }
+        catch (GitException)
+        {
+            // Before the first commit.
+            return [];
+        }
+        List<GitCommit> commits = [];
+        foreach (string record in said.Split('\x1e', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] parts = record.Split('\x1f', 5);
+            // The status, then the path, or both paths of a rename.
+            string[] changed = parts.Length < 5 ? [] : parts[4].Split('\0', StringSplitOptions.RemoveEmptyEntries)
+                .Select(each => each.Trim('\n')).Where(each => each.Length > 0).ToArray();
+            if (changed.Length >= 2)
+            {
+                char letter = changed[0][0];
+                commits.Add(new GitCommit(parts[0], parts[1], parts[2], parts[3],
+                    new GitChange(changed[^1], letter, changed.Length > 2 ? changed[1] : null)));
+            }
+        }
+        return commits;
+    }
+
+    /// <summary>The file as a commit left it.</summary>
+    public async Task<string> TextAtAsync(GitCommit commit) =>
+        (await RunAsync("show", $"{commit.Hash}:{commit.Change.Path}")).TrimStart('﻿');
+
+    /// <summary>The whole file, with what a commit changed in it in place.</summary>
+    public async Task<IReadOnlyList<DiffLine>> CommitDiffAsync(GitCommit commit)
+    {
+        if (commit.Change.Letter == 'A')
+        {
+            string[] text = (await TextAtAsync(commit)).Split('\n');
+            // The text's last line break does not start another line.
+            int count = text.Length > 0 && text[^1].Length == 0 ? text.Length - 1 : text.Length;
+            return [.. text.Take(count).Select((line, i) => new DiffLine(DiffKind.Added, line.TrimEnd('\r'), null, i + 1))];
+        }
+        return ParseDiff(await RunAsync([
+            "diff", "--no-ext-diff", "--no-textconv", "--no-color", "--unified=1000000", "--find-renames",
+            $"{commit.Hash}^", commit.Hash, "--", .. Paths(commit.Change)]));
+    }
 
     /// <summary>The whole file, with what changed in place: staged against the last commit, or the working file against
     /// what is staged. Empty for a binary file.</summary>

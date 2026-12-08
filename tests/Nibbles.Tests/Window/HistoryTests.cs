@@ -25,7 +25,13 @@ public sealed class HistoryTests
         await Headless.Until(() => rig.Text == "echo outside\n" && Versions(rig).Count == 3, "the other program's change");
         Assert.Equal([VersionKind.ChangedOutside, VersionKind.Saved, VersionKind.Opened], Versions(rig).Select(version => version.Kind));
 
-        await rig.Click((Control)List(rig).ContainerFromIndex(2)!);
+        // Listed again with nothing new, the rows stay the rows they were: one replaced under a press loses the click.
+        Control oldest = (Control)List(rig).ContainerFromIndex(2)!;
+        rig.Find<HistoryView>()!.Show([.. Versions(rig)], "none");
+        await Headless.Pass(TimeSpan.FromMilliseconds(50));
+        Assert.Same(oldest, List(rig).ContainerFromIndex(2));
+
+        await rig.Click(oldest);
         await Headless.Until(() => Buttons(rig, "Restore this version").Any(), "the comparison");
         await Headless.Pass(TimeSpan.FromMilliseconds(200));
         rig.Shot("local-history");
@@ -41,7 +47,7 @@ public sealed class HistoryTests
         await Headless.Until(() => rig.Text == "echo outside\n", "the restore undone");
     });
 
-    private static ListBox List(Rig rig) => rig.Find<HistoryView>()!.GetVisualDescendants().OfType<ListBox>().Single();
+    private static ListBox List(Rig rig) => rig.Find<HistoryView>()!.GetVisualDescendants().OfType<ListBox>().Single(list => list.IsEffectivelyVisible);
 
     private static List<FileVersion> Versions(Rig rig) => [.. List(rig).Items.OfType<FileVersion>()];
 

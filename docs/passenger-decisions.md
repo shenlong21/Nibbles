@@ -116,6 +116,14 @@ from Passenger: sticky lines are ours (it has none), and the find bar and comple
 - **Go to Symbol** is a list in the palette, not a popup of its own.
 - **Keys** are VS Code's: Alt+Left and Right, Ctrl+Shift+O, Shift+F12, Ctrl+F and Ctrl+Up and Down in the terminal.
 
+### Git extras (2026-12-08)
+
+- **Side by side** is a switch on each comparison, read only, with empty rows to keep the sides level. Passenger's right
+  side is the file itself, and bands join the changes; inline editing covers that here.
+- **File history** is a Git tab of the History window, beside Local History. Passenger puts it in its Git log, which is
+  not taken.
+- **The change popup** offers Discard and Show diff. Previous, next and the marking of changed words are not taken.
+
 ### Git window (2026-12-08)
 
 - **One list for changed and new files**, as VS Code shows them; Passenger keeps new files under Unversioned Files.

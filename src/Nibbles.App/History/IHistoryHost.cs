@@ -1,3 +1,4 @@
+using Nibbles.Core.SourceControl;
 using Nibbles.Editor;
 
 namespace Nibbles.App.History;
@@ -19,6 +20,14 @@ internal interface IHistoryHost
 
     /// <summary>Opens a file and answers its editor, or null where it cannot be opened.</summary>
     EditorTab? Open(string path);
+
+    /// <summary>The folder's repository, or null where there is none.</summary>
+    Git? Repository { get; }
+
+    /// <summary>Opens what a commit changed in a file.</summary>
+    void ShowCommit(GitCommit commit);
+
+    void CopyText(string text);
 
     /// <summary>Says something in the status bar.</summary>
     void Say(string text);

@@ -23,6 +23,10 @@ internal sealed class StashesPage : DockPanel
     private readonly HashSet<string> open = [];
     private readonly Dictionary<string, IReadOnlyList<GitChange>> held = [];
 
+    /// <summary>Set while the list is made again: for that moment nothing is chosen, and a button disabled even for a moment
+    /// loses the press on it.</summary>
+    private bool filling;
+
     public StashesPage(GitPanel panel)
     {
         this.panel = panel;
@@ -78,6 +82,7 @@ internal sealed class StashesPage : DockPanel
     public void Show()
     {
         Entry? was = Front;
+        filling = true;
         list.Items.Clear();
         foreach (GitStash saved in panel.Saved)
         {
@@ -102,12 +107,13 @@ internal sealed class StashesPage : DockPanel
             }
         }
         // The row that was chosen, or the newest stash: what the buttons act on.
-        list.SelectedItem = list.Items.OfType<ListBoxItem>().FirstOrDefault(item => item.Tag!.Equals(was))
+        list.SelectedItem = list.Items.OfType<ListBoxItem>().FirstOrDefault(item => item.Tag is Entry entry && entry.Stash.Commit == was?.Stash.Commit && entry.File == was.File)
             ?? list.Items.OfType<ListBoxItem>().FirstOrDefault();
         bool any = panel.Saved.Count > 0;
         foot.IsVisible = any;
         nothing.IsVisible = !any;
         nothing.Say("No stashes.", "Stash Changes…", panel.HasChanges ? panel.Stash : null);
+        filling = false;
         Enable();
 
         ListBoxItem Add(Entry entry, Control row)
@@ -120,6 +126,10 @@ internal sealed class StashesPage : DockPanel
 
     public void Enable()
     {
+        if (filling)
+        {
+            return;
+        }
         add.IsEnabled = !panel.Busy && panel.HasChanges;
         refresh.IsEnabled = !panel.Busy;
         diff.IsEnabled = Front?.File is not null;

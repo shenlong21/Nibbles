@@ -75,7 +75,7 @@ internal sealed partial class MainWindow
             Entry(a.Commit), Entry(a.Fetch), Entry(a.Pull), Entry(a.Push),
             null,
             Entry(a.StashAll), Entry(a.PopStash),
-            Entry(a.DiscardChange),
+            Entry(a.DiscardChange), Entry(a.FileHistory),
             null,
             Entry(a.NewBranch), Entry(a.Branches),
             null,

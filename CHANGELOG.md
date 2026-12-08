@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Change bars show in the editor's margin again (they were lost in the move to the new editor). A press on one offers to
+  discard that change or show the diff; Ctrl+Alt+Z discards the change at the caret.
+- A diff can be shown side by side.
+- File history: the History window has a Git tab with the commits that changed the file.
+- A refresh keeps the chosen stash chosen, and no longer swallows a click made at that moment.
 - Source Control is now two tabs, Changes and Stashes. Changes is one list with a tick box for each file, new files
   among them; Commit takes the ticked ones. The message and buttons are at the bottom, with Amend, Sign-off, earlier
   messages, Commit and Push, and a way to list the files under their folders.

@@ -1,10 +1,14 @@
 using System.Diagnostics;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Headless;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Nibbles.App.Docking;
+using Nibbles.App.History;
 using Nibbles.App.SourceControl;
 using Nibbles.Editor;
 using Nibbles.Ui;
@@ -143,8 +147,8 @@ public sealed class SourceControlTests
         await rig.Click(Row(rig, "a.txt")!);
         await Headless.Until(() => Offered(rig, "Discard change") is not null, "the diff");
 
-        // The diff opens on its first change.
-        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        // The diff opens on its first change, once Git has answered; its banner is there before that.
+        await Headless.Until(() => Sides(rig) is [{ } shown] && shown.Text.StartsWith("one", StringComparison.Ordinal), "the lines");
         await rig.Click(Offered(rig, "Discard change")!);
 
         await Headless.Until(() => File.ReadAllText(rig.PathOf("a.txt")) == "one\ntwo\n3\n", "that change alone to be put back");
@@ -157,8 +161,8 @@ public sealed class SourceControlTests
         await rig.Press(PhysicalKey.G, CtrlShift);
         await Headless.Until(() => Row(rig, "a.txt") is { Bounds.Height: > 0 }, "the change to be listed");
         await rig.Click(Row(rig, "a.txt")!);
-        await Headless.Until(() => Offered(rig, "Side by side") is not null, "the diff");
-        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        await Headless.Until(() => Offered(rig, "Side by side") is not null && Sides(rig) is [{ } shown]
+            && shown.Text.Contains("half", StringComparison.Ordinal), "the diff");
 
         await rig.Click(Offered(rig, "Side by side")!);
         await Headless.Until(() => Offered(rig, "Inline") is not null && Sides(rig).Count == 2, "the two columns");
@@ -173,6 +177,40 @@ public sealed class SourceControlTests
         await rig.Click(Offered(rig, "Inline")!);
         await Headless.Until(() => Sides(rig).Count == 1, "the inline view again");
     });
+
+    [Fact]
+    public Task A_files_commits_are_listed_shown_and_restored() => Headless.Run(async () =>
+    {
+        using Rig rig = await Committed("two\n", "now\n");
+        await rig.Press(PhysicalKey.G, CtrlShift);
+        // Its stripe button is the fifth.
+        await rig.Click(rig.Find<Stripe>()!.GetVisualDescendants().OfType<Button>().ElementAt(4));
+        await Headless.Until(() => Tab(rig.Find<HistoryView>(), "Git") is { Bounds.Height: > 0 }, "the history window");
+        await rig.Click(Tab(rig.Find<HistoryView>(), "Git")!);
+        await Headless.Until(() => Commit(rig, "lines") is { Bounds.Height: > 0 } && Commit(rig, "first") is not null, "the commits");
+
+        await rig.Click(Commit(rig, "lines")!);
+        await Headless.Until(() => Offered(rig, "Side by side") is not null && Sides(rig) is [{ } shown]
+            && shown.Text.Contains("two", StringComparison.Ordinal), "what the commit changed");
+        Assert.Equal("one\ntwo", Sides(rig).Single().Text);
+        rig.Shot("git-file-history");
+
+        // The working change opens in its own tab, not in the commit's.
+        await rig.Press(PhysicalKey.G, CtrlShift);
+        await Headless.Until(() => Row(rig, "a.txt") is { Bounds.Height: > 0 }, "the change to be listed");
+        await rig.Click(Row(rig, "a.txt")!);
+        await Headless.Until(() => Offered(rig, "Discard change") is not null, "the working change");
+
+        await rig.Click(rig.Find<Stripe>()!.GetVisualDescendants().OfType<Button>().ElementAt(4));
+        await Headless.Until(() => Commit(rig, "first") is { Bounds.Height: > 0 }, "the commits again");
+        DockPanel row = Commit(rig, "first")!.GetVisualDescendants().OfType<DockPanel>().First(panel => panel.ContextMenu is not null);
+        MenuItem restore = row.ContextMenu!.Items.OfType<MenuItem>().Single(item => Equals(AutomationProperties.GetName(item), "Restore This Version"));
+        restore.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Headless.Until(() => File.ReadAllText(rig.PathOf("a.txt")) == "one\n", "the first version to be back");
+    });
+
+    private static ListBoxItem? Commit(Rig rig, string subject) => rig.Find<HistoryView>()?.GetVisualDescendants().OfType<ListBoxItem>()
+        .FirstOrDefault(item => item.IsEffectivelyVisible && item.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == subject));
 
     private static List<CodeEditor> Sides(Rig rig) =>
         [.. rig.Window.GetVisualDescendants().OfType<CodeEditor>().Where(editor => editor.IsEffectivelyVisible)];
@@ -189,6 +227,55 @@ public sealed class SourceControlTests
         await Headless.Until(() => rig.Text == now, "the editor to follow");
         return rig;
     }
+
+    [Fact]
+    public Task A_refresh_keeps_the_chosen_stash_chosen() => Headless.Run(async () =>
+    {
+        using Rig rig = await Repository();
+        foreach (string name in new[] { "older", "newer" })
+        {
+            File.WriteAllText(rig.PathOf("a.txt"), name + "\n");
+            Said(rig, "stash", "push", "-m", name);
+        }
+        await rig.Press(PhysicalKey.G, CtrlShift);
+        await Headless.Until(() => Tab(rig, "Stashes 2") is { Bounds.Height: > 0 }, "the stashes to be counted");
+        await rig.Click(Tab(rig, "Stashes 2")!);
+        await Headless.Until(() => Row(rig, "older") is { Bounds.Height: > 0 }, "the stashes to be listed");
+        Row(rig, "older")!.IsSelected = true;
+        ListBoxItem was = Row(rig, "older")!;
+
+        // How long ago each was made is part of what is read, so a second later the list is made again.
+        await Headless.Pass(TimeSpan.FromMilliseconds(1100));
+        await rig.Click(Panel(rig)!.GetVisualDescendants().OfType<Button>().Single(button => button.IsEffectivelyVisible
+            && button.Content is PathIcon icon && icon.Data == Icons.Get(IconKeys.Rerun)));
+        await Headless.Until(() => Row(rig, "older") is { } now && now != was, "the list to be made again");
+
+        Assert.True(Row(rig, "older")!.IsSelected);
+        Assert.False(Row(rig, "newer")!.IsSelected);
+    });
+
+    [Fact]
+    public Task A_list_made_again_under_a_press_does_not_lose_the_click() => Headless.Run(async () =>
+    {
+        using Rig rig = await Repository();
+        File.WriteAllText(rig.PathOf("a.txt"), "put away\n");
+        Said(rig, "stash", "push", "-m", "half done");
+        await rig.Press(PhysicalKey.G, CtrlShift);
+        await Headless.Until(() => Tab(rig, "Stashes 1") is { Bounds.Height: > 0 }, "the stash to be counted");
+        await rig.Click(Tab(rig, "Stashes 1")!);
+        await Headless.Until(() => Row(rig, "half done") is { Bounds.Height: > 0 }, "the stash to be listed");
+        GitPanel panel = Panel(rig)!;
+        Button pop = panel.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Pop") && button.IsEffectivelyVisible);
+        Point at = rig.Of(pop).Center;
+
+        rig.Window.MouseMove(at);
+        rig.Window.MouseDown(at, MouseButton.Left);
+        // What a read does a second later, when how long ago the stash was made has changed.
+        panel.Update(panel.Repository, panel.Status, [.. panel.Saved.Select(saved => saved with { When = "a while ago" })]);
+        rig.Window.MouseUp(at, MouseButton.Left);
+
+        await Headless.Until(() => Said(rig, "stash", "list") == string.Empty, "the stash to be popped");
+    });
 
     [Fact]
     public Task Files_can_be_listed_under_their_folders() => Headless.Run(async () =>
@@ -220,7 +307,9 @@ public sealed class SourceControlTests
 
     private static GitPanel? Panel(Rig rig) => rig.Find<PanelView>() as GitPanel;
 
-    private static ToggleButton? Tab(Rig rig, string title) => Panel(rig)?.GetVisualDescendants().OfType<ToggleButton>()
+    private static ToggleButton? Tab(Rig rig, string title) => Tab(Panel(rig), title);
+
+    private static ToggleButton? Tab(Control? view, string title) => view?.GetVisualDescendants().OfType<ToggleButton>()
         .FirstOrDefault(tab => tab.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == title));
 
     private static ListBoxItem? Row(Rig rig, string name) => Panel(rig)?.GetVisualDescendants().OfType<ListBoxItem>()

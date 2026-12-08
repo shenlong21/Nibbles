@@ -396,7 +396,7 @@ internal sealed class SourceControlController
         }
         host.SaveAll();
         string path = Path.GetFullPath(Path.Combine(Repository.Root, change.Path));
-        DiffTab tab = host.OpenTabs.OfType<DiffTab>().FirstOrDefault(open => open.Version is null && open.Path == path && open.Staged == staged)
+        DiffTab tab = host.OpenTabs.OfType<DiffTab>().FirstOrDefault(open => open.IsCurrent && open.Path == path && open.Staged == staged)
             ?? Opened(new DiffTab(path, change, staged, host.FontSize));
         host.Show(tab);
         await ReadDiffAsync(tab);
@@ -411,6 +411,20 @@ internal sealed class SourceControlController
         string path = Path.GetFullPath(Path.Combine(Repository.Root, change.Path));
         DiffTab tab = host.OpenTabs.OfType<DiffTab>().FirstOrDefault(open => open.Stash?.Commit == stash.Commit && open.Change.Path == change.Path)
             ?? Opened(new DiffTab(path, change, staged: false, host.FontSize, stash));
+        host.Show(tab);
+        await ReadDiffAsync(tab);
+    }
+
+    /// <summary>Opens what a commit changed in a file.</summary>
+    public async void OpenCommit(GitCommit commit)
+    {
+        if (Repository is null)
+        {
+            return;
+        }
+        string path = Path.GetFullPath(Path.Combine(Repository.Root, commit.Change.Path));
+        DiffTab tab = host.OpenTabs.OfType<DiffTab>().FirstOrDefault(open => open.Commit?.Hash == commit.Hash && open.Change.Path == commit.Change.Path)
+            ?? Opened(new DiffTab(path, commit.Change, staged: false, host.FontSize, commit: commit));
         host.Show(tab);
         await ReadDiffAsync(tab);
     }
@@ -434,6 +448,18 @@ internal sealed class SourceControlController
 
     private async Task ReadDiffAsync(DiffTab tab)
     {
+        if (Repository is not null && tab.Commit is { } commit)
+        {
+            try
+            {
+                tab.Show(await Repository.CommitDiffAsync(commit), "No text to compare: a binary or empty file, or a change of name alone.");
+            }
+            catch (Exception failed) when (failed is GitException or IOException)
+            {
+                tab.Show([], failed.Message);
+            }
+            return;
+        }
         if (Repository is not null && tab.Stash is { } stash)
         {
             // A stash does not change: what it holds of the file is read as it was saved.
