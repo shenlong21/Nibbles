@@ -1,8 +1,14 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.VisualTree;
 using Nibbles.App.Docking;
+using Nibbles.App.Problems;
 using Nibbles.Core.Remote;
 using Nibbles.Core.State;
 using Nibbles.Ui;
@@ -72,6 +78,23 @@ public sealed class PanelTests
     });
 
     [Fact]
+    public Task A_line_divides_the_side_panel_from_the_bottom_panel() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a");
+        await rig.Press(PhysicalKey.M, CtrlShift);
+        await Headless.Until(() => rig.Find<ProblemsView>() is { Bounds.Height: > 0 }, "the problems to show");
+        HairlineSplitter splitter = rig.Window.GetVisualDescendants().OfType<HairlineSplitter>().Single(each => each.Name == "Splitter");
+
+        // Beside the problems, where the panels on both sides have the same ground.
+        Rect across = rig.Of(splitter);
+        int y = (int)rig.Of(rig.Find<ProblemsView>()!).Center.Y;
+        uint ground = Pixel(rig, (int)across.Left, y);
+
+        Assert.Contains(Enumerable.Range((int)across.Left, (int)across.Width), x => Pixel(rig, x, y) != ground);
+        rig.Shot("panel-divider");
+    });
+
+    [Fact]
     public Task Source_control_rows_and_headings_are_as_high_as_the_trees() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "a\n");
@@ -111,6 +134,14 @@ public sealed class PanelTests
     private static Button Header(Rig rig, string icon) => rig.Find<ToolPane>()!.GetVisualDescendants().OfType<Button>()
         .First(button => button.IsEffectivelyVisible
             && button.GetVisualDescendants().OfType<PathIcon>().Any(glyph => glyph.Data == Icons.Get(icon)));
+
+    /// <summary>The colour the window draws at a point.</summary>
+    private static uint Pixel(Rig rig, int x, int y)
+    {
+        using WriteableBitmap frame = rig.Window.CaptureRenderedFrame()!;
+        using ILockedFramebuffer pixels = frame.Lock();
+        return (uint)Marshal.ReadInt32(pixels.Address, (y * pixels.RowBytes) + (x * sizeof(uint)));
+    }
 
     private static ListBoxItem? Row(Rig rig) => rig.Find<PanelView>()?.GetVisualDescendants().OfType<ListBoxItem>()
         .FirstOrDefault(item => item.IsEffectivelyVisible);

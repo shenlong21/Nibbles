@@ -42,6 +42,8 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
   Linux, a narrow panel, and a long list scrolling.
 - The stripe takes Passenger's spacing and chosen mark: checked by a test and a headless picture in light, not yet seen in
   a real window. Passenger also puts buttons that do not fit behind a More button; ours has five and does not.
+- The splitters draw their own ground and line: a test reads the line's pixels beside the problems, and the picture was
+  looked at in light. Their highlight under the pointer shows for the first time and has not been seen.
 
 ## Done
 

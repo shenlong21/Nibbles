@@ -9,6 +9,8 @@
   saved connections can be filtered.
 - The stripe's buttons stand clear of the title bar and apart from each other, and the open window's has a mark down its
   side.
+- Nothing divided the side panel from the panel under the editor: the splitter's line was painted over, and so was its
+  highlight under the pointer.
 - A file's icon in the Explorer stood slightly right of a folder's.
 - Closing Nibbles while a language server was still starting left it running; PowerShell's takes long enough for that.
 
