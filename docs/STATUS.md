@@ -47,7 +47,7 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
 - Problems and the terminal share a bar (`BottomView`): checked by a test and headless pictures in light. Not seen: dark,
   a narrow window, many terminal tabs, and the Copy password button of a connection's terminal.
 
-## Small everyday things (branch `everyday`)
+## Small everyday things (merged 2026-12-08)
 
 - Checked on Windows, headless: every test; F8 on a JSON mistake; Ctrl+Tab once and twice; pinning then Close All; the
   list of tabs narrowed; indentation converted; a file saved as Windows-1252; pictures of the switcher, a pinned tab, the
