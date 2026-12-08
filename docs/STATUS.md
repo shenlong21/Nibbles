@@ -47,7 +47,7 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
 - Problems and the terminal share a bar (`BottomView`): checked by a test and headless pictures in light. Not seen: dark,
   a narrow window, many terminal tabs, and the Copy password button of a connection's terminal.
 
-## Dialogs (branch `dialogs`)
+## Dialogs (merged 2026-12-08)
 
 - Checked on Windows, headless: every test; cloning a local repository, a failed clone leaving nothing, a folder with
   something in it refused; About; Go to Line `3:4`; the question where a folder opens; the delete question; pictures of
