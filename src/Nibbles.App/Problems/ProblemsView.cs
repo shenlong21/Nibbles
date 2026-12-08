@@ -59,6 +59,10 @@ internal sealed class ProblemsView : BottomView
             }
         };
         ListKeys.Search(search, list, Choose);
+        // In half a panel the filters give their room to the tabs, the field first.
+        ShrinkingRow.SetKeepsWidth(tabs, true);
+        ShrinkingRow.SetGoesWhole(shown, true);
+        ShrinkingRow.SetGoesWhole(search, true);
         AddBar("Problems", tabs, Shortcuts.Problems, shown, search);
 
         list.ItemTemplate = new FuncDataTemplate<ProblemRow>((row, _) => row is null ? new Panel() : Row(row, Menu(row), Folder));

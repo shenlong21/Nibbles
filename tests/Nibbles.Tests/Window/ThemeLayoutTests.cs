@@ -1,7 +1,11 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
 using Nibbles.App.Docking;
 using Nibbles.App.Problems;
+using Nibbles.App.Terminals;
+using Nibbles.Core.State;
 using Nibbles.Ui;
 using Xunit;
 
@@ -38,10 +42,43 @@ public sealed class ThemeLayoutTests
             await Headless.Until(() => Pane(rig, "Explorer") is { } pane && rig.Of(pane).Left > rig.Window.Width / 2, "Cubicle's explorer");
             rig.Shot("layout-cubicle");
 
+            // Slate: the terminal and the problems side by side at the foot, the keys left with the editor.
+            rig.Window.ChooseTheme("Slate");
+            await Headless.Until(() => rig.Find<TerminalPanel>() is { IsEffectivelyVisible: true } terminal && rig.Find<ProblemsView>() is { } problems
+                && problems.IsEffectivelyVisible && rig.Of(problems).Left >= rig.Of(terminal).Right, "the terminal beside the problems");
+            Assert.True(rig.Editor.IsKeyboardFocusWithin);
+            rig.Shot("layout-slate");
+            // In half the panel nothing in the bar draws over anything else.
+            ProblemsView half = rig.Find<ProblemsView>()!;
+            Assert.True(half.GetVisualDescendants().OfType<TextBlock>().First(words => words.Text == "Problems").Bounds.Width > 0);
+            Rect tab = rig.Of(half.GetVisualDescendants().OfType<TextBlock>().First(words => words.Text == "Open Files"));
+            foreach (Control end in half.GetVisualDescendants().OfType<Control>()
+                .Where(each => each is TextBox or ToggleButton && each.Opacity > 0 && each.GetVisualAncestors().All(over => over.Opacity > 0))
+                .Where(each => each.Bounds.Width > 0 && !each.GetVisualDescendants().OfType<TextBlock>().Any(words => words.Text is "Open Files" or "Current File")))
+            {
+                Assert.True(rig.Of(end).Left >= tab.Right, $"{end.GetType().Name} over the tabs");
+            }
+
             rig.Window.ChooseTheme("Passenger");
             await Headless.Until(() => Pane(rig, "Explorer") is { } pane && rig.Of(pane).Left < rig.Window.Width / 4
                 && tabs.Bounds.Width > tabs.Bounds.Height, "the window as it was");
             Assert.DoesNotContain(rig.Find<Stripe>()!.GetVisualDescendants().OfType<TextBlock>(), name => name.Text == "Explorer");
+        }
+        finally
+        {
+            rig.Window.ChooseTheme("Passenger");
+        }
+    });
+
+    [Fact]
+    public Task The_side_windows_left_open_come_back_and_no_others() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.md", "# One");
+        try
+        {
+            rig.Window.ChooseTheme("Ledger");
+            rig.Window.Restore(new Session { Layout = new WindowLayout(Open: ["structure"]) });
+            await Headless.Until(() => Pane(rig, "Structure") is not null && Pane(rig, "Explorer") is null, "the structure alone");
         }
         finally
         {

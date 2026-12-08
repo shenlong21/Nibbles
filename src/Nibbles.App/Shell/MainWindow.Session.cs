@@ -29,11 +29,19 @@ internal sealed partial class MainWindow
         tools.SideWidth = layout.SideWidth;
         tools.RightWidth = layout.RightWidth;
         tools.BottomHeight = layout.TerminalHeight;
-        foreach (string id in layout.Open ?? [])
+        // The side windows that were open, and no others.
+        if (layout.Open is { Count: > 0 } open)
         {
-            if (tools.All.Any(window => window.Id == id && window.Place == ToolPlace.Side))
+            foreach (ToolWindow window in tools.All.Where(window => window.Place == ToolPlace.Side))
             {
-                tools.Show(id);
+                if (open.Contains(window.Id))
+                {
+                    tools.Show(window.Id);
+                }
+                else
+                {
+                    tools.Close(window.Id);
+                }
             }
         }
         if (!layout.SideShown)

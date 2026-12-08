@@ -19,12 +19,12 @@ public class BottomView : DockPanel
     protected void RequestHide() => HideRequested?.Invoke();
 
     /// <summary>Puts the bar along the top: <paramref name="parts"/> after the title, <paramref name="end"/> before Hide,
-    /// whose tip names <paramref name="keys"/>, if it has any.</summary>
+    /// whose tip names <paramref name="keys"/>, if it has any. In a bar too narrow for all of it (half of a split panel), an
+    /// end that may go whole (<see cref="ShrinkingRow.GoesWholeProperty"/>) goes, so that nothing draws over another.</summary>
     protected void AddBar(string title, Control parts, string? keys, params Control[] end)
     {
-        StackPanel buttons = new()
+        ShrinkingRow buttons = new()
         {
-            Orientation = Orientation.Horizontal,
             Spacing = Gaps.Small,
             Margin = Insets.PanelActions,
             [DockProperty] = Dock.Right,
@@ -36,6 +36,8 @@ public class BottomView : DockPanel
         {
             Children = { buttons, new ShrinkingRow { HorizontalAlignment = HorizontalAlignment.Left, Spacing = Gaps.Normal, Children = { name, parts } } },
         };
+        // The title stays whole: what follows it gives way.
+        ShrinkingRow.SetKeepsWidth(name, true);
         row.Bind(HeightProperty, row.GetResourceObservable(ResourceKeys.HeaderHeight));
         name.Bind(MarginProperty, name.GetResourceObservable(ResourceKeys.ToolTitle));
         Border bar = new() { BorderThickness = Hairlines.Below, Child = row, [DockProperty] = Dock.Top };
