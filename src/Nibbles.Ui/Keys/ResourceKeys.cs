@@ -27,6 +27,7 @@ public static class ResourceKeys
     public const string PopupEdge = "Hairline.Popup";
     public const string TabHeight = "TabHeight";
     public const string TabMarkSide = "TabMarkSide";
+    public const string Backdrop = "Backdrop";
     public const string PopupShadow = "PopupShadow";
     public const string TabCorner = "TabCorner";
     public const string TabInset = "TabInset";

@@ -3,8 +3,10 @@ using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Styling;
+using Nibbles.Core.Files;
 using Nibbles.Core.State;
 using Nibbles.Editor;
 using Nibbles.Editor.Colouring;
@@ -31,7 +33,12 @@ internal static class Themes
     /// <summary>The typeface Nibbles carries for code, and what stands in for a glyph it lacks.</summary>
     private const string CodeFonts = "avares://nibbles/Assets/Fonts#JetBrains Mono, Cascadia Mono, Consolas";
 
+    /// <summary>The largest picture of a user's theme that is read.</summary>
+    private const long MostPictureBytes = 8 * 1024 * 1024;
+
     private static readonly List<ThemePalette> All = [];
+    private static readonly HashSet<string> Users = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, Bitmap?> Pictures = new(Paths.Comparer);
     private static readonly List<string> Failed = [];
     private static readonly Dictionary<bool, IRawTheme> Syntaxes = [];
     private static ThemeColours dark = null!, light = null!;
@@ -62,6 +69,8 @@ internal static class Themes
         EditorTheme.Syntax = Syntax;
         All.Clear();
         Failed.Clear();
+        Users.Clear();
+        Pictures.Clear();
         foreach (Uri asset in AssetLoader.GetAssets(new Uri("avares://nibbles/Themes/palettes/"), null).Where(u => u.AbsolutePath.EndsWith(".json")))
         {
             using StreamReader reader = new(AssetLoader.Open(asset));
@@ -73,7 +82,10 @@ internal static class Themes
             {
                 try
                 {
-                    Add(File.ReadAllText(file), Path.GetFileName(file));
+                    if (Add(File.ReadAllText(file), Path.GetFileName(file)) is { } name)
+                    {
+                        Users.Add(name);
+                    }
                 }
                 catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
                 {
@@ -84,18 +96,51 @@ internal static class Themes
         All.Sort((a, b) => a.Name == Default ? -1 : b.Name == Default ? 1 : string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static void Add(string json, string file)
+    private static string? Add(string json, string file)
     {
         try
         {
             ThemePalette palette = ThemePalette.Parse(json);
             All.RemoveAll(existing => string.Equals(existing.Name, palette.Name, StringComparison.OrdinalIgnoreCase));
             All.Add(palette);
+            return palette.Name;
         }
         catch (PaletteException failed)
         {
             Failed.Add($"{file}: {failed.Message}");
+            return null;
         }
+    }
+
+    /// <summary>A theme's picture: one the app carries for a theme it carries, else the file beside the user's theme. One that
+    /// cannot be read is said among the themes' problems, and the theme goes without it.</summary>
+    private static BackdropPicture? Picture(ThemePalette theme, ThemeBackground? background)
+    {
+        if (background is null || background.Opacity <= 0 || background.Places == BackdropPlaces.None)
+        {
+            return null;
+        }
+        bool users = Users.Contains(theme.Name);
+        string from = users ? Path.Combine(UserFolder, background.Image) : "avares://nibbles/Themes/pictures/" + background.Image;
+        if (!Pictures.TryGetValue(from, out Bitmap? picture))
+        {
+            try
+            {
+                if (users && new FileInfo(from).Length > MostPictureBytes)
+                {
+                    throw new IOException("The picture is over 8 MB.");
+                }
+                using Stream stream = users ? File.OpenRead(from) : AssetLoader.Open(new Uri(from));
+                picture = new Bitmap(stream);
+            }
+            // Skia says a file that is no picture with a plain ArgumentException or InvalidOperationException.
+            catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+            {
+                Failed.Add($"{theme.Name}: {background.Image}: {failed.Message}");
+            }
+            Pictures[from] = picture;
+        }
+        return picture is null ? null : new BackdropPicture(picture, background);
     }
 
     public static ThemePalette Find(string? name) =>
@@ -114,8 +159,10 @@ internal static class Themes
         Syntaxes.Clear();
 
         ThemeShape shape = ThemeShape.Of(current.Shape);
-        app.Resources.ThemeDictionaries[ThemeVariant.Dark] = Resources(dark, shape, current.ItalicComments);
-        app.Resources.ThemeDictionaries[ThemeVariant.Light] = Resources(light, shape, lightOwner.ItalicComments);
+        app.Resources.ThemeDictionaries[ThemeVariant.Dark] = Resources(dark, shape, current.ItalicComments, Picture(current, current.DarkBackground));
+        // A borrowed light variant has none of this theme's picture.
+        app.Resources.ThemeDictionaries[ThemeVariant.Light] = Resources(light, shape, lightOwner.ItalicComments,
+            current.Light is null ? null : Picture(current, current.LightBackground));
         UseFonts(app, current.Fonts);
         app.RequestedThemeVariant = appearance switch
         {
@@ -163,7 +210,7 @@ internal static class Themes
     }
 
     /// <summary>Colours as a variant's resources, and the shape the theme chooses.</summary>
-    private static ResourceDictionary Resources(ThemeColours colours, ThemeShape shape, bool italicComments)
+    private static ResourceDictionary Resources(ThemeColours colours, ThemeShape shape, bool italicComments, BackdropPicture? picture)
     {
         ResourceDictionary resources = [];
         foreach ((string key, Fill fill) in colours.Brushes)
@@ -186,6 +233,7 @@ internal static class Themes
         resources[ResourceKeys.HeaderHeight] = shape.Header;
         resources[ResourceKeys.ToolTitle] = shape.ToolTitle;
         resources[ResourceKeys.PopupEdge] = shape.PopupEdge;
+        resources[ResourceKeys.Backdrop] = picture;
         PassengerTheme.AddTo(resources, colours, italicComments);
         return resources;
     }

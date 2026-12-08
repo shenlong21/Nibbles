@@ -5,6 +5,7 @@
   "shape": "glass",
   "italicComments": false,
   "fonts": {"code": {"family": "Cascadia Code", "size": 14}, "window": {"family": "Cascadia Mono"}},
+  "background": {"image": "phosphor.webp", "opacity": 0.08, "places": ["editor", "toolWindows", "frame"], "fit": "tile", "light": "none"},
   "dark": {
     "ground": "#121518", "text": "#DDE3E6", "muted": "#929BA3", "accent": "#B8EE52", "glance": "#C8F560",
     "red": "#FF6F7D", "orange": "#FF9E64", "yellow": "#F2D35E", "green": "#C8F560", "cyan": "#73D8FF",

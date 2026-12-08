@@ -21,6 +21,7 @@
   </ItemGroup>
   <ItemGroup>
     <AvaloniaResource Include="Themes/palettes/*.json" />
+    <AvaloniaResource Include="Themes/pictures/*.webp" />
     <AvaloniaResource Include="Assets/Icon.png" />
     <AvaloniaResource Include="Assets/Fonts/*.ttf" />
   </ItemGroup>

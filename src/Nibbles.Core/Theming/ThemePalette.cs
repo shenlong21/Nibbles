@@ -50,7 +50,8 @@ public sealed record ThemeFonts(string? Code = null, double? CodeSize = null, st
 /// <see cref="Shapes"/>: how round the window's corners are and how its tabs stand.</summary>
 public sealed record ThemePalette(
     string Name, string Description, PaletteVariant Dark, PaletteVariant? Light, IReadOnlyDictionary<string, string> Code, bool ItalicComments,
-    string Shape, bool HighContrast, IReadOnlyDictionary<string, string> Scopes, ThemeFonts Fonts)
+    string Shape, bool HighContrast, IReadOnlyDictionary<string, string> Scopes, ThemeFonts Fonts,
+    ThemeBackground? DarkBackground, ThemeBackground? LightBackground)
 {
     public static readonly string[] Shapes = ["pill", "flat", "square", "stark", "glass", "card", "soft"];
 
@@ -138,8 +139,9 @@ public sealed record ThemePalette(
                     : throw new PaletteException($"\"scopes\".\"{scope}\" names a hue \"{chosen}\" the palette does not have.");
             }
         }
+        (ThemeBackground? darkBackground, ThemeBackground? lightBackground) = ThemeBackground.Read(obj["background"]);
         return new ThemePalette(name, Text(obj, "description") ?? string.Empty, dark, light, code, obj["italicComments"]?.GetValue<bool>() ?? false,
-            shape, contrast == "high", scopes, ReadFonts(obj["fonts"] as JsonObject));
+            shape, contrast == "high", scopes, ReadFonts(obj["fonts"] as JsonObject), darkBackground, lightBackground);
     }
 
     private static ThemeFonts ReadFonts(JsonObject? part)

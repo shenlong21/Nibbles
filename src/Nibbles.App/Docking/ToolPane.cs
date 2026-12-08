@@ -42,7 +42,7 @@ internal sealed class ToolPane : DockPanel
         title.Bind(MarginProperty, title.GetResourceObservable(ResourceKeys.ToolTitle));
         SetDock(header, Dock.Top);
         Children.Add(header);
-        Children.Add(views);
+        Children.Add(new Panel { Children = { views, new ThemeBackdrop(BackdropPlaces.ToolWindows) } });
     }
 
     /// <summary>The header's Hide was pressed.</summary>

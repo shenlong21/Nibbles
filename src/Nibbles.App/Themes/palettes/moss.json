@@ -5,6 +5,7 @@
   "shape": "card",
   "italicComments": true,
   "fonts": {"code": {"family": "Source Code Pro"}, "window": {"family": "Source Sans 3"}},
+  "background": {"image": "moss.webp", "opacity": 0.13, "places": ["editor", "welcome", "toolWindows"], "fit": "cover", "align": "bottom", "light": {"opacity": 0.18}},
   "dark": {
     "ground": "#1D2321", "text": "#D3DCD5", "muted": "#9AA69E", "accent": "#8DBF7E", "glance": "#E7C77A",
     "red": "#E5847A", "orange": "#E9A97D", "yellow": "#E5C890", "green": "#9CCB86", "cyan": "#86CBB8",

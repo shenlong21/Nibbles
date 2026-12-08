@@ -9,6 +9,7 @@
     "entity.other.attribute-name.localname.xml": "yellow"
   },
   "fonts": {"code": {"family": "Fira Code"}, "window": {"family": "Fira Sans"}},
+  "background": {"image": "saffron.webp", "opacity": 0.2, "places": ["welcome", "frame"], "fit": "cover", "align": "bottom right"},
   "dark": {
     "ground": "#0E1219", "text": "#C4C2BA", "muted": "#8E939D", "accent": "#E8B04D", "glance": "#E8B04D",
     "red": "#F0717A", "orange": "#FF9442", "yellow": "#FFB65A", "green": "#A8D553", "cyan": "#95E3C8",

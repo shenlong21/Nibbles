@@ -6,6 +6,7 @@
   "italicComments": true,
   "scopes": { "markup.heading": "pink", "markup.inline.raw": "cyan" },
   "fonts": {"code": {"family": "Victor Mono"}, "window": {"family": "Nunito"}},
+  "background": {"image": "sorbet.webp", "opacity": 0.22, "places": ["welcome", "frame", "toolWindows"], "fit": "cover", "light": {"opacity": 0.3}},
   "dark": {
     "ground": "#1C1B29", "text": "#D2D8F2", "muted": "#A4AAC8", "accent": "#C3A2F5", "glance": "#F5BE8A",
     "red": "#F28AA6", "orange": "#F7B08A", "yellow": "#F3DCAA", "green": "#A4DFA0", "cyan": "#92DDD1",

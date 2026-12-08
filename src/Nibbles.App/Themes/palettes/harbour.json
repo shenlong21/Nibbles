@@ -5,6 +5,7 @@
   "shape": "card",
   "italicComments": true,
   "fonts": {"code": {"family": "Source Code Pro"}, "window": {"family": "Atkinson Hyperlegible"}},
+  "background": {"image": "harbour.webp", "opacity": 0.14, "places": ["welcome", "editor"], "fit": "cover", "align": "bottom", "light": {"opacity": 0.2}},
   "dark": {
     "ground": "#1B1916", "text": "#EDE6DB", "muted": "#ADA497", "accent": "#2CB5A3", "glance": "#4FCDBA",
     "red": "#E8666B", "orange": "#F4B57C", "yellow": "#F5C76E", "green": "#8DB45F", "cyan": "#4FCDBA",
