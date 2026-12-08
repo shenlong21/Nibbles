@@ -121,12 +121,26 @@
       <Setter Property="Height" Value="{StaticResource Size.StripeButton}" />
       <Setter Property="Padding" Value="0" />
       <Setter Property="HorizontalAlignment" Value="Center" />
-      <Setter Property="Margin" Value="{StaticResource Inset.Stripe}" />
       <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
     <Style Selector="Button.strip">
       <Setter Property="Foreground" Value="{DynamicResource IconBrush}" />
       <Setter Property="CornerRadius" Value="{StaticResource Radius.Tool}" />
+      <!-- The open window's button has the chosen mark down its start, as a chosen row has. -->
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Panel>
+            <ContentPresenter Name="PART_ContentPresenter" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                              Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" Padding="{TemplateBinding Padding}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+            <Border Classes="chosenMark side" Margin="{StaticResource Inset.RowMark}" />
+          </Panel>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.strip.active /template/ Border.chosenMark">
+      <Setter Property="IsVisible" Value="True" />
     </Style>
     <Style Selector="Button.strip.active /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource StripeSelectedBrush}" />
