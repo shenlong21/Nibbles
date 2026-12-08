@@ -47,7 +47,7 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
 - Problems and the terminal share a bar (`BottomView`): checked by a test and headless pictures in light. Not seen: dark,
   a narrow window, many terminal tabs, and the Copy password button of a connection's terminal.
 
-## Right-click menus (branch `right-click`)
+## Right-click menus (merged 2026-12-08)
 
 The editor, a file's tab and a changed file in Source Control. Discard puts a file back to what is staged, after asking; a
 new file goes to the Recycle Bin on Windows and is deleted elsewhere.
