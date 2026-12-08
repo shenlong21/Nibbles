@@ -78,6 +78,8 @@ internal sealed partial class MainWindow
                 },
             }
             : Made(
+                a.PinTab,
+                null,
                 a.CloseTab, a.CloseOthers, a.CloseToRight, a.CloseAll,
                 null,
                 a.CopyPath, a.ShowInFileManager, a.TerminalHere,

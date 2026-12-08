@@ -12,6 +12,9 @@ public interface ITab : INotifyPropertyChanged
     /// <summary>Whether it holds something not yet saved.</summary>
     bool IsDirty { get; }
 
+    /// <summary>Whether it is pinned: it stands first, and closing many tabs leaves it.</summary>
+    bool Pinned { get; set; }
+
     /// <summary>The file it is of.</summary>
     string Path { get; }
 

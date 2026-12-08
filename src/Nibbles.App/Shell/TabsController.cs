@@ -19,6 +19,7 @@ internal sealed class TabsController
     private readonly Button allTabs;
     private readonly ObservableCollection<ITab> tabs = [];
     private readonly List<ClosedTab> closed = [];
+    private readonly List<ITab> recent = [];
 
     private sealed record ClosedTab(string Path, int Caret, bool Preview);
 
@@ -30,6 +31,39 @@ internal sealed class TabsController
         strip.ItemsSource = tabs;
         tabs.CollectionChanged += (_, _) => allTabs.IsVisible = tabs.Count > 1;
         allTabs.Click += (_, _) => ShowAll();
+        strip.SelectionChanged += (_, _) =>
+        {
+            if (strip.SelectedItem is ITab tab)
+            {
+                recent.Remove(tab);
+                recent.Insert(0, tab);
+            }
+        };
+    }
+
+    /// <summary>The open tabs, the one in front first, then those in front before it.</summary>
+    public IReadOnlyList<ITab> Recent => [.. recent.Where(tabs.Contains), .. tabs.Where(tab => !recent.Contains(tab))];
+
+    /// <summary>The files closed that are still there, the last closed first.</summary>
+    public IEnumerable<string> ClosedFiles => Enumerable.Reverse(closed).Select(entry => entry.Path).Where(File.Exists);
+
+    /// <summary>Pins a tab, putting it after those already pinned, or unpins it, putting it before the rest.</summary>
+    public void TogglePin(ITab tab)
+    {
+        int from = tabs.IndexOf(tab);
+        if (from < 0)
+        {
+            return;
+        }
+        bool front = strip.SelectedItem == tab;
+        tab.Pinned = !tab.Pinned;
+        int to = tabs.Count(other => other != tab && other.Pinned);
+        tabs.Move(from, to);
+        if (front)
+        {
+            strip.SelectedItem = tab;
+        }
+        host.ShowActive();
     }
 
     public IReadOnlyList<ITab> All => tabs;
@@ -147,7 +181,7 @@ internal sealed class TabsController
     /// <summary>Closes every file and diff; a terminal in the tab bar has a login running, which one command should not end.</summary>
     public void CloseAll()
     {
-        foreach (ITab tab in tabs.Where(tab => tab is not TerminalTab).ToList())
+        foreach (ITab tab in tabs.Where(tab => tab is not TerminalTab && !tab.Pinned).ToList())
         {
             Close(tab);
         }
@@ -156,7 +190,7 @@ internal sealed class TabsController
     /// <summary>Closes every file and diff but this one, or those after it; terminals stay, as for <see cref="CloseAll"/>.</summary>
     public void CloseOthers(ITab keep, bool onlyAfter = false)
     {
-        foreach (ITab tab in tabs.Skip(onlyAfter ? tabs.IndexOf(keep) + 1 : 0).Where(tab => tab != keep && tab is not TerminalTab).ToList())
+        foreach (ITab tab in tabs.Skip(onlyAfter ? tabs.IndexOf(keep) + 1 : 0).Where(tab => tab != keep && tab is not TerminalTab && !tab.Pinned).ToList())
         {
             Close(tab);
         }
@@ -172,6 +206,7 @@ internal sealed class TabsController
         int index = tabs.IndexOf(tab);
         bool shown = strip.SelectedItem == tab;
         tabs.Remove(tab);
+        recent.Remove(tab);
         if (shown && tabs.Count > 0)
         {
             strip.SelectedIndex = Math.Min(index, tabs.Count - 1);
@@ -184,6 +219,7 @@ internal sealed class TabsController
     {
         tabs.Clear();
         closed.Clear();
+        recent.Clear();
     }
 
     /// <summary>Brings forward the next tab (or the previous, with a negative step), round from the end to the start.</summary>
@@ -231,13 +267,7 @@ internal sealed class TabsController
         }
     }
 
-    private void ShowAll()
-    {
-        MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedRight };
-        foreach (ITab tab in tabs)
-        {
-            menu.Items.Add(MenuChoice.Of(tab.Title, tab == strip.SelectedItem, () => strip.SelectedItem = tab));
-        }
-        menu.ShowAt(allTabs);
-    }
+    private void ShowAll() => host.Drop(allTabs, "Search open tabs", [.. tabs.Select(tab => new Choice(
+        tab.Title, tab == strip.SelectedItem ? "shown" : Path.GetFileName(Path.GetDirectoryName(tab.Path)) ?? string.Empty,
+        () => strip.SelectedItem = tab))]);
 }

@@ -31,4 +31,7 @@ internal sealed partial class MainWindow : ITabsHost
     void ITabsHost.ShowActive() => ShowActive();
 
     void ITabsHost.Say(string text) => StatusBar.Said = text;
+
+    void ITabsHost.Drop(Control under, string placeholder, IReadOnlyList<Choice> choices) =>
+        commandBox.Open(placeholder, choices, searchNote: false, under);
 }

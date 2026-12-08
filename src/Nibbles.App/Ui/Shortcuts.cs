@@ -44,6 +44,10 @@ internal static class Shortcuts
     public const string Rename = "F2";
     public const string Delete = "Delete";
     public const string ContextMenu = "Shift+F10";
+    public const string SwitchTab = "Ctrl+Tab";
+    public const string SwitchTabBack = "Ctrl+Shift+Tab";
+    public const string NextProblem = "F8";
+    public const string PreviousProblem = "Shift+F8";
     public const string MoveLineUp = "Alt+Up";
     public const string MoveLineDown = "Alt+Down";
     public const string DuplicateLine = "Shift+Alt+Down";

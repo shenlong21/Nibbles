@@ -56,7 +56,9 @@ internal sealed class PopupLayer : Panel
     {
         double? left = under is not null && TopLevel.GetTopLevel(this) is { } top ? under.TranslatePoint(default, top)?.X : null;
         host.HorizontalAlignment = left is null ? HorizontalAlignment.Center : HorizontalAlignment.Left;
-        host.Margin = left is { } x ? new Thickness(x, Gaps.Hair, 0, 0) : Insets.Under;
+        // A button near the right edge: the popup stays inside the window.
+        double room = (TopLevel.GetTopLevel(this)?.Bounds.Width ?? 0) - popup.Width - Gaps.Normal;
+        host.Margin = left is { } x ? new Thickness(Math.Clamp(x, 0, Math.Max(0, room)), Gaps.Hair, 0, 0) : Insets.Under;
         if (!IsVisible)
         {
             had = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();

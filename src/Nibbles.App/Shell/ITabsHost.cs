@@ -23,4 +23,7 @@ internal interface ITabsHost
 
     /// <summary>Says something in the status bar.</summary>
     void Say(string text);
+
+    /// <summary>Drops a list to choose from under a button, narrowed by typing.</summary>
+    void Drop(Control under, string placeholder, IReadOnlyList<Choice> choices);
 }

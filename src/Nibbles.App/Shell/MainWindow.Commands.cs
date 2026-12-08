@@ -15,6 +15,14 @@ internal sealed partial class MainWindow
     {
         commandBox = new Palette(Popups);
         ProjectButton.Click += (_, _) => ShowProjects();
+        AddHandler(KeyUpEvent, (_, e) =>
+        {
+            if (commandBox.Switching && e.Key is Avalonia.Input.Key.LeftCtrl or Avalonia.Input.Key.RightCtrl)
+            {
+                e.Handled = true;
+                commandBox.PickChosen();
+            }
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         commandBox.Closed += picked =>
         {
             listing?.Cancel();
@@ -23,6 +31,21 @@ internal sealed partial class MainWindow
                 Active?.Focus();
             }
         };
+    }
+
+    /// <summary>Ctrl+Tab: the open tabs, the last used first. Held, each Tab moves on; let go, the chosen one comes
+    /// forward.</summary>
+    private void SwitchTab(int by)
+    {
+        if (commandBox.Switching)
+        {
+            commandBox.Step(by);
+        }
+        else if (tabBar.Count > 1)
+        {
+            commandBox.Switch([.. tabBar.Recent.Select(tab => new Choice(tab.Title,
+                Path.GetFileName(Path.GetDirectoryName(tab.Path)) ?? string.Empty, () => tabBar.Show(tab)))], by);
+        }
     }
 
     private async void GoToFile()
@@ -41,7 +64,10 @@ internal sealed partial class MainWindow
                 .ToList(), cancel);
             if (!cancel.IsCancellationRequested)
             {
-                commandBox.Offer([.. files.Select(file => new Choice(
+                // The files lately used stand first, so the way back to one is a press or two.
+                List<string> lately = [.. LatelyUsed(folder)];
+                HashSet<string> first = new(lately, Paths.Comparer);
+                commandBox.Offer([.. lately.Concat(files.Where(file => !first.Contains(file))).Select(file => new Choice(
                     Path.GetFileName(file),
                     Path.GetDirectoryName(file) ?? string.Empty,
                     () => OpenFile(Path.Combine(folder, file))))]);
@@ -56,6 +82,14 @@ internal sealed partial class MainWindow
             StatusBar.Said = failed.Message;
         }
     }
+
+    /// <summary>The folder's files lately in front, open or closed, but the one in front now, by their paths from it.</summary>
+    private IEnumerable<string> LatelyUsed(string folder) => tabBar.Recent.OfType<Nibbles.Editor.EditorTab>()
+        .Where(tab => tab != Active)
+        .Select(tab => tab.Path)
+        .Concat(tabBar.ClosedFiles)
+        .Where(path => FileCopies.Inside(path, folder))
+        .Select(path => Path.GetRelativePath(folder, path));
 
     /// <summary>The command palette: every command that can run now (<see cref="Actions"/>), with its keys, then the choices
     /// that change with the window (appearance, theme, where a terminal stands, a saved connection).</summary>

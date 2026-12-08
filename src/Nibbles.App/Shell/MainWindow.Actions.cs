@@ -157,7 +157,6 @@ internal sealed partial class MainWindow
         public AppAction ReopenClosed { get; } = new("Reopen Closed Tab", Shortcuts.ReopenTab, () => w.tabBar.ReopenClosed())
         {
             Can = () => w.tabBar.CanReopen,
-            AlsoKeys = "Ctrl+Shift+Tab",
             OverShell = true,
         };
 
@@ -292,6 +291,24 @@ internal sealed partial class MainWindow
 
         public AppAction CommandPalette { get; } = new("Command Palette…", Shortcuts.Commands, w.ShowCommands) { OverShell = true };
 
+        public AppAction SwitchTab { get; } = new("Switch Tab", Shortcuts.SwitchTab, () => w.SwitchTab(1)) { Can = () => w.tabBar.Count > 1, OverShell = true };
+
+        public AppAction SwitchTabBack { get; } = new("Switch Tab, Backwards", Shortcuts.SwitchTabBack, () => w.SwitchTab(-1))
+        {
+            Can = () => w.tabBar.Count > 1,
+            OverShell = true,
+        };
+
+        public AppAction PinTab { get; } = new("Pin Tab", null, () => w.tabBar.TogglePin(w.tabBar.Selected!))
+        {
+            Can = () => w.tabBar.Selected is Nibbles.Editor.EditorTab,
+            On = () => w.tabBar.Selected?.Pinned == true,
+        };
+
+        public AppAction NextProblem { get; } = new("Next Problem", Shortcuts.NextProblem, () => w.problems.Step(1)) { Can = () => w.actions.File };
+
+        public AppAction PreviousProblem { get; } = new("Previous Problem", Shortcuts.PreviousProblem, () => w.problems.Step(-1)) { Can = () => w.actions.File };
+
         public AppAction NextTab { get; } = new("Next Tab", Shortcuts.NextTab, () => w.tabBar.Move(1)) { Can = () => w.tabBar.Count > 1, OverShell = true };
 
         public AppAction PreviousTab { get; } = new("Previous Tab", Shortcuts.PreviousTab, () => w.tabBar.Move(-1)) { Can = () => w.tabBar.Count > 1, OverShell = true };
@@ -337,7 +354,7 @@ internal sealed partial class MainWindow
             QuickInfo, Complete, FoldAll, UnfoldAll, NewConnection,
             MoveLineUp, MoveLineDown, DuplicateLine, DeleteLine, JoinLines, ToggleCase, LineComment, BlockComment,
             NextOccurrence, AllOccurrences, CaretAbove, CaretBelow, ColumnMode, MatchBracket,
-            ZoomIn, ZoomOut, ZoomReset, Whitespace, VimKeys, ReleaseNotes, ReportProblem, About, Exit,
+            ZoomIn, ZoomOut, ZoomReset, Whitespace, VimKeys, SwitchTab, SwitchTabBack, PinTab, NextProblem, PreviousProblem, ReleaseNotes, ReportProblem, About, Exit,
         ];
 
         private IReadOnlyList<AppAction>? all;

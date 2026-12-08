@@ -3,7 +3,7 @@ using Nibbles.Core.Files;
 
 namespace Nibbles.Core.State;
 
-public sealed record OpenTab(string Path, int Caret, bool Preview = false);
+public sealed record OpenTab(string Path, int Caret, bool Preview = false, bool Pinned = false);
 
 /// <summary>What was open in a folder.</summary>
 public sealed record FolderState(IReadOnlyList<OpenTab> Tabs, string? Active);

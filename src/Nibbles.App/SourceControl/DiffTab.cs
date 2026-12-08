@@ -28,6 +28,8 @@ internal sealed class DiffTab : ITab
     private bool dirty;
     private bool rejecting;
 
+    public bool Pinned { get; set; }
+
     public DiffTab(string path, GitChange change, bool staged, double fontSize, GitStash? stash = null)
     {
         Stash = stash;

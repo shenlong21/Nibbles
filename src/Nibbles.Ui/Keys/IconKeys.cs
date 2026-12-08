@@ -15,6 +15,7 @@ public static class IconKeys
     public const string CaptionMaximize = "Icon.CaptionMaximize";
     public const string CaptionMinimize = "Icon.CaptionMinimize";
     public const string Close = "Icon.Close";
+    public const string Pin = "Icon.Pin";
     public const string CollapseAll = "Icon.CollapseAll";
     public const string Copy = "Icon.Copy";
     public const string Edit = "Icon.Edit";

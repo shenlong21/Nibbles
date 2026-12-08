@@ -27,6 +27,9 @@ Our copy has no changes of our own, so it is a replacement, then the tests.
 
 ## 3. Everyday things we lack
 
+Done on `everyday`: next and previous problem, recent files and Ctrl+Tab, pinned tabs, indentation and encoding, and
+the narrowed list of tabs.
+
 | Thing | Size |
 | --- | --- |
 | Git: discard a file's or a few lines' changes | S–M |
