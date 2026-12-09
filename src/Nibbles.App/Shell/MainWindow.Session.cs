@@ -55,6 +55,7 @@ internal sealed partial class MainWindow
     {
         if (session.For(Folder) is not { } state)
         {
+            tabBar.RestoreUntitled();
             return;
         }
         restoring = true;
@@ -72,6 +73,7 @@ internal sealed partial class MainWindow
                 }
             }
         }
+        tabBar.RestoreUntitled();
         restoring = false;
         if (tabBar.All.OfType<EditorTab>().FirstOrDefault(tab => tab.Path == state.Active) is { } active)
         {

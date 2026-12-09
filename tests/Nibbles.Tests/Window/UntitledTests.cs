@@ -145,6 +145,47 @@ public sealed class UntitledTests
     });
 
     [Fact]
+    public Task Closing_the_window_asks_nothing_and_the_text_is_there_when_the_folder_is_opened_again() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "kept\n");
+        await NewUntitled(rig);
+        await rig.Type("mine");
+        await NewUntitled(rig);
+        string scratch = Untitled(rig)[0].Path;
+        Assert.StartsWith(Nibbles.Core.State.DataFolder.Root, scratch);
+
+        await rig.Reopen();
+
+        Assert.Empty(rig.Window.OwnedWindows);
+        EditorTab back = Assert.Single(Untitled(rig));
+        Assert.Equal("Untitled-1", back.Name);
+        Assert.Equal("mine", back.Editor.Text);
+        Assert.Equal(scratch, back.Path);
+    });
+
+    [Fact]
+    public Task Save_asks_for_a_typed_place_that_starts_in_the_folder_and_Enter_keeps_the_file() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "kept\n");
+        await NewUntitled(rig);
+        await rig.Type("echo hello");
+
+        await rig.Press(PhysicalKey.S, RawInputModifiers.Control);
+        Avalonia.Controls.Window dialog = await Dialog(rig);
+        TextBox box = dialog.GetVisualDescendants().OfType<TextBox>().Single();
+        Assert.StartsWith(rig.PathOf(string.Empty), box.Text);
+        Rig.Shot(dialog, "untitled-save-as");
+
+        dialog.KeyTextInput("run.sh");
+        dialog.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+
+        string chosen = rig.PathOf("run.sh");
+        await Headless.Until(() => File.Exists(chosen), "the file to be written");
+        Assert.Equal("echo hello", File.ReadAllText(chosen));
+        await Headless.Until(() => Untitled(rig).Count == 0, "the untitled tab to be replaced");
+    });
+
+    [Fact]
     public Task Save_given_up_leaves_it_open() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "kept\n");

@@ -1,5 +1,5 @@
 using Avalonia.Controls;
-using Avalonia.Platform.Storage;
+using Nibbles.Core.Files;
 using Nibbles.Editor;
 
 namespace Nibbles.App.Shell;
@@ -8,6 +8,8 @@ namespace Nibbles.App.Shell;
 internal sealed partial class MainWindow : ITabsHost
 {
     Window ITabsHost.Owner => this;
+
+    string ITabsHost.Folder => Folder;
 
     double ITabsHost.FontSize => settings.EditorSize;
 
@@ -33,14 +35,9 @@ internal sealed partial class MainWindow : ITabsHost
         {
             return await answer(suggestedName);
         }
-        IStorageFile? picked = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = "Save As",
-            SuggestedFileName = $"{suggestedName}.txt",
-            SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(Folder),
-            ShowOverwritePrompt = true,
-        });
-        return picked?.TryGetLocalPath();
+        // Typed, from the folder being worked in, rather than picked through the system's dialog.
+        return await Dialogs.SavePathAsync(this, "Save As", $"{Folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)}{Path.DirectorySeparatorChar}",
+            typed => SavePlace.Of(Folder, typed, $"{suggestedName}.txt"));
     }
 
     void ITabsHost.Opened(EditorTab tab)

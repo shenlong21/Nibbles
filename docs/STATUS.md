@@ -52,17 +52,22 @@ a double click on the tab bar, no restart survival).
 ## Untitled files (branch `untitled-file`)
 
 Ctrl+N (File → New Untitled File) or a double click on the tab bar's empty room opens an empty "Untitled-N" tab. Save
-(Ctrl+S) asks where to keep it (the system's save dialog) and puts the saved file in the same place in the bar. Closing one
-with text asks Save / Don't Save / Cancel, as does closing the window; an empty one closes silently.
+(Ctrl+S) opens Nibbles' own Save As: a box that starts at the folder being worked in, where a file name, a path from the
+folder or a whole path is typed and Enter keeps it (the line under it says where; a folder alone keeps "Untitled-N.txt"; a
+file already there is replaced on a second Enter; a folder not yet there is made). The saved file takes the tab's place.
+Closing one tab with text asks Save / Don't Save / Cancel; an empty one closes silently. Closing the window asks nothing: the
+untitled files with text are there again when the folder is opened (as in VS Code and Zed), an empty one is let go.
 
-- How: the text lives in a scratch file in the system's temporary folder (`Core/Files/Scratch`), so what asks a tab for its
-  file keeps working. Not in the session (no restart survival, as decided), not in Local History, not in Reopen Closed Tab or
-  Go to File; it stays when another folder is opened. A crash leaves the scratch file in the temporary folder.
-- Checked headless: Ctrl+N numbering and typing; the double click on the room opens one and on a tab does not; the empty
-  and the Cancel / Don't Save closes; Save into the same place with the scratch file gone; a Save given up; pictures.
-- **Not checked:** the real save dialog; closing the window with untitled text (the question over several files); a
-  double click on a real mouse; Linux; the language of the file stays plain text until it is saved (no picker yet);
-  the menu entry by eye.
+- How: the text lives in a scratch file in the data folder, `untitled/<hash of the folder>/Untitled-N.txt`
+  (`Core/Files/Scratch`), so what asks a tab for its file keeps working; the editor's autosave writes it. `Core/Files/SavePlace`
+  reads what is typed. Not in Local History, not in Reopen Closed Tab or Go to File. Opening another folder in the window
+  keeps the old folder's untitled files for its next opening and brings the new folder's.
+- Checked headless: Ctrl+N numbering and typing; the double click on the room; the empty and the Cancel / Don't Save closes;
+  the typed Save As (Enter, picture) and its path rules (unit tests); a Save given up; window closed and reopened with the text
+  back and nothing asked.
+- **Not checked:** a crash then restart (text since the last autosave is lost); two windows on one folder (both would open
+  the same untitled files); Linux; a real mouse double click; the language of the file stays plain text until saved (no picker
+  yet); tab completion in the Save As box (none).
 
 ## Updates and the 0.1.1 release (2026-12-08)
 

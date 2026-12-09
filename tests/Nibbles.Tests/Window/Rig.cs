@@ -21,13 +21,29 @@ internal sealed class Rig : IDisposable
     private Rig()
     {
         Themes.Load();
-        Settings settings = Settings.Load();
-        settings.ApplyTheme(Application.Current!);
-        Window = new MainWindow(settings, folder) { Width = 1100, Height = 800 };
-        Window.Show();
+        Window = Show();
     }
 
-    public MainWindow Window { get; }
+    private MainWindow Show()
+    {
+        Settings settings = Settings.Load();
+        settings.ApplyTheme(Application.Current!);
+        MainWindow window = new(settings, folder) { Width = 1100, Height = 800 };
+        window.Show();
+        return window;
+    }
+
+    public MainWindow Window { get; private set; }
+
+    /// <summary>Closes the window and opens another on the same folder, as quitting and starting again does.</summary>
+    public async Task Reopen()
+    {
+        Window.Close();
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        Window = Show();
+        Window.Restore(new Nibbles.Core.State.Session());
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+    }
 
     /// <summary>A window with a file of this text open in it, its editor drawn.</summary>
     public static async Task<Rig> Open(string name, string text)

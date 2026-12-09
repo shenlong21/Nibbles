@@ -1,24 +1,58 @@
+using System.Security.Cryptography;
+using System.Text;
+using Nibbles.Core.State;
+
 namespace Nibbles.Core.Files;
 
-/// <summary>Where an unsaved, untitled file lives while it is open: a file of its own in a folder of the run's, under the
-/// system's temporary folder, so that everything which asks a tab for its file (saving, colours, the language servers) goes on
-/// asking. It is the person's text until they choose where to keep it; it does not outlast the window.</summary>
+/// <summary>Where the unsaved, untitled files of a folder live: a file each in the data folder, in a folder of the workspace's
+/// own, so that everything which asks a tab for its file (saving, colours, the language servers) goes on asking, and so that
+/// they are there again when the workspace is opened, as in VS Code and Zed. They are the person's text until they choose where
+/// to keep it.</summary>
 public static class Scratch
 {
-    /// <summary>The run's folder, named once and made whenever a file is made in it, since <see cref="Clear"/> may have
-    /// taken it away.</summary>
-    private static readonly Lazy<string> Folder = new(() => Path.Combine(Path.GetTempPath(), $"nibbles-untitled-{Guid.NewGuid():N}"));
+    private const string Prefix = "Untitled-";
+    private const string Extension = ".txt";
 
     /// <summary>The name an untitled file shows, as "Untitled-1".</summary>
-    public static string NameOf(int number) => $"Untitled-{number}";
+    public static string NameOf(int number) => $"{Prefix}{number}";
 
-    /// <summary>The file for the untitled file of this number, empty.</summary>
-    public static string Create(int number)
+    /// <summary>The folder that holds the untitled files of this workspace: named by a short hash of the workspace's path, which
+    /// is compared as paths are (<see cref="Paths.Key"/>).</summary>
+    public static string FolderOf(string workspace)
     {
-        Directory.CreateDirectory(Folder.Value);
-        string path = Path.Combine(Folder.Value, $"{NameOf(number)}.txt");
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(Paths.Key(workspace)));
+        return DataFolder.Of(Path.Combine("untitled", Convert.ToHexString(hash, 0, 8).ToLowerInvariant()));
+    }
+
+    /// <summary>The file for the untitled file of this number in this workspace, empty.</summary>
+    public static string Create(string workspace, int number)
+    {
+        string folder = FolderOf(workspace);
+        Directory.CreateDirectory(folder);
+        string path = Path.Combine(folder, $"{NameOf(number)}{Extension}");
         AtomicFile.Write(path, ReadOnlySpan<byte>.Empty);
         return path;
+    }
+
+    /// <summary>The untitled files this workspace was left with, by number.</summary>
+    public static IReadOnlyList<(int Number, string Path)> Existing(string workspace)
+    {
+        string folder = FolderOf(workspace);
+        if (!Directory.Exists(folder))
+        {
+            return [];
+        }
+        List<(int, string)> found = [];
+        foreach (string path in Directory.EnumerateFiles(folder, $"{Prefix}*{Extension}"))
+        {
+            string name = System.IO.Path.GetFileNameWithoutExtension(path);
+            if (int.TryParse(name.AsSpan(Prefix.Length), out int number) && number > 0)
+            {
+                found.Add((number, path));
+            }
+        }
+        found.Sort((a, b) => a.Item1.CompareTo(b.Item1));
+        return found;
     }
 
     /// <summary>Lets an untitled file go.</summary>
@@ -30,24 +64,7 @@ public static class Scratch
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
         {
-            // In the temporary folder, which the system clears.
-        }
-    }
-
-    /// <summary>Lets the run's folder go, as the window ends.</summary>
-    public static void Clear()
-    {
-        if (!Folder.IsValueCreated)
-        {
-            return;
-        }
-        try
-        {
-            Directory.Delete(Folder.Value, recursive: true);
-        }
-        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
-        {
-            // In use, or already gone.
+            // Another window may hold it; it is only a scratch file.
         }
     }
 }

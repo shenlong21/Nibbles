@@ -9,6 +9,9 @@ internal interface ITabsHost
     /// <summary>The window a dialog belongs to.</summary>
     Window Owner { get; }
 
+    /// <summary>The folder being worked in, which an untitled file belongs to and a save starts from.</summary>
+    string Folder { get; }
+
     /// <summary>The editor's text size, which a new editor takes.</summary>
     double FontSize { get; }
 

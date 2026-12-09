@@ -401,24 +401,11 @@ internal sealed partial class MainWindow : Window
 
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
-        if (tabBar.HasUntitledText)
-        {
-            // Each untitled file with text is asked about; the window closes again once they are settled.
-            e.Cancel = true;
-            if (await tabBar.ResolveUntitledAsync())
-            {
-                Close();
-            }
-            else
-            {
-                updates.StayedOpen();
-            }
-            return;
-        }
         if (tabBar.CanLeave())
         {
             RememberSession();
-            tabBar.DiscardUntitled();
+            // Untitled files with text stay, and are there when the folder is opened again; nothing is asked.
+            tabBar.LeaveUntitled();
             return;
         }
         e.Cancel = true;

@@ -114,12 +114,42 @@ internal sealed class TabsController
         {
             number++;
         }
-        EditorTab tab = EditorTab.OpenUntitled(number, host.FontSize);
+        EditorTab tab = EditorTab.OpenUntitled(host.Folder, number, host.FontSize);
         host.Configure(tab);
         tabs.Add(tab);
         host.Opened(tab);
         strip.SelectedItem = tab;
         tab.Focus();
+    }
+
+    /// <summary>Opens again the untitled files this folder was left with; one that was left empty is let go.</summary>
+    public void RestoreUntitled()
+    {
+        foreach ((int number, string path) in Scratch.Existing(host.Folder))
+        {
+            if (Editors().Any(open => open.UntitledNumber == number))
+            {
+                continue;
+            }
+            EditorTab tab;
+            try
+            {
+                tab = EditorTab.OpenUntitled(host.Folder, number, host.FontSize, path);
+            }
+            catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                host.Say($"Could not open {Scratch.NameOf(number)}: {failed.Message}");
+                continue;
+            }
+            if (!tab.HasText)
+            {
+                tab.Abandon();
+                continue;
+            }
+            host.Configure(tab);
+            tabs.Add(tab);
+            host.Opened(tab);
+        }
     }
 
     /// <summary>Asks where an untitled file is to be kept and keeps it there, in its place in the bar; false where it was not
@@ -133,6 +163,10 @@ internal sealed class TabsController
         untitled.Save();
         try
         {
+            if (Path.GetDirectoryName(path) is { Length: > 0 } parent)
+            {
+                Directory.CreateDirectory(parent);
+            }
             AtomicFile.Write(path, File.ReadAllBytes(untitled.Path));
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
@@ -158,30 +192,6 @@ internal sealed class TabsController
         return true;
     }
 
-    /// <summary>Whether an untitled file holds text.</summary>
-    public bool HasUntitledText => Editors().Any(tab => tab.IsUntitled && tab.HasText);
-
-    /// <summary>Settles every untitled file before the window ends: an empty one goes, one with text is asked about, in front;
-    /// false where the person gave up, which leaves the window open.</summary>
-    public async Task<bool> ResolveUntitledAsync()
-    {
-        foreach (EditorTab tab in Editors().Where(tab => tab.IsUntitled).ToList())
-        {
-            if (tab.HasText)
-            {
-                strip.SelectedItem = tab;
-                if (!await AskAboutAsync(tab))
-                {
-                    return false;
-                }
-            }
-            else
-            {
-                Remove(tab);
-            }
-        }
-        return true;
-    }
 
     /// <summary>Whether an untitled file with text may go: saved where the person says, or let go.</summary>
     private async Task<bool> AskAboutAsync(EditorTab tab)
@@ -198,14 +208,14 @@ internal sealed class TabsController
         }
     }
 
-    /// <summary>Lets the untitled files' folder go, as the window ends.</summary>
-    public void DiscardUntitled()
+    /// <summary>Settles the untitled files as the window ends or leaves the folder: one with text stays as it was last written,
+    /// for the folder's next opening, and an empty one is let go. Nothing is asked.</summary>
+    public void LeaveUntitled()
     {
         foreach (EditorTab tab in Editors().Where(tab => tab.IsUntitled).ToList())
         {
-            tab.Abandon();
+            tab.Abandon(keepUntitled: tab.HasText);
         }
-        Scratch.Clear();
     }
 
     /// <summary>Puts a tab in front, adding it first if it is not open.</summary>
@@ -328,8 +338,10 @@ internal sealed class TabsController
     /// <summary>Takes every tab away, and what was closed, for another folder.</summary>
     public void Clear()
     {
-        // An untitled file belongs to no folder: it stays.
-        foreach (ITab tab in tabs.Where(tab => tab is not EditorTab { IsUntitled: true }).ToList())
+        // An untitled file belongs to the folder it was made in: it is kept there, and comes back with the folder.
+        SaveAll();
+        LeaveUntitled();
+        foreach (ITab tab in tabs.ToList())
         {
             tabs.Remove(tab);
         }

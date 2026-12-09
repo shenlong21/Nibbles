@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Nibbles.Core.Files;
 
 namespace Nibbles.Ui;
 
@@ -20,6 +21,49 @@ public static class Dialogs
             box.SelectionStart = 0;
             int dot = value.LastIndexOf('.');
             box.SelectionEnd = dot > 0 ? dot : value.Length;
+        };
+        return dialog.ShowDialog<string?>(owner);
+    }
+
+    /// <summary>Asks where to keep a file, typed: the box starts at <paramref name="start"/> (the folder), what is typed is read by
+    /// <paramref name="place"/>, whose note is shown under it as it changes, and Enter keeps the file there. A file that is there
+    /// already is replaced only on a second Enter. Null when cancelled.</summary>
+    public static Task<string?> SavePathAsync(Window owner, string title, string start, Func<string, SavePlace> place)
+    {
+        TextBox box = new() { Text = start };
+        TextBlock note = new() { Classes = { StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap };
+        DialogWindow dialog = new(title, PopupFrame.Wide);
+        string? replacing = null;
+        void Show()
+        {
+            note.Text = place(box.Text ?? string.Empty).Note;
+            replacing = null;
+        }
+        Button ok = Buttons.Default("Save", () =>
+        {
+            SavePlace where = place(box.Text ?? string.Empty);
+            if (where.Path is not { } path)
+            {
+                note.Text = where.Note;
+            }
+            else if (where.Replaces && !Paths.Same(replacing, path))
+            {
+                replacing = path;
+                note.Text = $"{Path.GetFileName(path)} is there already. Save again to replace it.";
+            }
+            else
+            {
+                dialog.Close(path);
+            }
+        });
+        box.TextChanged += (_, _) => Show();
+        Show();
+        StackPanel body = new() { Spacing = Gaps.Normal, Children = { box, note } };
+        dialog.Content = Layout(dialog, body, ok);
+        dialog.Opened += (_, _) =>
+        {
+            box.Focus();
+            box.CaretIndex = box.Text?.Length ?? 0;
         };
         return dialog.ShowDialog<string?>(owner);
     }

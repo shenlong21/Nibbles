@@ -348,10 +348,11 @@ public sealed partial class EditorTab : ITab
         return new EditorTab(file, text, fontSize);
     }
 
-    /// <summary>An empty untitled file.</summary>
-    public static EditorTab OpenUntitled(int number, double fontSize)
+    /// <summary>An untitled file of this workspace: a new, empty one, or one left by the last run where <paramref name="existing"/>
+    /// names its scratch file.</summary>
+    public static EditorTab OpenUntitled(string workspace, int number, double fontSize, string? existing = null)
     {
-        (TextFile file, string text) = TextFile.Load(Scratch.Create(number));
+        (TextFile file, string text) = TextFile.Load(existing ?? Scratch.Create(workspace, number));
         return new EditorTab(file, text, fontSize) { UntitledNumber = number };
     }
 
@@ -502,13 +503,14 @@ public sealed partial class EditorTab : ITab
         return !Dirty;
     }
 
-    /// <summary>Stops autosaving, for a tab whose file is going away.</summary>
-    public void Abandon()
+    /// <summary>Stops autosaving, for a tab whose file is going away; an untitled file's text goes with it unless
+    /// <paramref name="keepUntitled"/> says it is only leaving the window, to be there when the workspace is opened again.</summary>
+    public void Abandon(bool keepUntitled = false)
     {
         autosave.Stop();
         language?.Dispose();
         Dirty = false;
-        if (IsUntitled)
+        if (IsUntitled && !keepUntitled)
         {
             Scratch.Delete(file.Path);
         }
