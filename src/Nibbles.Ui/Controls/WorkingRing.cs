@@ -18,7 +18,14 @@ public sealed class WorkingRing : Arc
     /// <summary>How much of the ring is drawn: three quarters, so its turning shows.</summary>
     private const double Drawn = Turn * 3 / 4;
 
-    private static readonly Animation Turning = new()
+    /// <summary>The turning, as a style of the ring's own: a looping animation is run by a style, and ends as the style leaves
+    /// (Avalonia refuses <c>RunAsync</c> on one, which waits for an end it has not).</summary>
+    private static Style Turning() => new(selector => selector.OfType<WorkingRing>())
+    {
+        Animations = { Turn360 },
+    };
+
+    private static readonly Animation Turn360 = new()
     {
         Duration = Timing.Turn,
         IterationCount = IterationCount.Infinite,
@@ -29,7 +36,7 @@ public sealed class WorkingRing : Arc
         },
     };
 
-    private CancellationTokenSource? turning;
+    private Style? turning;
 
     public WorkingRing()
     {
@@ -66,12 +73,15 @@ public sealed class WorkingRing : Arc
 
     private void Spin(bool on)
     {
-        turning?.Cancel();
-        turning = null;
+        if (turning is not null)
+        {
+            Styles.Remove(turning);
+            turning = null;
+        }
         if (on)
         {
-            turning = new CancellationTokenSource();
-            _ = Turning.RunAsync(this, turning.Token);
+            turning = Turning();
+            Styles.Add(turning);
         }
     }
 }

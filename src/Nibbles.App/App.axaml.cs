@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using Nibbles.App.Crashes;
 using Nibbles.App.Shell;
 using Nibbles.Core.State;
 using Passenger.Core;
@@ -18,6 +19,7 @@ internal sealed class App : Application
         // only by what the app gives it here: without it a paste throws and ends the window. Before the desktop check so
         // the headless windows of the tests have it too.
         BackgroundWork.Install(work => Dispatcher.UIThread.Post(work));
+        CrashHandler.Install();
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             Themes.Load();
@@ -52,6 +54,11 @@ internal sealed class App : Application
                 window.OpenFile(given!);
             }
             window.StartUpdates();
+            CrashHandler.GoOnAfterUiErrors(window.SayError);
+            if (CrashLog.TakeUnexpectedEnd())
+            {
+                window.SayError($"Nibbles closed unexpectedly last time; the details are in {CrashLog.Path}");
+            }
             desktop.MainWindow = window;
         }
         base.OnFrameworkInitializationCompleted();

@@ -30,6 +30,25 @@ turned on and off; themes' own fonts where installed (only Cascadia was); menus,
 dragging the dividers of a split side or panel; dragging a terminal out and back with the panel split; light variants of
 most themes by eye; Linux.
 
+## Stability week: paste crash and crash log (branch `fix-paste-crash`)
+
+Only bug fixes and stability until the owner says otherwise (one feature is allowed first: an unsaved file from Ctrl+N or
+a double click on the tab bar, no restart survival).
+
+- **Paste ended the window** (found 2026-12-09 in the Windows Event Log): the app never called `BackgroundWork.Install`, so
+  Ctrl+V threw in the editor. Fixed in `App`; `PasteTests` fails without it.
+- **Crash log:** `Core/State/CrashLog` writes `crash.log` in the data folder (`%APPDATA%\Nibbles` on Windows,
+  `~/.config/Nibbles` on Linux; the older half moves to `crash.old.log` past 256 KB). `App/Crashes/CrashHandler` sends it
+  the process's unhandled errors, unobserved tasks and `UnawaitedWork`, and goes on after a UI thread's error (an `async void`
+  method's) with a line in the status bar; an error that ends the process is told at the next start.
+- The log at once showed a fault nobody had seen: `WorkingRing` ran its looping animation with `RunAsync`, which Avalonia
+  refuses ("Looping animations must not use the Run method"), 50 times in one test run. It is now a style of the ring's own, as
+  Avalonia's docs have looping animations; `WorkingRingTests` holds that it turns and stops. (Whether the old ring turned
+  on screen was not found out: the test passed on the old code too.)
+- Checked headless: unit tests of the log; a UI-thread error logged, told, and the window kept.
+- **Not checked:** a real crash ending the process and the next start's line; the status line by eye; Linux. The log holds an
+  exception whole, so a secret in a message would be in it (nothing masks it yet).
+
 ## Updates and the 0.1.1 release (2026-12-08)
 
 An installer for Windows and a self-update, modelled on Passenger's (`docs/passenger-decisions.md`). The code is in
@@ -180,7 +199,7 @@ Explorer, Source Control and Connections are built from the same parts, after Pa
   picture of the Explorer's menu.
 - **Not yet checked:** by hand in a real window, Linux (Delete there too), the terminal's Select All, Find in Folder,
   Add to `.gitignore` from the Explorer, Maximise Bottom Panel, the menu bar's new items and the two web pages.
-- Not built: comparing two files, saying why a menu item is greyed, and opening a log (Nibbles writes none).
+- Not built: comparing two files, saying why a menu item is greyed, and opening a log (Nibbles writes `crash.log` now; no menu item opens it).
 
 ## Project and branch drop-downs (merged 2026-12-08)
 

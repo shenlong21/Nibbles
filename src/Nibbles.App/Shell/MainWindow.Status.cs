@@ -38,6 +38,10 @@ internal sealed partial class MainWindow
 
     private void StartStatus() => Empty.Chosen += OnWelcome;
 
+    /// <summary>What the status bar says of an error nothing expected, which the window went on after
+    /// (<see cref="Crashes.CrashHandler"/>).</summary>
+    internal void SayError(string text) => StatusBar.Said = text;
+
     private void OnWelcome(string choice)
     {
         switch (choice)
