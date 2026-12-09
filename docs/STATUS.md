@@ -7,23 +7,28 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
 
 ## Now
 
-- **Stability week:** only fixes and stability until the owner says otherwise.
+- **A release** of what `main` holds, before anything new (the owner's order, 2026-12-10).
 
 ## Next, in order
 
-1. **The foundations backlog** in `reference/audit-2026-12-08.md` (local only: it lists unfixed faults of a released build,
+The owner's order (2026-12-10): the release, then the differences from Passenger, then the fixes, then more languages.
+
+1. **The differences from Passenger:** the features (`docs/passenger-features.md`) and the window's parts and behaviour
+   (`docs/passenger-diff.md`), both compared afresh on 2026-12-10.
+2. **The foundations backlog** in `reference/audit-2026-12-08.md` (local only: it lists unfixed faults of a released build,
    so it stays out of the repository). Its order: safety first (a save on Linux keeps the file's mode and links; a file with
    a byte order mark and a bad byte must not crash; a garbled language server message ends the server, not hangs it;
    terminal links), then one locked state store for settings and session and one starter for programs, then rules for
    background work and lock files, then everyday edges, then trusting a folder. Mark each done in that file.
-2. **0.1.2** with those fixes and a Linux AppImage that updates itself through Velopack (the package script and release
-   workflow make it; `VelopackUpdater` takes Linux; whether it needs FUSE is to be checked). Update an installed 0.1.1 to it
-   first. Release only when told.
-3. **The themes in the running app:** nobody has used them by hand yet; then a **theme gallery** (one window with every
+3. **The release after the fixes,** with a Linux AppImage that updates itself through Velopack (the package script and
+   release workflow make it; `VelopackUpdater` takes Linux; whether it needs FUSE is to be checked). Update the installed
+   release before it to it first. Release only when told.
+4. **More languages** (`REQUIREMENTS.md`, Later 3 and 4): Python, then C# and Java once a folder can be trusted.
+5. **The themes in the running app:** nobody has used them by hand yet; then a **theme gallery** (one window with every
    control and state) to judge a theme at once.
-4. **A polish pass against the references,** screen by screen, with reference screenshots at 100% scale; the contrast
+6. **A polish pass against the references,** screen by screen, with reference screenshots at 100% scale; the contrast
    complaints and the light variants.
-5. **Check by hand what was never seen:** Linux (terminal, scripts, Git, language servers, ssh, the keyring prompt), the
+7. **Check by hand what was never seen:** Linux (terminal, scripts, Git, language servers, ssh, the keyring prompt), the
    Setup.exe and an update from GitHub's releases, menus and dialogs in the new shapes, a real crash and the next start's
    line, two windows on one folder with untitled files.
 

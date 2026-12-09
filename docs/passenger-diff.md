@@ -1,95 +1,126 @@
-# Nibbles against Passenger: component by component
+# Nibbles against Passenger: the window, part by part
 
-Passenger's values are read from its source (`src/Passenger.App/Theme/Tokens.axaml`, `Shell.axaml`, `ListRow.cs`, `RowIcon.cs`,
-`FieldInsets.cs`, MIT) and checked against its running window. Nibbles' are from `src/Nibbles.Ui/Design` and `Styles.axaml`.
-A row is closed when the same state has been looked at in both windows; "done" says when and what was seen.
+Compared afresh on 2026-12-10, at Passenger `a5b028d48` (0.5.2), not from the earlier study (that one is in Git:
+`git show d28406b:docs/passenger-diff.md`). The features are compared in `passenger-features.md`; this file is the
+window's parts, how they look and what they do.
 
-## The base numbers
+**How it was made:** Passenger's pictures of its own window (`site/images/*-dark.webp`: Explorer, Commit and Git, Find in
+Files, Usages), its docking and theme source (`Docking/`, `ToolWindows/`, `Theme/Shell.axaml`, `Theme/ControlThemes.axaml`,
+`DockingWords.resx`), against Nibbles' window-test pictures (`Rig.Shot`, taken 2026-12-09 on `main`) and its source.
+Nothing was driven by hand. Passenger's pictures are of its dark theme on macOS; Nibbles' are mostly of its light one,
+so colours are not compared here, only shapes, parts and behaviour.
 
-| | Passenger | Nibbles |
-|---|---|---|
-| Control height (button, field) | 28 | 28 |
-| Control radius | 6 | 6 |
-| Tool radius (toolbar, stripe, widget, segment) | 8 | 8 |
-| Popup and card radius | 10 | 10 |
-| Panel header, tab strip | 38, 38 | 38, 38 |
-| Status bar, its items | 26, 22 | 26, 22 |
-| List row | 24 | 24 |
-| Icons | 16 beside words, 14 in a row, 12 in the status bar, 10 chevron | 16, 14, 12, 10 |
-| Text | 13 body, 12 caption and status, 14 panel title, 11 badge | 13, 12, 12, 13 |
-| Gap scale | Hair, Tight, Small, Normal, Wide, Group... | the same names and steps |
+**Marks:** ✓ the same · ≈ close, a difference named · ✗ Nibbles lacks it · ◇ decided otherwise
+(`passenger-decisions.md`, its number). **Size:** S a few hours, M a day or two, L more.
 
-## Component by component
+## 1. Tool windows (every panel)
 
-| Component | Passenger | Nibbles | Change |
-|---|---|---|---|
-| Title bar | 40; its buttons are 28 high, centred, radius 8, 2 apart; a widget (project, branch) has 8 side padding, 10 chevron 6 away | 40; flat buttons stretch the whole bar, radius 4 | done 2026-12-02: measured equal to Passenger (positions and sizes of every button) |
-| Window buttons | 46 wide, no radius, 10 glyph | 46 wide, 10 glyph | same |
-| Left icon strip | 40 wide; button 30x30, radius 8, 4 apart, 5 in from the edge; a rule between groups, 12 margin | 40 wide; button 30, radius 8 | done 2026-12-04: button 30, radius 8; the side panel's views (Explorer, Git, Connections) at its top, the bottom panel's (Problems, Terminal) at its foot, as Passenger's left stripe |
-| Tool window header | 38 high; title 14 text, 14 in from the left; buttons 28, 2 apart, 6 from the edge | 32 high; title 13 | done 2026-12-02: header 38, title 14, 14 in; the Git and Connections headers' buttons are `ToolButton`s, 28, 2 apart, 6 from the edge (checked 2026-12-04) |
-| View switch ("Solution") | a 28 high widget beside the title, 8 away | none | open: no Nibbles view has a choice to switch (the Git switcher went with the VS Code layout); add with the first one that does |
-| Filter field | 28 high, radius 6, padding 8,4,6,4, 6 in from the edges, search icon 14 | 30 high | done 2026-12-02: 28 field in a 32 row with a line under it |
-| Tree row | 24, padding 6, radius 6, list padding 4,0, indent 16, selected is a whole-row wash | 24; a transparent border that turns accent on selection | done 2026-12-02: own row template (Fluent sets its margins on the template), 4 at the edges, 24 rows, chevron slot 16, icon 2 on, text 38 from the row start, rounded wash, chosen mark inset 6 |
-| Editor tab strip | 38 high, 6 padding at the start | 38 | done |
-| Editor tab | a pill: margin 2,5; padding 10,0,6,0; radius 7; a faint shadow; a 3 high chosen mark along the open tab's foot, in from the corners by the radius | rounded above, square below, an accent underline | done 2026-12-02: pill, shadow, inset mark (the first reading of this row said "no underline", which was wrong) |
-| Status bar | 26 high, 12 in from the sides, items 22 high, padding 6, radius 6, text 12, 16 between groups, the right items reach 6 into their neighbours | 26 high, items 22 (`StatusItem`) | done |
-| Button | min 28, padding 12,0, radius 6, 1 border | min 28 | done |
-| Text field | min 28, padding 8,4,6,4, radius 6 | min 28 | done |
-| Menu item | row 24, margin 4,0, radius 6, padding 12,2,12,4; a menu has 12 of room for its shadow | radius 6; no shadow (known wrong) | done 2026-12-02: row 24, margin 4,0, radius 6, padding 12,2,12,4, frame with 12,12,12,20 of room, list padding 0,4, separators in the edge colour. Not seen: the shadow on a real desktop, and a submenu opening beside its item (Passenger moves it with MenuShadow) |
-| Popup, card | radius 10; border 1,3,1,1 with a blue-to-teal crown along the top; shadow `0 6 20` | radius 10; plain border; card shadow | done 2026-12-02: edge 1,3,1,1 in the theme's blue-to-teal crown (Passenger theme only; others a plain edge), shadow `0 6 20` from the palette, radius 10, on the palette and the hover cards |
-| Dialog footer | padding 16,10; buttons 8 apart, at least 80 wide | edges 20 | done 2026-12-02: a bar across the window on the frame's ground, padding 16,10, buttons 8 apart and at least 80 wide, the page 16 in (every Nibbles dialog goes through `Dialogs.WithFooter`); looked at in Settings only |
-| Welcome screen | page 920 wide, margin 32,32,32,20; mark 64; title 28; action tiles 76 high, radius 10, padding 12 | monogram 72, a list, not tiles | done 2026-12-02: hero with the 64 mark, 28 title and a line under it; tiles 76 high with the icon on a 40 chip, hint 12, 12 apart, evened across the width as Passenger does; recent rows 44 high with the initials; colours from the palette (tile, tileBorder, chip, chipIcon). Not seen: the recent list, which was empty, and a narrow window; Passenger's search box over the recent list is not added |
-| Markdown | text 14, line 21; headings 20, 17, 14 | the same, scaled with the editor's size (`TextSizes.Prose`, `HeadingOne`, `HeadingTwo`) | done 2026-12-04: sizes and leading from Passenger's values; code blocks in a box of the field's edge on the editor's ground, tables framed and rounded with rules between cells and the header row on the hover's tint, quotes on a bar of the rules' colour, as Passenger's. Looked at in light and dark |
-| Completion list, tips | a framed list of 24 rows: a 16 kind badge (a letter on its kind's code colour), the name in the code font, the server's detail at the end; the documentation in a card beside it | the same: `KindBadges` (Core) maps the server's kind, `Tags.Kind` draws it, the list box takes `popup` and `rows`, the card is an `InfoCard` | done 2026-12-04: looked at with PowerShell's list in light and dark. A long signature in the card is cut, not wrapped (the InfoCard's code boxes, as a hover's) |
-| Light and Dracula variants | Passenger Light | made from the palettes; Passenger's light fixes its text, icon, hover, chosen row and mark, chosen stripe button and text selection to Passenger Light's values (`override`) | Passenger Light done 2026-12-04: its brushes compared with Passenger's light tokens and looked at. Dracula open |
+| Part | Passenger | Nibbles | | Size |
+|---|---|---|---|---|
+| Header | Title, the window's own buttons, **⋮ Options** and **— Hide** at the end | Title, own buttons, Hide | ≈ no Options | |
+| **Options menu** (⋮, or a right click on the window's tab or stripe button) | The window's own items, then **View Mode** (Dock, Float, Window, Editor Tab), **Move to** (Left Top, Left Bottom, Right Top, Right Bottom, Bottom Left, Bottom Right), **Maximize** or Restore Size, then Dock, Hide or Auto Hide, Close | None | ✗ | M for Move to, Maximize and Hide; ◇ 14 for Float, Window and dragging |
+| Move a window to another place | Move to, or drag its header, tab or stripe button; the place lights up where it will drop | The theme's layout alone places it | ✗ Move to; ◇ 14 drag | M |
+| Kept arrangement | The person's own, merged across windows, over any theme's | The theme's | ✗ follows from Move to | S with it |
+| Double-click a header | Maximizes the window, again restores it | Nothing | ✗ | S |
+| Maximize any window | Any place, from Options or the double-click | The bottom panel only, from the menu | ≈ | S |
+| The window that has the keys | Its header carries the chosen mark (Passenger's blue line over the Git window) | Not marked | ✗ | S |
+| Several windows in one place | Tabs with their names along the place's foot, those without room behind a ⌄ list | One at a time, switched from the stripe | ✗ | M |
+| Expand All, Collapse All | In the header of every window with a tree | Collapse in the Explorer only | ≈ | S |
+| Narrow header | Gives way in order: what follows the title, then Hide and Close (into Options), then the title down to a few letters | The same order without Options | ✓ | |
+| Header buttons | 28, 2 apart, 6 from the edge; ⋮ is vertical | The same sizes; Source Control's menu is a horizontal ··· | ≈ use ⋮ | S |
+| Tabs inside a window (Changes, Stashes; a search's) | Name, the open one underlined in the accent, × on the open tab and under the pointer, middle-click closes | The same (`PanelTabs`) | ✓ | |
+| A window's filter field | In its bar, Down moves into the list, Enter opens the row; a funnel for sort and filter where a list has choices | Filter fields (`SearchBox`), no funnel | ≈ | S |
+| An empty window | Words in the middle and, under them, links that would fill it (Create Git Repository) | `EmptyState` with words | ≈ check the links | S |
 
-The Git view follows VS Code's Source Control view, not Passenger's (the owner's choice, with two screenshots of VS Code as the reference): the message box (one line, an accent ring when it has the keys) and a full-width Commit button at the top; Staged Changes, Changes and Stashes as sections that fold, each with its count in a round badge; 22 high square rows made of the file's icon, its name, its folder set back and its status letter, the button that stages a file showing under the pointer; the header holds Commit, Refresh and a menu (Pull, Push, Fetch, Stash Changes). The "Git" switcher and the Stash pane are gone, and the stashes are a section. Not in it, as Nibbles has no such thing: discard changes, open file on a row, the split button beside Commit, the Repositories and Graph sections, a tree view of the changes. Looked at on a scratch repo with a staged, a changed and a new file; not seen: a stash, the hover buttons, a long folder path, the light theme.
+## 2. The stripes
 
-## Shared pieces, as Passenger's
+| Part | Passenger | Nibbles | | Size |
+|---|---|---|---|---|
+| Where | Down both the left and the right edge, groups parted by a rule, ⋮ for More Tool Windows | Down the left edge only; the right where a theme puts windows there | ≈ | |
+| Chosen button | A rounded tile in the accent's wash, a bar at its left | A bar at its left; the tile is fainter | ≈ look at both in one theme | S |
+| Right click | A list of the place's windows to take off the stripe or put back | Nothing | ✗ | S |
+| Drag a button | Moves its window to another stripe or place | Nothing | ◇ 14 | |
 
-Where Passenger has one piece that every view takes, Nibbles now has the same, and a rule test refuses a hand-made copy.
+## 3. Lists and trees (Explorer, Git, Problems, Find, Structure, History)
 
-| Passenger | Nibbles | Held by |
-|---|---|---|
-| `SearchBox` (the magnifier, the search style) | `SearchBox.Of`, `SearchBox.InPopup` | `SearchFieldsAreMadeOnlyBySearchBox` |
-| A search's option toggles (case, whole word, regex), with their keys | `OptionToggles` | |
-| `ListRow` (row height, insets, the detail at the end) | `ListRow` | |
-| A list's keys and clicks (Enter, F2, Delete, a click, a double click; a search field moving the list) | `ListKeys`, `ListActs` | `ListsHearClicksOnlyThroughListKeys` |
-| Menus (an item with its keys, a toggle, a submenu, a row's Rename and Delete; the value in force ticked) | `ListMenus`, `MenuChoice` | `MenuItemsAreMadeOnlyByListMenus` |
-| `Tags` (count, initials, key chip) | `Tags` | `BadgesAreMadeOnlyByTags` |
-| `TypeRamp` (text roles) | the classes `caption`, `small`, `muted`, `strong`, `paneTitle`, `code` | `WordsTakeTheirRoleByClass` |
-| The action registry (one command: menu, palette, keys) | `AppAction`, the window's `Actions`, `KeyWords` | `KeyWordsTests` |
-| `PopupHost` (one popup at a time over the window) | `PopupLayer`: the palette, Go to File, Find in Files | |
-| `WorkingRing` | `WorkingRing` (Find in Files while it searches) | |
-| `StatusBar` (the words at the left, the items at the right) | `StatusBar`: its items declared with `Add`; the words keep 300 before the branch goes, then are cut | `StatusItemsAreDeclaredOnlyByStatusBar` |
-| `ToolbarRow`, `ShrinkingRow` (a bar whose parts give way in turn) | the same: the title bar (the branch's name, then the project's, before Settings and the window's buttons), a tool window's header (its title before its buttons), the terminal's bar (its tabs before its buttons) | `BarsAreMadeOnlyByToolbarRow` |
+| Part | Passenger | Nibbles | | Size |
+|---|---|---|---|---|
+| **The file in front, in the Explorer** | Chosen in the tree whenever its tab is in front, so the tree always shows where you are | Not chosen; only the Locate button finds it | ✗ | S |
+| **A chosen row** | A wash **4 in from each side of the list, rounded 6**, its bar inside the rounding at the left | The wash runs **from edge to edge** of the panel and its bar sits on the panel's edge, so the rounding the style sets (`Radius.Control`) does not show; seen in the Explorer, Find and Problems pictures | ✗ | S, one style in `Styles.axaml` |
+| Row under the pointer | The same rounded, inset shape in the hover colour | Edge to edge | ✗ with the above | S |
+| Row | 24 high, 14 icon, indent 16 | The same | ✓ | |
+| A tree's detail after a name (`4 projects`, `net10.0`, a folder) | Muted, after the name | The same (Git's folder, Find's folder) | ✓ | |
+| Git's change letter | After the name (`M`, `U`) in its colour, name in the colour too | At the row's end | ≈ ◇ follows VS Code (decisions, Git window) | |
+| A row's tick box | Square, the accent filled | The same | ✓ | |
+| Screen readers | Each row named by what it shows | Not checked | ✗ | S |
 
-Not taken yet, as nothing needs them: reused rows for very long lists, and `Segments`.
+## 4. Editor tabs and the editor's frame
 
-## How they differ in structure
+| Part | Passenger | Nibbles | | Size |
+|---|---|---|---|---|
+| Tab | A pill with a faint shadow, the open one's mark along its foot inside the rounding | The same | ✓ | |
+| Tab's right-click menu | Close, Others, All, Left, Right, Unpinned; Pin; Split Right or Down; Move to the Other Group; Open in a New Window; Copy Path; Open In; Reopen Closed | Close, Others, All, to the Right, Pin, Copy Path, Show in Files, Terminal Here, Reopen | ≈ no Left, Unpinned, the splits | S, splits M–L |
+| Tabs without room | A ⌄ list, narrowed by typing | The same | ✓ | |
+| Breadcrumbs | Under the tabs: the file's place in the code, each with its kind's badge (namespace, class, member) | The file's folders | ◇ 21 (no symbols to show then); the server's document symbols now could | M |
+| Scrollbars | A thin rounded thumb over the text, no arrows and no track until the pointer comes (14 in the editor, 10 elsewhere) | Fluent's: arrows at both ends and a grey track always shown, the editor's 16 wide | ✗ | S–M, one control theme |
+| The overview stripe (problems, changes, the caret beside the scrollbar) | Marks inside the thin scrollbar | Marks in the scrollbar's track | ≈ follows from the scrollbar | |
+| Usages and the last author above a declaration | Grey words over the line | None | ◇ inlay hints deferred | |
 
-1. **Passenger has its own controls; Nibbles patches Fluent.** Passenger keeps its own control themes (`ControlThemes.axaml`) and
-   styles a part by a class: `tool`, `widget`, `stripe`, `statusItem`, `tab`, `toolHeader`. Nibbles keeps `FluentTheme` and
-   changes it with selectors on its template parts (`/template/ ContentPresenter`, `Border#PART_LayoutRoot`). So a Nibbles
-   button is still a Fluent button with a few things overridden, and sizes can leak back in from Fluent.
-2. **Passenger's pieces are controls, Nibbles' are panels.** Passenger has `ToolbarRow`, `ShrinkingRow` (items that give way when
-   the window is narrow), `ToolPane`, `Stripe`, `DockHost`, `EditorGroup`, `StatusLine`, `TreeList`, `RowIcon`. Nibbles builds
-   the same places from `Grid`, `DockPanel` and `StackPanel` in `MainWindow.axaml` and code-behind. The same bar therefore
-   exists once in Passenger and as separate hand-built copies in Nibbles (title bar, panel header, terminal bar, strip).
-3. **Passenger names what a thing is; Nibbles names what it is made of.** `Passenger.ToolRadius`, `TabStripHeight`,
-   `ToolHeaderHeight`, `DialogFooterPadding` say where the number is used. Nibbles has the same scale (`Gaps`, `Radii`) but has
-   no `Tool` radius, and `Size.Bar` (32) stands for a header, a tab, a strip button and a form row at once, which is why
-   those cannot be set apart.
-4. **Row and field insets are code constants in Passenger** (`ListRow`, `FieldInsets`, `RowIcon`), used by both code and
-   styles. Nibbles has `Insets` and `Tokens.axaml` instead, which is the same idea; they need the Passenger names and values.
-5. **Colours:** Passenger writes every colour once per variant in `Tokens.axaml`, and a Python tool (`tools/themes.py`) makes the
-   other themes. Nibbles makes them in code (`ThemeBuilder`). Nothing to change; the result is what matters.
+## 5. Popups (palette, Go to File, Find in Files, Usages)
 
-## What follows from this
+| Part | Passenger | Nibbles | | Size |
+|---|---|---|---|---|
+| Frame | Radius 10, the crowned edge, a shadow | The same | ✓ | |
+| Title row | The popup's name and what it found (`Usages of DaysBetweenWatering 4 usages`), a link at the end (`Open in Find Window`) | No title: the field is the top row | ✗ | S |
+| Field | Large, the accent's ring, a hint saying what to type | The same ring; hint `Type a command` | ✓ | |
+| Find in Files | Title, the options, File mask with a tick box, scope tabs (Solution, Project, Directory, Scope), the count, the rows, **a preview of the file under the rows** | Field, options, rows | ≈ no preview, no scopes | M |
+| A row | The match bold, file and line at the end, muted | The same | ✓ | |
+| Keys | Tab stays in the popup | Not held | ✗ | S |
 
-Matching exactly means, in this order:
-1. Add the missing tokens to `Design/` and `Tokens.axaml`: Tool radius 8, control height 28, tool header 38, tab strip 38,
-   status bar 26, status item 22, stripe button 30, tab margin, padding and radius 7, and the row and icon sizes.
-2. Split `Size.Bar` into what it stands for.
-3. Restyle by component, in the order of the table above, and look at each next to Passenger.
-4. Only then think about replacing Fluent's templates with Nibbles' own control themes, which is the larger and riskier change.
+## 6. Title bar
+
+| Part | Passenger | Nibbles | | Size |
+|---|---|---|---|---|
+| Project | Badge with two letters, name, ⌄ | The same | ✓ | |
+| Branch | Branch icon, name, ⌄ | The same ("Version control" with no repository) | ✓ | |
+| Back and Forward | Arrows after the branch | In the menu and keys only | ✗ | S |
+| Search Everywhere | A magnifier at the right | None | ✗ (with Search Everywhere, ask) | S |
+| Run widgets | Configuration, Run, Debug, Profile, Stop | None | ◇ not a .NET IDE | |
+| The menu | The system's on macOS; elsewhere a menu in the bar | ☰ at the left | ✓ | |
+
+## 7. Status bar
+
+| Part | Passenger | Nibbles | | Size |
+|---|---|---|---|---|
+| Left | The file's path as crumbs (`src › Greenhouse.Core › Plant.cs`), then what was last said | The file's name; what was last said | ≈ | S |
+| Branch, changes | Branch; a pencil with the count | Branch; "3 changes" in words | ≈ | S |
+| Problems | A tick when the file has none, the counts when it has | "1 error" in words | ≈ | S |
+| Line and column, line ends, encoding | The same, each a menu | The same | ✓ | |
+| Indentation | `4 spaces, from .editorconfig` (says where it came from) | `4 spaces` | ≈ | S |
+| Language | Its name | The same | ✓ | |
+
+## 8. Menus, tips, dialogs
+
+| Part | Passenger | Nibbles | | Size |
+|---|---|---|---|---|
+| Menu | Rows 24, rounded 6, keys at the end, a shadow | The same without the shadow | ≈ (known) | S |
+| A greyed item | Its tip says why it is greyed | Greyed, no reason | ✗ | S–M |
+| Tips | With the command's keys | The same (`Tips`) | ✓ | |
+| Dialog footer | Buttons in the system's order, stacking when narrow | One order | ◇ 20 | |
+
+## What to do first
+
+All S, and each one is seen on every screen:
+
+1. **The chosen row:** the wash 4 in from each side, rounded, its bar inside (and the hover the same). One style.
+2. **The Explorer follows the file in front.**
+3. **Scrollbars:** thin, rounded, no arrows, the track only under the pointer.
+4. **Tool windows' Options (⋮):** Move to, Maximize, Hide; the right click on a stripe button opens the same; a
+   double-click on a header maximizes. Then keep the person's arrangement over the theme's.
+5. **The focused window's header marked.**
+6. **Popups:** a title row with the count and a link; Tab kept inside.
+7. **Back and Forward in the title bar; the status bar's path crumbs, counts as icons, and where the indentation came
+   from.**
+
+Larger, and to decide: several windows in one place with tabs at its foot (M), Find in Files' preview and scopes (M),
+breadcrumbs with symbols (M), splitting the editor (M–L).
