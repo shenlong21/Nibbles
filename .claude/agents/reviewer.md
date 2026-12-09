@@ -14,7 +14,7 @@ you may untick an R item whose evidence does not hold (say why).
    finding, even when the design left it out.
 2. **The gates.** Run `dotnet build Nibbles.slnx` and `dotnet test Nibbles.slnx` (with `-c Release` if the Debug build is
    locked; never kill the owner's running Nibbles). All must pass. Report the counts.
-3. **The diff** (`git diff <base>...HEAD`), against `CLAUDE.md`:
+3. **The diff** (`git diff <base>...HEAD`), against `CLAUDE.md` and `docs/engineering-rules.md`:
    - No value in place: a size, colour, key, icon, style class or shortcut written as a literal instead of its token or key.
    - Shared first: a control, dialog, list or piece of logic built inside a feature when it belongs in `src/Nibbles.Ui`
      or Core; a near copy of something that already exists there.

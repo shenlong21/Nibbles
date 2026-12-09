@@ -2,15 +2,31 @@
 
 A lightweight IDE for scripts and text files (C#, .NET 10, Avalonia).
 Scope and milestones are in `REQUIREMENTS.md`.
-What is done, what is wrong and what is planned, and how to pick the work up, is in `docs/STATUS.md` (read its Handover section first).
+What is being built and what comes next is in `docs/STATUS.md`; each feature's asks, items and audit in `docs/features/`.
 How the owner wants the work done (asking, branches, releases, the public repository, the owner's machine) is in
 `docs/working-agreement.md`: read it before anything else.
 How the code is put together (projects, feature folders, controllers, the rules that hold them) is in `docs/architecture.md`.
+How code is written (tests, async, errors, dependencies, commits) is in `docs/engineering-rules.md`; what was learned the
+hard way, and how to look at the running app, in `docs/lessons.md`. Read them when the work touches them.
 
 The visual reference is `reference/passenger-look.png` (local only, ignored by Git).
 
 How a request is run (a ledger a feature, the owner's asks kept in their words, refinement and approval before design, the
 `architect`, `worker` and `reviewer` agents, the hooks) is in `docs/features/README.md`: follow it for every feature and fix.
+
+## Working efficiently
+
+- **Find by meaning with Passenger's MCP** (the owner keeps Nibbles open in it): `find_symbol`, `outline`, `definition`,
+  `usages` and `hierarchy` to find code and read only the part needed, instead of whole files; `diagnostics` to check a
+  file; `run`, `app_screenshot`, `app_click`, `app_key` to run and look at the app; `debug_start`, `breakpoint_set`,
+  `debug_evaluate` to debug; `tests_run` for a few tests. Text search is `Grep`; edits are the Edit and Write tools.
+  Avalonia's API and behaviour: ask the `avalonia-docs` MCP before guessing.
+- **Edit with the Edit and Write tools, never with a script.** A script's `\n` and backslashes, and CRLF files, are mangled.
+- **Run the tests you touched while working** (`dotnet test tests/Nibbles.Tests --filter "FullyQualifiedName~UntitledTests"`),
+  and the whole suite (`dotnet test Nibbles.slnx`) once, before a commit that ends the work, and at review.
+- **Brief an agent with paths, not a search:** the ledger, the files it owns, the tests to run, the rule files to read. It
+  starts with nothing; what it must find again costs its whole context.
+- Commit messages are written through a here-document or file (`git commit -F -`), never with backticks in `-m`.
 
 ## Rules
 
@@ -34,7 +50,7 @@ How a request is run (a ledger a feature, the owner's asks kept in their words, 
 3. Write the feature's window test with it (`tests/Nibbles.Tests/Window`), take a picture (`Rig.Shot`) and look at it
    beside the reference: a passing test does not show that a thing is out of line.
 4. Each fault found becomes a test, and a fault that could come again elsewhere a rule test (as `EditorKeyTests` is).
-5. It is done when `docs/STATUS.md` says what was checked and what was not.
+5. It is done when its ledger's audit says what was checked and what was not, and `docs/STATUS.md` lists it as done.
 
 ## Keeping the look alike
 

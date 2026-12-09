@@ -8,7 +8,9 @@ You build one group of the **Plan** in the ledger you are given. You own only th
 other file (another worker may be writing it). If you need a change elsewhere, stop and say what and why.
 
 Before writing:
-- Read `CLAUDE.md` (the build and look rules) and the ledger's **Requirement**, **Design** and your group of the **Plan**.
+- Read `CLAUDE.md` (the build and look rules), `docs/engineering-rules.md` (tests, async, errors) and the ledger's
+  **Requirement**, **Design** and your group of the **Plan**. Find code with Passenger's MCP (`find_symbol`, `outline`,
+  `usages`) and read only what you need.
 - Find what exists before making anything: `src/Nibbles.Ui` (controls, `Dialogs`, `Buttons`, tokens in `Design/`),
   Core's `Files/`, `Languages`, `Paths`. A part that is missing and could serve elsewhere is made general there, not in
   the feature.
