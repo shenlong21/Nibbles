@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Nibbles.App.Shell;
 using Nibbles.Core.State;
+using Passenger.Core;
 
 namespace Nibbles.App;
 
@@ -12,6 +14,10 @@ internal sealed class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        // The editor's own work (a paste reads the clipboard) is held through BackgroundWork, which lands on the UI thread
+        // only by what the app gives it here: without it a paste throws and ends the window. Before the desktop check so
+        // the headless windows of the tests have it too.
+        BackgroundWork.Install(work => Dispatcher.UIThread.Post(work));
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             Themes.Load();
