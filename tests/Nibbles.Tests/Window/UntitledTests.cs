@@ -186,6 +186,41 @@ public sealed class UntitledTests
     });
 
     [Fact]
+    public Task The_Save_As_box_lists_what_is_after_a_separator_and_Tab_completes_it() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "kept\n");
+        Directory.CreateDirectory(rig.PathOf("scripts"));
+        File.WriteAllText(rig.PathOf(Path.Combine("scripts", "deploy.sh")), "");
+        await NewUntitled(rig);
+        await rig.Type("echo hi");
+
+        await rig.Press(PhysicalKey.S, RawInputModifiers.Control);
+        Avalonia.Controls.Window dialog = await Dialog(rig);
+        ListBox list = dialog.GetVisualDescendants().OfType<ListBox>().Single();
+        Assert.True(list.IsVisible);
+        Assert.Equal(["scripts" + Path.DirectorySeparatorChar, "a.txt"], list.Items.OfType<TextBlock>().Select(item => item.Text));
+        Rig.Shot(dialog, "untitled-save-as-list");
+
+        dialog.KeyTextInput("scr");
+        dialog.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        TextBox box = dialog.GetVisualDescendants().OfType<TextBox>().Single();
+        Assert.EndsWith("scripts" + Path.DirectorySeparatorChar, box.Text);
+        Assert.Equal(["deploy.sh"], list.Items.OfType<TextBlock>().Select(item => item.Text));
+
+        dialog.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
+        dialog.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        Assert.EndsWith("deploy.sh", box.Text);
+        dialog.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        string chosen = rig.PathOf(Path.Combine("scripts", "deploy.sh"));
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        // It is there already, so the first Enter asks and the second replaces.
+        dialog.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        await Headless.Until(() => File.ReadAllText(chosen) == "echo hi", "the file to be replaced");
+    });
+
+    [Fact]
     public Task Save_given_up_leaves_it_open() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "kept\n");

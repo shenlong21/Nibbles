@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Nibbles.Core.Files;
@@ -28,16 +30,33 @@ public static class Dialogs
     /// <summary>Asks where to keep a file, typed: the box starts at <paramref name="start"/> (the folder), what is typed is read by
     /// <paramref name="place"/>, whose note is shown under it as it changes, and Enter keeps the file there. A file that is there
     /// already is replaced only on a second Enter. Null when cancelled.</summary>
-    public static Task<string?> SavePathAsync(Window owner, string title, string start, Func<string, SavePlace> place)
+    public static Task<string?> SavePathAsync(Window owner, string title, string start, Func<string, SavePlace> place, Func<string, PathChoices> choices)
     {
         TextBox box = new() { Text = start };
         TextBlock note = new() { Classes = { StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap };
+        ListBox list = new() { MaxHeight = Sizes.ListMost, IsVisible = false };
         DialogWindow dialog = new(title, PopupFrame.Wide);
         string? replacing = null;
+        PathChoices offered = choices(start);
+        void Fill(string text)
+        {
+            box.Text = text;
+            box.CaretIndex = text.Length;
+        }
+        void Take()
+        {
+            if (list.SelectedIndex >= 0 && list.SelectedIndex < offered.Choices.Count)
+            {
+                Fill(offered.With(offered.Choices[list.SelectedIndex]));
+            }
+        }
         void Show()
         {
             note.Text = place(box.Text ?? string.Empty).Note;
             replacing = null;
+            offered = choices(box.Text ?? string.Empty);
+            list.ItemsSource = offered.Choices.Select(choice => new TextBlock { Text = choice.IsFolder ? choice.Name + Path.DirectorySeparatorChar : choice.Name }).ToList();
+            list.IsVisible = offered.Choices.Count > 0;
         }
         Button ok = Buttons.Default("Save", () =>
         {
@@ -57,8 +76,39 @@ public static class Dialogs
             }
         });
         box.TextChanged += (_, _) => Show();
+        // Up and Down choose from the list, Tab takes the choice (or goes as far as the names agree), and Enter takes a chosen
+        // one before it saves.
+        box.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        {
+            if (e.KeyModifiers != KeyModifiers.None)
+            {
+                return;
+            }
+            if (ListKeys.Move(list, e))
+            {
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Tab)
+            {
+                if (list.SelectedIndex >= 0)
+                {
+                    Take();
+                }
+                else
+                {
+                    Fill(offered.Completed());
+                }
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Enter && list.SelectedIndex >= 0)
+            {
+                Take();
+                e.Handled = true;
+            }
+        }, RoutingStrategies.Tunnel);
+        ListKeys.Act(list, new ListActs { Click = () => { Take(); box.Focus(); }, Open = () => { Take(); box.Focus(); } });
         Show();
-        StackPanel body = new() { Spacing = Gaps.Normal, Children = { box, note } };
+        StackPanel body = new() { Spacing = Gaps.Normal, Children = { box, note, list } };
         dialog.Content = Layout(dialog, body, ok);
         dialog.Opened += (_, _) =>
         {

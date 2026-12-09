@@ -54,7 +54,7 @@ a double click on the tab bar, no restart survival).
 Ctrl+N (File → New Untitled File) or a double click on the tab bar's empty room opens an empty "Untitled-N" tab. Save
 (Ctrl+S) opens Nibbles' own Save As: a box that starts at the folder being worked in, where a file name, a path from the
 folder or a whole path is typed and Enter keeps it (the line under it says where; a folder alone keeps "Untitled-N.txt"; a
-file already there is replaced on a second Enter; a folder not yet there is made). The saved file takes the tab's place.
+file already there is replaced on a second Enter; a folder not yet there is made; under the box the files and folders after the last separator are listed, narrowed as you type: Up/Down choose, Tab completes as far as the names agree, a click or Enter takes the chosen one). The saved file takes the tab's place.
 Closing one tab with text asks Save / Don't Save / Cancel; an empty one closes silently. Closing the window asks nothing: the
 untitled files with text are there again when the folder is opened (as in VS Code and Zed), an empty one is let go.
 
@@ -67,7 +67,7 @@ untitled files with text are there again when the folder is opened (as in VS Cod
   back and nothing asked.
 - **Not checked:** a crash then restart (text since the last autosave is lost); two windows on one folder (both would open
   the same untitled files); Linux; a real mouse double click; the language of the file stays plain text until saved (no picker
-  yet); tab completion in the Save As box (none).
+  yet).
 
 ## Updates and the 0.1.1 release (2026-12-08)
 

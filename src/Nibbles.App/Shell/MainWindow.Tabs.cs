@@ -37,7 +37,7 @@ internal sealed partial class MainWindow : ITabsHost
         }
         // Typed, from the folder being worked in, rather than picked through the system's dialog.
         return await Dialogs.SavePathAsync(this, "Save As", $"{Folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)}{Path.DirectorySeparatorChar}",
-            typed => SavePlace.Of(Folder, typed, $"{suggestedName}.txt"));
+            typed => SavePlace.Of(Folder, typed, $"{suggestedName}.txt"), typed => PathChoices.Of(Folder, typed));
     }
 
     void ITabsHost.Opened(EditorTab tab)
