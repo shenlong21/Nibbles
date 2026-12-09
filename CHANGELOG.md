@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.1.2 (2026-12-10)
+
+For Windows and Linux (x64). The same downloads as 0.1.1; an installed 0.1.1 offers this one by itself.
+
+### New since 0.1.1
+
+- **Themes:** fifteen to choose from in Settings: Passenger's twelve (Passenger, Harbour, Sorbet, Nocturne, Saffron,
+  Bonbon, Ledger, Slate, Orbit, Nightjar, Moss, Phosphor), Cubicle, High Contrast and Dracula, each dark and light. A theme
+  now sets more than colours: the shape of corners, tabs and headers, its fonts, a background picture, and where the tool
+  windows stand (a right side, both sides, the bottom panel split in two, the editor's tabs in a column). Settings can
+  overrule its tabs and buttons.
+- High Contrast is used while the system asks for it, unless turned off in Settings.
+- **Untitled files:** Ctrl+N, or a double click on the tab bar, opens one. They are kept for each folder and come back
+  when the folder is opened again. Save asks where, in a box of its own: type the place, with the folders and files listed
+  after each separator and completed with Tab. Closing one with text asks Save, Don't Save or Cancel.
+- A side window left open comes back open, and a split panel's divider no longer draws over itself.
+
+### Fixed
+
+- Pasting closed the window.
+- An unexpected error closed the window with nothing said. Errors are now written to `crash.log` in the data folder; an
+  error on the window's thread is said in the status bar and Nibbles goes on, and after one that ended it the next start
+  says so.
+
+### Known to be wrong
+
+- Menus and flyouts have no shadow.
+- A huge one-line file takes a lot of memory (about 560 MB).
+- `crash.log` keeps an error's message whole, so anything secret in it is not masked.
+- Contrast and colour choices are not settled; Dracula has no light variant of its own.
+- Copy password on Linux uses the ordinary clipboard, which a clipboard manager may keep in its history. It is cleared
+  after 30 seconds.
+
+### Not yet seen working
+
+- The themes have been checked in pictures of the window, not yet used by hand.
+- On Linux only start-up, the session and saved passwords have been seen working; the terminal, Git, the language servers
+  and connections there have not.
+
 ## 0.1.1 (2026-12-08)
 
 For Windows and Linux (x64).
