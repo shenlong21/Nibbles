@@ -47,7 +47,22 @@ public sealed class SavePlaceTests : IDisposable
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    [InlineData("bad|name")]
+    [InlineData("bad\0name")]
     public void Nothing_or_a_name_that_cannot_be_one_gives_no_path(string typed) =>
         Assert.Null(SavePlace.Of(folder, typed, "x.txt").Path);
+
+    /// <summary>What a name may hold is the system's to say: Windows refuses a bar, Linux and macOS take it.</summary>
+    [Fact]
+    public void A_bar_is_refused_only_where_the_system_refuses_it()
+    {
+        string? path = SavePlace.Of(folder, "bad|name", "x.txt").Path;
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Null(path);
+        }
+        else
+        {
+            Assert.Equal(Path.Combine(folder, "bad|name"), path);
+        }
+    }
 }
