@@ -9,7 +9,15 @@ How the code is put together (projects, feature folders, controllers, the rules 
 
 The visual reference is `reference/passenger-look.png` (local only, ignored by Git).
 
+How a request is run (a ledger a feature, the owner's asks kept in their words, refinement and approval before design, the
+`architect`, `worker` and `reviewer` agents, the hooks) is in `docs/features/README.md`: follow it for every feature and fix.
+
 ## Rules
+
+- **Nothing new is hard-coded or built for one place.** A new kind of thing (a control, a dialog, a list, a row, a piece
+  of logic) is made general in `src/Nibbles.Ui` or Core, the way `Buttons`, `PanelView`, `PanelTabs` and `Dialogs` are, so
+  the next feature extends it; the feature only uses it. Its sizes, colours, keys, icons and words come from their homes
+  (below). Where a rule test can hold it, it gets one.
 
 - NuGet packages may be added without asking if they are widely used and trusted by the
   community. Do not use anything risky (obscure, unmaintained or unclear licence).
