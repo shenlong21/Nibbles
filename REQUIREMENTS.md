@@ -141,8 +141,12 @@ built-in AI chat, merge conflict tool, blame, branch graph, WSL, Explorer right-
 1. More of the language server protocol: code actions and quick fixes, find usages, workspace symbols, semantic
    colours, ShellCheck as the Bash server's linter (needs `shellcheck` installed), TOML and other servers.
 2. TOML and `.env` highlighting (they open as plain text until then).
-3. Python.
-4. macOS (Linux runs since 2026-12-04).
+3. Python: Pyright (from npm, as the Bash, YAML and JSON servers), with the folder's virtual environment found.
+4. C# and Java, after a folder can be trusted: Microsoft's Roslyn language server (from nuget.org, needs the .NET SDK)
+   and Eclipse JDT LS (needs Java 21 or later). Both run the folder's own build code as they load a project, and take
+   far more memory than the targets below, so each is turned on by the user. They share work: problems the client asks
+   for (`textDocument/diagnostic`), a step after the server starts that opens the project, and progress while it loads.
+5. macOS (Linux runs since 2026-12-04).
 
 ## Targets (measured 2026-12-02, Release, ReadyToRun publish, Windows 11)
 
