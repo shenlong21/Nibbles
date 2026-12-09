@@ -6,6 +6,7 @@ internal static class Shortcuts
 {
     public const string OpenFolder = "Ctrl+K";
     public const string OpenFile = "Ctrl+O";
+    public const string NewUntitled = "Ctrl+N";
     public const string NewWindow = "Ctrl+Shift+N";
     public const string Save = "Ctrl+S";
     public const string CloseTab = "Ctrl+W";

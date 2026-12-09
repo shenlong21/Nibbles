@@ -106,6 +106,108 @@ internal sealed class TabsController
         strip.SelectedItem = tab;
     }
 
+    /// <summary>Opens an empty file that has no name yet, in front, with the lowest number not in use.</summary>
+    public void OpenUntitled()
+    {
+        int number = 1;
+        while (Editors().Any(open => open.UntitledNumber == number))
+        {
+            number++;
+        }
+        EditorTab tab = EditorTab.OpenUntitled(number, host.FontSize);
+        host.Configure(tab);
+        tabs.Add(tab);
+        host.Opened(tab);
+        strip.SelectedItem = tab;
+        tab.Focus();
+    }
+
+    /// <summary>Asks where an untitled file is to be kept and keeps it there, in its place in the bar; false where it was not
+    /// (the person gave up, or the place could not be written).</summary>
+    public async Task<bool> SaveUntitledAsync(EditorTab untitled)
+    {
+        if (await host.PickSavePath(untitled.Name) is not { } path)
+        {
+            return false;
+        }
+        untitled.Save();
+        try
+        {
+            AtomicFile.Write(path, File.ReadAllBytes(untitled.Path));
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
+        {
+            host.Say($"Could not save {Path.GetFileName(path)}: {failed.Message}");
+            return false;
+        }
+        int index = tabs.IndexOf(untitled);
+        bool pinned = untitled.Pinned;
+        Remove(untitled);
+        Open(path);
+        if (Editors().FirstOrDefault(open => Paths.Same(open.Path, path)) is { } saved)
+        {
+            saved.Pinned = pinned;
+            int now = tabs.IndexOf(saved);
+            if (index >= 0 && index < tabs.Count && now != index)
+            {
+                tabs.Move(now, index);
+                strip.SelectedItem = saved;
+            }
+            saved.Focus();
+        }
+        return true;
+    }
+
+    /// <summary>Whether an untitled file holds text.</summary>
+    public bool HasUntitledText => Editors().Any(tab => tab.IsUntitled && tab.HasText);
+
+    /// <summary>Settles every untitled file before the window ends: an empty one goes, one with text is asked about, in front;
+    /// false where the person gave up, which leaves the window open.</summary>
+    public async Task<bool> ResolveUntitledAsync()
+    {
+        foreach (EditorTab tab in Editors().Where(tab => tab.IsUntitled).ToList())
+        {
+            if (tab.HasText)
+            {
+                strip.SelectedItem = tab;
+                if (!await AskAboutAsync(tab))
+                {
+                    return false;
+                }
+            }
+            else
+            {
+                Remove(tab);
+            }
+        }
+        return true;
+    }
+
+    /// <summary>Whether an untitled file with text may go: saved where the person says, or let go.</summary>
+    private async Task<bool> AskAboutAsync(EditorTab tab)
+    {
+        switch (await Dialogs.ChooseAsync(host.Owner, "Unsaved file", $"Save {tab.Name} before closing it?", ["Save", "Don't Save"]))
+        {
+            case "Save":
+                return await SaveUntitledAsync(tab);
+            case "Don't Save":
+                Remove(tab);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>Lets the untitled files' folder go, as the window ends.</summary>
+    public void DiscardUntitled()
+    {
+        foreach (EditorTab tab in Editors().Where(tab => tab.IsUntitled).ToList())
+        {
+            tab.Abandon();
+        }
+        Scratch.Clear();
+    }
+
     /// <summary>Puts a tab in front, adding it first if it is not open.</summary>
     public void Show(ITab tab)
     {
@@ -168,6 +270,15 @@ internal sealed class TabsController
                 return;
         }
         EditorTab tab = (EditorTab)closing!;
+        if (tab.IsUntitled)
+        {
+            // Nothing in it, nothing to ask; anything in it is the person's to keep or let go.
+            if (!tab.HasText || await AskAboutAsync(tab))
+            {
+                Remove(tab);
+            }
+            return;
+        }
         tab.Save();
         if (tab.Dirty && !await Dialogs.ConfirmAsync(host.Owner, "Unsaved changes",
             $"{tab.Name} could not be saved. Close it and lose the edits?", "Close anyway"))
@@ -217,7 +328,11 @@ internal sealed class TabsController
     /// <summary>Takes every tab away, and what was closed, for another folder.</summary>
     public void Clear()
     {
-        tabs.Clear();
+        // An untitled file belongs to no folder: it stays.
+        foreach (ITab tab in tabs.Where(tab => tab is not EditorTab { IsUntitled: true }).ToList())
+        {
+            tabs.Remove(tab);
+        }
         closed.Clear();
         recent.Clear();
     }
@@ -268,6 +383,6 @@ internal sealed class TabsController
     }
 
     private void ShowAll() => host.Drop(allTabs, "Search open tabs", [.. tabs.Select(tab => new Choice(
-        tab.Title, tab == strip.SelectedItem ? "shown" : Path.GetFileName(Path.GetDirectoryName(tab.Path)) ?? string.Empty,
+        tab.Title, tab == strip.SelectedItem ? "shown" : tab is EditorTab { IsUntitled: true } ? "unsaved" : Path.GetFileName(Path.GetDirectoryName(tab.Path)) ?? string.Empty,
         () => strip.SelectedItem = tab))]);
 }

@@ -214,7 +214,16 @@ public sealed partial class EditorTab : ITab
 
     public string Path => file.Path;
 
-    public string Name => System.IO.Path.GetFileName(file.Path);
+    public string Name => UntitledNumber is { } number ? Scratch.NameOf(number) : System.IO.Path.GetFileName(file.Path);
+
+    /// <summary>The number of an untitled file, which has no file of the person's yet (its text is kept in a scratch file
+    /// until they choose where); null for a file.</summary>
+    public int? UntitledNumber { get; private init; }
+
+    public bool IsUntitled => UntitledNumber is not null;
+
+    /// <summary>Whether an untitled file holds anything worth asking about before it is closed.</summary>
+    public bool HasText => !string.IsNullOrWhiteSpace(Editor.Text);
 
     public string Title => Problem is null ? Name : $"{Name} ⚠";
 
@@ -337,6 +346,13 @@ public sealed partial class EditorTab : ITab
     {
         (TextFile file, string text) = TextFile.Load(path);
         return new EditorTab(file, text, fontSize);
+    }
+
+    /// <summary>An empty untitled file.</summary>
+    public static EditorTab OpenUntitled(int number, double fontSize)
+    {
+        (TextFile file, string text) = TextFile.Load(Scratch.Create(number));
+        return new EditorTab(file, text, fontSize) { UntitledNumber = number };
     }
 
     public void Save() => Save(VersionKind.Saved);
@@ -492,6 +508,10 @@ public sealed partial class EditorTab : ITab
         autosave.Stop();
         language?.Dispose();
         Dirty = false;
+        if (IsUntitled)
+        {
+            Scratch.Delete(file.Path);
+        }
     }
 
     /// <summary>Why the text is shown otherwise than it is in the file, or null.</summary>

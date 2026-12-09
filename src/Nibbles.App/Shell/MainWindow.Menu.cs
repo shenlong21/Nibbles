@@ -25,7 +25,7 @@ internal sealed partial class MainWindow
         Actions a = actions;
         MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
         menu.Items.Add(Sub("File",
-            Entry(a.NewFile), Entry(a.OpenFolder), Entry(a.OpenFile), RecentFoldersMenu(), Entry(a.Clone), Entry(a.NewWindow),
+            Entry(a.NewUntitled), Entry(a.NewFile), Entry(a.OpenFolder), Entry(a.OpenFile), RecentFoldersMenu(), Entry(a.Clone), Entry(a.NewWindow),
             null,
             Entry(a.Save), Entry(a.SaveAll), Entry(a.CloseTab), Entry(a.CloseAll), Entry(a.ReopenClosed),
             null,

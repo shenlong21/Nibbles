@@ -21,6 +21,9 @@ internal interface ITabsHost
     /// <summary>Shows the tab in front again, after the tabs changed.</summary>
     void ShowActive();
 
+    /// <summary>Asks where an untitled file is to be kept, suggesting its name; null where the person gives up.</summary>
+    Task<string?> PickSavePath(string suggestedName);
+
     /// <summary>Says something in the status bar.</summary>
     void Say(string text);
 

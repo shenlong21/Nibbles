@@ -40,6 +40,9 @@ internal sealed class Rig : IDisposable
         return rig;
     }
 
+    /// <summary>A window with nothing open in it.</summary>
+    public static Rig Empty() => new();
+
     public string PathOf(string name) => Path.Combine(folder, name);
 
     public CodeEditor Editor => Find<CodeEditor>()!;

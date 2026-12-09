@@ -82,6 +82,8 @@ internal sealed partial class MainWindow : Window
         StartStatus();
         StartTips();
         Tabs.SelectionChanged += (_, _) => ShowActive();
+        // The bar's empty room, not a list's row: what a row hears is ListKeys's.
+        TabStrip.AddHandler(InputElement.DoubleTappedEvent, OnTabBarDoubleTapped);
         TitleBar.PointerPressed += (_, e) =>
         {
             if (e.Source is Visual source && source.FindAncestorOfType<Button>(true) is null
@@ -127,6 +129,37 @@ internal sealed partial class MainWindow : Window
     }
 
     private EditorTab? Active => tabBar.ActiveEditor;
+
+    /// <summary>Saves the file in front; an untitled one asks where to keep it.</summary>
+    private async void SaveActive()
+    {
+        if (Active is not { } tab)
+        {
+            return;
+        }
+        if (tab.IsUntitled)
+        {
+            await tabBar.SaveUntitledAsync(tab);
+        }
+        else
+        {
+            tab.Save();
+        }
+    }
+
+    /// <summary>What the status bar says of the tab in front: its way from the folder, or an untitled file's name.</summary>
+    private string Where(ITab? tab) => tab is EditorTab { IsUntitled: true } untitled ? untitled.Name : Crumbs(tab?.Path);
+
+    /// <summary>A double click on the bar's empty room opens an untitled file, as a double click on a tab or its buttons
+    /// does not.</summary>
+    private void OnTabBarDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is Visual source && !source.GetSelfAndVisualAncestors().Any(part => part is ListBoxItem or Button))
+        {
+            tabBar.OpenUntitled();
+            e.Handled = true;
+        }
+    }
 
     public void OpenFile(string path) => tabBar.Open(path);
 
@@ -218,7 +251,7 @@ internal sealed partial class MainWindow : Window
     {
         EditorTab? tab = Active;
         navigation.Shown(tab);
-        StatusBar.Said = Crumbs(tabBar.Selected?.Path);
+        StatusBar.Said = Where(tabBar.Selected);
         // What the status bar says of the text is read from its start: a large file is not copied for it.
         string? text = tab?.Sample;
         eolStatus.Text = text is null ? string.Empty : Workspace.LineEndings(text);
@@ -239,7 +272,7 @@ internal sealed partial class MainWindow : Window
     {
         caretStatus.Text = Active is { } tab ? $"{tab.Editor.CaretPosition.Line + 1}:{tab.Editor.CaretPosition.Column + 1}" : string.Empty;
         // A JSON file's mistake is told where its path is.
-        string? path = Crumbs(tabBar.Selected?.Path);
+        string? path = Where(tabBar.Selected);
         StatusBar.Said = Active?.JsonProblem is { } problem
             ? $"Line {problem.Line}, column {problem.Column}: {problem.Message}"
             : path;
@@ -368,9 +401,24 @@ internal sealed partial class MainWindow : Window
 
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
+        if (tabBar.HasUntitledText)
+        {
+            // Each untitled file with text is asked about; the window closes again once they are settled.
+            e.Cancel = true;
+            if (await tabBar.ResolveUntitledAsync())
+            {
+                Close();
+            }
+            else
+            {
+                updates.StayedOpen();
+            }
+            return;
+        }
         if (tabBar.CanLeave())
         {
             RememberSession();
+            tabBar.DiscardUntitled();
             return;
         }
         e.Cancel = true;

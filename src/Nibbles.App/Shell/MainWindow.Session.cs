@@ -87,8 +87,8 @@ internal sealed partial class MainWindow
         {
             return;
         }
-        List<OpenTab> open = [.. tabBar.All.OfType<EditorTab>().Select(tab => new OpenTab(tab.Path, tab.Editor.CaretOffset, tab.Previewing, tab.Pinned))];
-        session.Remember(Folder, new FolderState(open, Active?.Path));
+        List<OpenTab> open = [.. tabBar.All.OfType<EditorTab>().Where(tab => !tab.IsUntitled).Select(tab => new OpenTab(tab.Path, tab.Editor.CaretOffset, tab.Previewing, tab.Pinned))];
+        session.Remember(Folder, new FolderState(open, Active is { IsUntitled: false } ? Active.Path : null));
         bool normal = WindowState == WindowState.Normal;
         session.Layout = new WindowLayout(
             // A maximized window keeps the size it goes back to.

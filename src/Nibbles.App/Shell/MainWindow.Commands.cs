@@ -44,7 +44,7 @@ internal sealed partial class MainWindow
         else if (tabBar.Count > 1)
         {
             commandBox.Switch([.. tabBar.Recent.Select(tab => new Choice(tab.Title,
-                Path.GetFileName(Path.GetDirectoryName(tab.Path)) ?? string.Empty, () => tabBar.Show(tab)))], by);
+                tab is Nibbles.Editor.EditorTab { IsUntitled: true } ? "unsaved" : Path.GetFileName(Path.GetDirectoryName(tab.Path)) ?? string.Empty, () => tabBar.Show(tab)))], by);
         }
     }
 
@@ -85,7 +85,7 @@ internal sealed partial class MainWindow
 
     /// <summary>The folder's files lately in front, open or closed, but the one in front now, by their paths from it.</summary>
     private IEnumerable<string> LatelyUsed(string folder) => tabBar.Recent.OfType<Nibbles.Editor.EditorTab>()
-        .Where(tab => tab != Active)
+        .Where(tab => tab != Active && !tab.IsUntitled)
         .Select(tab => tab.Path)
         .Concat(tabBar.ClosedFiles)
         .Where(path => FileCopies.Inside(path, folder))

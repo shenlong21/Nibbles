@@ -19,7 +19,7 @@ namespace Nibbles.App.Shell;
 internal sealed partial class MainWindow
 {
     /// <summary>The file of the tab in front: an editor's, or a diff's.</summary>
-    private string? ShownPath => tabBar.Selected is EditorTab or DiffTab ? tabBar.Selected.Path : null;
+    private string? ShownPath => tabBar.Selected is EditorTab { IsUntitled: false } or DiffTab ? tabBar.Selected.Path : null;
 
     private void StartContextMenus() => Tabs.AddHandler(ContextRequestedEvent, OnTabContext, RoutingStrategies.Bubble);
 

@@ -159,9 +159,11 @@ internal sealed partial class MainWindow
 
         public AppAction OpenFile { get; } = new("Open File…", Shortcuts.OpenFile, () => w.OnOpenFile(w, None));
 
+        public AppAction NewUntitled { get; } = new("New Untitled File", Shortcuts.NewUntitled, () => w.tabBar.OpenUntitled());
+
         public AppAction NewFile { get; } = new("New File…", null, () => w.explorer.Create(folder: false));
 
-        public AppAction Save { get; } = new("Save", Shortcuts.Save, () => w.Active?.Save()) { Can = () => w.actions.File };
+        public AppAction Save { get; } = new("Save", Shortcuts.Save, w.SaveActive) { Can = () => w.actions.File };
 
         public AppAction SaveAll { get; } = new("Save All", null, () => w.tabBar.SaveAll()) { Can = () => w.tabBar.Count > 0 };
 
@@ -386,7 +388,7 @@ internal sealed partial class MainWindow
         public IReadOnlyList<AppAction> All => all ??=
         [
             RunScript, MarkdownPreview, FormatJson, Back, Forward, GoToSymbol, FindUsages, GoToDefinition, RenameSymbol, FormatDocument,
-            GoToFile, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
+            GoToFile, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewUntitled, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
             CopyPath, ShowInFileManager, TerminalHere,
             SidePanel, MaximisePanel, HideAllPanels, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,
             Commit, Fetch, Pull, Push, StashAll, PopStash, DiscardChange, FileHistory, NewBranch, Branches,
