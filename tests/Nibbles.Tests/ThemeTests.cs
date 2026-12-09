@@ -162,6 +162,52 @@ public partial class ThemeTests
     }
 
     [Fact]
+    public void Every_built_in_theme_but_the_two_first_names_its_shape_and_is_told_of_in_the_docs()
+    {
+        string docs = File.ReadAllText(Path.Combine(Repo(), "docs", "themes.md"));
+        foreach ((string file, ThemePalette palette) in BuiltIn())
+        {
+            Assert.Contains(palette.Name, docs);
+            if (palette.Name is not ("Passenger" or "Dracula"))
+            {
+                Assert.True(File.ReadAllText(file).Contains("\"shape\""), $"{palette.Name} names no shape");
+            }
+        }
+    }
+
+    [Fact]
+    public void A_themes_layout_names_only_windows_there_are_and_its_pictures_are_carried()
+    {
+        string[] windows = [.. typeof(Nibbles.App.Docking.ToolWindowIds).GetFields().Select(field => (string)field.GetRawConstantValue()!)];
+        string pictures = Path.Combine(Repo(), "src", "Nibbles.App", "Themes", "pictures");
+        foreach ((_, ThemePalette palette) in BuiltIn())
+        {
+            foreach (string id in palette.Layout.Places.Keys.Concat(palette.Layout.Open))
+            {
+                Assert.Contains(id, windows);
+            }
+            foreach (ThemeBackground? background in new[] { palette.DarkBackground, palette.LightBackground })
+            {
+                if (background is not null)
+                {
+                    Assert.True(File.Exists(Path.Combine(pictures, background.Image)), $"{palette.Name}: {background.Image}");
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void The_docs_a_session_starts_from_are_there_and_the_rules_name_them()
+    {
+        string rules = File.ReadAllText(Path.Combine(Repo(), "CLAUDE.md"));
+        foreach (string doc in new[] { "docs/working-agreement.md", "docs/STATUS.md", "docs/architecture.md", "docs/themes.md", "docs/look.md", "docs/passenger-decisions.md" })
+        {
+            Assert.True(File.Exists(Path.Combine(Repo(), doc)), doc);
+        }
+        Assert.Contains("docs/working-agreement.md", rules);
+    }
+
+    [Fact]
     public void Every_brush_the_window_uses_is_made_from_a_palette()
     {
         HashSet<string> made = [.. Colours("Passenger", true).Brushes.Keys];

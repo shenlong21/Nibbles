@@ -3,6 +3,8 @@
 A lightweight IDE for scripts and text files (C#, .NET 10, Avalonia).
 Scope and milestones are in `REQUIREMENTS.md`.
 What is done, what is wrong and what is planned, and how to pick the work up, is in `docs/STATUS.md` (read its Handover section first).
+How the owner wants the work done (asking, branches, releases, the public repository, the owner's machine) is in
+`docs/working-agreement.md`: read it before anything else.
 How the code is put together (projects, feature folders, controllers, the rules that hold them) is in `docs/architecture.md`.
 
 The visual reference is `reference/passenger-look.png` (local only, ignored by Git).
@@ -45,6 +47,10 @@ The visual reference is `reference/passenger-look.png` (local only, ignored by G
   view is a `BottomView`, its bar made by `AddBar`. Read that file before building or changing either.
 - A kind of file is one entry in Core's `Files/Languages.cs`: its name, extensions, icon, colour, language server and the
   shell it runs in. Nothing else reads a file's extension (a rule test fails `GetExtension` anywhere else); ask `Languages.Of`.
+- A theme is a palette JSON (`docs/themes.md`): colours, a `shape` (corners, tabs, headers), `fonts`, a `background` picture
+  and a `layout`. What a shape sets is a resource of the theme (`ResourceKeys`), taken as `{DynamicResource ...}` or bound,
+  never `{StaticResource Radius.Card}` or `Radii.Card` in code (`DesignRulesTests` fails it). A built-in theme names its shape
+  and its pictures are in `Themes/pictures`; a tool window is placed by the theme's layout through the `ToolHost` alone.
 - Paths are compared only through Core's `Files/Paths` (`Paths.Same`, `Paths.Comparer`, `Paths.Key`): Windows ignores the
   case of a path, Linux does not. Sorting names for display may ignore case; telling two files apart may not. A program is
   found with `Shells.Program("git")`, which adds Windows' `.exe`.

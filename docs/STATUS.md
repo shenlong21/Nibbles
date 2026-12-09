@@ -16,7 +16,7 @@ here:
    listed under *Not yet checked*.
 4. **The reference is Passenger** (https://github.com/Zaneris/passenger, MIT) for the look, VS Code for the keys.
 
-## Passenger's themes (branch `passenger-themes`, 2026-12-09)
+## Passenger's themes (merged 2026-12-09)
 
 All thirteen themes Passenger comes with, with their colours, shapes, fonts, pictures and layouts; High Contrast follows
 the system. What they are made of: `docs/themes.md`; what was done differently: `docs/passenger-decisions.md`.
@@ -370,6 +370,7 @@ the diff, the stash Drop dialog, Bash hover, a long status bar message, Copy pas
 ## Planned
 
 ### Next: finish what exists
+(See also the first thing to do, above: the audit's fixes come first.)
 1. **A theme gallery:** one window with every control and state (tabs, lists, menus, banners, hover card, completion, diff, Git,
    terminal) in the chosen theme, to judge a theme at once and to screenshot after every change.
 2. **A polish pass against the references,** screen by screen: explorer, editor with tabs, Git, hover, completion, menus,
@@ -423,7 +424,7 @@ tool, blame, a branch graph, WSL, Explorer right-click.
 
 ## Handover: for the next agent
 
-Read this, then `CLAUDE.md` (the project rules), `docs/architecture.md` (how the code is put together), `REQUIREMENTS.md`
+Read `docs/working-agreement.md` (how the owner wants the work done) first, then `CLAUDE.md` (the project rules), `docs/architecture.md` (how the code is put together), `REQUIREMENTS.md`
 (what it should do) and `docs/themes.md` (how a look is made).
 
 ### What the owner wants, and how
@@ -484,7 +485,13 @@ Read this, then `CLAUDE.md` (the project rules), `docs/architecture.md` (how the
   with placeholders or `chr(92)`, and check the file compiles. (The repository's shell here has no `python3`; use `py`.)
 
 ### The first thing to do
-1. Ask the owner for **reference screenshots** (Passenger, and whatever else the look should match) at 100% scale in the same
-   states as Nibbles: explorer with a selected file, editor with tabs, Git panel, a hover card, a completion list, a menu, a dialog.
-2. Build the **theme gallery** (one window showing every control and state in the chosen theme) and use it to compare.
-3. Work the *Next* list above in order; mark each item checked only when it has been run and looked at.
+The owner has said what comes next, in this order:
+1. **The foundations backlog** in `reference/audit-2026-12-08.md` (local only: it lists unfixed faults of a released build, so
+   it is not in the repository). Its fix order: safety first (a save on Linux keeps the file's mode and links; a file with a
+   byte order mark and a bad byte must not crash; a crash handler and log; a garbled language server message must end the
+   server, not hang it; terminal links), then one locked state store for settings and session and one starter for programs,
+   then rules for background work and lock files, then everyday edges, then trusting a folder. Mark each done in that file.
+2. **0.1.2** with those fixes, and a Linux AppImage (the owner's wish); release only when told.
+3. **Look at the themes in the running app** (see *Passenger's themes* above for what was not checked), fix what shows, and
+   build the **theme gallery** (one window with every control and state) to judge a theme at once.
+4. The *Next* list below.
