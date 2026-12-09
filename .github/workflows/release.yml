@@ -32,8 +32,16 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+      # --blame names the test that was running if the test host crashes, in the log and in a Sequence file.
       - name: Test
-        run: dotnet test Nibbles.slnx -c Release
+        run: dotnet test Nibbles.slnx -c Release --blame --logger "trx;LogFilePrefix=results"
+      - name: Keep the test results of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-results-${{ matrix.runtime }}
+          path: tests/**/TestResults/**
+          retention-days: 7
       - name: Package
         shell: pwsh
         run: ./scripts/package.ps1 -Runtime ${{ matrix.runtime }}
