@@ -34,7 +34,7 @@ public static class Dialogs
     {
         TextBox box = new() { Text = start };
         TextBlock note = new() { Classes = { StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap };
-        ListBox list = new() { MaxHeight = Sizes.ListMost, IsVisible = false };
+        ListBox list = new() { Classes = { StyleClasses.Rows }, MaxHeight = Sizes.ListMost, IsVisible = false, Background = Brushes.Transparent };
         DialogWindow dialog = new(title, PopupFrame.Wide);
         string? replacing = null;
         PathChoices offered = choices(start);
