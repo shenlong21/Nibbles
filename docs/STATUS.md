@@ -11,8 +11,7 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
 - **The differences from Passenger, the window's parts:** done, the first five of `passenger-diff.md`'s "What to do first"
   ([ledger](features/2026-12-10-passenger-window-parts.md)). Next in it: the popups (a title row with the count and a link,
   Tab kept inside), then Back and Forward in the title bar and the status bar's path crumbs, counts as icons and where the
-  indentation came from; then the feature list's short list (`passenger-features.md`). Left to the owner: the chosen
-  row's colour in Passenger dark is duller than Passenger's picture.
+  indentation came from; then the feature list's short list (`passenger-features.md`).
 
 ## Next, in order
 
@@ -31,6 +30,11 @@ The owner's order (2026-12-10): the release, then the differences from Passenger
 4. **More languages** (`REQUIREMENTS.md`, Later 3 and 4): Python, then C# and Java once a folder can be trusted.
 5. **The themes in the running app:** nobody has used them by hand yet; then a **theme gallery** (one window with every
    control and state) to judge a theme at once.
+   - **Sync the themes with Passenger's, and correct the light palettes** (the owner, 2026-12-10: "record the theme sync
+     and light theme color pallete correction in nibbles according to passenger for later"): take each built-in theme's
+     colours again from Passenger's palettes and how Passenger works them out, the light variants above all. Seen so far:
+     in Passenger dark the chosen row's wash is duller than in Passenger's own picture (`ThemeBuilder`'s `Selection`;
+     the window parts ledger, review finding 3).
 6. **A polish pass against the references,** screen by screen, with reference screenshots at 100% scale; the contrast
    complaints and the light variants.
 7. **Check by hand what was never seen:** Linux (terminal, scripts, Git, language servers, ssh, the keyring prompt), the
