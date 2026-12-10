@@ -23,6 +23,9 @@ public static class Radii
     /// <summary>A count's badge: round.</summary>
     public static readonly CornerRadius Count = new(Sizes.Count / 2);
 
+    /// <summary>A scrollbar's thumb.</summary>
+    public static readonly CornerRadius Thumb = new(4);
+
     /// <summary>None: a caption button, which fills its corner.</summary>
     public static readonly CornerRadius None = new(0);
 }

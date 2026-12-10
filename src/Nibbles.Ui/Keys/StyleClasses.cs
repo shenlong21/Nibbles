@@ -42,7 +42,6 @@ public static class StyleClasses
     public const string RowCheck = "rowCheck";
     public const string Rows = "rows";
     public const string Search = "search";
-    public const string Side = "side";
     public const string Small = "small";
     public const string Status = "status";
     public const string Strip = "strip";
@@ -58,6 +57,13 @@ public static class StyleClasses
     public const string Tabs = "tabs";
     public const string TitleBar = "titleBar";
     public const string Tool = "tool";
+
+    /// <summary>The header of a tool window, and the host that holds one (its mark shows while the host has the keys).</summary>
+    public const string ToolHeader = "toolHeader";
+    public const string ToolWindow = "toolWindow";
+
+    /// <summary>The editor's scrollbar, which carries the error stripe's marks.</summary>
+    public const string Stripe = "stripe";
     public const string TreeChevron = "treeChevron";
     public const string WelcomeAction = "welcomeAction";
     public const string WelcomeActionChip = "welcomeActionChip";

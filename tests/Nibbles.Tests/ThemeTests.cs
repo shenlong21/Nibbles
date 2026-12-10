@@ -232,7 +232,7 @@ public partial class ThemeTests
         }
         // Resources that are not brushes of a palette.
         // PopupShadow and TabShadow are shadows made from the PopupShadowBrush and TabShadowBrush the palette gives.
-        string[] others = ["CodeFont", "TabCorner", "TabInset", "TabHeight", "TabMarkSide", "PopupShadow", "TabShadow"];
+        string[] others = ["CodeFont", "TabCorner", "TabInset", "TabHeight", "TabMarkSide", "PopupShadow", "TabShadow", "RowCorner", "RowInset"];
         string[] missing = [.. used.Where(key => !made.Contains(key) && !others.Contains(key)
             && !key.StartsWith("Radius.") && !key.StartsWith("Gap.") && !key.StartsWith("Size.") && !key.StartsWith("Inset.")
             && !key.StartsWith("Text.") && !key.StartsWith("Fade.") && !key.StartsWith("Hairline.") && !key.StartsWith("Popup.")

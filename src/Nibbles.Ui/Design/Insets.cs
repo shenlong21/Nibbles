@@ -88,9 +88,6 @@ public static class Insets
     /// <summary>A tree row's chevron: the row's own inset before it, and room to make its slot as wide as an icon.</summary>
     public static readonly Thickness TreeChevron = new(Gaps.Small + (Sizes.Icon - Sizes.IconTiny) / 2, 0, (Sizes.Icon - Sizes.IconTiny) / 2, 0);
 
-    /// <summary>The chosen mark down a row's start: in from the row's corners.</summary>
-    public static readonly Thickness RowMark = new(0, Radii.Control.TopLeft);
-
     /// <summary>A tree row's icon: a little after its chevron's slot.</summary>
     public static readonly Thickness TreeIcon = new(Gaps.Hair, 0, 0, 0);
 

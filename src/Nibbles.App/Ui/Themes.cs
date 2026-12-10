@@ -221,6 +221,8 @@ internal static class Themes
         resources[ResourceKeys.TabShadow] = shape.Shadow(Avalonia(colours.Brushes[BrushKeys.TabShadow].First));
         resources[ResourceKeys.RadiusSmall] = shape.Small;
         resources[ResourceKeys.RadiusControl] = resources[ResourceKeys.ControlCorner] = shape.Control;
+        resources[ResourceKeys.RowCorner] = shape.Row;
+        resources[ResourceKeys.RowInset] = shape.RowInset;
         resources[ResourceKeys.RadiusTool] = shape.Tool;
         resources[ResourceKeys.RadiusCard] = resources[ResourceKeys.OverlayCorner] = shape.Card;
         resources[ResourceKeys.RadiusCount] = shape.Count;

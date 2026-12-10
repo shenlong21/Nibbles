@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Layout;
 
 namespace Nibbles.Ui;
 
@@ -8,7 +7,11 @@ namespace Nibbles.Ui;
 /// view is one: the dock refuses any other.</summary>
 public class BottomView : DockPanel
 {
-    public BottomView() => Bind(BackgroundProperty, this.GetResourceObservable(BrushKeys.Panel));
+    public BottomView()
+    {
+        Classes.Add(StyleClasses.ToolWindow);
+        Bind(BackgroundProperty, this.GetResourceObservable(BrushKeys.Panel));
+    }
 
     protected override Type StyleKeyOverride => typeof(DockPanel);
 
@@ -23,25 +26,15 @@ public class BottomView : DockPanel
     /// end that may go whole (<see cref="ShrinkingRow.GoesWholeProperty"/>) goes, so that nothing draws over another.</summary>
     protected void AddBar(string title, Control parts, string? keys, params Control[] end)
     {
-        ShrinkingRow buttons = new()
-        {
-            Spacing = Gaps.Small,
-            Margin = Insets.PanelActions,
-            [DockProperty] = Dock.Right,
-        };
-        buttons.Children.AddRange(end);
-        buttons.Children.Add(ToolButtons.Glyph(IconKeys.Minimize, "Hide", RequestHide, keys));
-        TextBlock name = new() { Text = title, Classes = { StyleClasses.PaneTitle }, VerticalAlignment = VerticalAlignment.Center };
-        ToolbarRow row = new()
-        {
-            Children = { buttons, new ShrinkingRow { HorizontalAlignment = HorizontalAlignment.Left, Spacing = Gaps.Normal, Children = { name, parts } } },
-        };
-        // The title stays whole: what follows it gives way.
-        ShrinkingRow.SetKeepsWidth(name, true);
-        row.Bind(HeightProperty, row.GetResourceObservable(ResourceKeys.HeaderHeight));
-        name.Bind(MarginProperty, name.GetResourceObservable(ResourceKeys.ToolTitle));
-        Border bar = new() { BorderThickness = Hairlines.Below, Child = row, [DockProperty] = Dock.Top };
+        Header = new ToolHeader(keys) { Title = title };
+        Header.AddPart(parts);
+        Header.SetButtons(end);
+        Header.HideRequested += RequestHide;
+        Border bar = new() { BorderThickness = Hairlines.Below, Child = Header, [DockProperty] = Dock.Top };
         bar.Bind(Border.BorderBrushProperty, bar.GetResourceObservable(BrushKeys.BorderLine));
         Children.Insert(0, bar);
     }
+
+    /// <summary>The bar's header, once <see cref="AddBar"/> has made it: the dock takes its Options and its double click.</summary>
+    public ToolHeader? Header { get; private set; }
 }

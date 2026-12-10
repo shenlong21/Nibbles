@@ -393,7 +393,7 @@ public sealed partial class DesignRulesTests
     public void A_grammar_is_loaded_in_one_place() =>
         Outside("Take a grammar from Colouring/Grammars, which loads each once.", GrammarLoaded(), "Grammars.cs");
 
-    [GeneratedRegex(@"LoadGrammar\(")]
+    [GeneratedRegex(@"\bLoadGrammar\(")]
     private static partial Regex GrammarLoaded();
 
     private static readonly Regex IconButtonMade = IconButtonMadePattern();
@@ -447,6 +447,57 @@ public sealed partial class DesignRulesTests
             .Where(at => !at.Value.Contains("StyleClasses.Rows", StringComparison.Ordinal) && !at.Value.Contains("StyleClasses.Popup", StringComparison.Ordinal))
             .Select(at => $"{Short(at.file)}: {at.Value.Trim()}")];
         Assert.True(found.Count == 0, "Give a list the rows class (or popup, where the list is the popup)" + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    /// <summary>A list's or tree's row is chosen, and shows the pointer over it, only by the design system's style: the rounded
+    /// wash inset from the list's sides, with the mark inside it (Styles.axaml). Nothing outside it draws its own.</summary>
+    [Fact]
+    public void RowsAreChosenOnlyByTheSharedStyle()
+    {
+        Regex rowStyle = new(@"Selector=""[^""]*(ListBoxItem|TreeViewItem)[^""]*:(selected|pointerover)");
+        Regex rowTemplate = new(@"Selector=""[^""]*(ListBoxItem|TreeViewItem)[^""]*""[^>]*>\s*<Setter Property=""Template""");
+        Regex ownPadding = new(@"<(TreeView|ListBox)\b[^>]*\sPadding=");
+        Regex rowDrawn = new(@"(ListBoxItem|TreeViewItem)\b.*\b(Background|CornerRadius)\s*=|(ListBox|TreeView)\b.*\bPadding\s*=");
+        List<string> found = [];
+        foreach (string file in Files("*.axaml").Where(file => !file.EndsWith(Path.Combine("Nibbles.Ui", "Styles.axaml"), StringComparison.Ordinal)))
+        {
+            string text = File.ReadAllText(file);
+            found.AddRange(new[] { rowStyle, rowTemplate, ownPadding }.SelectMany(rule => rule.Matches(text)).Select(match => $"{Short(file)}: {match.Value.Trim()}"));
+        }
+        // Outside the design system: no row of its own colour or corners, no list or tree of its own padding. A document's
+        // table header is not a list's row (MarkdownView), so it may take the hover colour.
+        foreach (string file in Files("*.cs").Where(file => !file.StartsWith(UiFolder, StringComparison.Ordinal)))
+        {
+            string[] lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                bool brush = lines[i].Contains("BrushKeys.Selection", StringComparison.Ordinal)
+                    || (lines[i].Contains("BrushKeys.Hover", StringComparison.Ordinal) && Path.GetFileName(file) != "MarkdownView.cs");
+                if (brush || rowDrawn.IsMatch(lines[i]))
+                {
+                    found.Add($"{Short(file)}:{i + 1}: {lines[i].Trim()}");
+                }
+            }
+        }
+        Assert.True(found.Count == 0,
+            "Choose a row only with the shared style (Styles.axaml): a list's class is rows, a tree's rows come as they are" + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    /// <summary>Every scrollbar has one look, made in ScrollBars.axaml: no other style names a scrollbar or its thumb, and no
+    /// code sets one's size or colours.</summary>
+    [Fact]
+    public void ScrollBarsAreStyledInOnePlace()
+    {
+        Regex styled = new(@"Selector=""[^""]*(ScrollBar|Thumb)");
+        List<string> found = [.. Files("*.axaml")
+            .Where(file => Path.GetFileName(file) != "ScrollBars.axaml")
+            .SelectMany(file => styled.Matches(File.ReadAllText(file)).Select(match => $"{Short(file)}: {match.Value.Trim()}"))];
+        found.AddRange(Files("*.cs")
+            .SelectMany(file => File.ReadAllLines(file).Select((line, i) => (file, line, i)))
+            .Where(at => at.line.Contains("BrushKeys.Thumb", StringComparison.Ordinal) || at.line.Contains("BrushKeys.ScrollTrack", StringComparison.Ordinal)
+                || at.line.Contains("Sizes.ScrollBar", StringComparison.Ordinal) || at.line.Contains("Sizes.ScrollThumb", StringComparison.Ordinal))
+            .Select(at => $"{Short(at.file)}:{at.i + 1}: {at.line.Trim()}"));
+        Assert.True(found.Count == 0, "Style a scrollbar only in ScrollBars.axaml" + Environment.NewLine + string.Join(Environment.NewLine, found));
     }
 
     [Fact]
@@ -544,8 +595,8 @@ public sealed partial class DesignRulesTests
     [Fact]
     public void WhatAThemeShapesFollowsTheTheme()
     {
-        Regex fixedOnce = new(@"\{StaticResource (Radius\.(Small|Control|Tool|Card|Count|Tab)|Size\.(TabStrip|Header)|Inset\.(TabLabel|ToolTitle)|Hairline\.Popup)\}"
-            + @"|Radii\.(Small|Control|Tool|Card|Count|Tab)|Sizes\.(TabStrip|Header)|Insets\.(TabLabel|ToolTitle)|Hairlines\.Popup");
+        Regex fixedOnce = new(@"\{StaticResource (Radius\.(Small|Control|Tool|Card|Count|Tab)|Size\.(TabStrip|Header)|Inset\.(Tree|TabLabel|ToolTitle)|Hairline\.Popup)\}"
+            + @"|\bRadii\.(Small|Control|Tool|Card|Count|Tab)\b|\bSizes\.(TabStrip|Header)\b|\bInsets\.(Tree|TabLabel|ToolTitle)\b|\bHairlines\.Popup\b");
         List<string> found = [];
         foreach (string file in Files("*.axaml").Concat(Files("*.cs"))
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}Design{Path.DirectorySeparatorChar}")))

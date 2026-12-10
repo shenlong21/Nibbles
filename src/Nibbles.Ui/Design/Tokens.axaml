@@ -37,6 +37,7 @@
   <CornerRadius x:Key="Radius.Count">9</CornerRadius>
   <CornerRadius x:Key="Radius.Card">10</CornerRadius>
   <CornerRadius x:Key="Radius.Tab">7</CornerRadius>
+  <CornerRadius x:Key="Radius.Thumb">4</CornerRadius>
   <CornerRadius x:Key="Radius.None">0</CornerRadius>
 
   <!-- Sizes -->
@@ -73,7 +74,11 @@
   <x:Double x:Key="Size.IconSmall">14</x:Double>
   <x:Double x:Key="Size.IconStatus">12</x:Double>
   <x:Double x:Key="Size.IconTiny">10</x:Double>
-  <x:Double x:Key="Size.Stripe">12</x:Double>
+  <x:Double x:Key="Size.ScrollBar">10</x:Double>
+  <x:Double x:Key="Size.EditorScrollBar">14</x:Double>
+  <x:Double x:Key="Size.ScrollThumb">6</x:Double>
+  <x:Double x:Key="Size.ScrollThumbHover">8</x:Double>
+  <x:Double x:Key="Size.ScrollThumbLeast">24</x:Double>
   <x:Double x:Key="Size.Dot">8</x:Double>
   <x:Double x:Key="Size.Badge">20</x:Double>
   <x:Double x:Key="Size.KindBadge">16</x:Double>
@@ -167,7 +172,6 @@
   <Thickness x:Key="Inset.PanelActions">8,0,6,0</Thickness>
   <Thickness x:Key="Inset.TreeRow">6,0</Thickness>
   <Thickness x:Key="Inset.TreeChevron">9,0,3,0</Thickness>
-  <Thickness x:Key="Inset.RowMark">0,6</Thickness>
   <Thickness x:Key="Inset.TreeIcon">2,0,0,0</Thickness>
   <Thickness x:Key="Inset.StatusBar">12,0</Thickness>
   <Thickness x:Key="Inset.StatusItem">6,0</Thickness>

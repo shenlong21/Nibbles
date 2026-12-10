@@ -7,7 +7,7 @@ explorer's. A new one follows this; a change to the look is made in the shared p
 
 | Part | What it is | Made by |
 |---|---|---|
-| Header | The window's title, its own icon buttons, then Hide. | the dock (`ToolPane`), from the `ToolWindow`'s `HeaderActions` |
+| Header | The window's title, its own icon buttons, then ⋮ Options (the dock shows it) and Hide. A chosen mark lies along its top while the window has the keys (the host's class `toolWindow`, a `:focus-within` style). A double click maximizes. | `ToolHeader` (Ui), which the dock (`ToolPane`) and `BottomView.AddBar` build, from the `ToolWindow`'s `HeaderActions` |
 | Bars | A filter (`SearchBox`), tabs with their buttons (`PanelTabs`). Each has a hairline under it. | `PanelView.AddBar` |
 | List | Flat rows, a tree kept in a list, or a tree. | `ListRow.Content`, `ListRow.Tree`, `TreeView` |
 | Nothing to list | A line in the middle saying why, with a link to what to do about it. | `EmptyState` |
@@ -17,7 +17,11 @@ explorer's. A new one follows this; a change to the look is made in the shared p
 1. The view is a `PanelView`. The dock refuses a side window whose view is not one.
 2. A view makes no header, title or Hide of its own. Buttons that act on the whole window are given as `HeaderActions`.
 3. A filter or a form goes in `AddBar`. A bar with nothing to do (a filter over no items) is hidden.
-4. A list has the class `rows` (`StyleClasses.Rows`). Its rows are chosen, hovered and marked by that style alone.
+4. A list has the class `rows` (`StyleClasses.Rows`). Its rows are chosen, hovered and marked by that style alone: a
+   wash with the theme's row corners (`RowCorner`), inset from the list's sides by `RowInset`, the `ChosenMark` inside the
+   rounding. A tree gets the same from its `TreeViewItem` style. No list or tree has a padding, background or corners of its
+   own (`DesignRulesTests.RowsAreChosenOnlyByTheSharedStyle`). A scrollbar is the one look of `ScrollBars.axaml`: thin,
+   rounded, no arrows, its track only under the pointer.
 5. A row's content is `ListRow.Content`: icon, name, a detail set back after it, then its buttons and a mark at the end.
    A row is one line, `Size.Row` high. What does not fit is cut in the detail first; a tip says it whole.
 6. A part that opens and closes is a row of the list made by `ListRow.Tree`: the tree's chevron, a tick box where the

@@ -81,6 +81,7 @@ public static class BrushKeys
     public const string TerminalCursor = "Terminal.Cursor";
     public const string TerminalForeground = "Terminal.Foreground";
     public const string TerminalSelection = "Terminal.Selection";
+    public const string ScrollTrack = "ScrollTrackBrush";
     public const string Text = "TextBrush";
     public const string Thumb = "ThumbBrush";
     public const string ThumbHover = "ThumbHoverBrush";

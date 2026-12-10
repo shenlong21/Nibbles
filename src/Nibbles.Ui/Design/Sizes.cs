@@ -100,8 +100,19 @@ public static class Sizes
     /// <summary>A chevron or a close mark.</summary>
     public const double IconTiny = 10;
 
-    /// <summary>The error stripe down the editor's right edge.</summary>
-    public const double Stripe = 12;
+    /// <summary>A scrollbar's breadth.</summary>
+    public const double ScrollBar = 10;
+
+    /// <summary>The editor's scrollbar, broader as it carries the error stripe's marks.</summary>
+    public const double EditorScrollBar = 14;
+
+    /// <summary>A scrollbar's thumb at rest, and under the pointer.</summary>
+    public const double ScrollThumb = 6;
+
+    public const double ScrollThumbHover = 8;
+
+    /// <summary>The shortest a thumb is.</summary>
+    public const double ScrollThumbLeast = 24;
 
     /// <summary>The unsaved dot on a tab.</summary>
     public const double Dot = 8;

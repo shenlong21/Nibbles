@@ -16,6 +16,8 @@
 
 
 
+  <StyleInclude Source="avares://Nibbles.Ui/ScrollBars.axaml" />
+
   <!-- The ring round what has the keys: two pixels, just outside the control's edge. -->
   <Style Selector=":is(Control)">
     <Setter Property="FocusAdorner">
@@ -319,7 +321,7 @@
                                   ContentTemplate="{TemplateBinding HeaderTemplate}" HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
                                   VerticalAlignment="{TemplateBinding VerticalAlignment}" Margin="{TemplateBinding Padding}" />
               </Grid>
-              <Border Classes="chosenMark side" Margin="{StaticResource Inset.RowMark}" />
+              <ui:ChosenMark Corners="{TemplateBinding CornerRadius}" />
             </Panel>
           </Border>
           <ItemsPresenter Name="PART_ItemsPresenter" IsVisible="{TemplateBinding IsExpanded}" ItemsPanel="{TemplateBinding ItemsPanel}" />
@@ -344,15 +346,37 @@
   <Style Selector="ToggleButton.treeChevron:checked /template/ Path#ChevronPath">
     <Setter Property="Data" Value="{StaticResource Icon.TreeExpanded}" />
   </Style>
+  <!-- The row's corners are the item's own (the template binds them): a style on the template's border would lose to that
+       binding, which is why a tree's chosen row once ran square from edge to edge. The theme's shape names them. -->
+  <Style Selector="TreeViewItem">
+    <Setter Property="CornerRadius" Value="{DynamicResource RowCorner}" />
+  </Style>
   <Style Selector="TreeViewItem /template/ Border#PART_LayoutRoot">
     <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+  </Style>
+  <Style Selector="TreeView">
+    <Setter Property="Padding" Value="{DynamicResource RowInset}" />
   </Style>
   <Style Selector="Button.flat:disabled /template/ ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
   </Style>
+  <Style Selector="TreeViewItem:pointerover /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+  </Style>
   <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
     <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+  </Style>
+  <!-- The chosen mark: a bar along its host's start (or top), shown while its host is chosen or has the keys. -->
+  <Style Selector="ui|ChosenMark">
+    <Setter Property="Fill" Value="{DynamicResource ChosenMarkBrush}" />
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="ListBoxItem:selected /template/ ui|ChosenMark, TreeViewItem:selected /template/ Border#PART_LayoutRoot ui|ChosenMark">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <!-- A tool window's header shows it while the window that holds the header has the keys. -->
+  <Style Selector=".toolWindow:focus-within .toolHeader > ui|ChosenMark">
+    <Setter Property="IsVisible" Value="True" />
   </Style>
   <Style Selector="Border.chosenMark">
     <Setter Property="Background" Value="{DynamicResource ChosenMarkBrush}" />
@@ -367,11 +391,7 @@
   <Style Selector="ListBox.tabs Border.chosenMark.foot">
     <Setter Property="VerticalAlignment" Value="{DynamicResource TabMarkSide}" />
   </Style>
-  <Style Selector="Border.chosenMark.side">
-    <Setter Property="Width" Value="{StaticResource Hairline.Marker}" />
-    <Setter Property="HorizontalAlignment" Value="Left" />
-  </Style>
-  <Style Selector="ListBoxItem:selected Border.chosenMark, TreeViewItem:selected /template/ Border#PART_LayoutRoot Border.chosenMark">
+  <Style Selector="ListBoxItem:selected Border.chosenMark">
     <Setter Property="IsVisible" Value="True" />
   </Style>
   <!-- A row's own tick box (ListRow.Check): the box alone, in the row's height. -->
@@ -389,12 +409,12 @@
   <!-- A list's rows, as a tree's: a rounded wash with the chosen mark down its start. Every list of a side window is
        one (docs/side-panels.md). -->
   <Style Selector=":is(ListBox).rows">
-    <Setter Property="Padding" Value="{StaticResource Inset.Tree}" />
+    <Setter Property="Padding" Value="{DynamicResource RowInset}" />
   </Style>
   <Style Selector=":is(ListBox).rows ListBoxItem">
     <Setter Property="MinHeight" Value="{StaticResource Size.Row}" />
     <Setter Property="Padding" Value="{StaticResource Inset.TreeRow}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RowCorner}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Template">
       <ControlTemplate>
@@ -404,7 +424,7 @@
                             ContentTemplate="{TemplateBinding ContentTemplate}" Content="{TemplateBinding Content}"
                             Padding="{TemplateBinding Padding}" HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                             VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
-          <Border Classes="chosenMark side" Margin="{StaticResource Inset.RowMark}" />
+          <ui:ChosenMark Corners="{TemplateBinding CornerRadius}" />
         </Panel>
       </ControlTemplate>
     </Setter>

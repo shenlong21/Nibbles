@@ -23,9 +23,9 @@ Approved by the owner: 2026-12-10 ("Yes, approve"), with the recommended answer 
 
 The chosen row (A1, "the rounded borders")
 
-- [ ] R1 A chosen row in every list and tree (Explorer, Source Control, Problems, Find, Structure, History, Connections, the palette) is a wash inset from both sides of the list and rounded, with its accent bar inside the rounding, as in Passenger's pictures; the row under the pointer has the same shape in the hover colour. (A1)
-- [ ] R2 Each built-in theme's shape sets that rounding (none where a theme has square corners). (A1)
-- [ ] R3 A rule test fails a list or tree row that draws its own selection instead of the shared style. (A1)
+- [x] R1 A chosen row in every list and tree (Explorer, Source Control, Problems, Find, Structure, History, Connections, the palette) is a wash inset from both sides of the list and rounded, with its accent bar inside the rounding, as in Passenger's pictures; the row under the pointer has the same shape in the hover colour. (A1) — evidence: RowTests.A_chosen_tree_row_is_a_rounded_wash_inset_from_both_sides (Explorer tree, dark and light, chosen and hovered, wash, corner pixel, mark between the corners), RowTests.A_chosen_row_of_a_list_has_the_same_shape (the shared `rows` list style all those lists take; PanelTests holds each list's class), pictures rows-explorer-passenger-dark/light, rows-explorer-hover-passenger-dark/light, rows-list-passenger-dark (tested on the Explorer tree and a `rows` list, not window by window)
+- [x] R2 Each built-in theme's shape sets that rounding (none where a theme has square corners). (A1) — evidence: RowTests.EachThemesShapeSetsTheRowCorner (every built-in palette, glass 0), picture rows-explorer-glass
+- [x] R3 A rule test fails a list or tree row that draws its own selection instead of the shared style. (A1) — evidence: DesignRulesTests.RowsAreChosenOnlyByTheSharedStyle, DesignRulesTests.WhatAThemeShapesFollowsTheTheme (learnt `Inset.Tree`)
 
 The Explorer follows the file in front (A1, "explorer active file")
 
@@ -34,8 +34,8 @@ The Explorer follows the file in front (A1, "explorer active file")
 
 Scrollbars (A2)
 
-- [ ] R6 Every scrollbar is thin and rounded, has no arrows, and shows its track only while the pointer is over it; Passenger's sizes (14 in the editor, 10 elsewhere) as tokens. (A2)
-- [ ] R7 The editor's marks (problems, changes, the caret) stay readable in the editor's scrollbar. (A2)
+- [x] R6 Every scrollbar is thin and rounded, has no arrows, and shows its track only while the pointer is over it; Passenger's sizes (14 in the editor, 10 elsewhere) as tokens. (A2) — evidence: ScrollBarTests.A_scrollbar_is_thin_and_rounded_with_no_arrows_and_a_track_only_under_the_pointer, ScrollBarTests.The_editors_bar_is_broader, pictures scrollbars-rest/hover-passenger-dark/light, DesignRulesTests.ScrollBarsAreStyledInOnePlace
+- [x] R7 The editor's marks (problems, changes, the caret) stay readable in the editor's scrollbar. (A2) — evidence: ScrollBarTests.EditorMarksStayReadable (every stripe mark, the error's among them, inside the 14-wide track, which runs the bar's height; the error's pixel is red), pictures editor-stripe-passenger-dark/light
 
 A tool window's Options (A1, "every panel have the move to")
 
@@ -85,8 +85,12 @@ Written 2026-12-10, by the architect, from Passenger `a5b028d48` and Nibbles at 
   as in Passenger (`DockHost.Move` keeps `leftWidth`, `rightWidth`, `bottomHeight`). A moved window shows at the size its new
   area has, or had when it was last open. Nothing is resized by a move. Moved back, it has its old area's size again. If the
   owner meant a size kept for each window, that is more than Passenger does (open point 3).
-- **The cause of the edge-to-edge row is not yet known.** The lists already carry `Inset.Tree` (4,0) and `Radius.Control`,
-  yet the pictures show no inset and no rounding. G1 starts by measuring it (R1), not by guessing.
+- **The cause of the edge-to-edge row (measured by G1, `RowTests`):** the tree was inset 4 on both sides already (row at
+  x 44 in a tree at 40), but its row's border had `CornerRadius` 0. The template's border binds `CornerRadius` with
+  `{TemplateBinding}` to the item, whose own corners were never set, and a template binding outranks a style setter, so the
+  style `TreeViewItem /template/ Border#PART_LayoutRoot { CornerRadius = Radius.Control }` never applied. The list rows
+  were right because their style sets the item's own corners. Fixed by setting `CornerRadius` on the `TreeViewItem` itself
+  (`RowCorner`).
 
 ### How it works
 

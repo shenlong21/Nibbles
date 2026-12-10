@@ -130,6 +130,7 @@ public static class ThemeBuilder
         b[BrushKeys.BadgeText] = dark ? field : white;
         b[BrushKeys.Thumb] = dark ? Colour.Parse("#59808080") : Colour.Parse("#33000000");
         b[BrushKeys.ThumbHover] = dark ? Colour.Parse("#8C808080") : Colour.Parse("#80000000");
+        b[BrushKeys.ScrollTrack] = Colour.Parse("#1A808080");
         b[BrushKeys.CloseHover] = Colour.Parse("#E81123");
         b[BrushKeys.ClosePressed] = Colour.Parse("#C50F1F");
         b[BrushKeys.TabCloseHover] = dark ? Colour.Parse("#33FFFFFF") : Colour.Parse("#1A000000");

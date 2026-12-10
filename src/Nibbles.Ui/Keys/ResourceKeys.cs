@@ -17,6 +17,8 @@ public static class ResourceKeys
     public const string RadiusSmall = "Radius.Small";
     public const string RadiusControl = "Radius.Control";
     public const string RadiusTool = "Radius.Tool";
+    public const string RowCorner = "RowCorner";
+    public const string RowInset = "RowInset";
     public const string RadiusCard = "Radius.Card";
     public const string RadiusCount = "Radius.Count";
     public const string RadiusTab = "Radius.Tab";

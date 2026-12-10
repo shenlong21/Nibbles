@@ -1,0 +1,109 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Every scrollbar, in one place (a rule test fails one styled anywhere else), as Passenger's: a thin rounded thumb over
+       what scrolls, no arrows, no track until the pointer is over the bar. The editor's bar (the class stripe) is broader, as
+       it carries the error stripe's marks. A part's size is a style and not a value in the template, which a style could not
+       change. -->
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://Nibbles.Ui/Design/Tokens.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Styles.Resources>
+  <Style Selector="ScrollBar">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Cursor" Value="Arrow" />
+  </Style>
+  <Style Selector="ScrollBar:vertical">
+    <Setter Property="Width" Value="{StaticResource Size.ScrollBar}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Root" Background="{TemplateBinding Background}">
+          <Track Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}"
+                 DeferThumbDrag="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}" ViewportSize="{TemplateBinding ViewportSize}"
+                 Orientation="{TemplateBinding Orientation}" IsDirectionReversed="True">
+            <Track.DecreaseButton>
+              <RepeatButton Name="PART_PageUpButton" />
+            </Track.DecreaseButton>
+            <Track.IncreaseButton>
+              <RepeatButton Name="PART_PageDownButton" />
+            </Track.IncreaseButton>
+            <Thumb HorizontalAlignment="Center" />
+          </Track>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ScrollBar:horizontal">
+    <Setter Property="Height" Value="{StaticResource Size.ScrollBar}" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Root" Background="{TemplateBinding Background}">
+          <Track Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}"
+                 DeferThumbDrag="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}" ViewportSize="{TemplateBinding ViewportSize}"
+                 Orientation="{TemplateBinding Orientation}">
+            <Track.DecreaseButton>
+              <RepeatButton Name="PART_PageLeftButton" />
+            </Track.DecreaseButton>
+            <Track.IncreaseButton>
+              <RepeatButton Name="PART_PageRightButton" />
+            </Track.IncreaseButton>
+            <Thumb VerticalAlignment="Center" />
+          </Track>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ScrollBar.stripe:vertical">
+    <Setter Property="Width" Value="{StaticResource Size.EditorScrollBar}" />
+  </Style>
+
+  <!-- The track either side of the thumb: a click there pages. -->
+  <Style Selector="ScrollBar /template/ RepeatButton">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <!-- The thumb stands where its value puts it, never rounded to the pixel: a drag moves the value by the pointer's own
+       distance, and a rounded place would let the thumb slip from under it. -->
+  <Style Selector="ScrollBar /template/ Thumb">
+    <Setter Property="UseLayoutRounding" Value="False" />
+    <Setter Property="Background" Value="{DynamicResource ThumbBrush}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Thumb}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ScrollBar:vertical /template/ Thumb">
+    <Setter Property="Width" Value="{StaticResource Size.ScrollThumb}" />
+    <Setter Property="MinHeight" Value="{StaticResource Size.ScrollThumbLeast}" />
+  </Style>
+  <Style Selector="ScrollBar:horizontal /template/ Thumb">
+    <Setter Property="Height" Value="{StaticResource Size.ScrollThumb}" />
+    <Setter Property="MinWidth" Value="{StaticResource Size.ScrollThumbLeast}" />
+  </Style>
+
+  <!-- Under the pointer the track shows, and the thumb darkens and broadens. -->
+  <Style Selector="ScrollBar:pointerover /template/ Border#PART_Root">
+    <Setter Property="Background" Value="{DynamicResource ScrollTrackBrush}" />
+  </Style>
+  <Style Selector="ScrollBar:pointerover /template/ Thumb">
+    <Setter Property="Background" Value="{DynamicResource ThumbHoverBrush}" />
+  </Style>
+  <Style Selector="ScrollBar:pointerover:vertical /template/ Thumb">
+    <Setter Property="Width" Value="{StaticResource Size.ScrollThumbHover}" />
+  </Style>
+  <Style Selector="ScrollBar:pointerover:horizontal /template/ Thumb">
+    <Setter Property="Height" Value="{StaticResource Size.ScrollThumbHover}" />
+  </Style>
+</Styles>

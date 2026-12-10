@@ -74,8 +74,7 @@ public sealed class PanelTests
         Assert.False(Marked(buttons[0]));
         Assert.True(Marked(buttons[1]));
 
-        static bool Marked(Button button) => button.GetVisualDescendants().OfType<Border>()
-            .Single(border => border.Classes.Contains(StyleClasses.ChosenMark)).IsVisible;
+        static bool Marked(Button button) => button.GetVisualDescendants().OfType<ChosenMark>().Single().IsVisible;
     });
 
     [Fact]

@@ -5,7 +5,7 @@
              x:Class="Nibbles.App.Explorer.ExplorerView">
   <!-- The filter's bar is put over this by the code behind. -->
   <Panel>
-      <TreeView x:Name="Tree" Background="Transparent" Padding="{StaticResource Inset.Tree}">
+      <TreeView x:Name="Tree" Background="Transparent">
         <TreeView.Styles>
           <Style Selector="TreeViewItem" x:DataType="explorer:ExplorerNode">
             <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
