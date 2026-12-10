@@ -1,6 +1,6 @@
 # The settings window, as Passenger's
 
-status: refining
+status: approved
 branch: feature/settings-window
 
 ## Asks
@@ -9,6 +9,8 @@ The owner's words, as said, dated. Only ever added to.
 
 - A1 (2026-12-11) "before this, lets do something of the settings window. check ours and what all we are ofering with the
   how passenger is doing it and how we can do it the best."
+- A2 (2026-12-11) On the questions: applying "At once (Recommended)"; new settings "Editor (Recommended), General
+  (Recommended), Explorer (Recommended), Terminal (Recommended)"; the requirement "Approve".
 
 ## What was compared
 
@@ -46,7 +48,7 @@ are left out. Apply at once (Nibbles today) against OK/Cancel/Apply (Passenger) 
 
 ## Requirement
 
-Not yet approved.
+Approved by the owner: 2026-12-11 (A2), with Q1 and Q2 answered as recommended.
 
 The window
 
@@ -54,7 +56,7 @@ The window
 - [ ] R2 A search keeps the pages with an option whose label, note or search words match, and shows only those options; the page's name matching shows the whole page; nothing matching says so. (A1)
 - [ ] R3 Each setting is declared once (where it is kept, what it allows, its page, label, note, search words), and the window, the search and the loading's clamp all come from that; a rule test fails a setting kept in `settings.json` with no declaration, or a row built by hand. (A1)
 - [ ] R4 A row that another setting turns off is greyed and says why; a row an `.editorconfig` can say over names its keys and shows what the open folder's `.editorconfig` sets, as Passenger's. (A1)
-- [ ] R5 Changes are put in force as Q1 decides (at once, as now, or OK, Cancel and Apply with the look previewed). (A1)
+- [ ] R5 A change is put in force and kept at once, as now; a row changed from its default has "Reset to default", which puts the default back. (A1, A2)
 - [ ] R6 Settings opens on a page from elsewhere: a "Settings" link in a menu or a tip can open it at its row (the Explorer's options menu at Explorer, the indentation at Saving). (A1)
 
 The pages (what Nibbles offers now, placed; then what it gains, per Q2)
@@ -62,7 +64,9 @@ The pages (what Nibbles offers now, placed; then what it gains, per Q2)
 - [ ] R7 Appearance: theme, light or dark, the themes folder; under it Layout: editor tabs' place, tool window buttons. Accessibility: High Contrast with the system. (A1)
 - [ ] R8 Editor: font size, whitespace, word wrap (now only in the View menu); Typing: Vim keys; Saving: trim, final new line. (A1)
 - [ ] R9 Explorer: follows the editor, delete without asking. Version Control: diff side by side, changes by folder, sign-off (now only in the panel). General: where folders open, local history, updates; the version goes to an About line at the foot. (A1)
-- [ ] R10 The new settings Q2 chooses, each one declaration, each with a test that the app follows it. (A1)
+- [ ] R10 Editor gains font family, line spacing, ligatures, line numbers and Ctrl+wheel zoom, each one declaration with a test that the editor follows it. (A2)
+- [ ] R11 General gains reopen the last folder at start and confirm before closing; Explorer gains open a file with one click; each with a test that the app follows it. (A2)
+- [ ] R12 Terminal gains its shell, font, size, cursor style and copy on selection, each with a test that the terminal follows it. (A2)
 
 For every item: a window test and a picture beside Passenger's Settings (no picture of it in `site/images`: taken from
 Passenger by the owner, or judged against its code).
@@ -75,10 +79,11 @@ Next 5); two windows seeing each other's changes (the foundations backlog's one 
 
 - Q1 Apply at once as now, or OK, Cancel and Apply with the look previewed as Passenger? At once is simpler and Nibbles' way
   today; Passenger's lets a theme or font be tried and given up. (Recommended: at once, with a "Reset to default" on each
-  changed row.)
+  changed row.) Answered (A2): at once (R5).
 - Q2 Which new settings, from Passenger's, in this round? Cheap and useful for scripts and text: editor font family, line
   spacing, ligatures, line numbers, wheel zoom; reopen the last folder at start, confirm before closing; the Explorer opens a
   file with one click; the terminal's shell, font, size, cursor and copy on selection. (Recommended: all of these.)
+  Answered (A2): all of them (R10, R11, R12).
 
 ## Design
 
