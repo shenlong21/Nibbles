@@ -138,6 +138,7 @@ public static class ThemeBuilder
         b[BrushKeys.DiagnosticWarning] = warning;
         b[BrushKeys.DiagnosticHint] = muted.Legible([editor], Marks, dark);
         b[BrushKeys.Run] = Hue("green").Legible([panel, frame], Marks, dark);
+        b[BrushKeys.Passed] = Hue("green").Legible([frame], Marks, dark);
         b[BrushKeys.MarkdownCode] = Hue("string").Legible(codeGrounds, Words, dark);
 
         // The title bar: the frame, or what the palette fixes (a sweep from one colour to another).

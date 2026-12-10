@@ -73,6 +73,9 @@ public static class Insets
     /// <summary>The welcome page: in from the window's edges, less below.</summary>
     public static readonly Thickness Welcome = new(Gaps.Screen, Gaps.Screen, Gaps.Screen, Gaps.Page);
 
+    /// <summary>A popup's title row: in from its edges as Passenger's is, a little less above and below.</summary>
+    public static readonly Thickness PopupTitle = new(Gaps.Wide, Gaps.Small, Gaps.Wide, Gaps.Tight);
+
     /// <summary>A menu's item: in from the menu's frame, none above or below.</summary>
     public static readonly Thickness MenuRow = new(Gaps.Tight, 0);
 

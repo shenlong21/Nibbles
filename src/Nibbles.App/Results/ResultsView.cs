@@ -4,7 +4,6 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Nibbles.App.FindInFiles;
 using Nibbles.Core.Files;
 
 namespace Nibbles.App.Results;

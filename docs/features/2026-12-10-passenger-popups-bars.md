@@ -26,7 +26,7 @@ The popups (the palette and what it shows: commands, Go to File, Go to Symbol, t
 
 - [ ] R1 Every popup has a title row over its field, as Passenger's: its name at the left, and at the right what it found ("4 usages", "12 matches in 3 files") and a link where it has one (Find in Files and Find Usages: "Open in Find Window"). Made once in `Nibbles.Ui`, which every popup takes. (A1)
 - [ ] R2 Tab and Shift+Tab stay inside an open popup, moving between its field, its options and its list; Enter chooses and Escape gives up wherever the keys are in it. (A1)
-- [ ] R3 A rule test fails a popup made without the shared frame and title row. (A1)
+- [x] R3 A rule test fails a popup made without the shared frame and title row. (A1) — evidence: DesignRulesTests.PopupsTakeTheSharedFrame, ThePopupRuleFailsAPopupMadeWithoutTheFrame (temporary list of unconverted popups until G2)
 
 The title bar
 

@@ -61,6 +61,7 @@ public static class BrushKeys
     public const string Muted = "MutedBrush";
     public const string Notice = "NoticeBrush";
     public const string Panel = "PanelBrush";
+    public const string Passed = "PassedBrush";
     public const string Popup = "PopupBrush";
     public const string PopupBorder = "PopupBorderBrush";
     public const string PopupCrown = "PopupCrownBrush";

@@ -1,33 +1,34 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 
 namespace Nibbles.Ui;
 
+/// <summary>An icon in a theme's brush with an optional count beside it, as a <see cref="StatusItem"/> shows a fact that a
+/// mark and a number say better than words (the changes, the problems). <paramref name="Icon"/> is an
+/// <see cref="IconKeys"/> key and <paramref name="Brush"/> a <c>BrushKeys</c> key.</summary>
+public sealed record StatusMark(string Icon, string Brush, string? Count = null);
+
 /// <summary>One fact in the status bar, made by <see cref="StatusBar.Add"/>. Where it can be changed it is a button, with a
-/// hover, and says so in its tip. It shows while it has words.</summary>
+/// hover, and says so in its tip. It shows while it has words or marks.</summary>
 public sealed class StatusItem : Button
 {
-    private readonly TextBlock? words;
+    private readonly string? keys;
+    private TextBlock? words;
+    private StackPanel? marks;
+    private int marked;
 
-    internal StatusItem(string? icon)
+    internal StatusItem(string? icon, string? keys = null)
     {
+        this.keys = keys;
         Classes.Add(StyleClasses.Flat);
         Classes.Add(StyleClasses.Status);
         Focusable = false;
         IsVisible = false;
         if (icon is not null)
         {
-            words = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
-            Content = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = Gaps.Tight,
-                Children =
-                {
-                    new PathIcon { Data = Icons.Get(icon), Width = Sizes.IconStatus, Height = Sizes.IconStatus },
-                    words,
-                },
-            };
+            StackPanel row = Row();
+            row.Children.Insert(0, new PathIcon { Data = Icons.Get(icon), Width = Sizes.IconStatus, Height = Sizes.IconStatus });
         }
     }
 
@@ -44,6 +45,12 @@ public sealed class StatusItem : Button
         }
     }
 
+    /// <summary>Sets the tip again (its name, as <see cref="StatusBar.Add"/> was given it), with the keys it was given.</summary>
+    public string Tip
+    {
+        set => Tips.Set(this, value, keys);
+    }
+
     public string? Text
     {
         get => words is null ? Content as string : words.Text;
@@ -51,13 +58,54 @@ public sealed class StatusItem : Button
         {
             if (words is null)
             {
-                Content = value;
+                if (marked == 0)
+                {
+                    Content = value;
+                    IsVisible = !string.IsNullOrEmpty(value);
+                    return;
+                }
+                Row();
             }
-            else
-            {
-                words.Text = value;
-            }
-            IsVisible = !string.IsNullOrEmpty(value);
+            words!.Text = value;
+            words.IsVisible = !string.IsNullOrEmpty(value);
+            IsVisible = words.IsVisible || marked > 0;
         }
+    }
+
+    /// <summary>Shows <paramref name="marks"/>, each an icon in its brush with its count, before the words, in place of those
+    /// shown before; none takes them away.</summary>
+    public void Show(IReadOnlyList<StatusMark> marks)
+    {
+        Row();
+        this.marks!.Children.Clear();
+        foreach (StatusMark mark in marks)
+        {
+            PathIcon icon = new() { Data = Icons.Get(mark.Icon), Width = Sizes.IconStatus, Height = Sizes.IconStatus };
+            icon[!ForegroundProperty] = icon.GetResourceObservable(mark.Brush).ToBinding();
+            StackPanel one = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Tight, Children = { icon } };
+            if (mark.Count is { } count)
+            {
+                one.Children.Add(new TextBlock { Text = count, VerticalAlignment = VerticalAlignment.Center });
+            }
+            this.marks.Children.Add(one);
+        }
+        marked = marks.Count;
+        this.marks.IsVisible = marked > 0;
+        IsVisible = marked > 0 || !string.IsNullOrEmpty(words!.Text);
+    }
+
+    /// <summary>The panel the words stand in, with the marks' panel first, made once an icon or marks need it.</summary>
+    private StackPanel Row()
+    {
+        if (Content is StackPanel made)
+        {
+            return made;
+        }
+        string? plain = Content as string;
+        words = new TextBlock { Text = plain, VerticalAlignment = VerticalAlignment.Center, IsVisible = !string.IsNullOrEmpty(plain) };
+        marks = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, IsVisible = false };
+        StackPanel row = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Tight, Children = { marks, words } };
+        Content = row;
+        return row;
     }
 }

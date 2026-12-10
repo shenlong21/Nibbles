@@ -18,10 +18,11 @@ says how it looks. A part that does not exist yet is made there first, after rea
 | Breadcrumbs | `PathCrumbs`, filled by `PathBar/PathBarController` | `LookTests` |
 | Editor area | `CodeEditors.Create`, `Banner`, `HoverHost`, `DiagnosticMarks`, `EditorLayer` | `EditorKeyTests` |
 | Find in a file | `FindBar`: a `popup`, `SearchBox`, `OptionToggles`, `Buttons` | `LookTests`, `DesignRulesTests` |
-| Palette, Find in Files, completion | the `popup` class, `SearchBox.InPopup`, a list with `rows`, `ListKeys` | `DesignRulesTests` |
+| Palette, Find in Files, Usages: every popup | `PopupBox` (the `popup` frame, its keys: Tab cycles, Enter chooses, Escape gives up) with its `PopupTitle` (name, what it found, a link such as Open in Find Window), `SearchBox.InPopup`, a list with `rows`, `ListKeys`, a found line's row from `FoundText.Row` | `DesignRulesTests.PopupsTakeTheSharedFrame` |
+| Completion, hover cards, the find bars | the `popup` class on `CompletionList`, `InfoCard`, `FindBar`, `TerminalFindBar` (cards over the code, no popups; named in the rule) | `DesignRulesTests` |
 | Menus | `ListMenus`, `MenuChoice` | `DesignRulesTests` |
 | Dialogs and Settings | `DialogWindow`, `Dialogs.WithFooter`, `FormRows`, `Buttons.Default` | `DesignRulesTests`, `LookTests` |
-| Status bar | `StatusBar.Add` | `DesignRulesTests` |
+| Status bar | `StatusBar.Add`; an item shows words or marks (`StatusItem.Show(StatusMark(icon, brush, count))`: the changes' pencil and count, the problems' tick or severity icons, `PassedBrush`), its `Tip` set again as the fact changes, the words in the tip | `DesignRulesTests` |
 | Any button | `Buttons` (words), `ToolButtons` and `ActionButtons` (an icon) | `DesignRulesTests` |
 | Words, badges, tips, icons | the text classes, `Tags`, `Tips`, `Icons.axaml` with `IconKeys` | `DesignRulesTests`, `KeyRulesTests` |
 | Sizes and colours | the tokens in `Design/`, a theme's brushes by name | `DesignRulesTests`, `ThemeTests` |

@@ -7,6 +7,7 @@ public static class IconKeys
     public const string Add = "Icon.Add";
     public const string ArrowDown = "Icon.ArrowDown";
     public const string ArrowUp = "Icon.ArrowUp";
+    public const string Back = "Icon.Back";
     public const string Branch = "Icon.Branch";
     public const string Check = "Icon.Check";
     public const string ChevronDown = "Icon.ChevronDown";
@@ -23,6 +24,7 @@ public static class IconKeys
     public const string Error = "Icon.Error";
     public const string Explorer = "Icon.Explorer";
     public const string FolderOpen = "Icon.FolderOpen";
+    public const string Forward = "Icon.Forward";
     public const string GroupBy = "Icon.GroupBy";
     public const string History = "Icon.History";
     public const string Info = "Icon.Info";

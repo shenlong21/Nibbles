@@ -48,7 +48,7 @@ public sealed class StatusBar : Border
     /// <paramref name="goesWhole"/> goes when the bar is too narrow for every item, before the words are cut.</summary>
     public StatusItem Add(string tip, string? keys = null, Action? click = null, string? icon = null, bool apart = false, bool goesWhole = false)
     {
-        StatusItem item = new(icon) { Changes = click is not null };
+        StatusItem item = new(icon, keys) { Changes = click is not null };
         Tips.Set(item, tip, keys);
         if (click is not null)
         {

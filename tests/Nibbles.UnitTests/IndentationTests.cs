@@ -13,4 +13,14 @@ public sealed class IndentationTests
     [InlineData("  \tc", false, 4, "    c")]
     public void Only_the_start_of_each_line_is_rewritten(string text, bool toTabs, int size, string expected) =>
         Assert.Equal(expected, Indentation.Convert(text, toTabs, size));
+
+    [Theory]
+    [InlineData(true, 4, IndentSource.Chosen, "Tabs")]
+    [InlineData(false, 4, IndentSource.Chosen, "4 spaces")]
+    [InlineData(false, 2, IndentSource.File, "2 spaces")]
+    [InlineData(false, 4, IndentSource.EditorConfig, "4 spaces, from .editorconfig")]
+    [InlineData(true, 4, IndentSource.EditorConfig, "Tabs, from .editorconfig")]
+    [InlineData(false, 1, IndentSource.File, "1 space")]
+    public void Said_names_the_indentation_and_an_editorconfig_it_came_from(bool tabs, int size, IndentSource from, string expected) =>
+        Assert.Equal(expected, Indentation.Said(tabs, size, from));
 }

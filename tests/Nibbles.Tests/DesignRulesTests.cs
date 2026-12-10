@@ -638,6 +638,94 @@ public sealed partial class DesignRulesTests
     }
 
     [Fact]
+    public void PopupsTakeTheSharedFrame()
+    {
+        List<string> found = [];
+        foreach (string file in Files("*.cs").Concat(Files("*.axaml")))
+        {
+            found.AddRange(PopupFaults(Path.GetFileName(file), File.ReadAllText(file)).Select(fault => $"{Short(file)}: {fault}"));
+        }
+        Assert.True(found.Count == 0,
+            "A popup is a PopupBox (Nibbles.Ui), which gives it the frame, the title row and the keys; its title is the PopupTitle's"
+            + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    [Fact]
+    public void ThePopupRuleFailsAPopupMadeWithoutTheFrame()
+    {
+        string[] faults = [.. PopupFaults("MadeUpPopup.cs", """
+            internal sealed class MadeUpPopup : UserControl
+            {
+                public MadeUpPopup() => Content = new Border { Classes = { StyleClasses.Popup } };
+            }
+            """)];
+        Assert.Equal(2, faults.Length);
+        Assert.Contains(faults, fault => fault.Contains("does not derive from PopupBox", StringComparison.Ordinal));
+        Assert.Contains(faults, fault => fault.Contains("popup class", StringComparison.Ordinal));
+        Assert.Single(PopupFaults("Made.axaml", "<Border Classes=\"card popup\" />"));
+        Assert.Single(PopupFaults("MadeUpPopup.cs", """
+            internal sealed class MadeUpPopup : PopupBox
+            {
+                private readonly TextBlock title = new() { Classes = { StyleClasses.PaneTitle } };
+            }
+            """));
+        Assert.Empty(PopupFaults("GoodPopup.cs", "internal sealed class GoodPopup : PopupBox { }"));
+    }
+
+    /// <summary>Types that are popups over the window but are not made on <c>PopupBox</c> yet, and the files that set the
+    /// <c>popup</c> class for them. TEMPORARY: the popups group of Passenger's popups-and-bars ledger (G2) converts these and
+    /// removes this list.</summary>
+    private static readonly string[] PopupsNotYetConverted = ["FindInFilesPopup", "Palette"];
+
+    /// <summary>Files that set the <c>popup</c> class and are not popups over the window: the frame itself, and the cards
+    /// and bars that stand over the code or a panel (each with its reason).</summary>
+    private static readonly Dictionary<string, string> NotPopups = new()
+    {
+        ["PopupBox.cs"] = "the frame every popup is",
+        ["InfoCard.cs"] = "a card of words (hover, a hint) that is no field to type in",
+        ["FindBar.cs"] = "the editor's find bar, over its text",
+        ["TerminalFindBar.cs"] = "the terminal's find bar, over its text",
+        ["CompletionList.cs"] = "the list under the caret, over its text",
+    };
+
+    private static readonly Regex PopupType = new(@"\bclass\s+(?<name>\w*Popup|Palette)\b(?<rest>[^{]*)", RegexOptions.Compiled);
+
+    private static readonly Regex PopupBoxSubclass = new(@"\bclass\s+\w+\s*:\s*PopupBox\b", RegexOptions.Compiled);
+
+    private static readonly Regex PopupInXaml = new(@"Classes\s*=\s*""([^""]*\s)?popup(\s[^""]*)?""", RegexOptions.Compiled);
+
+    /// <summary>What is wrong in a file's text about popups: the <c>popup</c> class set outside the frame and the things that
+    /// are not popups, a type named for a popup (or the Palette) outside Nibbles.Ui that is not a <c>PopupBox</c>, and a
+    /// title's name made by hand in one.</summary>
+    private static IEnumerable<string> PopupFaults(string file, string text)
+    {
+        bool xaml = file.EndsWith(".axaml", StringComparison.Ordinal);
+        if (xaml ? PopupInXaml.IsMatch(text) : text.Contains("StyleClasses.Popup", StringComparison.Ordinal))
+        {
+            if (!NotPopups.ContainsKey(file) && !PopupsNotYetConverted.Any(name => file == $"{name}.cs"))
+            {
+                yield return "sets the popup class: a popup is a PopupBox, which has it (a card or a bar that is no popup is named in NotPopups, with its reason)";
+            }
+        }
+        if (xaml)
+        {
+            yield break;
+        }
+        foreach (Match type in PopupType.Matches(text))
+        {
+            string name = type.Groups["name"].Value;
+            if (!Regex.IsMatch(type.Groups["rest"].Value, @":\s*PopupBox\b") && !PopupsNotYetConverted.Contains(name))
+            {
+                yield return $"{name} does not derive from PopupBox";
+            }
+        }
+        if (PopupBoxSubclass.IsMatch(text) && text.Contains("StyleClasses.PaneTitle", StringComparison.Ordinal))
+        {
+            yield return "makes its own title text: use Title (PopupTitle.Text, Found, Link)";
+        }
+    }
+
+    [Fact]
     public void ColoursAreWrittenOnlyInTheThemes()
     {
         List<string> found = [];
