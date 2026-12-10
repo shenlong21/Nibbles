@@ -6,6 +6,7 @@ using Avalonia.VisualTree;
 using Nibbles.App.LanguageServers;
 using Nibbles.App.Shell;
 using Nibbles.Core.Files;
+using Nibbles.Editor;
 using Nibbles.Ui;
 using Xunit;
 
@@ -78,7 +79,7 @@ public sealed class PopupKeysTests
         using Rig rig = await Rig.Open("a.txt", "cat one\n");
         File.WriteAllText(rig.PathOf("b.txt"), "a cat\n");
         await rig.Press(PhysicalKey.F, RawInputModifiers.Control | RawInputModifiers.Shift);
-        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        await Headless.Until(() => PopupTests.Open(rig) is not null, "Find in Files");
         PopupBox popup = PopupTests.Open(rig)!;
         await rig.Type("cat");
         await Headless.Until(() => popup.Title.Found == "2 matches in 2 files", "the matches");
@@ -103,7 +104,7 @@ public sealed class PopupKeysTests
     {
         using Rig rig = await Rig.Open("a.txt", "cat one\n");
         await rig.Press(PhysicalKey.F, RawInputModifiers.Control | RawInputModifiers.Shift);
-        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        await Headless.Until(() => PopupTests.Open(rig) is not null, "Find in Files");
         PopupBox popup = PopupTests.Open(rig)!;
         ToggleButton option = popup.GetVisualDescendants().OfType<ToggleButton>().First();
         option.Focus(NavigationMethod.Tab);
@@ -119,18 +120,15 @@ public sealed class PopupKeysTests
     public Task Usages_keep_Tab_inside_choose_on_Enter_and_keep_on_Find_Usages_keys() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "one\n");
-        UsagesPopup popup = new("x", rig.PathOf(string.Empty),
+        File.WriteAllText(rig.PathOf("b.txt"), "other\n");
+        SearchLine[] lines =
         [
             Search.At(rig.PathOf("a.txt"), 1, "x = 1;", 0, 1),
-            Search.At(rig.PathOf("b.txt"), 2, "y = x;", 4, 1),
-        ]);
-        List<SearchLine> chosen = [];
-        int kept = 0;
-        popup.Chosen += chosen.Add;
-        popup.Kept += () => kept++;
-        PopupTests.Layer(rig).Show(popup);
-        popup.Begin();
-        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+            Search.At(rig.PathOf("b.txt"), 1, "y = x;", 4, 1),
+        ];
+        rig.Window.LanguageServers.Present("x", lines);
+        await Headless.Until(() => PopupTests.Open(rig) is UsagesPopup, "the usages popup");
+        UsagesPopup popup = (UsagesPopup)PopupTests.Open(rig)!;
 
         List<IInputElement> seen = await Round(rig, popup, RawInputModifiers.None, 6);
         Assert.Contains(seen, stop => stop is Button);
@@ -140,13 +138,14 @@ public sealed class PopupKeysTests
         popup.GetVisualDescendants().OfType<ListBox>().Single().Focus();
         await rig.Press(PhysicalKey.ArrowDown);
         await rig.Press(PhysicalKey.Enter);
-        Assert.Equal(2, Assert.Single(chosen).Line);
+        await Headless.Until(() => PopupTests.Open(rig) is null && rig.Text == "other\n", "Enter to go to the second usage");
 
+        // The window hears Find Usages' keys and keeps what the popup shows in the Find window.
+        rig.Window.LanguageServers.Present("x", lines);
+        await Headless.Until(() => PopupTests.Open(rig) is UsagesPopup, "the usages popup again");
         await rig.Press(PhysicalKey.F12, RawInputModifiers.Shift);
-        Assert.Equal(1, kept);
-
-        await rig.Press(PhysicalKey.Escape);
-        await Headless.Until(() => PopupTests.Open(rig) is null, "the popup to close");
+        await Headless.Until(() => PopupTests.Open(rig) is null, "the popup to close on keep");
+        await Headless.Until(() => ServerListTests.Rows(rig) >= 2, $"the usages to be kept in the Find window (rows {ServerListTests.Rows(rig)})");
     });
 
     [Fact]
@@ -157,7 +156,7 @@ public sealed class PopupKeysTests
         rig.Window.OpenFile(rig.PathOf("b.txt"));
         File.WriteAllText(rig.PathOf("c.txt"), "three\n");
         rig.Window.OpenFile(rig.PathOf("c.txt"));
-        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        await Headless.Until(() => rig.Window.GetVisualDescendants().OfType<ListBoxItem>().Count(item => item.DataContext is EditorTab) >= 3, "the three tabs");
 
         await rig.Press(PhysicalKey.Tab, RawInputModifiers.Control);
         await Headless.Until(() => PopupTests.Open(rig) is Palette { Switching: true }, "the switcher");

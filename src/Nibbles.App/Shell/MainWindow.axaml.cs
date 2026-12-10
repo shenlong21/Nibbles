@@ -46,6 +46,9 @@ internal sealed partial class MainWindow : Window
     private readonly ExplorerController explorer;
     private readonly LanguageServersController languageServers;
 
+    /// <summary>The language servers' feature, which tests show usages through without a server.</summary>
+    internal LanguageServersController LanguageServers => languageServers;
+
     /// <summary>The open folder.</summary>
     private string Folder => explorer.Folder;
     private FileSystemWatcher? watcher;

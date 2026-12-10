@@ -15,6 +15,14 @@ public static class Tips
         ToolTip.SetTip(control, Named(name, keys));
     }
 
+    /// <summary>The tip of a control that is greyed out, which says why: its name and keys, then the reason
+    /// ("Back (Alt+Left): nowhere to go back to"). A screen reader says the name alone.</summary>
+    public static void Greyed(Control control, string name, string? keys, string reason)
+    {
+        AutomationProperties.SetName(control, name);
+        ToolTip.SetTip(control, $"{Named(name, keys)}: {reason}");
+    }
+
     /// <summary>A tip of words about what the control shows, none where <paramref name="text"/> is null.</summary>
     public static void Text(Control control, string? text) => ToolTip.SetTip(control, text);
 

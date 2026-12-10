@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Nibbles.Ui;
@@ -52,15 +53,20 @@ public sealed class TitleBarTests
     });
 
     [Fact]
-    public Task The_tips_name_each_button_and_its_keys_and_a_greyed_one_still_shows_its_tip() => Headless.Run(async () =>
+    public Task The_tips_name_each_button_and_its_keys_and_a_greyed_one_says_why() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "a\n");
 
-        Assert.Equal("Back (Alt+Left)", ToolTip.GetTip(Of(rig, "BackButton")));
-        Assert.Equal("Forward (Alt+Right)", ToolTip.GetTip(Of(rig, "ForwardButton")));
+        Assert.Equal("Back (Alt+Left): nowhere to go back to", ToolTip.GetTip(Of(rig, "BackButton")));
+        Assert.Equal("Forward (Alt+Right): nowhere to go forward to", ToolTip.GetTip(Of(rig, "ForwardButton")));
         Assert.Equal("Find in Files (Ctrl+Shift+F)", ToolTip.GetTip(Of(rig, "SearchButton")));
         Assert.False(Of(rig, "BackButton").IsEnabled);
         Assert.True(ToolTip.GetShowOnDisabled(Of(rig, "BackButton")));
+
+        File.WriteAllText(rig.PathOf("b.txt"), "b\n");
+        rig.Window.OpenFile(rig.PathOf("b.txt"));
+        await Headless.Until(() => Of(rig, "BackButton").IsEnabled, "Back to have somewhere to go");
+        Assert.Equal("Back (Alt+Left)", ToolTip.GetTip(Of(rig, "BackButton")));
     });
 
     [Fact]
@@ -77,17 +83,19 @@ public sealed class TitleBarTests
     public Task A_narrow_window_drops_the_arrows_whole() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "a\n");
-        await Headless.Pass(TimeSpan.FromMilliseconds(100));
-        Assert.Equal(1, Of(rig, "BackButton").Opacity);
+        await Headless.Until(() => Of(rig, "BackButton").Opacity == 1, "the arrows to show in a wide window");
 
         rig.Window.MinWidth = 0;
         rig.Window.Width = 380;
-        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        await Headless.Until(() => Of(rig, "BackButton").Opacity == 0, "the arrows to go whole");
 
         rig.Shot("titlebar-arrows-narrow");
-        Assert.Equal(0, Of(rig, "BackButton").Opacity);
         Assert.Equal(0, Of(rig, "ForwardButton").Opacity);
         Assert.Equal(1, Of(rig, "SettingsButton").Opacity);
+        // The branch button's own bounds still hold its whole width; the row it is cut by is what the eye sees.
+        Rect leftRow = rig.Of(Of(rig, "BranchButton").GetVisualParent<ShrinkingRow>()!);
+        double room = rig.Of(Of(rig, "SearchButton")).Left - leftRow.Right;
+        Assert.True(room >= Gaps.Normal - 1, $"the magnifier keeps its room from the cut branch name: {room}");
     });
 
     private static Button Of(Rig rig, string name) => rig.Window.FindControl<Button>(name)!;

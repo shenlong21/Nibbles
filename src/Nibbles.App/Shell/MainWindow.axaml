@@ -21,7 +21,7 @@
            then the project's, each ending in an ellipsis (ToolbarRow, ShrinkingRow). -->
       <ui:ToolbarRow>
         <ui:CaptionButtons DockPanel.Dock="Right" Margin="{StaticResource Inset.Lead}" />
-        <ui:ShrinkingRow DockPanel.Dock="Right" VerticalAlignment="Center" Spacing="{StaticResource Gap.Hair}">
+        <ui:ShrinkingRow DockPanel.Dock="Right" VerticalAlignment="Center" Spacing="{StaticResource Gap.Hair}" Margin="{StaticResource Inset.Lead}">
           <Button x:Name="SearchButton" />
           <Button x:Name="SettingsButton" />
         </ui:ShrinkingRow>

@@ -80,9 +80,17 @@ internal sealed partial class MainWindow
             Can = () => w.actions.File,
         };
 
-        public AppAction Back { get; } = new("Back", Shortcuts.Back, () => w.navigation.Back()) { Can = () => w.navigation.CanGoBack };
+        public AppAction Back { get; } = new("Back", Shortcuts.Back, () => w.navigation.Back())
+        {
+            Can = () => w.navigation.CanGoBack,
+            Why = "nowhere to go back to",
+        };
 
-        public AppAction Forward { get; } = new("Forward", Shortcuts.Forward, () => w.navigation.Forward()) { Can = () => w.navigation.CanGoForward };
+        public AppAction Forward { get; } = new("Forward", Shortcuts.Forward, () => w.navigation.Forward())
+        {
+            Can = () => w.navigation.CanGoForward,
+            Why = "nowhere to go forward to",
+        };
 
         public AppAction GoToDefinition { get; } = new("Go to Definition", Shortcuts.GoToDefinition, w.languageServers.GoToDefinition)
         {

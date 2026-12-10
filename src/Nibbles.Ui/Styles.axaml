@@ -158,10 +158,6 @@
     <Setter Property="BorderThickness" Value="{StaticResource Hairline.Round}" />
     <Setter Property="BorderBrush" Value="{DynamicResource PopupBorderBrush}" />
   </Style>
-  <Style Selector="Button.flat.link">
-    <Setter Property="Foreground" Value="{DynamicResource Syntax.Link}" />
-  </Style>
-
   <!-- Flat buttons for the title bar, the strip and tabs. -->
   <Style Selector="Button.flat">
     <Setter Property="Background" Value="Transparent" />
@@ -172,6 +168,10 @@
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
     <Setter Property="Focusable" Value="False" />
+  </Style>
+  <!-- A link: after the flat style it narrows, or the flat text colour wins. -->
+  <Style Selector="Button.flat.link">
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
   </Style>
   <Style Selector="Button.flat:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource HoverBrush}" />

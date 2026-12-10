@@ -19,11 +19,20 @@ internal static class ActionButtons
     }
 
     /// <summary>Greys the button while its command cannot be run (<see cref="AppAction.Can"/>), keeping its tip, which a
-    /// greyed button still shows. Called again whenever that may have changed.</summary>
+    /// greyed button still shows and which says why (<see cref="AppAction.Why"/>). Called again whenever that may have changed.</summary>
     public static void Grey(Button button, AppAction action)
     {
         ToolTip.SetShowOnDisabled(button, true);
-        button.IsEnabled = action.Can();
+        bool can = action.Can();
+        button.IsEnabled = can;
+        if (action.Why is { } why && !can)
+        {
+            Tips.Greyed(button, Tip(action), action.Keys, why);
+        }
+        else
+        {
+            Tips.Set(button, Tip(action), action.Keys);
+        }
     }
 
     /// <summary>The command's name as a tip says it: without the "…" a menu puts after one that asks more.</summary>

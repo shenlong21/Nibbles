@@ -45,10 +45,11 @@ public sealed class StatusBar : Border
 
     /// <summary>Puts an item at the bar's end, after those added before it. A click runs <paramref name="click"/>; with none it
     /// only reads. One <paramref name="apart"/> has room after it, from the items that follow; one that
-    /// <paramref name="goesWhole"/> goes when the bar is too narrow for every item, before the words are cut.</summary>
-    public StatusItem Add(string tip, string? keys = null, Action? click = null, string? icon = null, bool apart = false, bool goesWhole = false)
+    /// <paramref name="goesWhole"/> goes when the bar is too narrow for every item, before the words are cut. A <paramref name="name"/>
+    /// lets a test find the item without its place in the bar.</summary>
+    public StatusItem Add(string tip, string? keys = null, Action? click = null, string? icon = null, bool apart = false, bool goesWhole = false, string? name = null)
     {
-        StatusItem item = new(icon, keys) { Changes = click is not null };
+        StatusItem item = new(icon, keys) { Changes = click is not null, Name = name };
         Tips.Set(item, tip, keys);
         if (click is not null)
         {

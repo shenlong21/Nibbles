@@ -67,25 +67,31 @@ internal sealed partial class LanguageServersController
                 .OrderBy(place => place.Path, Paths.Comparer)
                 .ThenBy(place => place.Range.Start.Line)
                 .Select(place => LineOf(place, texts))];
-            UsagesPopup popup = new(word, host.Folder, lines);
-            popup.Chosen += line =>
-            {
-                host.ClosePopup();
-                host.OpenAt(line.File, line.Line, line.Column, line.Length);
-            };
-            popup.Kept += () =>
-            {
-                host.ClosePopup();
-                host.Keep(new Found($"Usages of {word}", host.Folder, lines));
-            };
-            usages = popup;
-            host.ShowPopup(popup);
-            popup.Begin();
+            Present(word, lines);
         }
         catch (Exception failed) when (IsServerFault(failed))
         {
             host.Say($"The language server could not say: {failed.Message}");
         }
+    }
+
+    /// <summary>Shows the usages of a word in the popup under the caret; Find Usages' keys pressed again keep them.</summary>
+    internal void Present(string word, IReadOnlyList<SearchLine> lines)
+    {
+        UsagesPopup popup = new(word, host.Folder, lines);
+        popup.Chosen += line =>
+        {
+            host.ClosePopup();
+            host.OpenAt(line.File, line.Line, line.Column, line.Length);
+        };
+        popup.Kept += () =>
+        {
+            host.ClosePopup();
+            host.Keep(new Found($"Usages of {word}", host.Folder, lines));
+        };
+        usages = popup;
+        host.ShowPopup(popup);
+        popup.Begin();
     }
 
     private static string NothingFor(EditorTab tab, string ready) =>

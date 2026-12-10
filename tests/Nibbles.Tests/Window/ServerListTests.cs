@@ -42,6 +42,6 @@ public sealed class ServerListTests
     });
 
     /// <summary>How many found lines the Find window lists.</summary>
-    private static int Rows(Rig rig) => rig.Find<ResultsView>()?.GetVisualDescendants().OfType<ListBox>().Single()
+    internal static int Rows(Rig rig) => rig.Find<ResultsView>()?.GetVisualDescendants().OfType<ListBox>().Single()
         .Items.OfType<FoundRow>().Count(row => !row.IsFile) ?? 0;
 }

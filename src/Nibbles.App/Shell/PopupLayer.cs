@@ -53,7 +53,14 @@ internal sealed class PopupLayer : Panel
     public Control? Open => IsVisible ? host.Content as Control : null;
 
     /// <summary>Shows a popup in place of any other, under <paramref name="under"/>'s left edge where one is given.</summary>
-    public void Show(PopupBox popup, Control? under = null)
+    public void Show(PopupBox popup, Control? under = null) =>
+        Show(popup, under is not null && TopLevel.GetTopLevel(this) is { } top && under.TranslatePoint(default, top) is { } corner
+            ? new Point(corner.X, Gaps.Hair)
+            : null);
+
+    /// <summary>Shows a popup in place of any other, its top left corner at <paramref name="at"/> (in this layer's coordinates;
+    /// under the caret, say) and kept inside the layer; no place centres it under the window's top.</summary>
+    public void Show(PopupBox popup, Point? at)
     {
         if (gaveUp is not null && host.Content is PopupBox before)
         {
@@ -61,11 +68,10 @@ internal sealed class PopupLayer : Panel
         }
         gaveUp = Close;
         popup.GaveUp += gaveUp;
-        double? left = under is not null && TopLevel.GetTopLevel(this) is { } top ? under.TranslatePoint(default, top)?.X : null;
-        host.HorizontalAlignment = left is null ? HorizontalAlignment.Center : HorizontalAlignment.Left;
-        // A button near the right edge: the popup stays inside the window.
+        host.HorizontalAlignment = at is null ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+        // A place near the right edge: the popup stays inside the window.
         double room = (TopLevel.GetTopLevel(this)?.Bounds.Width ?? 0) - popup.Width - Gaps.Normal;
-        host.Margin = left is { } x ? new Thickness(Math.Clamp(x, 0, Math.Max(0, room)), Gaps.Hair, 0, 0) : Insets.Under;
+        host.Margin = at is { } place ? new Thickness(Math.Clamp(place.X, 0, Math.Max(0, room)), Math.Max(0, place.Y), 0, 0) : Insets.Under;
         if (!IsVisible)
         {
             had = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();

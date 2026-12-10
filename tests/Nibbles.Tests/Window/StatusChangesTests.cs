@@ -47,7 +47,7 @@ public sealed class StatusChangesTests
     private static StatusItem? Changes(Rig rig) => rig.Window.GetVisualDescendants().OfType<StatusItem>().FirstOrDefault(item =>
         item.IsEffectivelyVisible && item.GetVisualDescendants().OfType<PathIcon>().Any(icon => Equals(icon.Data, Icons.Get(IconKeys.Edit))));
 
-    private static void Git(Rig rig, params string[] arguments)
+    internal static void Git(Rig rig, params string[] arguments)
     {
         ProcessStartInfo start = new("git") { WorkingDirectory = Path.GetDirectoryName(rig.PathOf("a.txt")), RedirectStandardOutput = true };
         foreach (string argument in arguments)

@@ -25,7 +25,7 @@ internal interface ILanguageServersHost
     /// <summary>Shows a list to pick from, narrowed by typing, under the title.</summary>
     void Choose(string title, string placeholder, IReadOnlyList<Choice> choices);
 
-    /// <summary>Shows a popup over the window.</summary>
+    /// <summary>Shows a popup over the window, under the active editor's caret where it can be told.</summary>
     void ShowPopup(PopupBox popup);
 
     /// <summary>Closes the popup, the keys going back where they were.</summary>

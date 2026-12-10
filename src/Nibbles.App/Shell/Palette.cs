@@ -1,4 +1,3 @@
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Media;
@@ -80,7 +79,6 @@ internal sealed class Palette : PopupBox
     public void Open(string title, string placeholder, IReadOnlyList<Choice> from, bool searchNote, Control? under = null)
     {
         Title.Text = title;
-        AutomationProperties.SetName(this, title);
         Width = under is null ? PopupFrame.Wide : PopupFrame.Narrow;
         choices = from;
         matchNote = searchNote;

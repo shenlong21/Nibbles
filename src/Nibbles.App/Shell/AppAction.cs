@@ -17,6 +17,9 @@ internal sealed class AppAction(string name, string? keys, Action run)
     /// <summary>Whether it can run now: the menu greys it and the palette leaves it out while it cannot.</summary>
     public Func<bool> Can { get; init; } = () => true;
 
+    /// <summary>Why it cannot run, as a greyed button's tip says it ("nowhere to go back to"); none says nothing.</summary>
+    public string? Why { get; init; }
+
     /// <summary>The palette's words for it, where they say more than the menu's ("Show Explorer", "Git: Fetch").</summary>
     public string? Palette { get; init; }
 

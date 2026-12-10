@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 
@@ -28,7 +27,6 @@ public sealed class EmptyState : StackPanel
         VerticalAlignment = VerticalAlignment.Center;
         Children.Add(words);
         Children.Add(link);
-        link.Bind(TemplatedControl.ForegroundProperty, link.GetResourceObservable(BrushKeys.SyntaxLink));
         link.Click += (_, _) => offered?.Invoke();
     }
 

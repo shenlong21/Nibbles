@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Automation;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
@@ -90,6 +89,7 @@ internal sealed class FindInFilesPopup : PopupBox
         Replacing = false;
         Title.Link(ResultsController.OpenInFindWindow, "Keeps what was found in the Find window", Shortcuts.KeepFound, RequestKeep);
         Title.LinkEnabled = false;
+        Title.LinkWhyNot = "nothing found yet";
         // The options are tab stops in a popup, between its field and its list.
         foreach (ToggleButton option in new[] { matchCase, words, regex })
         {
@@ -123,9 +123,7 @@ internal sealed class FindInFilesPopup : PopupBox
         set
         {
             replaceRow.IsVisible = value;
-            string named = Named(within, value);
-            Title.Text = named;
-            AutomationProperties.SetName(this, named);
+            Title.Text = Named(within, value);
         }
     }
 

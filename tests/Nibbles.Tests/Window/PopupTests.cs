@@ -1,10 +1,16 @@
+using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
+using Nibbles.App.FindInFiles;
 using Nibbles.App.LanguageServers;
 using Nibbles.App.Results;
 using Nibbles.App.Shell;
 using Nibbles.Core.Files;
+using Nibbles.Core.Theming;
+using Nibbles.Editor;
 using Nibbles.Ui;
 using Xunit;
 
@@ -34,7 +40,7 @@ public sealed class PopupTests
         using Rig rig = await Rig.Open("a.txt", "one\n");
         File.WriteAllText(rig.PathOf("b.txt"), "two\n");
         rig.Window.OpenFile(rig.PathOf("b.txt"));
-        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        await Headless.Until(() => rig.Window.GetVisualDescendants().OfType<ListBoxItem>().Count(item => item.DataContext is EditorTab) >= 2, "both tabs");
 
         await rig.Press(PhysicalKey.P, RawInputModifiers.Control | RawInputModifiers.Shift);
         await Headless.Until(() => Open(rig) is not null, "the palette");
@@ -75,11 +81,13 @@ public sealed class PopupTests
         File.WriteAllText(rig.PathOf("b.txt"), "a cat\n");
 
         await rig.Press(PhysicalKey.F, RawInputModifiers.Control | RawInputModifiers.Shift);
-        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        await Headless.Until(() => Open(rig) is not null, "Find in Files");
         PopupBox popup = Open(rig)!;
         AssertTitled(rig, "Find in Files");
+        Assert.Equal("Find in Files", AutomationProperties.GetName(popup));
         Button link = popup.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, ResultsController.OpenInFindWindow));
         Assert.False(link.IsEnabled, "greyed before anything is found");
+        Assert.EndsWith("): nothing found yet", ToolTip.GetTip(link) as string);
         Assert.True(string.IsNullOrEmpty(popup.Title.Found));
 
         await rig.Type("cat");
@@ -105,9 +113,10 @@ public sealed class PopupTests
         bool kept = false;
         popup.Kept += () => kept = true;
         Layer(rig).Show(popup);
-        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        await Headless.Until(() => Open(rig) == popup && popup.GetVisualDescendants().OfType<ListBoxItem>().Any(), "the popup and its rows");
 
         AssertTitled(rig, "Usages of DaysBetween");
+        Assert.Equal("Usages of DaysBetween", AutomationProperties.GetName(popup));
         Assert.Equal("3 usages", popup.Title.Found);
         Button link = popup.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, ResultsController.OpenInFindWindow));
         Assert.True(link.IsEnabled);
@@ -115,6 +124,86 @@ public sealed class PopupTests
 
         await rig.Click(link);
         Assert.True(kept);
+    });
+
+    [Fact]
+    public Task A_usage_row_leads_with_the_files_icon_and_place_then_the_code_with_the_match_bold() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        UsagesPopup popup = new("DaysBetween", rig.PathOf(string.Empty), [Search.At(rig.PathOf("a.txt"), 7, "int days = DaysBetween(a);", 11, 11)]);
+        Layer(rig).Show(popup);
+        await Headless.Until(() => popup.GetVisualDescendants().OfType<ListBoxItem>().Any(), "the row");
+
+        ListBoxItem row = popup.GetVisualDescendants().OfType<ListBoxItem>().Single();
+        PathIcon icon = row.GetVisualDescendants().OfType<PathIcon>().First();
+        TextBlock place = row.GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == "a.txt:7");
+        TextBlock code = row.GetVisualDescendants().OfType<TextBlock>().First(text => text.Inlines?.Any(run => run is Avalonia.Controls.Documents.Run { FontWeight: Avalonia.Media.FontWeight.Bold }) == true);
+        Assert.True(rig.Of(icon).Right <= rig.Of(place).Left + 1, "the icon, then the place");
+        Assert.True(rig.Of(place).Right <= rig.Of(code).Left + 1, "the place, then the code");
+        Assert.DoesNotContain(row.GetVisualDescendants().OfType<TextBlock>(), text => text.Text is "Read" or "Declaration" or "Write");
+    });
+
+    [Fact]
+    public Task Usages_open_under_the_caret() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\ntwo\nthree\n");
+        rig.CaretTo(5);
+        rig.Window.LanguageServers.Present("one", [Search.At(rig.PathOf("a.txt"), 1, "one", 0, 3)]);
+        await Headless.Until(() => Open(rig) is UsagesPopup { Bounds.Height: > 0 }, "the usages popup");
+
+        Rect popup = rig.Of(Open(rig)!);
+        Point caret = rig.Editor.TranslatePoint(rig.Editor.PointOf(5), rig.Window)!.Value;
+        Assert.True(popup.Top >= caret.Y + rig.Editor.LineHeight - 1, $"under the caret's row, not the window's top: popup {popup.Top}, caret {caret.Y}");
+        Assert.True(Math.Abs(popup.Left - caret.X) < 2, $"at the caret's column: popup {popup.Left}, caret {caret.X}");
+    });
+
+    [Fact]
+    public Task A_link_draws_in_the_accent_wherever_it_stands() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        EmptyState empty = new();
+        empty.Say("Nothing here.", "Do something", () => { });
+        PopupBox box = new("Link", PopupFrame.Wide) { Body = empty };
+        Layer(rig).Show(box);
+        await Headless.Until(() => Open(rig) == box, "the popup");
+        Layer(rig).Show(new FindInFilesPopup(rig.PathOf(string.Empty), () => 12, () => { }));
+        await Headless.Until(() => Open(rig) is FindInFilesPopup, "Find in Files");
+
+        rig.Window.TryFindResource(BrushKeys.Accent, rig.Window.ActualThemeVariant, out object? accent);
+        Color expected = ((ISolidColorBrush)accent!).Color;
+        List<Button> links = [.. rig.Window.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains(StyleClasses.Link))];
+        Assert.NotEmpty(links);
+        Assert.All(links, link => Assert.Equal(expected, ((ISolidColorBrush)link.Foreground!).Color));
+
+        Layer(rig).Show(box);
+        await Headless.Until(() => Open(rig) == box, "the first popup");
+        Button emptyLink = box.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains(StyleClasses.Link));
+        Assert.Equal(expected, ((ISolidColorBrush)emptyLink.Foreground!).Color);
+    });
+
+    [Fact]
+    public Task Go_to_Symbol_and_the_repository_branches_are_titled() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.md", "# First\n\n## Second\n");
+        rig.Window.LanguageServers.GoToSymbol();
+        await Headless.Until(() => Open(rig) is { Bounds.Height: > 0 }, "Go to Symbol");
+        AssertTitled(rig, "Go to Symbol");
+        await rig.Press(PhysicalKey.Escape);
+        await Headless.Until(() => Open(rig) is null, "the popup to close");
+
+        StatusChangesTests.Git(rig, "init", "-q", "-b", "main");
+        StatusChangesTests.Git(rig, "config", "user.name", "Test");
+        StatusChangesTests.Git(rig, "config", "user.email", "test@example.invalid");
+        StatusChangesTests.Git(rig, "config", "commit.gpgsign", "false");
+        StatusChangesTests.Git(rig, "add", "a.md");
+        StatusChangesTests.Git(rig, "commit", "-q", "-m", "first");
+        await rig.Press(PhysicalKey.G, RawInputModifiers.Control | RawInputModifiers.Shift);
+        await Headless.Until(() => rig.Window.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "BranchName").Text == "main", "the branch to be read");
+        rig.Editor.Focus();
+
+        await rig.Click(rig.Window.BranchButton);
+        await Headless.Until(() => Open(rig) is { Bounds.Height: > 0 } && Open(rig)!.Title.Text == "Branches", "the branch list titled Branches");
+        AssertTitled(rig, "Branches");
     });
 
     /// <summary>Pictures of the popups in both variants, kept to be looked at beside Passenger's.</summary>
@@ -134,7 +223,7 @@ public sealed class PopupTests
         await rig.Press(PhysicalKey.Escape);
 
         await rig.Press(PhysicalKey.F, RawInputModifiers.Control | RawInputModifiers.Shift);
-        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        await Headless.Until(() => Open(rig) is FindInFilesPopup, "Find in Files");
         await rig.Type("cat");
         await Headless.Until(() => Open(rig)!.Title.Found == "2 matches in 1 file", "the matches");
         await Headless.Pass(TimeSpan.FromMilliseconds(200));
@@ -144,7 +233,8 @@ public sealed class PopupTests
         UsagesPopup usages = new("cat", rig.PathOf(string.Empty), [Search.At(rig.PathOf("a.txt"), 1, "cat one", 0, 3), Search.At(rig.PathOf("a.txt"), 2, "cat two", 0, 3)]);
         Layer(rig).Show(usages);
         usages.Begin();
-        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        await Headless.Until(() => Open(rig) == usages && usages.GetVisualDescendants().OfType<ListBoxItem>().Any(), "the usages");
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
         rig.Shot($"popup-usages-{variant}");
     });
 }

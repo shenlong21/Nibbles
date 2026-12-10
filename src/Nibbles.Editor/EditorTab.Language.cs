@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Threading;
 using Nibbles.Core.Lsp;
 using Nibbles.Editor.LanguageServers;
@@ -136,6 +137,14 @@ public sealed partial class EditorTab
     {
         (int start, int length) = WordAt(Editor.CaretOffset);
         return Editor.Document.Snapshot.GetText(start, Math.Min(length, Editor.Document.Snapshot.Length - start)).Trim();
+    }
+
+    /// <summary>Where the caret's row ends, its left edge at the caret, in <paramref name="relativeTo"/>'s coordinates (what a popup
+    /// opened under the caret is placed by); null where the editor is not shown.</summary>
+    public Point? UnderCaret(Visual relativeTo)
+    {
+        Rect row = layer.Of(Editor.CaretOffset, 0);
+        return layer.TranslatePoint(new Point(row.X, row.Bottom + Gaps.Hair), relativeTo);
     }
 
     /// <summary>Lays the text out by the language server; false where it has no formatter.</summary>

@@ -1,7 +1,10 @@
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Nibbles.App.Problems;
 using Nibbles.Core.Text;
+using Nibbles.Core.Theming;
 using Nibbles.Ui;
 using Xunit;
 
@@ -22,6 +25,9 @@ public sealed class StatusBarTests
         Assert.Equal(Icon(IconKeys.Check), Marks(item));
         Assert.True(string.IsNullOrEmpty(item.Text));
         Assert.Equal("No problems found in whole.json (Ctrl+Shift+M)", ToolTip.GetTip(item));
+        PathIcon tick = item.GetVisualDescendants().OfType<PathIcon>().Single(icon => icon.IsEffectivelyVisible);
+        rig.Window.TryFindResource(BrushKeys.Passed, rig.Window.ActualThemeVariant, out object? passed);
+        Assert.Equal(((ISolidColorBrush)passed!).Color, ((ISolidColorBrush)tick.Foreground!).Color);
         rig.Shot("status-bar-tick");
     });
 
@@ -36,9 +42,16 @@ public sealed class StatusBarTests
         Assert.StartsWith("1 error in broken.json: show them", (string)ToolTip.GetTip(item)!, StringComparison.Ordinal);
         rig.Shot("status-bar-error");
 
+        // Problems open on Open Files; the click brings it back to the current file's.
+        await rig.Press(PhysicalKey.M, RawInputModifiers.Control | RawInputModifiers.Shift);
+        await Headless.Until(() => rig.Find<ProblemsView>() is { Bounds.Height: > 0 }, "Problems to show");
+        PanelTabs tabs = rig.Find<ProblemsView>()!.GetVisualDescendants().OfType<PanelTabs>().Single();
+        await rig.Click(tabs.Tabs[1]);
+        await Headless.Until(() => tabs.Tabs[1].IsChecked == true && tabs.Tabs[0].IsChecked != true, "Open Files to be chosen");
+
         await rig.Click(item);
 
-        await Headless.Until(() => rig.Find<ProblemsView>() is { Bounds.Height: > 0 }, "Problems to show");
+        await Headless.Until(() => tabs.Tabs[0].IsChecked == true && tabs.Tabs[1].IsChecked != true, "the click to open Problems on Current File");
     });
 
     [Fact]
@@ -91,13 +104,13 @@ public sealed class StatusBarTests
         Assert.Equal("Indentation: click to change", ToolTip.GetTip(Indent(rig)));
     });
 
-    // The items stand in the order MainWindow.Status adds them: updates, branch, changes, problems, mode, caret, line
-    // endings, encoding, indentation, language.
-    private static StatusItem Problems(Rig rig) => Items(rig)[3];
+    // The window names these two items, so that no test reads one by its place in the bar.
+    private static StatusItem Problems(Rig rig) => Named(rig, "ProblemsStatus");
 
-    private static StatusItem Indent(Rig rig) => Items(rig)[8];
+    private static StatusItem Indent(Rig rig) => Named(rig, "IndentStatus");
 
-    private static List<StatusItem> Items(Rig rig) => [.. rig.Window.GetVisualDescendants().OfType<StatusItem>()];
+    private static StatusItem Named(Rig rig, string name) =>
+        rig.Window.GetVisualDescendants().OfType<StatusItem>().Single(item => item.Name == name);
 
     private static List<string?> Icon(params string[] keys) => [.. keys.Select(key => Icons.Get(key).ToString())];
 

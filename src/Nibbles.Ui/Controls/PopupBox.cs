@@ -35,6 +35,7 @@ public class PopupBox : Border
         Width = width;
         Classes.Add(StyleClasses.Popup);
         AutomationProperties.SetName(this, title);
+        Title.Renamed += named => AutomationProperties.SetName(this, named);
         stack = new StackPanel { Children = { Title } };
         Child = stack;
         KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Cycle);
