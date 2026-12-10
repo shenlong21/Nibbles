@@ -100,14 +100,36 @@ internal sealed class ExplorerController
         }
     }
 
-    /// <summary>Opens the folders down to the file in the editor, and chooses it. A file outside the folder is left.</summary>
+    /// <summary>The Locate button: opens the folders down to the file in the editor, and chooses it, emptying the filter so
+    /// the tree shows. A file outside the folder is left.</summary>
     private void SelectOpened()
     {
-        if (host.ActiveEditor?.Path is not { } path)
+        if (host.ActiveEditor is { IsUntitled: false, Path: { } path })
         {
-            return;
+            Reveal(path, clearFilter: true);
         }
-        filterBox.Text = string.Empty;
+    }
+
+    /// <summary>A file's tab has come to the front: chooses its row, with its folders open and the row in view, while
+    /// <see cref="IExplorerHost.FollowsEditor"/> holds. It does nothing while the filter has words, for a file outside the
+    /// folder, or when no editor is in front. Nothing is focused, so the editor keeps the keys.</summary>
+    public void Follow()
+    {
+        if (host.FollowsEditor && root is not null && host.ActiveEditor is { IsUntitled: false, Path: { } path }
+            && string.IsNullOrWhiteSpace(filterBox.Text))
+        {
+            Reveal(path, clearFilter: false);
+        }
+    }
+
+    /// <summary>Opens the folders down to a file and chooses its row, then scrolls it into view. Choosing a row by code
+    /// opens nothing: only a click or Enter on the tree does.</summary>
+    private void Reveal(string path, bool clearFilter)
+    {
+        if (clearFilter)
+        {
+            filterBox.Text = string.Empty;
+        }
         ExplorerNode node = root;
         while (node.Children.FirstOrDefault(child => child.Path.Length > 0
             && (Paths.Same(child.Path, path) || path.StartsWith(child.Path + Path.DirectorySeparatorChar, Paths.Comparison))) is { } next)

@@ -242,6 +242,7 @@ internal sealed partial class MainWindow : Window
         ShowProblem();
         problems.Follow();
         structure.Follow();
+        explorer.Follow();
         history.Refresh();
         ShowPreviewButton();
         RememberSession();

@@ -80,6 +80,12 @@ internal sealed class SettingsWindow : DialogWindow
             settings.DeleteUnasked = unasked.IsChecked == true;
             settings.Save();
         };
+        CheckBox follows = new() { Content = "Always select the opened file", IsChecked = settings.AlwaysSelectOpenedFile };
+        follows.IsCheckedChanged += (_, _) =>
+        {
+            settings.AlwaysSelectOpenedFile = follows.IsChecked == true;
+            settings.Save();
+        };
         CheckBox newer = new() { Content = "Check for new versions", IsChecked = settings.CheckForUpdates };
         newer.IsCheckedChanged += (_, _) =>
         {
@@ -106,6 +112,7 @@ internal sealed class SettingsWindow : DialogWindow
                 FormRows.Row(null, final, FormRows.Note("An .editorconfig over a file wins.")),
                 FormRows.Row("Local history", versions, FormRows.Note($"Kept on this computer for {FileHistory.Days} days.")),
                 FormRows.Row("Open folders", folders),
+                FormRows.Row("Explorer", follows, FormRows.Note("Chooses the row of the file in front. Locate works either way.")),
                 Deleting(unasked),
                 FormRows.Row("Updates", newer, FormRows.Note("Asks GitHub for the list of releases, at start and once a day.")),
                 FormRows.Row("Version", new TextBlock { Text = Product.Version })),

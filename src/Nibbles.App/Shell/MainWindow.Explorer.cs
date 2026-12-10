@@ -12,6 +12,17 @@ internal sealed partial class MainWindow : IExplorerHost
 
     EditorTab? IExplorerHost.ActiveEditor => Active;
 
+    bool IExplorerHost.FollowsEditor
+    {
+        get => settings.AlwaysSelectOpenedFile;
+        set
+        {
+            settings.AlwaysSelectOpenedFile = value;
+            settings.Save();
+            explorer.Follow();
+        }
+    }
+
     IEnumerable<ITab> IExplorerHost.OpenTabs => tabBar.All;
 
     void IExplorerHost.OpenFile(string path) => OpenFile(path);

@@ -12,6 +12,10 @@ internal interface IExplorerHost
     /// <summary>The editor tab in front, if one is.</summary>
     EditorTab? ActiveEditor { get; }
 
+    /// <summary>Whether the Explorer chooses the row of the file whose tab comes to the front (Always Select Opened File).
+    /// Setting it keeps the choice.</summary>
+    bool FollowsEditor { get; set; }
+
     /// <summary>Every open tab.</summary>
     IEnumerable<ITab> OpenTabs { get; }
 
