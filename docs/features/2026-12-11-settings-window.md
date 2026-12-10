@@ -87,7 +87,257 @@ Next 5); two windows seeing each other's changes (the foundations backlog's one 
 
 ## Design
 
+By the `architect`, 2026-12-11. Read against Passenger's `Settings/Setting.cs`, `Declared.cs`, `OptionRow.cs`,
+`FolderEditorConfigs.cs`, `SettingMembers.cs`, `SettingsDialog.cs`.
+
+**Said first (the R items as written against what Nibbles already does):**
+- **R11 "gains" two things Nibbles already does.** Nibbles reopens the last folder at start (`App.axaml.cs`) and the
+  Explorer already opens a file on one click (`ExplorerController`, `ListActs.Click`). Both become settings that default
+  *on*, so nothing changes for the owner until one is turned off. Turned off: the Explorer opens a file on a double click
+  (a click only picks the row). For the start, Nibbles always has a folder open, so "off" must open some folder: the
+  design opens the person's home folder with the Welcome page (Q3 below).
+- **R6 "a link in a tip":** a tooltip cannot be clicked. The links go in menus and in an empty panel's link
+  (`EmptyState`); a tip may name the place ("Settings › Editor › Saving") but holds no link.
+- **R6 "the indentation at Saving":** Nibbles has no indentation setting, only the status bar's menu and `.editorconfig`.
+  The indentation menu gets "Settings…", which opens Saving, where the `.editorconfig` rows are. A row for "indent where
+  nothing says" is not in any R item (Q4).
+- **R3 and the values kept that are not choices:** `FontSizeChosen`, `InstallingUpdate` and `PlainSecrets` are kept in
+  `settings.json` and none has a row today. Each is declared *without a row* (as Passenger allows), so the rule still holds
+  that every member kept is declared. Whether `PlainSecrets` should get a General row is Q5.
+
+### How it works, as the person sees it
+
+Settings (the same `AppAction`, the gear and File › Settings) opens a dialog as wide as `PopupFrame.Widest`, tall
+`Sizes.DialogTall`, resizable down to the window's least size. At the left, under a search box, the pages as a tree; at the
+right the chosen page's name and its rows; at the foot "Nibbles 1.2.3" (the About line, `caption muted`) and Close.
+
+Pages, in Passenger's order and names: **Appearance** (Theme, Light or dark, the themes folder) › **Layout** (Editor
+tabs, Tool window buttons); **Accessibility** (High Contrast with the system); **General** (Reopen the last folder at
+start, Confirm before closing, Where folders open, Local history, Check for updates); **Editor** (Font, Font size, Line
+spacing, Ligatures, Line numbers, Ctrl+wheel zooms, Show whitespace, Word wrap) › **Typing** (Vim keys) › **Saving** (Trim
+space at line ends, End with a new line); **Explorer** (Always select the opened file, Open a file with one click, Delete
+without asking); **Terminal** (Shell, Font, Font size, Cursor, Copy on selection); **Version Control** (Diffs side by
+side, Changes by folder, Sign off commits).
+
+A row is label, editor, note (Passenger's `OptionRow`): a check box, a number box (with its unit, and for the terminal's
+font and size a "Same as the editor" check that greys the box), a drop-down, or a font list (the carried JetBrains Mono
+first, then the installed families, found off the UI thread). Each change is in force and saved at once (R5); a row whose
+value is not its default shows a "Reset to default" link under it. A row another setting or the system turns off is
+greyed with one line saying why (Theme and Light or dark "while the system asks for high contrast and High Contrast is
+on"; Delete without asking "nothing on this computer keeps what is deleted"). A row an `.editorconfig` may say over
+names its keys in its note ("An .editorconfig's trim_trailing_whitespace says over this") and, under it, what the open
+folder's files set ("./.editorconfig sets trim_trailing_whitespace = true for [*]", at most 4 lines, the last "and N more").
+
+Typing in the search keeps the pages with a row whose label, note, search words or page path match every word typed
+(ordinal, case ignored), the pages above them opened, and shows only those rows; the first kept page is chosen. A page
+name matching keeps all its rows (its path is part of each row's text, as Passenger's `Seen`). Nothing kept: the tree
+gives way to `EmptyState` "No settings match". A page with no rows of its own (none in this round, but the tree allows
+it) lists links to the pages under it.
+
+Opened from elsewhere (R6): the Explorer's ⋮ Options gets "Explorer Settings…", the indentation status menu "Settings…"
+(Saving), and History's "Local history is off" empty state a link to General at Local history. The dialog opens on that
+page with the row scrolled into view and its editor focused.
+
+### Where things live
+
+**Core, `src/Nibbles.Core/Preferences/` (namespace `Nibbles.Core.Preferences`, no Avalonia)** — the shape, generic over the
+kept object `T` (`where T : class, new()`), so `Nibbles.UnitTests` can test it with a store of its own:
+- `Setting<T>`: `Member` (the JSON name, given as `nameof(Settings.X)`), `Row` (`SettingRow?`), `IsDefault(T)`,
+  `Reset(T)`, `Clamp(T)`, each with Passenger's defaults (the default is `new T()`'s value) and an optional override (font
+  size's default is "no size chosen", see below). Kinds: `ToggleSetting<T>` (bool), `NumberSetting<T>` (double: least,
+  most, step, decimals, unit; optional `Follows` words for a nullable number that follows another value while null),
+  `ChoiceSetting<T>` (string values, each with the words shown, the list given by a function so Theme can list the palettes
+  found; an unknown value clamps to the default), `TextSetting<T>` (string?, blank kept as null; for `InstallingUpdate`),
+  `FontSetting<T>` (a family name or null for "as the theme" / "same as the editor"; Core says only that; the list of
+  families is Ui's). `Value<V>(T)` and `Set(T, V)` are typed on each kind.
+- `SettingRow(string Page, string Label, string? Note, string SearchWords)` with `When` (`SettingWhen<T>(Func<T,bool>
+  Holds, string Why)`) and `Over` (`EditorConfigOver(IReadOnlyList<string> Keys)`, the note's words made from the keys).
+- `SettingsPage(string Id, string Name, string? Parent)` and `SettingsPages` (the tree: `PathOf`, `Under`).
+- `SettingsSearch.Keep(pages, settings, query)` → the kept pages (with those above them), the kept settings, and
+  `Nothing`. All of R2 is here, unit-tested.
+- `DeclaredSettings<T>`: the list in order, `Clamp(T)` (every declaration's clamp: the one load-time clamp), `Of(member)`.
+- `State/StartFolder.Choose(given, isFile, lastFolder, reopen, home)` → the folder to open (the start's choice taken out
+  of `App.axaml.cs` so R11 is a unit test).
+
+**Nibbles.Editor** — `FolderConventions.ReadAsync(string folder, IReadOnlyList<EditorConfigOver> overs)` (in
+`src/Nibbles.Editor/FolderConventions.cs`): Passenger's `EditorConfigLines.Read` cut down. It walks the folder for
+`.editorconfig` files (`Workspace.Find`, which skips build folders), reads them and those above with Passenger.Text's
+`EditorConfigFolder.Read` (already in `external/passenger`, which only the editor stands on, so not Core), and returns per
+`EditorConfigOver` the `SetKey.Said(folder)` lines, at most 4. Run off the UI thread; read once each time Settings opens
+(not watched while it is open: Passenger watches, decision below). `CodeEditors.Apply(CodeEditor, EditorLook)` puts the
+editor's settings on any editor (`EditorLook` record: size, line spacing, ligatures, line numbers, wheel zoom, wrap),
+invalidating the editor's measure where a plain property (`ShowLineNumbers`) does not.
+
+**Nibbles.Ui (shared parts, each general)**
+- `OptionRow` (new, `Controls/OptionRow.cs`), Passenger's: label column `Sizes.FormLabel`, editor up to
+  `Sizes.OptionEditor`, stacked when narrow, under the editor the note, the greyed-why line, the said-over lines (`caption
+  muted`, the lines `code`) and the "Reset to default" link. Made only through `FormRows.Setting(...)`, so
+  `FormsAreLaidOutOnlyByFormRows` keeps holding every form.
+- `SettingEditors.For<T>(Setting<T>, T, Action changed)` (new, `Controls/SettingEditors.cs`): the editor control from a
+  declaration's kind; the font list fills itself off the UI thread through the project's unawaited-work helper.
+- `OptionPages<T>` (new, `Controls/OptionPages.cs`): search box (`SearchBox.Of`), page tree (a `ListBox` with the `rows`
+  class, each row a `ListRow.Tree`, keys by `ListKeys`), page heading (`paneTitle`), the rows scrolled, `EmptyState` for
+  nothing matching, a `HairlineSplitter`-free hairline between the panes (`Hairlines.Width`, brush by name). API:
+  `Query`, `Page`, `Show(page, setting?)`, `Shown` (labels of the rows shown), `Listed` (pages listed), `SayOver(over,
+  lines)`, `Changed` (event). After each change it re-reads every row's `When` and Reset link (one change may grey
+  another). Its own words ("Search settings", "No settings match", "Reset to default", "Same as the editor") are constants
+  at its top, as `Dialogs` keeps "Don't ask again".
+- `Buttons.Link(words, run)` (new): the one way to make a link button (`flat link`); `EmptyState` and `PopupTitle` keep their
+  own until touched.
+- `DialogWindow(title, width, height)` (new overload): a fixed-size, resizable dialog, least size `Sizes.WindowLeastWidth`
+  and `WindowLeastHeight`.
+- Tokens (C# and `Tokens.axaml` both): `Sizes.DialogTall` (640), `Sizes.PagesColumn` (220), `Sizes.OptionEditor` (400),
+  `Sizes.NumberField` (140); `TextSizes.EditorLeadingLeast` (1.0), `EditorLeadingMost` (2.0). `ResourceKeys.TerminalFont`.
+  No new style class, icon or brush is needed; if one is, it goes to its home.
+
+**App, `src/Nibbles.App/Preferences/` (a view: no controller; it edits `Settings` and nothing else)**
+- `SettingsPages.cs`: page ids (consts) and the tree, names from `SettingsWords`.
+- `SettingsWords.cs`: every word of the window, its rows, notes, search words, choices, whys, the links' "X Settings…",
+  and the close question's words (one home, written once; the groups after the foundation only read it).
+- `Declared.cs`: every setting of `Settings`, one `static readonly` each, in page order; rowless ones last.
+- `SettingsWindow.cs`: a `DialogWindow` holding `OptionPages<Settings>` over `Declared.All`, the foot as above.
+  `new SettingsWindow(settings, folder, page?, setting?)`; the eight callbacks go.
+
+**App, `Settings.cs`** — the new members with today's behaviour as default: `EditorFont` (string?, null), `LineSpacing`
+(`TextSizes.EditorLeading`), `Ligatures` (false), `LineNumbers` (true), `WheelZoom` (false), `ReopenLastFolder` (true),
+`ConfirmBeforeClosing` (false), `OpenOnOneClick` (true), `TerminalShell` ("PowerShell", a `ShellType` name),
+`TerminalFont` (string?, null: the editor's), `TerminalFontSize` (double?, null: the editor's, zoom included, as today),
+`TerminalCursor` ("Block", a `CursorShape` name), `TerminalCopyOnSelection` (false). No member is renamed or changes
+meaning; System.Text.Json fills a missing member with its default, so old files load. `Load` keeps the old Theme
+migration and then calls `Declared.Clamp`, which replaces the hand-written font-size clamp.
+`Change<V>(setting, value)` (and `Reset(setting)`) sets, saves and raises `Changed(Setting<Settings>)`. **Every** place that
+changes a setting goes through it: the View menu's Word Wrap, `ModesController` (whitespace, Vim), zoom, the Explorer's
+Options toggle and delete question, Source Control's by folder and sign-off, the diff's side by side (Source Control and
+History), where folders open, the password question, updates. So the window, the menus and the panels are always alike.
+Font size: its declaration's `IsDefault` is "no size chosen" (`!FontSizeChosen`), its editor shows `EditorSize` (the
+theme's size where none is chosen), setting it sets `FontSizeChosen`, Reset clears both.
+
+**App, putting a change in force** — `Shell/MainWindow.Settings.cs` (new partial) subscribes to `settings.Changed` and
+sends each change to the one place it acts: theme, light or dark, contrast → `ApplyTheme` (and `OpenAsThemeSays` as
+`ChooseTheme` does); editor tabs, tool window buttons → `FollowTheme`; editor font, terminal font → `Themes.UseFonts`
+(`ResourceKeys.CodeFont` from `EditorFont` ?? the theme's; `ResourceKeys.TerminalFont` from `TerminalFont` ?? the code
+font; `TerminalHandle` binds to `TerminalFont`); editor size, line spacing, ligatures, line numbers, wheel zoom, wrap →
+`FollowEditorSettings()` (every `EditorTab` and `DiffTab`, and the terminal's size while it follows); whitespace, Vim →
+`modes`; terminal shell, cursor, copy, size → `terminal.FollowSettings()`; by folder, sign-off → `scm.FollowSettings()`;
+updates → `updates.SettingChanged()`. The rest are read where they act (trim and final line on save, local history, where
+folders open, delete, follow, one click, reopen, confirm, diff side by side at the next diff). New editors take
+`EditorLook` where tabs are made (`MainWindow.Tabs.cs`); `ZoomRequested` from the wheel runs the window's `Zoom`.
+Terminals: `New`, `Opened`, `Key` and the panel's + button open `settings.TerminalShell` in place of `ShellType.PowerShell`
+(the + menu still offers both); a new `TerminalHandle` takes cursor and copy-on-selection.
+Start and close: `App.axaml.cs` asks `StartFolder.Choose`; `OnClosing` asks "Close Nibbles?" with `Dialogs.NeverAgain()`
+(ticked: `ConfirmBeforeClosing` off) before today's unsaved-changes question, while `ConfirmBeforeClosing` holds.
+Explorer: `IExplorerHost.OpensOnOneClick` read at each click: on, `Click` activates (today); off, `Click` only picks and the
+double click (`ListActs.Open`) activates, the tunnel handler that swallows a double click only while on.
+`MainWindow.Menu.cs`: `ShowSettings(string? page = null, Setting<Settings>? row = null)`; `IExplorerHost` and
+`IHistoryHost` gain `OpenSettings(page, row)`.
+
+### Choices that differ from Passenger (the worker writes them in `docs/passenger-decisions.md`)
+
+1. Changes are in force at once with a Reset on each changed row; no OK, Cancel, Apply or preview (the owner, Q1).
+2. The declaration's shape is in Core, generic over the kept object; the declarations are the App's (they name its
+   `Settings` and Ui's tokens). Passenger keeps all of it in the App.
+3. `Member` is written with `nameof`, not found by serialising (`SettingMembers`); the rule test checks it.
+4. The terminal's shell is a choice of the shells Nibbles knows (`ShellType`), not a command line (`ProgramSetting`).
+5. Confirm before closing is on or off: each Nibbles window is a process of its own, so Passenger's "when quitting" and
+   "every window" are one.
+6. The font list is every installed family, not only monospaced ones; a name not installed is kept and shown as such.
+7. What an `.editorconfig` sets is read as Settings opens, not watched while it is open.
+8. No keymap, trusted folders, code colour schemes, or two windows seeing each other's changes (as the Requirement says).
+
+### R item → proof
+
+Window tests in `tests/Nibbles.Tests/Window/`, unit tests in `tests/Nibbles.UnitTests/`; pictures by `Rig.Shot`, judged
+against Passenger's `SettingsDialog` code (no picture of Passenger's Settings is in `site/images`; the owner may give one).
+
+| R | Proof |
+|---|---|
+| R1 | `SettingsWindowTests.Pages_stand_down_the_left_under_the_search_and_the_chosen_page_shows_its_rows` (`Listed` is the tree in order; choosing Editor shows its labels). Picture `settings-appearance.png`. |
+| R2 | Unit `SettingsSearchTests` (label, note, search words, page name keeps the page, ancestors kept, nothing → `Nothing`). Window `A_search_keeps_only_matching_rows_and_says_when_nothing_matches`. Pictures `settings-search.png`, `settings-nothing.png`. |
+| R3 | Rule `SettingsRulesTests`: every member `JsonSerializer` writes for `new Settings()` has one declaration (`Member` exists and is unique); every row's page is in the tree; no `FormRows.Row`, `new CheckBox`, `new ComboBox`, `new NumericUpDown` or `new TextBox` in `Preferences/`. Window: each page shows exactly its declarations with rows. Unit `SettingKindsTests` (clamp, unknown choice, reset, IsDefault). App: `Settings_json_with_values_out_of_range_loads_clamped` and `An_old_settings_file_loads` (a file of today's members, and the pre-theme one). |
+| R4 | Window `A_row_turned_off_is_greyed_and_says_why` (Delete without asking on a store whose `When` fails; Theme while contrast is in force). Window `Saving_shows_what_the_folder_editorconfig_sets` (Rig folder with an `.editorconfig`). Picture `settings-saving.png`. |
+| R5 | Window `A_change_is_in_force_and_kept_at_once` (font size: editor's size and `Settings.Load()`), `Reset_to_default_shows_only_on_a_changed_row_and_puts_the_default_back` (and for font size, the theme's size back). Picture `settings-reset.png`. |
+| R6 | Window `Explorer_options_open_settings_at_Explorer`, `The_indentation_menu_opens_settings_at_Saving`, `Local_history_off_links_to_its_row` (page chosen, row in view, editor focused). |
+| R7–R9 | Window `Each_setting_stands_on_its_page` (a `[Theory]` row per setting: page and label), and Word Wrap, side by side, by folder and sign-off changed in the window are seen by the View menu and the panel (and the other way). The version on the About line. Pictures of each page. |
+| R10 | Window `EditorSettingsTests`: font family (the code font resource and an open editor's `FontFamily`), line spacing, ligatures, line numbers (gutter width changes), Ctrl+wheel zoom (size steps with it on, not off), each on an open tab and a new one. |
+| R11 | Unit `StartFolderTests` (reopen on and off, a given folder or file wins). Window `Closing_asks_while_confirm_is_on_and_not_when_off` and its "Don't ask again". Window `One_click_opens_a_file_only_while_it_is_on` (off: a click picks, a double click opens). |
+| R12 | Window `TerminalSettingsTests`: the shell a new terminal starts (its title), its font (`TerminalFont` resource and the view), its size and "same as the editor", cursor style, copy on selection (the clipboard after a selection). |
+
+Every new Ui control is used by `LookTests`' dialog pass (the existing `SettingsWindow` cases there move to the new
+constructor), so `DesignRulesTests`, `KeyRulesTests` and `LayeringTests` see them; no rule test is weakened.
+
+### Risks
+
+- `ShowLineNumbers` is a plain property of Passenger's editor; changed on an open editor it may not lay out again until
+  something else does. `CodeEditors.Apply` must make it (no change to `external/passenger`).
+- `FontSize`'s theme default is the one setting whose "default" is not `new Settings()`'s value; its override must be
+  tested on Reset, zoom and a theme change.
+- The modal dialog and the menus/panels now share `Settings.Change`; a panel that sets its own control from the setting
+  and also listens could loop. `FollowSettings()` sets the control only when it differs.
+- Walking a large folder for `.editorconfig` files as Settings opens: off the UI thread, lines shown when they land; a
+  test that the dialog shows before the walk ends.
+- The installed fonts are many: the list fills after the dialog opens, as Passenger's does.
+
+### Open points (for the owner)
+
+- **Q3** With "Reopen the last folder at start" off, which folder does a start with no folder given open? Recommended:
+  the home folder, the Welcome page in front (Nibbles has no "no folder" state).
+- **Q4** Should Saving gain "Indentation where nothing says" (tabs or spaces, size), which `.editorconfig`'s
+  `indent_style`/`indent_size` say over? Not in R10; recommended: a later round.
+- **Q5** Should "Keep passwords unencrypted where no keyring runs" (`PlainSecrets`, asked once today) get a General row?
+  Recommended: yes, rowless until the owner says.
+- **Q6** Ctrl+wheel zoom off by default (today there is none), as VS Code; Passenger's default is on. Recommended: off.
+
 ## Plan
+
+Groups by files owned; no file is in two groups. A and B run in turn; C, D, E and F then run at the same time, each in a
+worktree of its own branched from B's commit, and are merged back one by one (each runs its tests and the whole suite
+after merging). Docs: `docs/passenger-decisions.md`, `docs/look.md` and `docs/side-panels.md` are B's.
+
+**A. Shared parts (foundation, first; its own worktree is fine).** R2, R3 (Core side).
+- Core: `src/Nibbles.Core/Preferences/` `Setting.cs` (base and kinds), `SettingRow.cs` (`SettingRow`, `SettingWhen`,
+  `EditorConfigOver`), `SettingsPages.cs`, `SettingsSearch.cs`, `DeclaredSettings.cs`; `src/Nibbles.Core/State/StartFolder.cs`.
+- Ui: `Controls/OptionRow.cs`, `Controls/OptionPages.cs`, `Controls/SettingEditors.cs`, `Controls/FormRows.cs`
+  (`Setting`), `Controls/Buttons.cs` (`Link`), `Controls/DialogWindow.cs` (sized overload), `Design/Sizes.cs`,
+  `Design/TextSizes.cs`, `Design/Tokens.axaml`, `Keys/ResourceKeys.cs` (`TerminalFont`), `Styles.axaml` if a style is needed.
+- Tests: `tests/Nibbles.UnitTests/SettingsSearchTests.cs`, `SettingKindsTests.cs`, `StartFolderTests.cs`;
+  `tests/Nibbles.Tests/DesignRulesTests.cs` (`FormRows.Setting` counted as a form) only if needed.
+
+**B. The window and the settings there are now (after A).** R1–R5, R7–R9; R10–R12's rows (not yet in force).
+- `src/Nibbles.App/Settings.cs`; `Preferences/SettingsWindow.cs`, `SettingsPages.cs`, `SettingsWords.cs` (all words,
+  those of C–F included), `Declared.cs` (all declarations, new ones included).
+- `Shell/MainWindow.Settings.cs` (new: the dispatcher, calling `FollowEditorSettings()`, `terminal.FollowSettings()`,
+  `scm.FollowSettings()`), `Shell/MainWindow.EditorSettings.cs` (new: today's `ApplyFontSize` and wrap loop moved here as
+  `FollowEditorSettings()`), `Shell/MainWindow.Menu.cs` (`ShowSettings(page,row)`, word wrap and font size through
+  `Change`), `Ui/Themes.cs` (`UseFonts` with the chosen code and terminal fonts), `Modes/ModesController.cs`,
+  `SourceControl/SourceControlController.cs` (`FollowSettings`, changes through `Change`), `History/HistoryController.cs`
+  (side by side through `Change`), `Shell/MainWindow.Explorer.cs` (follow, delete through `Change`),
+  `Shell/MainWindow.Connections.cs`, `Shell/MainWindow.axaml.cs` (where folders open through `Change`),
+  `Updates/UpdatesController.cs` if touched, `Terminals/TerminalsController.cs` (an empty `FollowSettings()` only).
+- Tests: `tests/Nibbles.Tests/SettingsRulesTests.cs`, `Window/SettingsWindowTests.cs`, `Window/LookTests.cs`,
+  `Window/ExplorerFollowTests.cs` (new constructor), a settings-file test in `SettingsWindowTests`.
+- Docs: `docs/passenger-decisions.md` (the eight choices), `docs/look.md` (the Settings row: `OptionPages`, `OptionRow`),
+  `docs/architecture.md` (Core `Preferences/`, the new Ui controls).
+
+**C. Editor (after B, own worktree).** R10.
+- `Shell/MainWindow.EditorSettings.cs`, `Shell/MainWindow.Tabs.cs`, `Shell/MainWindow.Modes.cs` (wheel zoom),
+  `src/Nibbles.Editor/CodeEditors.cs` (`Apply`, `EditorLook`). Tests: `Window/EditorSettingsTests.cs`.
+
+**D. Terminal (after B, own worktree).** R12.
+- `Terminals/TerminalsController.cs`, `TerminalPanel.cs`, `TerminalHandle.cs`, `ITerminalsHost.cs`,
+  `Shell/MainWindow.Terminals.cs`. Tests: `Window/TerminalSettingsTests.cs`.
+
+**E. Start, closing, Explorer (after B, own worktree).** R11, and R6's Explorer link.
+- `App.axaml.cs`, `Shell/MainWindow.axaml.cs` (`OnClosing`), `Explorer/ExplorerController.cs` (one click, "Explorer
+  Settings…"), `Explorer/IExplorerHost.cs`, `Shell/MainWindow.Explorer.cs`. Tests: `Window/GeneralSettingsTests.cs`
+  (closing, one click, the Explorer link).
+
+**F. Opening from elsewhere and the `.editorconfig` lines (after B, own worktree).** R4's said-over lines, R6.
+- `src/Nibbles.Editor/FolderConventions.cs`, `Preferences/SettingsWindow.cs` (reads and shows them),
+  `Shell/MainWindow.Status.cs` (indentation "Settings…"), `History/HistoryController.cs` and `History/IHistoryHost.cs`,
+  `Shell/MainWindow.History.cs`. Tests: `Window/SettingsLinksTests.cs`, the `.editorconfig` test in it.
+
+Each group ticks its R items with the test names above and a looked-at picture; the main session runs `dotnet test
+Nibbles.slnx` after the last merge.
 
 ## Review
 
