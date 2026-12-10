@@ -1,3 +1,4 @@
+using Nibbles.Core.Preferences;
 using Nibbles.Core.SourceControl;
 using Nibbles.Editor;
 
@@ -28,6 +29,9 @@ internal interface IHistoryHost
     void ShowCommit(GitCommit commit);
 
     void CopyText(string text);
+
+    /// <summary>Opens Settings at a page and row.</summary>
+    void ShowSettings(string page, Setting<Settings> row);
 
     /// <summary>Says something in the status bar.</summary>
     void Say(string text);

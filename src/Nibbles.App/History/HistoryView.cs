@@ -80,11 +80,12 @@ internal sealed class HistoryView : PanelView
     /// <summary>Raised to put a version back.</summary>
     public event Action<FileVersion>? RestoreRequested;
 
-    /// <summary>Lists versions; <paramref name="emptyText"/> is said where there are none.</summary>
-    public void Show(IReadOnlyList<FileVersion> versions, string emptyText)
+    /// <summary>Lists versions; <paramref name="emptyText"/> is said where there are none, with <paramref name="linkText"/>
+    /// under it to run <paramref name="action"/>, if given.</summary>
+    public void Show(IReadOnlyList<FileVersion> versions, string emptyText, string? linkText = null, Action? action = null)
     {
         Fill(list, versions, (was, now) => was == now);
-        empty.Say(emptyText);
+        empty.Say(emptyText, linkText, action);
         ShowTab();
     }
 
