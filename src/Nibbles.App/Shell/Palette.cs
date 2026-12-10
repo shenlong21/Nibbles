@@ -1,7 +1,6 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
-using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.Media;
 using Nibbles.Core.Files;
 
@@ -19,7 +18,7 @@ internal sealed record Choice(string Name, string Note, Action Pick)
 
 /// <summary>The box that Go to File, the command palette and the title bar's drop-downs are: a field that narrows a list, a
 /// popup on the window's layer (<see cref="PopupLayer"/>), at its top or under the button it drops from.</summary>
-internal sealed class Palette : Border
+internal sealed class Palette : PopupBox
 {
     private const int Most = 100;
 
@@ -31,15 +30,10 @@ internal sealed class Palette : Border
     private bool picked;
     private string filtered = string.Empty;
 
-    protected override Type StyleKeyOverride => typeof(Border);
-
-    public Palette(PopupLayer layer)
+    public Palette(PopupLayer layer) : base(string.Empty, PopupFrame.Wide)
     {
         this.layer = layer;
-        Width = PopupFrame.Wide;
-        Padding = Insets.Small;
-        Classes.Add(StyleClasses.Popup);
-        Child = new StackPanel { Spacing = Gaps.Tight, Children = { typed, list } };
+        Body = new StackPanel { Spacing = Gaps.Tight, Margin = Insets.Small, Children = { typed, list } };
 
         list.ItemTemplate = new FuncDataTemplate<Choice>((choice, _) =>
         {
@@ -68,7 +62,6 @@ internal sealed class Palette : Border
                 Filter();
             }
         };
-        typed.AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         ListKeys.Search(typed, list, PickChosen);
         ListKeys.Act(list, new ListActs { Enter = PickChosen, Click = PickChosen });
         layer.Closed += popup =>
@@ -84,8 +77,10 @@ internal sealed class Palette : Border
     /// <summary>Raised as the box goes away, picked or not.</summary>
     public event Action<bool>? Closed;
 
-    public void Open(string placeholder, IReadOnlyList<Choice> from, bool searchNote, Control? under = null)
+    public void Open(string title, string placeholder, IReadOnlyList<Choice> from, bool searchNote, Control? under = null)
     {
+        Title.Text = title;
+        AutomationProperties.SetName(this, title);
         Width = under is null ? PopupFrame.Wide : PopupFrame.Narrow;
         choices = from;
         matchNote = searchNote;
@@ -111,7 +106,7 @@ internal sealed class Palette : Border
     /// <summary>Opens the list of tabs with the one before chosen.</summary>
     public void Switch(IReadOnlyList<Choice> tabs, int by)
     {
-        Open("Switch to a tab", tabs, searchNote: false);
+        Open("Switch Tab", "Switch to a tab", tabs, searchNote: false);
         Switching = true;
         Step(by);
     }
@@ -158,16 +153,7 @@ internal sealed class Palette : Border
         list.SelectedIndex = shown.Count > 0 ? 0 : -1;
     }
 
-    private void OnKey(object? sender, KeyEventArgs e)
-    {
-        switch (e.Key)
-        {
-            case Key.Escape:
-                e.Handled = true;
-                Close();
-                break;
-        }
-    }
+    protected override void Choose() => PickChosen();
 
     private void Pick(Choice choice)
     {

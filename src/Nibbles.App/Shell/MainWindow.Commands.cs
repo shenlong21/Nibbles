@@ -54,7 +54,7 @@ internal sealed partial class MainWindow
         listing = new CancellationTokenSource();
         CancellationToken cancel = listing.Token;
         string folder = Folder;
-        commandBox.Open("Go to file", [], searchNote: true);
+        commandBox.Open("Go to File", "Go to file", [], searchNote: true);
         try
         {
             List<string> files = await Task.Run(() => Workspace.Find(folder, string.Empty, cancel)
@@ -112,7 +112,7 @@ internal sealed partial class MainWindow
             commands.Add(new("Terminal: Move to Editor Area", string.Empty, () => MoveToEditor(current)));
         }
         commands.AddRange(connections.Saved().Select(server => new Choice($"Connect: {server.Name}", server.Address, () => connections.Connect(server))));
-        commandBox.Open("Type a command", commands, searchNote: false);
+        commandBox.Open("Commands", "Type a command", commands, searchNote: false);
     }
 
     /// <summary>The project button's drop-down: opening something, then the folders lately open, narrowed by typing.</summary>
@@ -132,7 +132,7 @@ internal sealed partial class MainWindow
                 Apart = index == 0,
             };
         }));
-        commandBox.Open("Search folders", choices, searchNote: true, ProjectButton);
+        commandBox.Open("Recent Folders", "Search folders", choices, searchNote: true, ProjectButton);
     }
 
     private void FindInFiles(bool replace)

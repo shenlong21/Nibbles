@@ -394,7 +394,7 @@ internal sealed class TabsController
         }
     }
 
-    private void ShowAll() => host.Drop(allTabs, "Search open tabs", [.. tabs.Select(tab => new Choice(
+    private void ShowAll() => host.Drop(allTabs, "Open Tabs", "Search open tabs", [.. tabs.Select(tab => new Choice(
         tab.Title, tab == strip.SelectedItem ? "shown" : tab is EditorTab { IsUntitled: true } ? "unsaved" : Path.GetFileName(Path.GetDirectoryName(tab.Path)) ?? string.Empty,
         () => strip.SelectedItem = tab))]);
 }

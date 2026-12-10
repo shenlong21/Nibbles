@@ -20,6 +20,7 @@ internal sealed class PopupLayer : Panel
     };
 
     private IInputElement? had;
+    private Action? gaveUp;
 
     public PopupLayer()
     {
@@ -52,8 +53,14 @@ internal sealed class PopupLayer : Panel
     public Control? Open => IsVisible ? host.Content as Control : null;
 
     /// <summary>Shows a popup in place of any other, under <paramref name="under"/>'s left edge where one is given.</summary>
-    public void Show(Control popup, Control? under = null)
+    public void Show(PopupBox popup, Control? under = null)
     {
+        if (gaveUp is not null && host.Content is PopupBox before)
+        {
+            before.GaveUp -= gaveUp;
+        }
+        gaveUp = Close;
+        popup.GaveUp += gaveUp;
         double? left = under is not null && TopLevel.GetTopLevel(this) is { } top ? under.TranslatePoint(default, top)?.X : null;
         host.HorizontalAlignment = left is null ? HorizontalAlignment.Center : HorizontalAlignment.Left;
         // A button near the right edge: the popup stays inside the window.
@@ -82,6 +89,11 @@ internal sealed class PopupLayer : Panel
         }
         IsVisible = false;
         Control? shown = host.Content as Control;
+        if (shown is PopupBox box && gaveUp is not null)
+        {
+            box.GaveUp -= gaveUp;
+        }
+        gaveUp = null;
         host.Content = null;
         IInputElement? back = had;
         had = null;

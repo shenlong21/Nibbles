@@ -184,6 +184,17 @@ runs; a copy that is not installed only says a newer one is out. Different:
 - **Reset Layout** (Passenger: Restore Default Layout, Shift+F12) brings back the theme's places, sizes and open windows. It
   has no key here, and sits after Maximize in Options.
 
+## Popups, title bar and status bar (2026-12-11)
+
+- **Find Usages opens the Usages popup** (Passenger has Show Usages and Find Usages apart). Its link, or Shift+F12 pressed
+  again, keeps the usages in the Find window. The owner chose this over a separate Show Usages command.
+- **Find in Files' count and link stand in the popup's title row**, as Nibbles has no scope tabs for them to stand under
+  (Passenger puts them on a row under its scopes).
+- **The magnifier in the title bar runs Find in Files** until Nibbles has Search Everywhere.
+- **The status bar has no solution-wide analysis, and hints are not counted** in the problems' marks.
+- **The indentation names only an `.editorconfig` as its source**; Passenger's "detected" and "default" words are not taken.
+- **Popups are not resizable** (Passenger's `ResizeGrip`) and are not `FittingFrame`s.
+
 ## Proposed order
 
 1. The headless harness with `--screenshot` and `--hover`, and a test for each fault already found by hand.

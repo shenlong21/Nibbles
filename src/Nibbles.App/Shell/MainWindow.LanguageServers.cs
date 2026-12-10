@@ -26,6 +26,12 @@ internal sealed partial class MainWindow : ILanguageServersHost
 
     void ILanguageServersHost.Keep(Found found) => results.Add(found);
 
-    void ILanguageServersHost.Choose(string placeholder, IReadOnlyList<Choice> choices) =>
-        commandBox.Open(placeholder, choices, searchNote: true);
+    void ILanguageServersHost.Choose(string title, string placeholder, IReadOnlyList<Choice> choices) =>
+        commandBox.Open(title, placeholder, choices, searchNote: true);
+
+    void ILanguageServersHost.ShowPopup(PopupBox popup) => Popups.Show(popup);
+
+    void ILanguageServersHost.ClosePopup() => Popups.Close();
+
+    void ILanguageServersHost.OpenAt(string path, int line, int column, int length) => JumpTo(path, line, column, length);
 }

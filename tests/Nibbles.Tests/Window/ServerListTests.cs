@@ -1,3 +1,4 @@
+using Nibbles.App.LanguageServers;
 using Nibbles.App.Results;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -33,8 +34,11 @@ public sealed class ServerListTests
         Assert.NotEmpty(await tab.SymbolsAsync());
         rig.CaretTo(column + 1);
         await rig.Press(PhysicalKey.F12, RawInputModifiers.Shift);
-        await Headless.Until(() => Rows(rig) >= 2, "the usages to be listed");
+        // Find Usages opens the Usages popup; Find Usages again keeps them in the Find window.
+        await Headless.Until(() => PopupTests.Open(rig) is UsagesPopup { Shown.Count: >= 2 }, "the usages to be shown in the popup");
         rig.Shot("usages-" + name[2..]);
+        await rig.Press(PhysicalKey.F12, RawInputModifiers.Shift);
+        await Headless.Until(() => Rows(rig) >= 2 && PopupTests.Open(rig) is null, "the usages to be kept in the Find window");
     });
 
     /// <summary>How many found lines the Find window lists.</summary>

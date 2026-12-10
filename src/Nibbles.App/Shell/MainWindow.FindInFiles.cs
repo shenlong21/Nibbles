@@ -26,7 +26,7 @@ internal sealed partial class MainWindow : ISearchHost
 
     void ISearchHost.Keep(Found found) => results.Add(found);
 
-    void ISearchHost.ShowPopup(Control popup) => Popups.Show(popup);
+    void ISearchHost.ShowPopup(PopupBox popup) => Popups.Show(popup);
 
     void ISearchHost.ClosePopup() => Popups.Close();
 

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Automation;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
@@ -11,6 +12,7 @@ using Passenger.Editor;
 using Passenger.Text;
 using SearchQuery = Nibbles.Core.Files.SearchQuery;
 using Nibbles.Core.Files;
+using Nibbles.App.Results;
 using Nibbles.Core.Text;
 using Nibbles.Editor;
 
@@ -19,7 +21,7 @@ namespace Nibbles.App.FindInFiles;
 /// <summary>Find in Files, as a popup over the window: the query with Match case, Words and Regex (each with its keys), the
 /// lines that match as they are found, each once with its file and line and every match on it bold, and the chosen one's
 /// file previewed below. Enter or a double-click goes to its first match; Escape closes.</summary>
-internal sealed class FindInFilesPopup : UserControl
+internal sealed class FindInFilesPopup : PopupBox
 {
     private const int Most = 500;
 
@@ -43,14 +45,10 @@ internal sealed class FindInFilesPopup : UserControl
     private readonly TextBox query;
     private readonly TextBox replacement = SearchBox.InPopup("Replacement", "Replace with");
     private readonly DockPanel replaceRow;
-    private readonly Button keep;
-    private readonly TextBlock title;
     private readonly string? within;
     private readonly ToggleButton matchCase = OptionToggles.Of(MatchCaseOption);
     private readonly ToggleButton words = OptionToggles.Of(WordsOption);
     private readonly ToggleButton regex = OptionToggles.Of(RegexOption);
-    private readonly WorkingRing working = new() { IsVisible = false };
-    private readonly TextBlock status = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly ListBox results = new() { Classes = { StyleClasses.Rows }, Height = ResultsHeight, Background = Brushes.Transparent };
     private readonly Border previewFrame = new() { BorderThickness = Hairlines.Above, Padding = new Thickness(0, 0, 0, Gaps.Normal), Height = Sizes.Preview + Gaps.Normal };
     private readonly DispatcherTimer typing = new() { Interval = Timing.Typing };
@@ -66,14 +64,12 @@ internal sealed class FindInFilesPopup : UserControl
     /// <param name="saveAll">Saves the editors, so that what is searched is what is seen.</param>
     /// <param name="within">The folder's name in the title, where it is one inside the open folder.</param>
     public FindInFilesPopup(string folder, Func<double> fontSize, Action saveAll, string? within = null)
+        : base(Named(within, replacing: false), PopupFrame.Widest)
     {
         this.folder = folder;
         this.fontSize = fontSize;
         this.saveAll = saveAll;
         this.within = within;
-        Width = PopupFrame.Widest;
-
-        title = new TextBlock { Classes = { StyleClasses.PaneTitle }, Margin = new Thickness(Gaps.Wide, Gaps.Normal, Gaps.Wide, Gaps.Small) };
         query = SearchBox.InPopup("Find in Files", "Text to find");
         StackPanel toggles = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Children = { matchCase, words, regex } };
         DockPanel.SetDock(toggles, Dock.Right);
@@ -92,22 +88,20 @@ internal sealed class FindInFilesPopup : UserControl
             }
         };
         Replacing = false;
-        keep = Buttons.Compact("Open in Find Window", $"Keeps what was found in the Find window ({Shortcuts.KeepFound})", RequestKeep);
-        keep.IsEnabled = false;
-        DockPanel.SetDock(keep, Dock.Right);
-        StackPanel counted = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Children = { working, status } };
-        DockPanel said = new() { Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small), Children = { keep, counted } };
+        Title.Link(ResultsController.OpenInFindWindow, "Keeps what was found in the Find window", Shortcuts.KeepFound, RequestKeep);
+        Title.LinkEnabled = false;
+        // The options are tab stops in a popup, between its field and its list.
+        foreach (ToggleButton option in new[] { matchCase, words, regex })
+        {
+            option.Focusable = true;
+        }
 
-        results.ItemTemplate = new FuncDataTemplate<SearchLine>((line, _) => line is null ? new Panel() : Row(line));
+        results.ItemTemplate = new FuncDataTemplate<SearchLine>((line, _) => line is null ? new Panel() : FoundText.Row(line, this.folder));
         results.SelectionChanged += (_, _) => ShowPreview();
         ListKeys.Act(results, new ListActs { Open = Choose });
         previewFrame.Bind(Border.BorderBrushProperty, previewFrame.GetResourceObservable(BrushKeys.BorderLine));
 
-        Content = new Border
-        {
-            Classes = { StyleClasses.Popup },
-            Child = new StackPanel { Children = { title, find, replaceRow, said, results, previewFrame } },
-        };
+        Body = new StackPanel { Children = { find, replaceRow, results, previewFrame } };
 
         typing.Tick += (_, _) => Refresh();
         query.TextChanged += (_, _) => Retype();
@@ -129,9 +123,16 @@ internal sealed class FindInFilesPopup : UserControl
         set
         {
             replaceRow.IsVisible = value;
-            string what = value ? "Replace" : "Find";
-            title.Text = within is null ? $"{what} in Files" : $"{what} in {within}";
+            string named = Named(within, value);
+            Title.Text = named;
+            AutomationProperties.SetName(this, named);
         }
+    }
+
+    private static string Named(string? within, bool replacing)
+    {
+        string what = replacing ? "Replace" : "Find";
+        return within is null ? $"{what} in Files" : $"{what} in {within}";
     }
 
     /// <summary>Searches again, the files having changed.</summary>
@@ -154,7 +155,7 @@ internal sealed class FindInFilesPopup : UserControl
 
     private void RequestKeep()
     {
-        if (keep.IsEnabled)
+        if (Title.LinkEnabled)
         {
             KeepRequested?.Invoke(Query);
         }
@@ -242,7 +243,7 @@ internal sealed class FindInFilesPopup : UserControl
             int files = found.Select(line => line.File).Distinct(Paths.Comparer).Count();
             int matches = found.Sum(line => line.Spans.Count);
             Show(found, found.Count == 0 ? "Nothing found"
-                : $"{Plural(matches, "match", "matches")}{(found.Count >= Most ? "+" : string.Empty)} in {Plural(files, "file", "files")}");
+                : $"{Plurals.Of(matches, "match", "matches")}{(found.Count >= Most ? "+" : string.Empty)} in {Plurals.Of(files, "file", "files")}");
         }
         catch (OperationCanceledException)
         {
@@ -258,29 +259,16 @@ internal sealed class FindInFilesPopup : UserControl
         }
     }
 
-    private static string Plural(int count, string one, string many) => $"{count} {(count == 1 ? one : many)}";
-
     private const string Searching = "Searching…";
 
     private void Show(IReadOnlyList<SearchLine> lines, string said, bool working = false)
     {
-        this.working.IsVisible = working;
+        Title.Working = working;
         results.ItemsSource = lines;
-        keep.IsEnabled = lines.Count > 0;
+        Title.LinkEnabled = lines.Count > 0;
         results.SelectedIndex = lines.Count > 0 ? 0 : -1;
-        status.Text = said;
+        Title.Found = said;
         ShowPreview();
-    }
-
-    /// <summary>A line's row: its text in the code's typeface, every match on it bold, and its file and line at its end.</summary>
-    private Control Row(SearchLine line)
-    {
-        TextBlock text = FoundText.Of(line);
-        TextBlock where = ListRow.DetailText();
-        where.Text = $"{Path.GetFileName(line.File)} {line.Line}";
-        DockPanel row = new() { Height = ListRow.Height, Children = { where, text } };
-        Tips.Text(row, Path.GetRelativePath(folder, line.File));
-        return row;
     }
 
     /// <summary>The chosen line's file below the results, scrolled to the line, its first match chosen.</summary>
@@ -330,7 +318,7 @@ internal sealed class FindInFilesPopup : UserControl
         }, DispatcherPriority.Loaded);
     }
 
-    private void Choose()
+    protected override void Choose()
     {
         if (results.SelectedItem is SearchLine line)
         {
@@ -349,13 +337,6 @@ internal sealed class FindInFilesPopup : UserControl
             RequestKeep();
             e.Handled = true;
             return;
-        }
-        switch (e.Key)
-        {
-            case Key.Escape:
-                Done?.Invoke(null);
-                e.Handled = true;
-                break;
         }
     }
 }

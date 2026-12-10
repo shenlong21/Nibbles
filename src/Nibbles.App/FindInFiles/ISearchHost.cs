@@ -33,7 +33,7 @@ internal interface ISearchHost
     void Keep(Found found);
 
     /// <summary>Shows the popup over the window.</summary>
-    void ShowPopup(Control popup);
+    void ShowPopup(PopupBox popup);
 
     /// <summary>Closes it, the keys going back where they were.</summary>
     void ClosePopup();

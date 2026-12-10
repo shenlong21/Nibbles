@@ -1,6 +1,7 @@
 using Nibbles.App.Results;
 using Nibbles.Core.Files;
 using Nibbles.Core.History;
+using Nibbles.Core.Text;
 
 namespace Nibbles.App.FindInFiles;
 
@@ -81,8 +82,8 @@ internal sealed class SearchController(ISearchHost host)
         {
             return;
         }
-        string asked = $"Replace {Counted(found.Sum(file => file.Matches), "match", "matches")} of \"{query.Text}\" with \"{replacement}\" "
-            + $"in {Counted(found.Count, "file", "files")}? Only files open in a tab can be undone.";
+        string asked = $"Replace {Plurals.Of(found.Sum(file => file.Matches), "match", "matches")} of \"{query.Text}\" with \"{replacement}\" "
+            + $"in {Plurals.Of(found.Count, "file", "files")}? Only files open in a tab can be undone.";
         bool agreed = await Dialogs.ConfirmAsync(host.Owner, "Replace in Files", asked, "Replace All",
             [.. found.Select(file => Path.GetRelativePath(from.Folder, file.File))]);
         if (!agreed)
@@ -106,7 +107,7 @@ internal sealed class SearchController(ISearchHost host)
                 left.Add(Path.GetFileName(file.File));
             }
         }
-        host.Say($"Replaced {Counted(matches, "match", "matches")} in {Counted(files, "file", "files")}"
+        host.Say($"Replaced {Plurals.Of(matches, "match", "matches")} in {Plurals.Of(files, "file", "files")}"
             + (left.Count == 0 ? string.Empty : $"; could not write {string.Join(", ", left)}"));
         Back(from);
     }
@@ -136,8 +137,6 @@ internal sealed class SearchController(ISearchHost host)
         tab.Save(VersionKind.Replaced);
         return tab.Problem is { } problem ? throw new IOException(problem) : count;
     }
-
-    private static string Counted(int count, string one, string many) => $"{count} {(count == 1 ? one : many)}";
 
     private void Chosen(SearchLine? line)
     {

@@ -24,8 +24,8 @@ Approved by the owner: 2026-12-10 ("all alright ... rest seems file"), with R8 a
 
 The popups (the palette and what it shows: commands, Go to File, Go to Symbol, the tab list, the branch and project lists; Find in Files)
 
-- [ ] R1 Every popup has a title row over its field, as Passenger's: its name at the left, and at the right what it found ("4 usages", "12 matches in 3 files") and a link where it has one (Find in Files and Find Usages: "Open in Find Window"). Made once in `Nibbles.Ui`, which every popup takes. (A1)
-- [ ] R2 Tab and Shift+Tab stay inside an open popup, moving between its field, its options and its list; Enter chooses and Escape gives up wherever the keys are in it. (A1)
+- [x] R1 Every popup has a title row over its field, as Passenger's: its name at the left, and at the right what it found ("4 usages", "12 matches in 3 files") and a link where it has one (Find in Files and Find Usages: "Open in Find Window"). Made once in `Nibbles.Ui`, which every popup takes. (A1) — evidence: PopupTests (palette lists, Find in Files, Usages), pictures popup-*.png
+- [x] R2 Tab and Shift+Tab stay inside an open popup, moving between its field, its options and its list; Enter chooses and Escape gives up wherever the keys are in it. (A1) — evidence: PopupKeysTests
 - [x] R3 A rule test fails a popup made without the shared frame and title row. (A1) — evidence: DesignRulesTests.PopupsTakeTheSharedFrame, ThePopupRuleFailsAPopupMadeWithoutTheFrame (temporary list of unconverted popups until G2)
 
 The title bar
@@ -35,7 +35,7 @@ The title bar
 
 The status bar
 
-- [ ] R5 The changes in the repository show as a pencil icon with their count (Passenger's), not "3 changes" in words; the words go in its tip; a click opens Source Control as now. (A1)
+- [x] R5 The changes in the repository show as a pencil icon with their count (Passenger's), not "3 changes" in words; the words go in its tip; a click opens Source Control as now. (A1) — evidence: StatusChangesTests.Changes_show_as_a_pencil_and_their_count_with_the_words_in_the_tip
 - [ ] R6 The file's problems show as a tick when it has none, else each severity's icon with its count; the words go in the tip; a click opens Problems on the current file. (A1)
 - [ ] R7 The indentation says where it came from when an `.editorconfig` set it ("4 spaces, from .editorconfig"). (A1)
 

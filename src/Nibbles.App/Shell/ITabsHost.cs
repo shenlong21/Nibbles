@@ -31,5 +31,5 @@ internal interface ITabsHost
     void Say(string text);
 
     /// <summary>Drops a list to choose from under a button, narrowed by typing.</summary>
-    void Drop(Control under, string placeholder, IReadOnlyList<Choice> choices);
+    void Drop(Control under, string title, string placeholder, IReadOnlyList<Choice> choices);
 }

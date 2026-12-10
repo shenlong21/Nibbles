@@ -22,8 +22,17 @@ internal interface ILanguageServersHost
 
     void OpenFile(string path);
 
-    /// <summary>Shows a list to pick from, narrowed by typing.</summary>
-    void Choose(string placeholder, IReadOnlyList<Choice> choices);
+    /// <summary>Shows a list to pick from, narrowed by typing, under the title.</summary>
+    void Choose(string title, string placeholder, IReadOnlyList<Choice> choices);
+
+    /// <summary>Shows a popup over the window.</summary>
+    void ShowPopup(PopupBox popup);
+
+    /// <summary>Closes the popup, the keys going back where they were.</summary>
+    void ClosePopup();
+
+    /// <summary>Opens a file with a stretch of it chosen, a jump that Back returns from.</summary>
+    void OpenAt(string path, int line, int column, int length);
 
     /// <summary>Keeps what was found in the Find window, and shows it.</summary>
     void Keep(Found found);

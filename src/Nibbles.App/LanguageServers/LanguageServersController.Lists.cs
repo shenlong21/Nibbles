@@ -1,3 +1,4 @@
+using Avalonia.VisualTree;
 using Nibbles.App.Results;
 using Nibbles.App.Shell;
 using Nibbles.Core.Files;
@@ -8,10 +9,12 @@ using Nibbles.Editor.LanguageServers;
 
 namespace Nibbles.App.LanguageServers;
 
-/// <summary>Go to Symbol and Find Usages: what a server answers, the names as a list narrowed by typing, the usages kept in
-/// the Find window.</summary>
+/// <summary>Go to Symbol and Find Usages: what a server answers, the names as a list narrowed by typing, the usages in a popup
+/// and kept in the Find window.</summary>
 internal sealed partial class LanguageServersController
 {
+    private UsagesPopup? usages;
+
     public async void GoToSymbol()
     {
         if (host.ActiveEditor is not { } tab)
@@ -27,7 +30,7 @@ internal sealed partial class LanguageServersController
                 return;
             }
             // Indented as they stand inside one another.
-            host.Choose("Go to symbol", [.. symbols.Select(symbol => new Choice(
+            host.Choose("Go to Symbol", "Go to symbol", [.. symbols.Select(symbol => new Choice(
                 new string(' ', symbol.Depth * 2) + symbol.Name,
                 $"{symbol.KindName} · line {symbol.At.Line + 1}",
                 () => host.Jump(() => tab.Go(symbol.At.Line + 1, symbol.At.Character + 1, 0))))]);
@@ -44,6 +47,12 @@ internal sealed partial class LanguageServersController
         {
             return;
         }
+        // Find Usages pressed again, with the popup open, keeps what it shows in the Find window.
+        if (usages?.GetVisualParent() is not null)
+        {
+            usages!.Keep();
+            return;
+        }
         string word = tab.WordAtCaret();
         try
         {
@@ -54,10 +63,24 @@ internal sealed partial class LanguageServersController
                 return;
             }
             Dictionary<string, string[]> texts = new(Paths.Comparer);
-            host.Keep(new Found($"Usages of {word}", host.Folder, [.. found
+            IReadOnlyList<SearchLine> lines = [.. found
                 .OrderBy(place => place.Path, Paths.Comparer)
                 .ThenBy(place => place.Range.Start.Line)
-                .Select(place => LineOf(place, texts))]));
+                .Select(place => LineOf(place, texts))];
+            UsagesPopup popup = new(word, host.Folder, lines);
+            popup.Chosen += line =>
+            {
+                host.ClosePopup();
+                host.OpenAt(line.File, line.Line, line.Column, line.Length);
+            };
+            popup.Kept += () =>
+            {
+                host.ClosePopup();
+                host.Keep(new Found($"Usages of {word}", host.Folder, lines));
+            };
+            usages = popup;
+            host.ShowPopup(popup);
+            popup.Begin();
         }
         catch (Exception failed) when (IsServerFault(failed))
         {

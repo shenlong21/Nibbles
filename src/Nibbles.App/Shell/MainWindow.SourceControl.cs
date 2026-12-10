@@ -52,8 +52,8 @@ internal sealed partial class MainWindow : ISourceControlHost
 
     void ISourceControlHost.OpenFolder(string folder) => ChooseWindow(folder);
 
-    void ISourceControlHost.Drop(Control under, string placeholder, IReadOnlyList<Choice> choices) =>
-        commandBox.Open(placeholder, choices, searchNote: false, under);
+    void ISourceControlHost.Drop(Control under, string title, string placeholder, IReadOnlyList<Choice> choices) =>
+        commandBox.Open(title, placeholder, choices, searchNote: false, under);
 
     IEnumerable<Choice> ISourceControlHost.GitCommands
     {

@@ -6,6 +6,9 @@ namespace Nibbles.App.Results;
 /// oldest going first once there are many, and a search can be run again.</summary>
 internal sealed class ResultsController
 {
+    /// <summary>The words of the link that keeps what a popup found in this window (Find in Files, Usages).</summary>
+    public const string OpenInFindWindow = "Open in Find Window";
+
     private const int MostKept = 8;
 
     private readonly IResultsHost host;

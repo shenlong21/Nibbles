@@ -1,3 +1,4 @@
+using System.Globalization;
 using Nibbles.Core.History;
 using Avalonia.Controls;
 using Avalonia.Threading;
@@ -5,6 +6,7 @@ using Nibbles.App.Shell;
 using Nibbles.Core.Files;
 using Nibbles.Editor;
 using Nibbles.Core.SourceControl;
+using Nibbles.Core.Text;
 
 namespace Nibbles.App.SourceControl;
 
@@ -212,7 +214,7 @@ internal sealed class SourceControlController
     {
         if (Repository is null)
         {
-            host.Drop(branchButton, "Version control", [new Choice("Create Git Repository", host.Folder, CreateRepository)]);
+            host.Drop(branchButton, "Version Control", "Version control", [new Choice("Create Git Repository", host.Folder, CreateRepository)]);
             return;
         }
         IReadOnlyList<string> local, remote;
@@ -225,7 +227,7 @@ internal sealed class SourceControlController
             host.Say($"Git: {failed.Message}");
             return;
         }
-        host.Drop(branchButton, "Search branches and commands", [.. host.GitCommands, .. Branches(local, remote)]);
+        host.Drop(branchButton, "Branches", "Search branches and commands", [.. host.GitCommands, .. Branches(local, remote)]);
     }
 
     /// <summary>The branches to choose from: the one checked out and the newest of the others, then a row for each remote.
@@ -249,7 +251,7 @@ internal sealed class SourceControlController
             string name = group.Key;
             List<string> theirs = [.. group];
             yield return new Choice(name, theirs.Count == 1 ? "1 remote branch ›" : $"{theirs.Count} remote branches ›",
-                Later(() => host.Drop(branchButton, $"Branches of {name}",
+                Later(() => host.Drop(branchButton, $"Branches of {name}", "Search branches",
                     [.. theirs.Select(branch => new Choice(branch, string.Empty, Later(() => ShowBranch(branch, remote: true))))])))
             {
                 Apart = first,
@@ -278,7 +280,7 @@ internal sealed class SourceControlController
         {
             acts.Add(new Choice("Delete…", string.Empty, () => Delete(branch)) { Apart = true });
         }
-        host.Drop(branchButton, branch, acts);
+        host.Drop(branchButton, branch, "Search actions", acts);
     }
 
     public async void NewBranch(string? from = null)
@@ -337,6 +339,16 @@ internal sealed class SourceControlController
     /// <summary>A choice that opens the drop-down again, once this one has gone.</summary>
     private static Action Later(Action show) => () => Dispatcher.UIThread.Post(show);
 
+    /// <summary>The status bar's changes: a pencil with their count, the words in the tip; nothing while there are none.</summary>
+    private void ShowChanges(int changed)
+    {
+        changesStatus.Show(changed > 0 ? [new StatusMark(IconKeys.Edit, BrushKeys.Muted, changed.ToString(CultureInfo.CurrentCulture))] : []);
+        if (changed > 0)
+        {
+            changesStatus.Tip = $"{Plurals.Of(changed, "change", "changes")}: show them in Source Control";
+        }
+    }
+
     private void Show()
     {
         panel.Update(Repository, Status, Stashes);
@@ -344,7 +356,7 @@ internal sealed class SourceControlController
         branchStatus.Text = Status is null ? string.Empty
             : Status.Branch + (Status.Upstream is null ? string.Empty : $"  ↓{Status.Behind} ↑{Status.Ahead}");
         int changed = Status is null ? 0 : Status.Staged.Concat(Status.Unstaged).Select(change => change.Path).Distinct().Count();
-        changesStatus.Text = changed > 0 ? changed == 1 ? "1 change" : $"{changed} changes" : string.Empty;
+        ShowChanges(changed);
 
         Decorations.Clear();
         if (Repository is not null && Status is not null)

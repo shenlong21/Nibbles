@@ -97,7 +97,12 @@ and hiding, and the commands that show them are made from the declarations, so t
 button of its own.
 The window's commands are declared once, each an `AppAction` (`Shell/MainWindow.Actions.cs`): its name, its keys from
 `Ui/Shortcuts.cs`, what it does and when it can. The menu, the command palette and the window's keys read that one list.
-Popups over the window (the palette, Go to File, Find in Files) stand on its `PopupLayer`, one at a time.
+Popups over the window stand on its `PopupLayer`, one at a time, and every one is a `PopupBox` (`Nibbles.Ui`): a title
+row (`PopupTitle`: name, what it found, a link) over its body, with Tab held inside it and Enter and Escape heard anywhere
+in it. `PopupLayer.Show` takes only a `PopupBox`, and a rule test fails a popup that is not one. The `Palette` (commands, Go
+to File, Go to Symbol, the tab switcher and lists, the project and branch lists), `FindInFilesPopup` and the Usages popup
+(`LanguageServers/UsagesPopup`, which Find Usages opens; its link or Find Usages again keeps the usages in the Find window)
+are the three.
 
 A controller takes another feature's controller where it needs it (Connections takes Terminals to log in), never its
 controls. What several features share but is not the design system stays at the App's root: `Settings`, `Product`,

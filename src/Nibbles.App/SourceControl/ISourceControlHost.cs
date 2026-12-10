@@ -61,7 +61,7 @@ internal interface ISourceControlHost
     void KeepFile(string path, VersionKind kind);
 
     /// <summary>Drops a list to choose from under a button, narrowed by typing.</summary>
-    void Drop(Control under, string placeholder, IReadOnlyList<Choice> choices);
+    void Drop(Control under, string title, string placeholder, IReadOnlyList<Choice> choices);
 
     /// <summary>The repository's commands as choices, those that can run now.</summary>
     IEnumerable<Choice> GitCommands { get; }

@@ -672,11 +672,6 @@ public sealed partial class DesignRulesTests
         Assert.Empty(PopupFaults("GoodPopup.cs", "internal sealed class GoodPopup : PopupBox { }"));
     }
 
-    /// <summary>Types that are popups over the window but are not made on <c>PopupBox</c> yet, and the files that set the
-    /// <c>popup</c> class for them. TEMPORARY: the popups group of Passenger's popups-and-bars ledger (G2) converts these and
-    /// removes this list.</summary>
-    private static readonly string[] PopupsNotYetConverted = ["FindInFilesPopup", "Palette"];
-
     /// <summary>Files that set the <c>popup</c> class and are not popups over the window: the frame itself, and the cards
     /// and bars that stand over the code or a panel (each with its reason).</summary>
     private static readonly Dictionary<string, string> NotPopups = new()
@@ -702,7 +697,7 @@ public sealed partial class DesignRulesTests
         bool xaml = file.EndsWith(".axaml", StringComparison.Ordinal);
         if (xaml ? PopupInXaml.IsMatch(text) : text.Contains("StyleClasses.Popup", StringComparison.Ordinal))
         {
-            if (!NotPopups.ContainsKey(file) && !PopupsNotYetConverted.Any(name => file == $"{name}.cs"))
+            if (!NotPopups.ContainsKey(file))
             {
                 yield return "sets the popup class: a popup is a PopupBox, which has it (a card or a bar that is no popup is named in NotPopups, with its reason)";
             }
@@ -714,7 +709,7 @@ public sealed partial class DesignRulesTests
         foreach (Match type in PopupType.Matches(text))
         {
             string name = type.Groups["name"].Value;
-            if (!Regex.IsMatch(type.Groups["rest"].Value, @":\s*PopupBox\b") && !PopupsNotYetConverted.Contains(name))
+            if (!Regex.IsMatch(type.Groups["rest"].Value, @":\s*PopupBox\b"))
             {
                 yield return $"{name} does not derive from PopupBox";
             }

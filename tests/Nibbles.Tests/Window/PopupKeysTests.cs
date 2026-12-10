@@ -1,0 +1,173 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using Nibbles.App.LanguageServers;
+using Nibbles.App.Shell;
+using Nibbles.Core.Files;
+using Nibbles.Ui;
+using Xunit;
+
+namespace Nibbles.Tests.Window;
+
+/// <summary>The keys in an open popup (R2): Tab and Shift+Tab stay inside it, Enter chooses and Escape gives up wherever
+/// they are in it.</summary>
+public sealed class PopupKeysTests
+{
+    private static IInputElement? Focused(Rig rig) => TopLevel.GetTopLevel(rig.Window)!.FocusManager!.GetFocusedElement();
+
+    private static bool Within(PopupBox popup, IInputElement? focused) => focused is Visual visual && popup.IsVisualAncestorOf(visual);
+
+    /// <summary>Presses Tab (or Shift+Tab) round a popup as many times as it has stops and a few more; the keys are in it
+    /// every time, and each stop is seen.</summary>
+    private static async Task<List<IInputElement>> Round(Rig rig, PopupBox popup, RawInputModifiers modifiers, int times)
+    {
+        List<IInputElement> seen = [];
+        for (int press = 0; press < times; press++)
+        {
+            await rig.Press(PhysicalKey.Tab, modifiers);
+            IInputElement? now = Focused(rig);
+            Assert.True(Within(popup, now), $"the keys left the popup at press {press + 1}: {now}");
+            seen.Add(now!);
+        }
+        return seen;
+    }
+
+    [Fact]
+    public Task Tab_goes_round_the_commands_and_the_field_keeps_its_caret() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        await rig.Press(PhysicalKey.P, RawInputModifiers.Control | RawInputModifiers.Shift);
+        await Headless.Until(() => PopupTests.Open(rig) is not null, "the palette");
+        PopupBox popup = PopupTests.Open(rig)!;
+        TextBox field = popup.GetVisualDescendants().OfType<TextBox>().First();
+        await Headless.Until(() => Focused(rig) == field, "the field to have the keys");
+        await rig.Type("sav");
+        field.CaretIndex = 1;
+
+        List<IInputElement> forward = await Round(rig, popup, RawInputModifiers.None, 4);
+        Assert.Contains(field, forward);
+        Assert.Contains(forward, stop => stop is not TextBox);
+        Assert.Same(field, Focused(rig));
+        Assert.Equal(1, field.CaretIndex);
+
+        await Round(rig, popup, RawInputModifiers.Shift, 4);
+        Assert.Same(field, Focused(rig));
+    });
+
+    [Fact]
+    public Task Escape_from_the_list_closes_the_commands_and_gives_the_keys_back() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        await rig.Press(PhysicalKey.P, RawInputModifiers.Control | RawInputModifiers.Shift);
+        await Headless.Until(() => PopupTests.Open(rig) is not null, "the palette");
+        PopupBox popup = PopupTests.Open(rig)!;
+        await rig.Press(PhysicalKey.Tab);
+        Assert.IsAssignableFrom<ListBoxItem>(Focused(rig) as Control ?? throw new Xunit.Sdk.XunitException("no focus"));
+
+        await rig.Press(PhysicalKey.Escape);
+
+        await Headless.Until(() => PopupTests.Open(rig) is null, "the palette to close");
+        await Headless.Until(() => rig.Editor.IsKeyboardFocusWithin, "the keys back in the editor");
+    });
+
+    [Fact]
+    public Task Tab_goes_round_Find_in_Files_options_and_Enter_on_an_option_chooses() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "cat one\n");
+        File.WriteAllText(rig.PathOf("b.txt"), "a cat\n");
+        await rig.Press(PhysicalKey.F, RawInputModifiers.Control | RawInputModifiers.Shift);
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        PopupBox popup = PopupTests.Open(rig)!;
+        await rig.Type("cat");
+        await Headless.Until(() => popup.Title.Found == "2 matches in 2 files", "the matches");
+        List<ToggleButton> options = [.. popup.GetVisualDescendants().OfType<ToggleButton>()];
+        Assert.Equal(3, options.Count);
+
+        List<IInputElement> seen = await Round(rig, popup, RawInputModifiers.None, 8);
+        Assert.All(options, option => Assert.Contains(option, seen));
+        Assert.Contains(seen, stop => stop is ListBoxItem);
+        Assert.Contains(seen, stop => stop is Button { Content: "Open in Find Window" });
+
+        options[0].Focus(NavigationMethod.Tab);
+        await Headless.Until(() => Focused(rig) == options[0], "the option to have the keys");
+        await rig.Press(PhysicalKey.Enter);
+
+        await Headless.Until(() => PopupTests.Open(rig) is null, "Enter to have chosen");
+        Assert.NotEqual(true, options[0].IsChecked);
+    });
+
+    [Fact]
+    public Task Escape_from_an_option_closes_Find_in_Files() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "cat one\n");
+        await rig.Press(PhysicalKey.F, RawInputModifiers.Control | RawInputModifiers.Shift);
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        PopupBox popup = PopupTests.Open(rig)!;
+        ToggleButton option = popup.GetVisualDescendants().OfType<ToggleButton>().First();
+        option.Focus(NavigationMethod.Tab);
+        await Headless.Until(() => Focused(rig) == option, "the option to have the keys");
+
+        await rig.Press(PhysicalKey.Escape);
+
+        await Headless.Until(() => PopupTests.Open(rig) is null, "the popup to close");
+        await Headless.Until(() => rig.Editor.IsKeyboardFocusWithin, "the keys back in the editor");
+    });
+
+    [Fact]
+    public Task Usages_keep_Tab_inside_choose_on_Enter_and_keep_on_Find_Usages_keys() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        UsagesPopup popup = new("x", rig.PathOf(string.Empty),
+        [
+            Search.At(rig.PathOf("a.txt"), 1, "x = 1;", 0, 1),
+            Search.At(rig.PathOf("b.txt"), 2, "y = x;", 4, 1),
+        ]);
+        List<SearchLine> chosen = [];
+        int kept = 0;
+        popup.Chosen += chosen.Add;
+        popup.Kept += () => kept++;
+        PopupTests.Layer(rig).Show(popup);
+        popup.Begin();
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+
+        List<IInputElement> seen = await Round(rig, popup, RawInputModifiers.None, 6);
+        Assert.Contains(seen, stop => stop is Button);
+        Assert.Contains(seen, stop => stop is ListBoxItem);
+        Assert.Contains(seen, stop => stop is TextBox);
+
+        popup.GetVisualDescendants().OfType<ListBox>().Single().Focus();
+        await rig.Press(PhysicalKey.ArrowDown);
+        await rig.Press(PhysicalKey.Enter);
+        Assert.Equal(2, Assert.Single(chosen).Line);
+
+        await rig.Press(PhysicalKey.F12, RawInputModifiers.Shift);
+        Assert.Equal(1, kept);
+
+        await rig.Press(PhysicalKey.Escape);
+        await Headless.Until(() => PopupTests.Open(rig) is null, "the popup to close");
+    });
+
+    [Fact]
+    public Task Ctrl_Tab_still_steps_the_tab_switcher() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        File.WriteAllText(rig.PathOf("b.txt"), "two\n");
+        rig.Window.OpenFile(rig.PathOf("b.txt"));
+        File.WriteAllText(rig.PathOf("c.txt"), "three\n");
+        rig.Window.OpenFile(rig.PathOf("c.txt"));
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+
+        await rig.Press(PhysicalKey.Tab, RawInputModifiers.Control);
+        await Headless.Until(() => PopupTests.Open(rig) is Palette { Switching: true }, "the switcher");
+        ListBox list = PopupTests.Open(rig)!.GetVisualDescendants().OfType<ListBox>().Single();
+        int first = list.SelectedIndex;
+
+        await rig.Press(PhysicalKey.Tab, RawInputModifiers.Control);
+
+        Assert.True(PopupTests.Open(rig) is Palette { Switching: true });
+        Assert.NotEqual(first, list.SelectedIndex);
+        await rig.Press(PhysicalKey.Escape);
+    });
+}
