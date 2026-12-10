@@ -7,7 +7,12 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
 
 ## Now
 
-- **A release** of what `main` holds, before anything new (the owner's order, 2026-12-10).
+- **0.1.2** is tagged (2026-12-10); the owner publishes it through the Release workflow.
+- **The differences from Passenger, the window's parts:** done, the first five of `passenger-diff.md`'s "What to do first"
+  ([ledger](features/2026-12-10-passenger-window-parts.md)). Next in it: the popups (a title row with the count and a link,
+  Tab kept inside), then Back and Forward in the title bar and the status bar's path crumbs, counts as icons and where the
+  indentation came from; then the feature list's short list (`passenger-features.md`). Left to the owner: the chosen
+  row's colour in Passenger dark is duller than Passenger's picture.
 
 ## Next, in order
 
@@ -51,5 +56,6 @@ The owner's order (2026-12-10): the release, then the differences from Passenger
 
 ## Done (with a ledger)
 
+- 2026-12-10 [Passenger's window parts: rows, the Explorer following, scrollbars, tool window options](features/2026-12-10-passenger-window-parts.md)
 - 2026-12-09 [Untitled files](features/2026-12-09-untitled-files.md)
 - 2026-12-09 Paste crash fix and crash log (before ledgers: commits 7544afc, ab0797d)

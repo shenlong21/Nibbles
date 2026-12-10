@@ -1,6 +1,6 @@
 # Passenger's window parts: rows, following, scrollbars, tool window options
 
-status: review
+status: done
 branch: feature/passenger-window-parts
 
 ## Asks
@@ -339,8 +339,89 @@ Three workers, each owning only its group's files as the Design's **Build groups
 
 ## Review
 
-(reviewer: verdict, each R item checked, rule tests run, findings)
+Reviewed 2026-12-10 by the reviewer, `51e28d8..72cc4e0`, against A1 to A4 and the Requirement.
+
+**Verdict: pass with findings.** No finding blocks.
+
+**Asks against R items.**
+- A1 is covered: the rounded chosen row is R1 to R3, the Explorer's active file is R4 and R5, and "every panel have the move to" is R8 to R13.
+- A2 is covered: the scrollbars are R6 and R7, the key mark is R14, and maximize anywhere is R12.
+- A3 and A4 are the owner's answers. They are carried into the Design's open points and the items.
+- No ask lacks an item.
+
+**Each R item.** For each one I opened the named test, read what it asserts and looked at the named pictures.
+- R1: holds for shape. The Explorer tree is tested dark and light, chosen and hovered: inset on both sides, the theme's corner, the corner pixel, and the mark between the corners. A bare `rows` list is tested too. The other lists are shown to take `rows` by `PanelTests`/`DesignRulesTests`, not window by window, as the evidence says. The colour is not Passenger's (finding 3).
+- R2: holds. Every built-in palette is checked, and Phosphor (glass) is 0.
+- R3: holds. `RowsAreChosenOnlyByTheSharedStyle` is a real rule over axaml and C#.
+- R4: holds. Open, tab click, Ctrl+Tab and Back are each asserted with the editor keeping the keys. The outside file and the filter are tested.
+- R5: holds. The setting is on by default, the Settings check box keeps it (settings.json read again), the Options item is ticked and flips it, and Locate works with it off.
+- R6: holds. Bar 10, thumb 6 then 8, least 24, `Radii.Thumb`, no line buttons, the track transparent and then `ScrollTrackBrush`; the editor's bar is 14. The rule `ScrollBarsAreStyledInOnePlace` holds it.
+- R7: holds. Every stripe mark is inside the 14-wide track, the track runs the bar's height, and the error pixel is red.
+- R8: holds. All eight windows end their headers with Options then Hide, and the stripe right click gives the same menu.
+- R9: holds. The items are in order, the six places are named, the current one is ticked, Restore Size replaces Maximize once used, Maximize is greyed while away, and Hide is there.
+- R10: holds. Explorer to Right Top (by the menu, sizes unchanged), Problems to Left Bottom and Explorer to Bottom Right (by `ToolHost.Move`), and a taken place taken. The pictures show a narrow side cutting a bottom bar's tab (finding 2).
+- R11: holds for places. Tested through `ToolArrangementTests`, the `SessionTests` round trip, and the window test (restart through the saved session, the Ledger theme, Reset Layout from the menu). The windows that were open are not all brought back (finding 6).
+- R12: holds. Left, right and bottom each grow by a double click and come back with a second one. The kept size is the one from before, and Hide gives the size back.
+- R13: holds. Source Control has no `···` of its own. Its Options start Pull, Push, Fetch, Stash Changes…, and are empty without a repository. Rule `OneMenuButtonForEveryWindow`.
+- R14: holds, with one limit. Explorer, the editor (no mark), Problems and the terminal are tested. The Explorer is proven through its filter box, not its tree, because the tree takes no focus headless. `:focus-within` covers any descendant, but the tree's own case is not proven.
+
+**Tests run** (Debug, `--no-build`, `--blame-hang-timeout 3m`):
+- `dotnet build Nibbles.slnx -c Debug`: 0 warnings, 0 errors.
+- Rule tests (`DesignRulesTests`, `KeyRulesTests`, `LayeringTests`, `PanelTests`, `LookTests`, `ThemeTests`, `ProcessRulesTests`, `ToolWindowRulesTests`): 162 passed.
+- The feature's window tests (`RowTests`, `ScrollBarTests`, `ExplorerFollowTests`, `ToolWindowOptionsTests`, `ThemeLayoutTests`): 26 passed.
+- `ToolArrangementTests` and `SessionTests`: 13 passed, 160 ms.
+- Whole suite: `Nibbles.UnitTests` 245 passed in 28 s; `Nibbles.Tests` 296 passed in 2 m 25 s.
+
+**Checked as asked:**
+- The 1 h 40 m `Nibbles.UnitTests` run is not from this change. The change's unit tests are pure and run in 160 ms, nothing in them waits, and the whole project took 28 s here with no hang reported. The cause is outside the change, most likely the machine at the time; it was not looked for further.
+- `DesignRulesTests`' regexes: the old `GrammarLoaded` and the C# half of `fixedOnce` held literal backspace characters (0x08) where `\b` was meant. They could never match, so those rules were empty. They now say `\b`, and mean what they say. No 0x08 is left in `src` or `tests`.
+- R14's filter box: see R14 above.
+
+**Findings**, most serious first. None blocks.
+
+1. `ToolArrangement.Spot` (src/Nibbles.Core/Theming/ToolArrangement.cs:21) is called by nothing in `src`. `ToolHost.SpotOf` (src/Nibbles.App/Docking/ToolHost.cs:125) writes the same rule again: the move, else the theme, else the first place of the window's kind. So the rule the unit tests prove is not the one that runs. Have `SpotOf` ask `arrangement.Spot(...)`, or remove `Spot`.
+2. A bottom window moved to a narrow side has its bar's parts cut mid-glyph. In `moved-problems-left-dark.png`, Problems' "Open Files" tab shows as "O". The cause is `ClipToBounds = true` on the parts row (src/Nibbles.Ui/Controls/ToolHeader.cs:55). The parts should go whole (`ShrinkingRow.GoesWhole`), as `BottomView.AddBar`'s doc promises. The Design named this risk, and no test asserts the bar's parts in a side. It wants a test when fixed.
+3. The chosen row's wash in Passenger dark is duller than Passenger's own. Compare `rows-explorer-hover-passenger-dark.png` with Passenger's `project-files-dark.webp`, where the row is a clear blue. The shape (inset, corners, mark inside) matches. The colour is the palette's `row`, which `ThemeBuilder` makes as `BrushKeys.Selection` (src/Nibbles.Core/Theming/ThemeBuilder.cs:124). It was not in this design. Passenger's picture may show a tree that has the keys. R1's "as in Passenger's pictures" is met in shape only; whether the colour is in this ledger or the next is the owner's call.
+4. Code nothing uses:
+   - `ThemeShape.RowCorners` (src/Nibbles.Ui/Design/ThemeShape.cs:19) is a private `init` that nothing sets, so `Row` is always `Control`.
+   - `DockingWords.Options` (src/Nibbles.App/Docking/DockingWords.cs:8) is never read.
+5. `ToolHeader`'s docs (src/Nibbles.Ui/Controls/ToolHeader.cs:320 class summary, :406 `Hide`) say the Options menu's Hide goes through `ToolHeader.Hide()`. It does not: `ToolHost.ShowOptions` calls `Toggle` directly (src/Nibbles.App/Docking/ToolHost.cs:264). Today both paths do the same thing; the docs are wrong.
+6. A side window moved to the bottom does not come back open at the next start. `OpenSide` lists only the side places (ToolHost.cs:323), and `Restore` opens only the windows standing in a side (src/Nibbles.App/Shell/MainWindow.Session.cs:37). The Explorer moved to Bottom Right is in its place after a restart but closed. R11 asks for the place, not that it is open; the window test checks only the place.
+7. Minor:
+   - docs/look.md's new "Tool window header" row names `PanelTests` as its test. Its tests are `ToolWindowOptionsTests` and `ToolWindowRulesTests`.
+   - src/Nibbles.Editor/FindBar.cs:37 is missing a space: `Sizes.EditorScrollBar +Gaps.Page`.
+   - The setting's name is written twice in two forms: "Always Select Opened File" in `ExplorerController.OptionItems` and "Always select the opened file" in `SettingsWindow` (:83). This matches how the other Settings check boxes are written.
+
+**Diff against the rules:**
+- No literal size, colour, key or class: the new steps are tokens in both `Design/*.cs` and `Tokens.axaml`, and the new brush is made in `ThemeBuilder`.
+- `ChosenMark` and `ToolHeader` are in `Nibbles.Ui`.
+- Reset Layout is one `AppAction`, used by the menu, the palette and Options.
+- The Explorer's work stays in `ExplorerController` behind `IExplorerHost.FollowsEditor`.
+- `ToolArrangement` is in Core and takes no Avalonia.
+- No private names, paths or emails in the diff.
+
+**Not checked:**
+- The running app: no `app_*` tools were used, and the pictures are headless.
+- Light against Passenger: Passenger has no light pictures, so light was compared by shape only.
+- The rows of History, Connections, Find, Structure and the palette, window by window (they are held by the shared style and the rules).
+- Hide or Restore All Panels, and Maximize Tool Window from the menu, with a window moved across kinds.
+- Two windows sharing `session.json`.
 
 ## Audit
 
-(commits, what was checked, what was not)
+- Commits: cb4fb25 (G2, Explorer follows), 85953f9 (G1, rows, scrollbars, header and mark), 4902160 and d329ea9 (G3,
+  Options, Move to, Maximize, Reset Layout, focus mark, decisions), f956552 (the review's findings); ledger commits
+  cee897b to 72cc4e0.
+- The review's findings: 1, 2, 4, 5 and 7 fixed in f956552 (2 with a test in
+  `ToolWindowOptionsTests.Move_to_puts_the_window_and_its_button_in_the_place_and_keeps_the_sizes`). 6 kept as it is: no
+  bottom window is reopened at start, so a side window moved there acts as the others do. 3 (the chosen row's colour in
+  Passenger dark is duller than Passenger's picture; the palette's `Selection`, not this design) left to the owner.
+- Checked: the whole suite after the fixes, Debug (a copy of the app held the Release build): `Nibbles.UnitTests` 245
+  passed in 1 m 26 s, `Nibbles.Tests` 296 passed in 2 m 22 s. The 1 h 40 m unit run before was not repeated. Pictures
+  looked at by the main session beside Passenger's: rows-explorer-hover-passenger-dark, scrollbars-hover-passenger-dark,
+  explorer-follows, options-explorer-dark, moved-problems-left-dark (after the fix: the bar's tabs go whole).
+- Not checked: the running app by hand (every picture is headless); light themes against Passenger (no light pictures);
+  the other built-in themes' rows and headers; each list's rows window by window (held by the shared style and the
+  rules); Hide or Restore All Panels and Maximize Tool Window from the menu with a window moved across kinds; two windows
+  sharing `session.json`; the Explorer's tree itself taking the focus mark (proven through its filter box); a bottom
+  window's tabs in a narrow side go whole, so Problems' Current File and Open Files cannot be switched there.
