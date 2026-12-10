@@ -1,6 +1,6 @@
 # Passenger's window parts: rows, following, scrollbars, tool window options
 
-status: approved
+status: building
 branch: feature/passenger-window-parts
 
 ## Asks
@@ -14,6 +14,8 @@ The owner's words, as said, dated. Only ever added to.
 - A2 (2026-12-10) "okay, lets go with the next task." (after 0.1.2: the differences from Passenger, `docs/passenger-diff.md`,
   its "What to do first" 1 to 5)
 - A3 (2026-12-10) "Yes, approve" (the requirement, with the recommended answers to Q1 to Q5)
+- A4 (2026-12-10) On the Design's open points: Move to "Any of six places", sizes "The area's size", square and stark
+  rows "Their corner size", the tabs' marks "Later, own ledger".
 
 ## Requirement
 
@@ -312,7 +314,22 @@ No file is in two groups. **G1 and G2 run together. G3 starts when G1 has landed
 6. The editor tabs' and `PanelTabs`' marks stay `Border.chosenMark.foot`. Should they move to `ChosenMark` in a later
    piece, so there is one mark everywhere?
 
+Answers (owner, 2026-12-10): 1 across kinds, any of the six places; 3 sizes per area; 5 their corner size (2 and 4);
+6 later, its own ledger. Decided by the main session as designed: 2 light by shape only; 4 Reset Layout after Maximize.
+
 ## Plan
+
+Three workers, each owning only its group's files as the Design's **Build groups** list them; no file is in two groups.
+
+1. **G1 and G2 together.**
+   - G1 (design system): R1, R2, R3, R6, R7, and `ToolHeader` and the mark's style ready for G3. It first takes a
+     picture and measures why rows run edge to edge, writes the cause here, then fixes it.
+   - G2 (Explorer follows): R4, R5, without the Explorer's Options item (G3 adds it).
+   - Each runs its own tests and the rule tests (`DesignRulesTests`, `KeyRulesTests`, `PanelTests`, `LayeringTests`),
+     commits on this branch, and ticks only what it proves.
+2. **G3 after G1 has been committed:** R8 to R14, the Explorer's Options item for R5, the decisions in
+   `passenger-decisions.md`, `architecture.md`.
+3. **Whole suite** (`dotnet test Nibbles.slnx -c Release`), then the `reviewer`.
 
 (main session: file-level steps, one group a worker, no file in two groups)
 
