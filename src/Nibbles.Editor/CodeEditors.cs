@@ -27,6 +27,20 @@ public static class CodeEditors
         return editor;
     }
 
+    /// <summary>Puts what the settings say on an editor: the size, the spacing of lines, ligatures, the line numbers, whether
+    /// Ctrl+wheel zooms, and wrapping. The editor is laid out again, which a plain property such as the line numbers' does not.</summary>
+    public static void Apply(CodeEditor editor, EditorLook look)
+    {
+        editor.FontSize = look.Size;
+        editor.LineSpacing = look.LineSpacing;
+        editor.Ligatures = look.Ligatures;
+        editor.ShowLineNumbers = look.LineNumbers;
+        editor.ZoomsWithWheel = look.WheelZoom;
+        editor.SoftWrap = look.Wrap;
+        editor.InvalidateMeasure();
+        editor.InvalidateVisual();
+    }
+
     /// <summary>Gives an editor the highlighting and comment sign of the file at <paramref name="path"/>; returns the
     /// language's name.</summary>
     public static string Highlight(CodeEditor editor, string path, bool colour = true)

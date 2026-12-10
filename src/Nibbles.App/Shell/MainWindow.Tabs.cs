@@ -15,7 +15,8 @@ internal sealed partial class MainWindow : ITabsHost
 
     void ITabsHost.Configure(EditorTab tab)
     {
-        tab.Editor.SoftWrap = settings.WordWrap;
+        CodeEditors.Apply(tab.Editor, Look());
+        tab.Editor.ZoomRequested += (_, points) => Zoom(points);
         tab.AskedOnSave = () => (settings.TrimOnSave, settings.FinalNewlineOnSave);
         OfferEditorMenu(tab.Editor);
         modes.Configure(tab);
