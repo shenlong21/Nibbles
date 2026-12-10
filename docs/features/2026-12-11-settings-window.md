@@ -1,6 +1,6 @@
 # The settings window, as Passenger's
 
-status: building
+status: review
 branch: feature/settings-window
 
 ## Asks
