@@ -1,6 +1,6 @@
 # Passenger's popups, title bar and status bar
 
-status: review
+status: done
 branch: feature/passenger-popups-bars
 
 ## Asks
@@ -416,4 +416,22 @@ status bar with a language server's warnings (only through `Say`); the whole sui
 
 ## Audit
 
-(commits, what was checked, what was not)
+Commits: 3d10598 (G1, shared frame and parts), 826b64a (G2, popups and the changes pencil), 16712c2 (G3, title bar and
+status bar; merged in c948a0b), 0b113c0 (to review), 102bcb5 (the review's eight findings fixed).
+
+Checked:
+- The whole suite at 102bcb5, Debug: 255 unit and 325 window tests passed, 0 failed; build 0 warnings. Before the fixes, the
+  same at c948a0b (255 and 321).
+- Each item against its ask by the reviewer: R1–R8 hold; the gaps it found (R6's brush and click, R1's Go to Symbol and
+  Branches titles) now have tests.
+- Pictures seen beside Passenger's: `popup-usages-dark` with `usages-dark.webp` (frame, title, count, accent link, rows
+  leading with icon and `file:line`); `popup-find-in-files-dark` with `find-in-files-dark.webp`; `titlebar-arrows-back`
+  (arrows after the branch button, Forward greyed, magnifier left of Settings); `status-bar-counts` (red error 2, warning 1).
+
+Not checked:
+- The kind of a usage (Declaration, Read, Write): the row takes it, the servers' references do not carry it, so none shows.
+- Light pictures beside Passenger's (Passenger has dark ones only).
+- A real language server's usages in the popup beyond `ServerListTests` (which skips when no server is installed), and the
+  status bar with a server's warnings (tested through `ProblemsController.Say`).
+- Find in Files' Replace row and Enter on Replace All inside the popup.
+- The app by hand: nobody has used these in the running window yet.
