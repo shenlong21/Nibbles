@@ -1,3 +1,4 @@
+using Nibbles.App.Preferences;
 using System.Globalization;
 using Nibbles.Core.History;
 using Avalonia.Controls;
@@ -44,9 +45,8 @@ internal sealed class SourceControlController
         panel.SignOff = settings.SignOff;
         panel.ChoicesChanged += () =>
         {
-            settings.GitByFolder = panel.ByFolder;
-            settings.SignOff = panel.SignOff;
-            settings.Save();
+            settings.Change(Declared.GitByFolder, panel.ByFolder);
+            settings.Change(Declared.SignOff, panel.SignOff);
         };
         panel.DiffRequested += (change, staged) => OpenDiff(change, staged);
         panel.StashDiffRequested += OpenStashDiff;
@@ -441,14 +441,20 @@ internal sealed class SourceControlController
         await ReadDiffAsync(tab);
     }
 
+    /// <summary>Shows the panel's choices as the settings hold them now, whoever changed them.</summary>
+    public void FollowSettings()
+    {
+        panel.ByFolder = settings.GitByFolder;
+        panel.SignOff = settings.SignOff;
+    }
+
     private DiffTab Opened(DiffTab tab)
     {
         tab.OpenFileRequested += host.OpenFileAt;
         tab.SideBySide = settings.DiffSideBySide;
         tab.SideBySideChosen += side =>
         {
-            settings.DiffSideBySide = side;
-            settings.Save();
+            settings.Change(Declared.DiffSideBySide, side);
         };
         tab.Written += (before, after) =>
         {

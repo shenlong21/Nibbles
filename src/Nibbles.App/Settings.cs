@@ -1,11 +1,13 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Avalonia;
+using Nibbles.App.Preferences;
+using Nibbles.Core.Preferences;
 using Nibbles.Core.State;
 
 namespace Nibbles.App;
 
-/// <summary>The theme, font size and wrapping, kept in the user's application data.</summary>
+/// <summary>What the user chose, kept in the user's application data.</summary>
 internal sealed class Settings
 {
     private static readonly string Location = DataFolder.Of("settings.json");
@@ -34,7 +36,26 @@ internal sealed class Settings
     [JsonIgnore]
     public double EditorSize =>
         // A size other than the first one, from before the choice was kept apart, was chosen.
-        FontSizeChosen || FontSize != TextSizes.EditorFirst ? FontSize : Themes.Current?.Fonts.CodeSize ?? FontSize;
+        SizeIsChosen ? FontSize : Themes.Current?.Fonts.CodeSize ?? FontSize;
+
+    /// <summary>Whether the size is the user's own: chosen, or one other than the first from before the choice was kept apart.</summary>
+    [JsonIgnore]
+    public bool SizeIsChosen => FontSizeChosen || FontSize != TextSizes.EditorFirst;
+
+    /// <summary>The family code is written in, ahead of the theme's; null for the theme's.</summary>
+    public string? EditorFont { get; set; }
+
+    /// <summary>How tall a line is, as a multiple of the font size.</summary>
+    public double LineSpacing { get; set; } = TextSizes.EditorLeading;
+
+    /// <summary>Whether pairs of characters are drawn as one sign where the font has one.</summary>
+    public bool Ligatures { get; set; }
+
+    /// <summary>Whether the editor shows its line numbers.</summary>
+    public bool LineNumbers { get; set; } = true;
+
+    /// <summary>Whether Ctrl and the mouse wheel change the font size.</summary>
+    public bool WheelZoom { get; set; } = true;
 
     /// <summary>Whether long lines wrap at the editor's edge instead of running off it.</summary>
     public bool WordWrap { get; set; }
@@ -75,6 +96,30 @@ internal sealed class Settings
     /// <summary>Whether connections' passwords may be kept unencrypted where no keyring runs; asked the first time one would be.</summary>
     public bool PlainSecrets { get; set; }
 
+    /// <summary>Whether a start with no folder given opens the last one; off, the home folder with the Welcome page.</summary>
+    public bool ReopenLastFolder { get; set; } = true;
+
+    /// <summary>Whether closing the window asks first.</summary>
+    public bool ConfirmBeforeClosing { get; set; }
+
+    /// <summary>Whether the Explorer opens a file on one click; off, a click picks the row and a double click opens it.</summary>
+    public bool OpenOnOneClick { get; set; } = true;
+
+    /// <summary>The shell a new terminal starts: a <see cref="Nibbles.Core.Scripts.ShellType"/>'s name.</summary>
+    public string TerminalShell { get; set; } = nameof(Nibbles.Core.Scripts.ShellType.PowerShell);
+
+    /// <summary>The terminal's font family; null for the editor's.</summary>
+    public string? TerminalFont { get; set; }
+
+    /// <summary>The terminal's text size; null for the editor's, zoom included.</summary>
+    public double? TerminalFontSize { get; set; }
+
+    /// <summary>The terminal cursor's shape: a <see cref="Nibbles.Terminal.CursorShape"/>'s name.</summary>
+    public string TerminalCursor { get; set; } = nameof(Nibbles.Terminal.CursorShape.Block);
+
+    /// <summary>Whether text selected in a terminal is copied at once.</summary>
+    public bool TerminalCopyOnSelection { get; set; }
+
     /// <summary>Whether GitHub is asked for newer releases, at start and once a day.</summary>
     public bool CheckForUpdates { get; set; } = true;
 
@@ -86,7 +131,6 @@ internal sealed class Settings
         try
         {
             Settings settings = JsonSerializer.Deserialize<Settings>(File.ReadAllText(Location)) ?? new();
-            settings.FontSize = Math.Clamp(settings.FontSize, TextSizes.EditorLeast, TextSizes.EditorMost);
             // A file from before themes and appearance were told apart: it named either.
             if (settings.Theme is "System" or "Dark" or "Light")
             {
@@ -94,12 +138,43 @@ internal sealed class Settings
                 settings.Theme = Themes.Default;
             }
 
+            // What every setting allows: the one clamp, from the declarations.
+            Declared.All.Clamp(settings);
             return settings;
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or JsonException)
         {
             return new();
         }
+    }
+
+    /// <summary>Raised after a setting is changed, from Settings or from a menu or panel, and kept.</summary>
+    public event Action<Setting<Settings>>? Changed;
+
+    /// <summary>Gives a setting a value, keeps it and says so; nothing happens where it already holds it. Every place that
+    /// changes a setting goes through here, so the window, the menus and the panels are always alike.</summary>
+    public void Change<TValue>(Setting<Settings, TValue> setting, TValue value)
+    {
+        if (EqualityComparer<TValue>.Default.Equals(setting.Value(this), value))
+        {
+            return;
+        }
+        setting.Set(this, value);
+        Announce(setting);
+    }
+
+    /// <summary>Puts a setting's default back, keeps it and says so.</summary>
+    public void Reset(Setting<Settings> setting)
+    {
+        setting.Reset(this);
+        Announce(setting);
+    }
+
+    /// <summary>Keeps what has been changed in a setting and says so: for an editor that has set the value itself.</summary>
+    public void Announce(Setting<Settings> setting)
+    {
+        Save();
+        Changed?.Invoke(setting);
     }
 
     public void Save()
@@ -120,6 +195,7 @@ internal sealed class Settings
     public void ApplyTheme(Application app)
     {
         bool high = HighContrastWithSystem && Themes.SystemAsksContrast(app);
+        Themes.ChooseFonts(EditorFont, TerminalFont);
         Themes.Apply(app, high ? Themes.HighContrast : Theme, high ? "System" : Appearance);
     }
 }

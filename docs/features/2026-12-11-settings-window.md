@@ -54,18 +54,18 @@ Approved by the owner: 2026-12-11 (A2), with Q1 and Q2 answered as recommended.
 
 The window
 
-- [ ] R1 Settings has its pages down the left under a search box, the chosen page's options at the right, as Passenger's. (A1)
-- [ ] R2 A search keeps the pages with an option whose label, note or search words match, and shows only those options; the page's name matching shows the whole page; nothing matching says so. (A1)
-- [ ] R3 Each setting is declared once (where it is kept, what it allows, its page, label, note, search words), and the window, the search and the loading's clamp all come from that; a rule test fails a setting kept in `settings.json` with no declaration, or a row built by hand. (A1)
+- [x] R1 Settings has its pages down the left under a search box, the chosen page's options at the right, as Passenger's. (A1) — evidence: SettingsWindowTests.Pages_stand_down_the_left_under_the_search_and_the_chosen_page_shows_its_rows; pictures settings-appearance-dark/light
+- [x] R2 A search keeps the pages with an option whose label, note or search words match, and shows only those options; the page's name matching shows the whole page; nothing matching says so. (A1) — evidence: SettingsSearchTests (unit), SettingsWindowTests.A_search_keeps_only_matching_rows_and_says_when_nothing_matches; pictures settings-search, settings-nothing
+- [x] R3 Each setting is declared once (where it is kept, what it allows, its page, label, note, search words), and the window, the search and the loading's clamp all come from that; a rule test fails a setting kept in `settings.json` with no declaration, or a row built by hand. (A1) — evidence: SettingsRulesTests (four rules), SettingsWindowTests.Each_setting_stands_on_its_page, A_settings_file_written_before_this_loads_with_the_same_meanings_and_the_new_settings_at_their_defaults, The_file_from_before_themes_were_told_from_appearance_still_loads, Settings_json_with_values_out_of_range_loads_clamped
 - [ ] R4 A row that another setting turns off is greyed and says why; a row an `.editorconfig` can say over names its keys and shows what the open folder's `.editorconfig` sets, as Passenger's. (A1)
-- [ ] R5 A change is put in force and kept at once, as now; a row changed from its default has "Reset to default", which puts the default back. (A1, A2)
+- [x] R5 A change is put in force and kept at once, as now; a row changed from its default has "Reset to default", which puts the default back. (A1, A2) — evidence: SettingsWindowTests.A_change_is_in_force_and_kept_at_once, A_row_shows_Reset_only_while_changed_and_a_toggle_goes_back_to_its_default; picture settings-reset
 - [ ] R6 Settings opens on a page from elsewhere: a "Settings" link in a menu or a tip can open it at its row (the Explorer's options menu at Explorer, the indentation at Saving). (A1)
 
 The pages (what Nibbles offers now, placed; then what it gains, per Q2)
 
-- [ ] R7 Appearance: theme, light or dark, the themes folder; under it Layout: editor tabs' place, tool window buttons. Accessibility: High Contrast with the system. (A1)
-- [ ] R8 Editor: font size, whitespace, word wrap (now only in the View menu); Typing: Vim keys; Saving: trim, final new line. (A1)
-- [ ] R9 Explorer: follows the editor, delete without asking. Version Control: diff side by side, changes by folder, sign-off (now only in the panel). General: where folders open, local history, updates; the version goes to an About line at the foot. (A1)
+- [x] R7 Appearance: theme, light or dark, the themes folder; under it Layout: editor tabs' place, tool window buttons. Accessibility: High Contrast with the system. (A1) — evidence: SettingsWindowTests.Each_setting_stands_on_its_page, Each_page_is_drawn_dark_and_light
+- [x] R8 Editor: font size, whitespace, word wrap (now only in the View menu); Typing: Vim keys; Saving: trim, final new line. (A1) — evidence: SettingsWindowTests.Each_setting_stands_on_its_page, A_row_shows_Reset_only_while_changed_and_a_toggle_goes_back_to_its_default (word wrap)
+- [x] R9 Explorer: follows the editor, delete without asking. Version Control: diff side by side, changes by folder, sign-off (now only in the panel). General: where folders open, local history, updates; the version goes to an About line at the foot. (A1) — evidence: SettingsWindowTests.Each_setting_stands_on_its_page, What_was_only_in_the_panels_is_set_here_and_the_panel_follows, The_version_stands_at_the_foot_and_Close_closes
 - [ ] R10 Editor gains font family, line spacing, ligatures, line numbers and Ctrl+wheel zoom, each one declaration with a test that the editor follows it. (A2)
 - [ ] R11 General gains reopen the last folder at start and confirm before closing; Explorer gains open a file with one click; each with a test that the app follows it. (A2)
 - [ ] R12 Terminal gains its shell, font, size, cursor style and copy on selection, each with a test that the terminal follows it. (A2)

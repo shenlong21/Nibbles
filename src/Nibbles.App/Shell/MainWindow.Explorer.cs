@@ -1,3 +1,4 @@
+using Nibbles.App.Preferences;
 using Avalonia.Controls;
 using Nibbles.App.Explorer;
 using Nibbles.Core.Files;
@@ -17,9 +18,8 @@ internal sealed partial class MainWindow : IExplorerHost
         get => settings.AlwaysSelectOpenedFile;
         set
         {
-            settings.AlwaysSelectOpenedFile = value;
-            settings.Save();
-            explorer.Follow();
+            // Following is taken up where the change is heard (SettingChanged).
+            settings.Change(Declared.AlwaysSelectOpenedFile, value);
         }
     }
 
@@ -61,8 +61,7 @@ internal sealed partial class MainWindow : IExplorerHost
         bool agreed = await Dialogs.ConfirmAsync(this, "Delete", $"Move {name} to the Recycle Bin?", "Delete", never: never);
         if (agreed && never.IsChecked == true)
         {
-            settings.DeleteUnasked = true;
-            settings.Save();
+            settings.Change(Declared.DeleteUnasked, true);
         }
         return agreed;
     }

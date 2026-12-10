@@ -198,11 +198,28 @@ public static class Dialogs
     /// bar across the window the buttons stand in, at its right, each at least as wide as the buttons' least.</summary>
     public static Control WithFooter(Control page, params Button[] buttons)
     {
+        page.Margin = Insets.Group;
+        return WithFooter(page, null, buttons);
+    }
+
+    /// <summary>A dialog that fills its window with its page (which stands in from the edges itself): under it the bar of
+    /// buttons, with <paramref name="start"/> (a line such as the version) at its left.</summary>
+    public static Control WithFooter(Control page, Control? start, params Button[] buttons)
+    {
         StackPanel row = new() { Classes = { StyleClasses.Footer }, Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = Gaps.Normal };
         row.Children.AddRange(buttons);
-        Border bar = new() { Classes = { StyleClasses.FooterBar }, Child = row };
+        Border bar = new() { Classes = { StyleClasses.FooterBar } };
+        if (start is null)
+        {
+            bar.Child = row;
+        }
+        else
+        {
+            start.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(row, Dock.Right);
+            bar.Child = new DockPanel { Children = { row, start } };
+        }
         DockPanel.SetDock(bar, Dock.Bottom);
-        page.Margin = Insets.Group;
         return new DockPanel { Children = { bar, page } };
     }
 }

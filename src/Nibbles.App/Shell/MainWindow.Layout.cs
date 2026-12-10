@@ -19,7 +19,7 @@ internal sealed partial class MainWindow
         ThemeLayout layout = Themes.Current.Layout;
         tools.Arrange(layout.Places, settings.ToolWindowButtons switch { "Names" => true, "Icons" => false, _ => layout.NamedWindows });
         PlaceTabs(settings.EditorTabs switch { "Top" => TabsPlace.Top, "Left" => TabsPlace.Left, "Right" => TabsPlace.Right, _ => layout.EditorTabs });
-        ApplyFontSize();
+        FollowEditorSettings();
     }
 
     /// <summary>Reset Layout: brings back the theme's places for the tool windows, over the moves made, and its sizes and open

@@ -1,3 +1,4 @@
+using Nibbles.App.Preferences;
 using Avalonia.Threading;
 using Nibbles.Editor;
 using Passenger.Editor;
@@ -46,26 +47,27 @@ internal sealed class ModesController(IModesHost host, Settings settings)
         editor.VimAsked += (_, asked) => Dispatcher.UIThread.Post(() => Do(tab, asked));
     }
 
-    public void ToggleWhitespace()
+    /// <summary>Gives every editor the whitespace and Vim choices that hold now, whoever changed them.</summary>
+    public void FollowSettings()
     {
-        settings.ShowWhitespace = !settings.ShowWhitespace;
-        settings.Save();
         foreach (EditorTab tab in host.Editors)
         {
             tab.Editor.ShowWhitespaces = settings.ShowWhitespace;
+            tab.Editor.UsesVim = settings.VimKeys;
         }
+        Show();
+    }
+
+    public void ToggleWhitespace()
+    {
+        // The editors follow where the change is heard (FollowSettings).
+        settings.Change(Declared.ShowWhitespace, !settings.ShowWhitespace);
         host.Say(settings.ShowWhitespace ? "Whitespace shown" : "Whitespace hidden");
     }
 
     public void ToggleVim()
     {
-        settings.VimKeys = !settings.VimKeys;
-        settings.Save();
-        foreach (EditorTab tab in host.Editors)
-        {
-            tab.Editor.UsesVim = settings.VimKeys;
-        }
-        Show();
+        settings.Change(Declared.VimKeys, !settings.VimKeys);
         host.Say(settings.VimKeys ? "Vim keys on" : "Vim keys off");
     }
 

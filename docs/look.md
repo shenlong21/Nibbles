@@ -21,7 +21,8 @@ says how it looks. A part that does not exist yet is made there first, after rea
 | Palette, Find in Files, Usages: every popup | `PopupBox` (the `popup` frame, its keys: Tab cycles, Enter chooses, Escape gives up) with its `PopupTitle` (name, what it found, a link such as Open in Find Window), `SearchBox.InPopup`, a list with `rows`, `ListKeys`, a found line's row from `FoundText.Row` | `DesignRulesTests.PopupsTakeTheSharedFrame` |
 | Completion, hover cards, the find bars | the `popup` class on `CompletionList`, `InfoCard`, `FindBar`, `TerminalFindBar` (cards over the code, no popups; named in the rule) | `DesignRulesTests` |
 | Menus | `ListMenus`, `MenuChoice` | `DesignRulesTests` |
-| Dialogs and Settings | `DialogWindow`, `Dialogs.WithFooter`, `FormRows`, `Buttons.Default` | `DesignRulesTests`, `LookTests` |
+| Dialogs | `DialogWindow`, `Dialogs.WithFooter`, `FormRows`, `Buttons.Default` | `DesignRulesTests`, `LookTests` |
+| Settings | `SettingsWindow`: a `DialogWindow` (`Widest` by `DialogTall`) holding `OptionPages` over `Declared.All`, each row an `OptionRow` made by `FormRows.Setting` from a declaration's editor (`SettingEditors`), the version as the footer's `start` line (`Dialogs.WithFooter`); never a row built by hand | `SettingsRulesTests`, `SettingsWindowTests`, `LookTests` |
 | Status bar | `StatusBar.Add`; an item shows words or marks (`StatusItem.Show(StatusMark(icon, brush, count))`: the changes' pencil and count, the problems' tick or severity icons, `PassedBrush`), its `Tip` set again as the fact changes, the words in the tip | `DesignRulesTests` |
 | Any button | `Buttons` (words), `ToolButtons` and `ActionButtons` (an icon) | `DesignRulesTests` |
 | Words, badges, tips, icons | the text classes, `Tags`, `Tips`, `Icons.axaml` with `IconKeys` | `DesignRulesTests`, `KeyRulesTests` |

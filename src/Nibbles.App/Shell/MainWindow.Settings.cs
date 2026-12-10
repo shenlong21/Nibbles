@@ -1,0 +1,74 @@
+using Nibbles.App.Preferences;
+using Nibbles.Core.Preferences;
+
+namespace Nibbles.App.Shell;
+
+/// <summary>Where a change of a setting is put in force: whoever made it (Settings, a menu, a panel), the window hears it here
+/// and sends it to the one place that acts on it. A setting not named here is read where it acts.</summary>
+internal sealed partial class MainWindow
+{
+    private void StartSettings()
+    {
+        settings.Changed += SettingChanged;
+        Closed += (_, _) => settings.Changed -= SettingChanged;
+    }
+
+    /// <summary>Opens Settings on a page (the first where none is named), at a row where one is.</summary>
+    internal void ShowSettings(string? page = null, Setting<Settings>? row = null) => _ = new SettingsWindow(settings, page, row).ShowDialog(this);
+
+    private void SettingChanged(Setting<Settings> setting)
+    {
+        switch (setting.Member)
+        {
+            case nameof(Settings.Theme):
+                settings.ApplyTheme(Avalonia.Application.Current!);
+                // High Contrast may be standing in for the one chosen, whose arrangement then waits.
+                if (Themes.Current.Name == Themes.Find(settings.Theme).Name)
+                {
+                    OpenAsThemeSays();
+                }
+                break;
+            case nameof(Settings.Appearance):
+            case nameof(Settings.HighContrastWithSystem):
+                settings.ApplyTheme(Avalonia.Application.Current!);
+                break;
+            case nameof(Settings.EditorTabs):
+            case nameof(Settings.ToolWindowButtons):
+                FollowTheme();
+                break;
+            case nameof(Settings.EditorFont):
+            case nameof(Settings.TerminalFont):
+                Themes.UseFonts(Avalonia.Application.Current!, settings.EditorFont, settings.TerminalFont);
+                break;
+            case nameof(Settings.FontSize):
+            case nameof(Settings.FontSizeChosen):
+            case nameof(Settings.LineSpacing):
+            case nameof(Settings.Ligatures):
+            case nameof(Settings.LineNumbers):
+            case nameof(Settings.WheelZoom):
+            case nameof(Settings.WordWrap):
+                FollowEditorSettings();
+                break;
+            case nameof(Settings.ShowWhitespace):
+            case nameof(Settings.VimKeys):
+                modes.FollowSettings();
+                break;
+            case nameof(Settings.TerminalShell):
+            case nameof(Settings.TerminalFontSize):
+            case nameof(Settings.TerminalCursor):
+            case nameof(Settings.TerminalCopyOnSelection):
+                terminal.FollowSettings();
+                break;
+            case nameof(Settings.GitByFolder):
+            case nameof(Settings.SignOff):
+                scm.FollowSettings();
+                break;
+            case nameof(Settings.AlwaysSelectOpenedFile):
+                explorer.Follow();
+                break;
+            case nameof(Settings.CheckForUpdates):
+                updates.SettingChanged();
+                break;
+        }
+    }
+}

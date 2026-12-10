@@ -26,7 +26,7 @@ public sealed class LookTests
         foreach (ThemeVariant variant in new[] { ThemeVariant.Dark, ThemeVariant.Light })
         {
             DialogWindow dialog = which == "settings"
-                ? new SettingsWindow(Settings.Load(), _ => { }, _ => { }, _ => { }, () => { }, () => { }, () => { }, () => { })
+                ? new SettingsWindow(Settings.Load(), Pages.Terminal)
                 : new ConnectionDialog(null, SecretPlace.Keyring);
             dialog.RequestedThemeVariant = variant;
             dialog.Show();
@@ -34,10 +34,12 @@ public sealed class LookTests
 
             List<Control> fields = [.. dialog.GetVisualDescendants().OfType<Control>()
                 .Where(control => control is ComboBox or NumericUpDown || control is TextBox { TemplatedParent: null })
+                .Where(control => control is not TextBox || which != "settings")
                 .Where(control => control.IsEffectivelyVisible)];
             Assert.True(fields.Count >= 3);
             Assert.Single(fields.Select(field => Math.Round(field.TranslatePoint(default, dialog)!.Value.X)).Distinct());
-            Assert.Single(fields.Select(field => Math.Round(field.Bounds.Width)).Distinct());
+            // A number box has the width of its own token.
+            Assert.Single(fields.Where(field => field is not NumericUpDown || which != "settings").Select(field => Math.Round(field.Bounds.Width)).Distinct());
             Rig.Shot(dialog, $"look-{which}-{variant.Key}");
             dialog.Close();
         }
@@ -134,7 +136,7 @@ public sealed class LookTests
         await rig.Click(buttons[0]);
         Assert.Equal(WindowState.Minimized, rig.Window.WindowState);
 
-        SettingsWindow dialog = new(Settings.Load(), _ => { }, _ => { }, _ => { }, () => { }, () => { }, () => { }, () => { });
+        SettingsWindow dialog = new(Settings.Load());
         bool closed = false;
         dialog.Closed += (_, _) => closed = true;
         dialog.Show();

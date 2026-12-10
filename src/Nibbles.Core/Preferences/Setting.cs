@@ -166,3 +166,25 @@ public sealed class FontSetting<T>(string member, Func<T, string?> get, Action<T
 
     public override void Clamp(T settings) => Set(settings, TextSetting<T>.Trimmed(Value(settings)));
 }
+
+/// <summary>A row that keeps nothing: a button that does something (opens a folder). Its member is the row's own name, not
+/// one of the kept object's.</summary>
+public sealed class ActionSetting<T>(string member, string buttonWords, Func<object, Task> run, SettingRow row)
+    : Setting<T>(member, row) where T : class, new()
+{
+    /// <summary>The words on the button.</summary>
+    public string ButtonWords => buttonWords;
+
+    /// <summary>Does what the button is for; given the button, so it may find its window.</summary>
+    public Task RunAsync(object button) => run(button);
+
+    public override bool IsDefault(T settings) => true;
+
+    public override void Reset(T settings)
+    {
+    }
+
+    public override void Clamp(T settings)
+    {
+    }
+}

@@ -25,8 +25,17 @@ public static class SettingEditors
         ChoiceSetting<T> choice => Choice(choice, settings, changed),
         TextSetting<T> text => Text(text, settings, changed),
         FontSetting<T> font => Font(font, settings, changed, carriedFont),
+        ActionSetting<T> action => Press(action),
         _ => throw new ArgumentException($"{setting.GetType().Name} has no editor", nameof(setting)),
     };
+
+    private static Button Press<T>(ActionSetting<T> setting) where T : class, new()
+    {
+        Button button = Buttons.Of(setting.ButtonWords);
+        button.HorizontalAlignment = HorizontalAlignment.Left;
+        button.Click += async (_, _) => await setting.RunAsync(button);
+        return button;
+    }
 
     private static CheckBox Toggle<T>(ToggleSetting<T> setting, T settings, Action changed) where T : class, new()
     {

@@ -278,7 +278,7 @@ internal sealed partial class MainWindow
         { Can = () => w.actions.Repository, Palette = "Git: File History" };
         public AppAction FindWindow { get; } = Showing(w, ToolWindowIds.Find);
 
-        public AppAction Settings { get; } = new("Settings…", Shortcuts.Settings, w.ShowSettings) { OverShell = true };
+        public AppAction Settings { get; } = new("Settings…", Shortcuts.Settings, () => w.ShowSettings()) { OverShell = true };
 
         public AppAction GoToLine { get; } = new("Go to Line…", Shortcuts.GoToLine, w.GoToLine) { Can = () => w.actions.File };
 

@@ -33,6 +33,12 @@ internal static class Themes
     /// <summary>The typeface Nibbles carries for code, and what stands in for a glyph it lacks.</summary>
     private const string CodeFonts = "avares://nibbles/Assets/Fonts#JetBrains Mono, Cascadia Mono, Consolas";
 
+    /// <summary>The family Nibbles carries for code, which a font list names first.</summary>
+    public const string CarriedCodeFont = "JetBrains Mono";
+
+    private static string? chosenCode;
+    private static string? chosenTerminal;
+
     /// <summary>The largest picture of a user's theme that is read.</summary>
     private const long MostPictureBytes = 8 * 1024 * 1024;
 
@@ -163,7 +169,7 @@ internal static class Themes
         // A borrowed light variant has none of this theme's picture.
         app.Resources.ThemeDictionaries[ThemeVariant.Light] = Resources(light, shape, lightOwner.ItalicComments,
             current.Light is null ? null : Picture(current, current.LightBackground));
-        UseFonts(app, current.Fonts);
+        UseFonts(app, current.Fonts, chosenCode, chosenTerminal);
         app.RequestedThemeVariant = appearance switch
         {
             "Dark" => ThemeVariant.Dark,
@@ -185,12 +191,30 @@ internal static class Themes
 
     private static bool followingSystem;
 
-    /// <summary>The theme's typefaces ahead of Nibbles' own, which takes their place where they are not installed.</summary>
-    private static void UseFonts(Application app, ThemeFonts fonts)
+    /// <summary>The fonts the user chose for code and for the terminal (null: the theme's, and the code's), put ahead of the
+    /// theme's. A theme applied later keeps them.</summary>
+    public static void UseFonts(Application app, string? code, string? terminal)
     {
-        FontFamily code = new(fonts.Code is null or "JetBrains Mono" ? CodeFonts : $"{fonts.Code}, {CodeFonts}");
+        ChooseFonts(code, terminal);
+        UseFonts(app, Current.Fonts, code, terminal);
+    }
+
+    /// <summary>Takes the chosen fonts for the next theme put in place.</summary>
+    public static void ChooseFonts(string? code, string? terminal)
+    {
+        chosenCode = code;
+        chosenTerminal = terminal;
+    }
+
+    /// <summary>The theme's typefaces, or the chosen ones before them, ahead of Nibbles' own, which takes their place where
+    /// they are not installed.</summary>
+    private static void UseFonts(Application app, ThemeFonts fonts, string? chosen, string? terminal)
+    {
+        string? family = chosen ?? fonts.Code;
+        FontFamily code = new(family is null or CarriedCodeFont ? CodeFonts : $"{family}, {CodeFonts}");
         app.Resources[ResourceKeys.CodeFont] = code;
         app.Resources[ResourceKeys.EditorPartsFont] = code;
+        app.Resources[ResourceKeys.TerminalFont] = terminal is null ? code : new FontFamily($"{terminal}, {CodeFonts}");
         if (fonts.Window is null)
         {
             app.Resources.Remove(ResourceKeys.WindowFont);

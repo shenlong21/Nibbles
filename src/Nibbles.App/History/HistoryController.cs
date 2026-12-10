@@ -1,3 +1,4 @@
+using Nibbles.App.Preferences;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Nibbles.App.SourceControl;
@@ -211,8 +212,7 @@ internal sealed class HistoryController
         tab.SideBySide = settings.DiffSideBySide;
         tab.SideBySideChosen += side =>
         {
-            settings.DiffSideBySide = side;
-            settings.Save();
+            settings.Change(Declared.DiffSideBySide, side);
         };
         return tab;
     }

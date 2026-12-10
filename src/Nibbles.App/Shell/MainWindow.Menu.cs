@@ -2,10 +2,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Nibbles.Editor;
-
-using Nibbles.App.SourceControl;
-
 using Nibbles.App.Preferences;
 using static Nibbles.Ui.ListMenus;
 
@@ -124,67 +120,23 @@ internal sealed partial class MainWindow
     /// <summary>Wraps long lines at the editor's edge, or lets them run on; every open file follows, and the choice is kept.</summary>
     private void ToggleWordWrap()
     {
-        settings.WordWrap = !settings.WordWrap;
-        settings.Save();
-        foreach (EditorTab tab in tabBar.All.OfType<EditorTab>())
-        {
-            tab.Editor.SoftWrap = settings.WordWrap;
-        }
+        settings.Change(Declared.WordWrap, !settings.WordWrap);
         StatusBar.Said = settings.WordWrap ? "Word wrap on" : "Word wrap off";
     }
 
-    private void ShowSettings() => _ = new SettingsWindow(settings, SetTheme, SetAppearance, SetFontSize, SetArrangement, modes.ToggleWhitespace, modes.ToggleVim, updates.SettingChanged).ShowDialog(this);
-
     private void SetTheme(string theme) => ChooseTheme(theme);
 
-    /// <summary>Takes a theme the user chose: its colours and look, and the arrangement it opens the window in.</summary>
+    /// <summary>Takes a theme the user chose: its colours and look, and the arrangement it opens the window in. Chosen again,
+    /// it is taken up again.</summary>
     internal void ChooseTheme(string theme)
     {
-        settings.Theme = theme;
-        settings.ApplyTheme(Avalonia.Application.Current!);
-        // High Contrast may be standing in for the one chosen, whose arrangement then waits.
-        if (Themes.Current.Name == Themes.Find(theme).Name)
-        {
-            OpenAsThemeSays();
-        }
-        settings.Save();
+        Declared.Theme.Set(settings, theme);
+        settings.Announce(Declared.Theme);
     }
 
-    private void SetAppearance(string appearance)
-    {
-        settings.Appearance = appearance;
-        settings.ApplyTheme(Avalonia.Application.Current!);
-        settings.Save();
-    }
+    private void SetAppearance(string appearance) => settings.Change(Declared.Appearance, appearance);
 
-    private void SetArrangement()
-    {
-        FollowTheme();
-        settings.Save();
-    }
-
-    private void SetFontSize(double size)
-    {
-        settings.FontSize = size;
-        settings.FontSizeChosen = true;
-        ApplyFontSize();
-        settings.Save();
-    }
-
-    /// <summary>Gives every open view of code the size that holds now: another theme may bring its own.</summary>
-    private void ApplyFontSize()
-    {
-        double size = settings.EditorSize;
-        foreach (EditorTab tab in tabBar.All.OfType<EditorTab>())
-        {
-            tab.Editor.FontSize = size;
-        }
-        foreach (DiffTab diff in tabBar.All.OfType<DiffTab>())
-        {
-            diff.FontSize = size;
-        }
-        terminal.FontSize = size;
-    }
+    private void SetFontSize(double size) => settings.Change(Declared.FontSize, size);
 
     private void NewWindow() => NewWindow(Folder);
 

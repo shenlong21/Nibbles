@@ -1,3 +1,4 @@
+using Nibbles.App.Preferences;
 using Avalonia.Controls;
 using Nibbles.App.Connections;
 
@@ -15,8 +16,7 @@ internal sealed partial class MainWindow : IConnectionsHost
         get => settings.PlainSecrets;
         set
         {
-            settings.PlainSecrets = value;
-            settings.Save();
+            settings.Change(Declared.PlainSecrets, value);
         }
     }
 

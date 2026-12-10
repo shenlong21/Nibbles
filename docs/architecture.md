@@ -35,6 +35,7 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
 | `State/` | the session: the window's layout and each folder's tabs; where all of it is kept (`DataFolder`, moved by `NIBBLES_HOME`) |
 | `Updates/` | the list of releases and the download of their files (`Releases`) |
 | `Lsp/` | the language servers: the connection, the session, the servers and their install, a hover's Markdown |
+| `Preferences/` | what Settings is made from, generic over the kept object: a declared setting (`Setting<T>` and its kinds `ToggleSetting`, `NumberSetting`, `ChoiceSetting`, `TextSetting`, `FontSetting`, `ActionSetting`), its row (`SettingRow`, `EditorConfigOver`), the pages as a tree, the search (`SettingsSearch`) and `DeclaredSettings` (the one list the window, the search and the load's clamp read) |
 | `Theming/` | palettes, the colours worked out from them (`ThemeBuilder`), and `BrushKeys` |
 
 ## Ui: the design system
@@ -45,7 +46,7 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
 - `Keys/`: `StyleClasses`, `IconKeys`, `ResourceKeys` (the brushes' home, `BrushKeys`, is in Core beside `ThemeBuilder`).
 - `Controls/`: `Banner`, `BottomView` (a bottom window's view and bar), `CopyButton`, `DialogWindow` and `Dialogs` (with `WithFooter`), `Draggable`, `EmptyState`,
   `HairlineSplitter`, `Icons`, `InfoCard`, `ITab` (what the tab bar shows), `KeyWords` (shown keys to a gesture), `ListKeys`
-  (a list's keys and clicks), `ListMenus` and `MenuChoice` (every menu's items), `ListRow`, `OptionToggles`, `PanelView` (a side window's view, `side-panels.md`), `SearchBox`,
+  (a list's keys and clicks), `ListMenus` and `MenuChoice` (every menu's items), `ListRow`, `OptionPages` (a window of pages and a search, from declared settings) with `OptionRow` and `SettingEditors`, `OptionToggles`, `PanelView` (a side window's view, `side-panels.md`), `SearchBox`,
   `StatusBar` (the window's status bar: its items declared once with `StatusBar.Add`, in `Shell/MainWindow.Status.cs`, the branch going first when narrow), `StatusItem`, `Tags` (count, initials, key chip), `Theming`, `Tips` (every tip), `ToolButtons` (every icon button), `Buttons` (every button with words), `FormRows` (every form), `PathCrumbs` (the breadcrumbs), `TabHeader` (a tab), `CaptionButtons` (the window's own), `ToolbarRow` and `ShrinkingRow` (every bar: the title bar, a tool window's header, the terminal's bar, whose parts give way in turn as it narrows), `Underlines`, `WorkingRing`.
 - Text takes its role by class (`caption`, `small`, `muted`, `strong`, `paneTitle`, `code`), never a size or weight by hand.
 - `Looks/`: `FileLook` (a file's icon and its colour) and `GitLook` (a change's colour), recoloured with the theme.
@@ -90,7 +91,7 @@ The window does none of a feature's work. A feature that is only a view (`Welcom
 | `Shell/` | `TabsController` | `ITabsHost` | the window: layout, the tab bar, menus, the command palette, the status bar, session |
 | `Updates/` | `UpdatesController` | `IUpdatesHost` | looking for a newer release, downloading it and installing it on close (`VelopackUpdater`); one status bar item |
 | `PathBar/` | `PathBarController` | `IPathBarHost` | the breadcrumbs over the editor and their menus |
-| `Welcome/`, `Preferences/` | | | the welcome page, the settings window |
+| `Welcome/`, `Preferences/` | | | the welcome page; the settings window (`Declared.cs`: every setting declared once, `SettingsWords.cs`: every word, `SettingsPages.cs`: the tree), whose changes the window puts in force in `Shell/MainWindow.Settings.cs` |
 
 The tool windows are declared once (`Shell/MainWindow.ToolWindows.cs`); the stripe's buttons, the side panel's header, switching
 and hiding, and the commands that show them are made from the declarations, so the window holds no view, title or strip

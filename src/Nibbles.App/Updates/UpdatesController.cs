@@ -1,4 +1,5 @@
 using Avalonia.Threading;
+using Nibbles.App.Preferences;
 using Nibbles.Core.Updates;
 
 namespace Nibbles.App.Updates;
@@ -57,8 +58,7 @@ internal sealed class UpdatesController
         updater = ofThisCopy;
         if (settings.InstallingUpdate is { } wanted)
         {
-            settings.InstallingUpdate = null;
-            settings.Save();
+            settings.Change(Declared.InstallingUpdate, null);
             if (wanted == Product.Version)
             {
                 Show($"Updated to {wanted}", "See what changed");
@@ -128,8 +128,7 @@ internal sealed class UpdatesController
         }
         if (updater.Install(restart))
         {
-            settings.InstallingUpdate = newer.Version;
-            settings.Save();
+            settings.Change(Declared.InstallingUpdate, newer.Version);
         }
     }
 

@@ -1,4 +1,5 @@
 using Nibbles.App.Modes;
+using Nibbles.App.Preferences;
 using Nibbles.Editor;
 
 namespace Nibbles.App.Shell;
@@ -47,10 +48,7 @@ internal sealed partial class MainWindow : IModesHost
     {
         if (steps == 0)
         {
-            settings.FontSize = TextSizes.EditorFirst;
-            settings.FontSizeChosen = false;
-            ApplyFontSize();
-            settings.Save();
+            settings.Reset(Declared.FontSize);
         }
         else
         {

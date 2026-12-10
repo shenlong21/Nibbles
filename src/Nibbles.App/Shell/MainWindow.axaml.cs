@@ -1,3 +1,4 @@
+using Nibbles.App.Preferences;
 using Nibbles.App.PathBar;
 using Avalonia;
 using Avalonia.Controls;
@@ -116,6 +117,7 @@ internal sealed partial class MainWindow : Window
             tabBar.SaveAll();
             RememberSession();
         };
+        StartSettings();
         // Another theme may bring its own arrangement and size of code.
         Themes.Changed += FollowTheme;
         Closed += (_, _) => Themes.Changed -= FollowTheme;
@@ -360,8 +362,7 @@ internal sealed partial class MainWindow : Window
             where = answer == "This Window" ? "Here" : "New";
             if (never.IsChecked == true)
             {
-                settings.OpenFolders = where;
-                settings.Save();
+                settings.Change(Declared.OpenFolders, where);
             }
         }
         if (where == "New")

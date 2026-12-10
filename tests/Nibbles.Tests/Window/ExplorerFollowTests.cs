@@ -120,10 +120,10 @@ public sealed class ExplorerFollowTests
         Settings settings = new();
         Assert.True(settings.AlwaysSelectOpenedFile);
 
-        SettingsWindow window = new(settings, _ => { }, _ => { }, _ => { }, () => { }, () => { }, () => { }, () => { });
+        SettingsWindow window = new(settings);
         window.Show();
-        CheckBox box = window.GetVisualDescendants().OfType<CheckBox>()
-            .Single(check => check.Content as string == ExplorerController.AlwaysSelectOpenedFile);
+        window.Body.Show(Pages.Explorer);
+        CheckBox box = (CheckBox)window.Body.RowOf(Declared.AlwaysSelectOpenedFile)!.Editor;
         Assert.True(box.IsChecked);
 
         box.IsChecked = false;

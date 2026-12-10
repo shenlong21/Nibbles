@@ -195,6 +195,27 @@ runs; a copy that is not installed only says a newer one is out. Different:
 - **The indentation names only an `.editorconfig` as its source**; Passenger's "detected" and "default" words are not taken.
 - **Popups are not resizable** (Passenger's `ResizeGrip`) and are not `FittingFrame`s.
 
+## The settings window (2026-12-11)
+
+Nibbles' Settings is Passenger's in shape (pages down the left under a search box, a declaration a setting, a row greyed with
+why, the `.editorconfig` shown). Where it differs, and why:
+
+1. **Changes are in force at once, with "Reset to default" on each changed row.** No OK, Cancel, Apply or preview of the
+   look (the owner's answer, ledger Q1).
+2. **The declaration's shape is in Core, generic over the kept object** (`Nibbles.Core.Preferences`); the declarations are
+   the App's (`Preferences/Declared.cs`), since they name `Settings` and the design's tokens. Passenger keeps all in the App.
+3. **A declaration's member is written with `nameof`**, not found by serialising (Passenger's `SettingMembers`);
+   `SettingsRulesTests` checks that every member kept has one declaration and every declaration one member.
+4. **The terminal's shell is a choice of the shells Nibbles knows** (`ShellType`), not a command line (`ProgramSetting`).
+5. **Confirm before closing is on or off**: each Nibbles window is a process of its own, so Passenger's "when quitting" and
+   "every window" are one.
+6. **The font list is every installed family**, not only monospaced ones; a name that is not installed is kept and shown as such.
+7. **What an `.editorconfig` sets is read as Settings opens**, not watched while it is open.
+8. **No keymap, trusted folders, code colour schemes, or two windows seeing each other's changes** in this round.
+
+Also: a button row (the themes folder) is an `ActionSetting`, a declaration that keeps nothing, so that no row is built by
+hand; Ctrl+wheel zoom is on by default as Passenger's (the owner's answer, A3).
+
 ## Proposed order
 
 1. The headless harness with `--screenshot` and `--hover`, and a test for each fault already found by hand.

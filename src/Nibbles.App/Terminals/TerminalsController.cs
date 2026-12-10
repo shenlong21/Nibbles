@@ -34,6 +34,12 @@ internal sealed class TerminalsController
         set => panel.Folder = value;
     }
 
+    /// <summary>Takes up the terminal settings that hold now (shell, font, size, cursor, copy on selection): put in force by
+    /// the terminal group.</summary>
+    public void FollowSettings()
+    {
+    }
+
     /// <summary>The text size of every terminal, in the panel and in the tab bar.</summary>
     public double FontSize
     {
