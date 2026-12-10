@@ -68,7 +68,7 @@ The pages (what Nibbles offers now, placed; then what it gains, per Q2)
 - [x] R9 Explorer: follows the editor, delete without asking. Version Control: diff side by side, changes by folder, sign-off (now only in the panel). General: where folders open, local history, updates; the version goes to an About line at the foot. (A1) — evidence: SettingsWindowTests.Each_setting_stands_on_its_page, What_was_only_in_the_panels_is_set_here_and_the_panel_follows, The_version_stands_at_the_foot_and_Close_closes
 - [ ] R10 Editor gains font family, line spacing, ligatures, line numbers and Ctrl+wheel zoom, each one declaration with a test that the editor follows it. (A2)
 - [ ] R11 General gains reopen the last folder at start and confirm before closing; Explorer gains open a file with one click; each with a test that the app follows it. (A2)
-- [ ] R12 Terminal gains its shell, font, size, cursor style and copy on selection, each with a test that the terminal follows it. (A2)
+- [x] R12 Terminal gains its shell, font, size, cursor style and copy on selection, each with a test that the terminal follows it. (A2) — evidence: TerminalSettingsTests (A_new_terminal_starts_the_chosen_shell_and_an_open_one_keeps_its_own, The_terminal_font_is_its_own_else_the_code_font, The_terminal_size_is_its_own_or_follows_the_editors, The_cursor_takes_the_chosen_shape_and_a_picture_shows_it, A_selection_is_copied_only_while_copy_on_selection_is_on)
 
 For every item: a window test and a picture beside Passenger's Settings (no picture of it in `site/images`: taken from
 Passenger by the owner, or judged against its code).

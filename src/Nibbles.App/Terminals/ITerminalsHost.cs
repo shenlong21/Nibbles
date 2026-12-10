@@ -1,10 +1,15 @@
+using Nibbles.Core.Scripts;
+
 namespace Nibbles.App.Terminals;
 
 /// <summary>What the terminals ask of the window around them.</summary>
 internal interface ITerminalsHost
 {
-    /// <summary>The editor's text size, which a terminal takes too.</summary>
-    double FontSize { get; }
+    /// <summary>What a terminal takes from the settings: its size (its own, else the editor's), cursor and copy on selection.</summary>
+    TerminalLook Look { get; }
+
+    /// <summary>The shell a new terminal starts.</summary>
+    ShellType Shell { get; }
 
     /// <summary>Every open tab, terminals moved into the tab bar among them.</summary>
     IEnumerable<ITab> OpenTabs { get; }

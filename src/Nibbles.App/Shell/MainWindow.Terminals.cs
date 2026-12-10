@@ -1,12 +1,17 @@
 using Nibbles.App.Docking;
 using Nibbles.App.Terminals;
+using Nibbles.Core.Scripts;
+using Nibbles.Terminal;
 
 namespace Nibbles.App.Shell;
 
 /// <summary>The window as the terminals see it (<see cref="ITerminalsHost"/>).</summary>
 internal sealed partial class MainWindow : ITerminalsHost
 {
-    double ITerminalsHost.FontSize => settings.EditorSize;
+    TerminalLook ITerminalsHost.Look => new(settings.TerminalFontSize ?? settings.EditorSize,
+        Enum.TryParse(settings.TerminalCursor, out CursorShape cursor) ? cursor : CursorShape.Block, settings.TerminalCopyOnSelection);
+
+    ShellType ITerminalsHost.Shell => Enum.TryParse(settings.TerminalShell, out ShellType shell) ? shell : ShellType.PowerShell;
 
     IEnumerable<ITab> ITerminalsHost.OpenTabs => tabBar.All;
 

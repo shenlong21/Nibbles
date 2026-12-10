@@ -6,17 +6,21 @@ using Nibbles.Core.Remote;
 
 namespace Nibbles.App.Terminals;
 
+/// <summary>What the settings give every terminal: its text size, its cursor's shape and whether a selection is copied.</summary>
+internal readonly record struct TerminalLook(double Size, CursorShape Cursor, bool CopyOnSelection);
+
 /// <summary>A running terminal: its shell, its view, and what it is. It lives in the bottom panel or in the editor's
 /// tab bar, and moves between them without its shell noticing.</summary>
 internal sealed class TerminalHandle
 {
-    public TerminalHandle(string title, string? runKey, double fontSize)
+    public TerminalHandle(string title, string? runKey, TerminalLook look)
     {
         Title = title;
         RunKey = runKey;
         Session = new TerminalSession();
-        View = new TerminalView { Session = Session, FontSize = fontSize, CursorBlinking = true };
-        View[!TerminalView.FontFamilyProperty] = View.GetResourceObservable(ResourceKeys.CodeFont).ToBinding();
+        View = new TerminalView { Session = Session, CursorBlinking = true };
+        Follow(look);
+        View[!TerminalView.FontFamilyProperty] = View.GetResourceObservable(ResourceKeys.TerminalFont).ToBinding();
         TerminalFindBar find = new(View);
         View.FindRequested += (_, _) => find.Open();
         Surface = new Panel { Children = { View, find } };
@@ -63,5 +67,13 @@ internal sealed class TerminalHandle
         await Session.DisposeAsync();
     }
 
-    public void Focus() => Dispatcher.UIThread.Post(() => View.Focus());
+    /// <summary>Takes the size, cursor and copy on selection the settings hold.</summary>
+    public void Follow(TerminalLook look)
+    {
+        View.FontSize = look.Size;
+        View.CursorStyle = look.Cursor;
+        View.CopyOnSelection = look.CopyOnSelection;
+    }
+
+    public void Focus() =>Dispatcher.UIThread.Post(() => View.Focus());
 }
