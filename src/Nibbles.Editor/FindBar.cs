@@ -34,7 +34,7 @@ public sealed class FindBar : Border
         Classes.Add(StyleClasses.Popup);
         HorizontalAlignment = HorizontalAlignment.Right;
         VerticalAlignment = VerticalAlignment.Top;
-        Margin = new Thickness(0, Gaps.Tight, Sizes.EditorScrollBar +Gaps.Page, 0);
+        Margin = new Thickness(0, Gaps.Tight, Sizes.EditorScrollBar + Gaps.Page, 0);
         Padding = Insets.Tight;
         find.Width = Sizes.FindField;
 

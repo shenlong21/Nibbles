@@ -80,7 +80,7 @@ internal sealed class SettingsWindow : DialogWindow
             settings.DeleteUnasked = unasked.IsChecked == true;
             settings.Save();
         };
-        CheckBox follows = new() { Content = "Always select the opened file", IsChecked = settings.AlwaysSelectOpenedFile };
+        CheckBox follows = new() { Content = Explorer.ExplorerController.AlwaysSelectOpenedFile, IsChecked = settings.AlwaysSelectOpenedFile };
         follows.IsCheckedChanged += (_, _) =>
         {
             settings.AlwaysSelectOpenedFile = follows.IsChecked == true;

@@ -123,7 +123,7 @@ public sealed class ExplorerFollowTests
         SettingsWindow window = new(settings, _ => { }, _ => { }, _ => { }, () => { }, () => { }, () => { }, () => { });
         window.Show();
         CheckBox box = window.GetVisualDescendants().OfType<CheckBox>()
-            .Single(check => check.Content as string == "Always select the opened file");
+            .Single(check => check.Content as string == ExplorerController.AlwaysSelectOpenedFile);
         Assert.True(box.IsChecked);
 
         box.IsChecked = false;

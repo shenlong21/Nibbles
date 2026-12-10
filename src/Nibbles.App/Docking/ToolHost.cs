@@ -26,7 +26,6 @@ internal sealed class ToolHost
 
     private ToolArrangement arrangement = new();
     private IReadOnlyDictionary<string, ToolSpot> theme = new Dictionary<string, ToolSpot>();
-    private IReadOnlyDictionary<string, ToolSpot> places = new Dictionary<string, ToolSpot>();
     private bool named;
     private GridLength height = new(Sizes.PanelFirst);
 
@@ -123,7 +122,7 @@ internal sealed class ToolHost
     /// <summary>Where a window stands: the person's move, else where the theme puts it, else the left side's top or the bottom
     /// panel's left, by the kind of its view.</summary>
     private ToolSpot SpotOf(ToolWindow window) =>
-        places.TryGetValue(window.Id, out ToolSpot spot) ? spot : window.Place == ToolPlace.Side ? ToolSpot.LeftTop : ToolSpot.BottomLeft;
+        arrangement.Spot(window.Id, theme, window.Place == ToolPlace.Side ? ToolSpot.LeftTop : ToolSpot.BottomLeft);
 
     /// <summary>Whether a place is in one of the sides.</summary>
     public static bool IsSide(ToolSpot spot) => SideSpots.Contains(spot);
@@ -182,7 +181,6 @@ internal sealed class ToolHost
             open.Remove(spots[window]);
         }
         arrangement.Move(id, spot);
-        places = arrangement.Over(theme);
         spots[window] = spot;
         if (shown)
         {
@@ -194,8 +192,7 @@ internal sealed class ToolHost
 
     private void Rearrange(bool byName)
     {
-        places = arrangement.Over(theme);
-        bool moved = windows.Any(window => SpotOf(window) != spots[window]);
+        bool moved =windows.Any(window => SpotOf(window) != spots[window]);
         if (!moved && byName == named)
         {
             return;

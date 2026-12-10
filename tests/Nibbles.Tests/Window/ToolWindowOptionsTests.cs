@@ -134,6 +134,11 @@ public sealed class ToolWindowOptionsTests
         Assert.True(problems.Header!.IsEffectivelyVisible);
         Assert.False(Tool.PaneOf(rig, ToolWindowIds.Problems)!.Header.IsVisible);
         Assert.Equal((left, right, bottom), (tools.SideWidth, tools.RightWidth, tools.BottomHeight));
+        // Its bar's parts that have no room in the narrow side go whole, none cut mid-word.
+        ShrinkingRow parts = problems.Header.GetVisualDescendants().OfType<ShrinkingRow>()
+            .First(row => row.Children.OfType<TextBlock>().Any(words => words.Text == "Problems"));
+        Assert.All(parts.Children.Where(part => !ShrinkingRow.HasGone(part)), part =>
+            Assert.True(rig.Of(part).Right <= rig.Of(parts).Right + 0.5, $"{part.GetType().Name} is cut at the side's edge"));
         await Tool.Shots(rig, "moved-problems-left");
 
         // And a side window at the foot, with the pane's header.

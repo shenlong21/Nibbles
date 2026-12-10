@@ -13,10 +13,8 @@ public sealed record ThemeShape
 
     public CornerRadius Control { get; init; } = Radii.Control;
 
-    /// <summary>A chosen or hovered row's corners, which are the shape's controls' unless it names its own.</summary>
-    public CornerRadius Row => RowCorners ?? Control;
-
-    private CornerRadius? RowCorners { get; init; }
+    /// <summary>A chosen or hovered row's corners: the shape's controls' (the owner's choice, 2026-12-10).</summary>
+    public CornerRadius Row => Control;
 
     /// <summary>The room a list's or tree's rows keep from its sides.</summary>
     public Thickness RowInset { get; init; } = Insets.Tree;

@@ -21,17 +21,6 @@ public sealed class ToolArrangement
     public ToolSpot Spot(string id, IReadOnlyDictionary<string, ToolSpot> theme, ToolSpot first) =>
         moved.TryGetValue(id, out ToolSpot spot) || theme.TryGetValue(id, out spot) ? spot : first;
 
-    /// <summary>The theme's places with the moves over them.</summary>
-    public IReadOnlyDictionary<string, ToolSpot> Over(IReadOnlyDictionary<string, ToolSpot> theme)
-    {
-        Dictionary<string, ToolSpot> places = new(theme);
-        foreach ((string id, ToolSpot spot) in moved)
-        {
-            places[id] = spot;
-        }
-        return places;
-    }
-
     /// <summary>Keeps a window's move.</summary>
     public void Move(string id, ToolSpot spot) => moved[id] = spot;
 

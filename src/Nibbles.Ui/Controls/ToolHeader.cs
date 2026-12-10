@@ -73,10 +73,12 @@ public sealed class ToolHeader : Panel
         set => title.Text = value;
     }
 
-    /// <summary>Puts a part after the title: a bottom window's filters, counts and fields. These give way before the title.</summary>
+    /// <summary>Puts a part after the title: a bottom window's filters, counts and fields. These give way before the title,
+    /// the last first, and one that has no room goes whole rather than being cut (a window moved to a narrow side).</summary>
     public void AddPart(Control part)
     {
         ShrinkingRow.SetKeepsWidth(title, true);
+        ShrinkingRow.SetGoesWhole(part, true);
         beside.Children.Add(part);
     }
 
@@ -96,7 +98,7 @@ public sealed class ToolHeader : Panel
     /// <summary>A double click on the header, not on one of its buttons.</summary>
     public event Action? MaximizeRequested;
 
-    /// <summary>Asks for the window to be hidden, as the Hide button does; the Options menu's Hide calls it too.</summary>
+    /// <summary>Asks for the window to be hidden, as the Hide button does.</summary>
     public void Hide() => HideRequested?.Invoke();
 
     /// <summary>Puts the window's own buttons before Options, in place of those it had.</summary>

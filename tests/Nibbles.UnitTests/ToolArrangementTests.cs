@@ -18,8 +18,7 @@ public sealed class ToolArrangementTests
         arrangement.Move("explorer", ToolSpot.BottomLeft);
 
         Assert.Equal(ToolSpot.BottomLeft, arrangement.Spot("explorer", Theme, ToolSpot.LeftTop));
-        Assert.Equal(ToolSpot.BottomLeft, arrangement.Over(Theme)["explorer"]);
-        Assert.Equal(ToolSpot.BottomRight, arrangement.Over(Theme)["terminal"]);
+        Assert.Equal(ToolSpot.BottomRight, arrangement.Spot("terminal", Theme, ToolSpot.BottomLeft));
     }
 
     [Fact]
@@ -55,7 +54,7 @@ public sealed class ToolArrangementTests
         arrangement.Move("explorer", ToolSpot.LeftBottom);
 
         Assert.Equal(ToolSpot.RightBottom, arrangement.Moved["tasks"]);
-        Assert.Equal(ToolSpot.RightBottom, arrangement.Over(Theme)["tasks"]);
+        Assert.Equal(ToolSpot.RightBottom, arrangement.Spot("tasks", Theme, ToolSpot.LeftTop));
         Assert.Equal(2, arrangement.Moved.Count);
     }
 

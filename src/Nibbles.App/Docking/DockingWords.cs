@@ -1,11 +1,9 @@
 namespace Nibbles.App.Docking;
 
 /// <summary>The words of a tool window's Options menu (the header's ⋮ and a stripe button's right click), as Passenger's
-/// DockingWords holds them. Options and Hide are the header's own words.</summary>
+/// DockingWords holds them. Hide is the header's own word.</summary>
 internal static class DockingWords
 {
-    public const string Options = ToolHeader.OptionsWord;
-
     public const string Hide = ToolHeader.HideWord;
 
     public const string MoveTo = "Move to";

@@ -13,7 +13,7 @@ says how it looks. A part that does not exist yet is made there first, after rea
 | What a theme shapes (corners, tabs, headers) and its picture | `ThemeShape`, `ResourceKeys` bound or `{DynamicResource ...}`, `ThemeBackdrop` | `DesignRulesTests`, `ThemeWindowTests`, `ThemeLayoutTests` |
 | A chosen row (list or tree) and the mark beside what is chosen | the `rows` class, `TreeViewItem` and `ChosenMark` in `Styles.axaml`; `ThemeShape.Row` and `RowInset` (`RowCorner`, `RowInset`) | `RowTests`, `DesignRulesTests` |
 | Scrollbars | `ScrollBars.axaml` (`Sizes.ScrollBar`, `EditorScrollBar`, `ScrollThumb*`, `Radii.Thumb`, `ScrollTrackBrush`); the editor's bar is the class `stripe` | `ScrollBarTests` |
-| Tool window header | `ToolHeader`: title, parts, own buttons, ⋮ Options, Hide; its mark shows while the host (`toolWindow`) has the keys | `PanelTests` |
+| Tool window header | `ToolHeader`: title, parts, own buttons, ⋮ Options, Hide; its mark shows while the host (`toolWindow`) has the keys | `ToolWindowOptionsTests`, `ToolWindowRulesTests` |
 | Tab bar | `TabHeader.Template` for an `ITab` | `LookTests` |
 | Breadcrumbs | `PathCrumbs`, filled by `PathBar/PathBarController` | `LookTests` |
 | Editor area | `CodeEditors.Create`, `Banner`, `HoverHost`, `DiagnosticMarks`, `EditorLayer` | `EditorKeyTests` |

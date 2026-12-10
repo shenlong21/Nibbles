@@ -12,6 +12,9 @@ namespace Nibbles.App.Explorer;
 /// are open in following. The window keeps the folder's other concerns (its watcher, reading it again).</summary>
 internal sealed class ExplorerController
 {
+    /// <summary>The name of the setting that has the Explorer follow the file in front, in its Options menu and in Settings.</summary>
+    public const string AlwaysSelectOpenedFile = "Always Select Opened File";
+
     private const int MostMatches = 200;
 
     private readonly IExplorerHost host;
@@ -113,7 +116,7 @@ internal sealed class ExplorerController
     /// <summary>The Explorer's own items in its Options menu: Always Select Opened File, ticked while it holds. Turning it on
     /// follows the file in front at once.</summary>
     public IReadOnlyList<Control?> OptionItems() =>
-        [ListMenus.Toggle("Always Select Opened File", host.FollowsEditor, () => host.FollowsEditor = !host.FollowsEditor)];
+        [ListMenus.Toggle(AlwaysSelectOpenedFile, host.FollowsEditor, () => host.FollowsEditor = !host.FollowsEditor)];
 
     /// <summary>A file's tab has come to the front: chooses its row, with its folders open and the row in view, while
     /// <see cref="IExplorerHost.FollowsEditor"/> holds. It does nothing while the filter has words, for a file outside the
