@@ -408,8 +408,30 @@ internal sealed partial class MainWindow : Window
 
     private void OnOverwrite(object? sender, RoutedEventArgs e) => Active?.Overwrite();
 
+    /// <summary>Set once the person has said yes to the closing question, so that the close it goes on with is not asked again.</summary>
+    private bool closeAgreed;
+
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
+        if (settings.ConfirmBeforeClosing && !closeAgreed)
+        {
+            e.Cancel = true;
+            CheckBox never = Dialogs.NeverAgain();
+            if (await Dialogs.ConfirmAsync(this, SettingsWords.Closing.Title, SettingsWords.Closing.Question, SettingsWords.Closing.Button, never: never))
+            {
+                if (never.IsChecked == true)
+                {
+                    settings.Change(Declared.ConfirmBeforeClosing, false);
+                }
+                closeAgreed = true;
+                Close();
+            }
+            else
+            {
+                updates.StayedOpen();
+            }
+            return;
+        }
         if (tabBar.CanLeave())
         {
             RememberSession();

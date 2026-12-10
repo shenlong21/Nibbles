@@ -1,7 +1,10 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Nibbles.App.Preferences;
 using Nibbles.Editor;
 using Nibbles.Core.Files;
 
@@ -51,8 +54,29 @@ internal sealed class ExplorerController
         };
         // The tree's own double-click toggle would undo the second click's.
         tree.AddHandler(InputElement.DoubleTappedEvent, (_, e) => e.Handled = true, RoutingStrategies.Tunnel);
-        // One click, or Enter, opens a file, or opens and closes a folder. The arrow does its own folders.
-        ListKeys.Act(tree, new ListActs { Enter = ActivateChosen, Click = ActivateChosen, Edit = Rename, Remove = Delete, Keys = Clipboard });
+        // Where a click only chooses, a double click opens a file (a folder's own toggle is the tree's), handled or not.
+        tree.AddHandler(InputElement.DoubleTappedEvent, (_, e) =>
+        {
+            if (!host.OpensOnOneClick && (e.Source as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true)?.DataContext is ExplorerNode { IsFolder: false } file)
+            {
+                host.OpenFile(file.Path);
+            }
+        }, RoutingStrategies.Bubble, handledEventsToo: true);
+        // One click (while it opens), or Enter, opens a file, or opens and closes a folder. The arrow does its own folders.
+        ListKeys.Act(tree, new ListActs
+        {
+            Enter = ActivateChosen,
+            Click = () =>
+            {
+                if (host.OpensOnOneClick)
+                {
+                    ActivateChosen();
+                }
+            },
+            Edit = Rename,
+            Remove = Delete,
+            Keys = Clipboard,
+        });
         // Filled as it opens, for the row it was asked on and what there is to paste.
         ContextMenu menu = new();
         menu.Opening += (_, _) => Fill(menu);
@@ -116,7 +140,11 @@ internal sealed class ExplorerController
     /// <summary>The Explorer's own items in its Options menu: Always Select Opened File, ticked while it holds. Turning it on
     /// follows the file in front at once.</summary>
     public IReadOnlyList<Control?> OptionItems() =>
-        [ListMenus.Toggle(AlwaysSelectOpenedFile, host.FollowsEditor, () => host.FollowsEditor = !host.FollowsEditor)];
+    [
+        ListMenus.Toggle(AlwaysSelectOpenedFile, host.FollowsEditor, () => host.FollowsEditor = !host.FollowsEditor),
+        null,
+        ListMenus.Item(SettingsWords.Links.Explorer, () => host.ShowSettings(Pages.Explorer)),
+    ];
 
     /// <summary>A file's tab has come to the front: chooses its row, with its folders open and the row in view, while
     /// <see cref="IExplorerHost.FollowsEditor"/> holds. It does nothing while the filter has words, for a file outside the

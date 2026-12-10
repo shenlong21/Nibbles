@@ -23,6 +23,10 @@ internal sealed partial class MainWindow : IExplorerHost
         }
     }
 
+    bool IExplorerHost.OpensOnOneClick => settings.OpenOnOneClick;
+
+    void IExplorerHost.ShowSettings(string page) => ShowSettings(page);
+
     IEnumerable<ITab> IExplorerHost.OpenTabs => tabBar.All;
 
     void IExplorerHost.OpenFile(string path) => OpenFile(path);
