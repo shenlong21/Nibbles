@@ -17,7 +17,8 @@ internal sealed class TerminalsController
     {
         this.host = host;
         this.panel = panel;
-        panel.TerminalFontSize = host.FontSize;
+        panel.DefaultShell = host.Shell;
+        panel.Look = host.Look;
         panel.HideRequested += () => host.TogglePanel();
     }
 
@@ -34,23 +35,24 @@ internal sealed class TerminalsController
         set => panel.Folder = value;
     }
 
-    /// <summary>Takes up the terminal settings that hold now (shell, font, size, cursor, copy on selection): put in force by
-    /// the terminal group.</summary>
+    /// <summary>Takes up the terminal settings that hold now: the shell a new terminal starts (an open one keeps its own),
+    /// and the size, cursor and copy on selection of every terminal, in the panel and in the tab bar. The font is the
+    /// theme resource's.</summary>
     public void FollowSettings()
     {
+        TerminalLook look = host.Look;
+        panel.DefaultShell = host.Shell;
+        panel.Look = look;
+        foreach (TerminalTab terminal in host.OpenTabs.OfType<TerminalTab>())
+        {
+            terminal.Handle.Follow(look);
+        }
     }
 
-    /// <summary>The text size of every terminal, in the panel and in the tab bar.</summary>
+    /// <summary>The editor's text size changed (a zoom, a theme): a terminal with no size of its own follows it.</summary>
     public double FontSize
     {
-        set
-        {
-            panel.TerminalFontSize = value;
-            foreach (TerminalTab terminal in host.OpenTabs.OfType<TerminalTab>())
-            {
-                terminal.Handle.View.FontSize = value;
-            }
-        }
+        set => FollowSettings();
     }
 
     /// <summary>The panel come into view by its button or its keys: at a terminal, a new one if there is none.</summary>
@@ -58,7 +60,7 @@ internal sealed class TerminalsController
     {
         if (!panel.HasTabs)
         {
-            panel.Open(ShellType.PowerShell);
+            panel.Open(host.Shell);
         }
         else
         {
@@ -72,7 +74,7 @@ internal sealed class TerminalsController
     {
         if (shift)
         {
-            New(ShellType.PowerShell);
+            New(host.Shell);
         }
         else if (panel.IsVisible && !focusedHere)
         {

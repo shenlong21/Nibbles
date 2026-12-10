@@ -18,7 +18,7 @@ internal sealed class TerminalPanel : BottomView
     private readonly Panel views = new();
     private Tab? active;
     private readonly CopyButton copy = new() { Margin = new Thickness(Gaps.Hair, Gaps.Tight), IsVisible = false };
-    private double fontSize = 14;
+    private TerminalLook look = new(TextSizes.EditorFirst, CursorShape.Block, false);
 
     public TerminalPanel()
     {
@@ -30,7 +30,7 @@ internal sealed class TerminalPanel : BottomView
             }
         };
 
-        Button add = Bar(ToolButtons.Of(IconKeys.Add, "New terminal", () => Open(ShellType.PowerShell), Shortcuts.NewTerminal));
+        Button add = Bar(ToolButtons.Of(IconKeys.Add, "New terminal", () => Open(DefaultShell), Shortcuts.NewTerminal));
         Button choose = Bar(ToolButtons.Glyph(IconKeys.ChevronDown, "New terminal of another shell"));
         MenuFlyout menu = new();
         foreach (ShellType type in Enum.GetValues<ShellType>())
@@ -73,18 +73,25 @@ internal sealed class TerminalPanel : BottomView
 
     public bool HasTabs => tabs.Count > 0;
 
+    /// <summary>Every terminal of the panel.</summary>
+    public IEnumerable<TerminalHandle> Handles => tabs.Select(tab => tab.Handle);
+
     /// <summary>The terminal showing, if any.</summary>
     public TerminalHandle? Current => active?.Handle;
 
-    public double TerminalFontSize
+    /// <summary>The shell the + button opens.</summary>
+    public ShellType DefaultShell { get; set; } = ShellType.PowerShell;
+
+    /// <summary>What every terminal of the panel takes: set, it goes to the open ones too.</summary>
+    public TerminalLook Look
     {
-        get => fontSize;
+        get => look;
         set
         {
-            fontSize = value;
+            look = value;
             foreach (Tab tab in tabs)
             {
-                tab.Handle.View.FontSize = value;
+                tab.Handle.Follow(value);
             }
         }
     }
@@ -93,7 +100,7 @@ internal sealed class TerminalPanel : BottomView
     public void OpenConnection(Connection server, string ssh, IReadOnlyList<string> arguments,
         Dictionary<string, string> variables, IDisposable helper)
     {
-        TerminalHandle handle = new(server.Name, null, fontSize) { Server = server, Helper = helper, CloseOnExit = true };
+        TerminalHandle handle = new(server.Name, null, look) { Server = server, Helper = helper, CloseOnExit = true };
         Add(handle, tabs.Count);
         Start(handle, new LaunchCommand(ssh, arguments), variables);
     }
@@ -101,7 +108,7 @@ internal sealed class TerminalPanel : BottomView
     /// <summary>Opens a shell, in <paramref name="folder"/> or else the open folder.</summary>
     public void Open(ShellType type, string? folder = null)
     {
-        TerminalHandle handle = new(Shells.Name(type), null, fontSize) { CloseOnExit = true };
+        TerminalHandle handle = new(Shells.Name(type), null, look) { CloseOnExit = true };
         Add(handle, tabs.Count);
         Start(handle, Shells.Open(type), folder: folder);
     }
@@ -110,7 +117,7 @@ internal sealed class TerminalPanel : BottomView
     public void Run(ShellType type, string script, string source)
     {
         Tab? before = tabs.FirstOrDefault(tab => string.Equals(tab.Handle.RunKey, source, Paths.Comparison));
-        TerminalHandle handle = new($"Run: {Path.GetFileName(source)}", source, fontSize);
+        TerminalHandle handle = new($"Run: {Path.GetFileName(source)}", source, look);
         Add(handle, before is null ? tabs.Count : tabs.IndexOf(before));
         if (before is not null)
         {
@@ -123,7 +130,7 @@ internal sealed class TerminalPanel : BottomView
     /// <summary>Takes in a terminal that was shown elsewhere.</summary>
     public void Adopt(TerminalHandle handle)
     {
-        handle.View.FontSize = fontSize;
+        handle.Follow(look);
         Add(handle, tabs.Count);
     }
 
