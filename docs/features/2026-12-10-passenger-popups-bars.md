@@ -1,6 +1,6 @@
 # Passenger's popups, title bar and status bar
 
-status: refining
+status: approved
 branch: feature/passenger-popups-bars
 
 ## Asks
@@ -12,10 +12,13 @@ The owner's words, as said, dated. Only ever added to.
   `passenger-diff.md`, "What to do first" 6 and 7)
 - A2 (2026-12-10) "record the theme sync and light theme color pallete correction in nibbles according to passenger for
   later, at this point lets move to the next one." (the theme part is recorded in STATUS, Next 5)
+- A3 (2026-12-10) "all alright. One thing we can do is that instead of opening search everywhere in search bar, we can just
+  put the find shortcut there till then. rest seems file." (approves the requirement and the answers; the magnifier
+  stays, running Find in Files until Search Everywhere exists: R8)
 
 ## Requirement
 
-Approved by the owner: not yet
+Approved by the owner: 2026-12-10 ("all alright ... rest seems file"), with R8 added for the magnifier
 
 The popups (the palette and what it shows: commands, Go to File, Go to Symbol, the tab list, the branch and project lists; Find in Files)
 
@@ -26,6 +29,7 @@ The popups (the palette and what it shows: commands, Go to File, Go to Symbol, t
 The title bar
 
 - [ ] R4 Back and Forward are arrow buttons after the branch button, greyed while there is nowhere to go, their tips with their keys (Alt+Left, Alt+Right), running the same commands as the menu. (A1)
+- [ ] R8 A magnifier at the right of the title bar, where Passenger's Search Everywhere is, runs Find in Files (its tip names Ctrl+Shift+F) until Nibbles has Search Everywhere. (A3)
 
 The status bar
 
@@ -40,9 +44,9 @@ Already as Passenger's, so not items: the status bar's path as crumbs (`sub › 
 
 ## Questions
 
-- Q1 Find in Files' preview of the file under the rows, and its scope tabs (Passenger: Solution, Project, Directory, Scope): now, or later? — recommendation: later, its own ledger (a day or two of work, and Nibbles has no projects, so its scopes would be the folder, a folder in it and the open files). — answer:
-- Q2 Passenger's magnifier at the right of the title bar opens Search Everywhere, which Nibbles does not have: leave it out? — recommendation: leave it out; Search Everywhere would be its own feature. — answer:
-- Q3 Should the status bar's counts be icons only, with the words in the tip, as Passenger has them? — recommendation: yes. — answer:
+- Q1 Find in Files' preview of the file under the rows, and its scope tabs (Passenger: Solution, Project, Directory, Scope): now, or later? — recommendation: later, its own ledger (a day or two of work, and Nibbles has no projects, so its scopes would be the folder, a folder in it and the open files). — answer: later (owner, 2026-12-10)
+- Q2 Passenger's magnifier at the right of the title bar opens Search Everywhere, which Nibbles does not have: leave it out? — recommendation: leave it out; Search Everywhere would be its own feature. — answer: keep the magnifier, running Find in Files till then (owner, 2026-12-10; R8)
+- Q3 Should the status bar's counts be icons only, with the words in the tip, as Passenger has them? — recommendation: yes. — answer: yes (owner, 2026-12-10)
 
 ## Design
 
