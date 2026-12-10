@@ -9,8 +9,20 @@ internal sealed partial class MainWindow
         ToolButtons.Give(MenuButton, IconKeys.Menu, "Menu");
         Tips.Set(ProjectButton, "Open a folder or file");
         Tips.Set(BranchButton, "Switch or create a branch");
+        ActionButtons.Give(BackButton, IconKeys.Back, actions.Back);
+        ActionButtons.Give(ForwardButton, IconKeys.Forward, actions.Forward);
+        GreyArrows();
+        navigation.Changed += GreyArrows;
+        ActionButtons.Give(SearchButton, IconKeys.Search, actions.FindInFiles);
         ActionButtons.Give(SettingsButton, IconKeys.Settings, actions.Settings);
         ToolButtons.Give(AllTabs, IconKeys.ChevronDown, "All open tabs", glyph: true);
         Tips.Set(PreviewButton, "Switch between source and preview", Shortcuts.Preview);
+    }
+
+    /// <summary>Back and Forward stand greyed while there is nowhere to go.</summary>
+    private void GreyArrows()
+    {
+        ActionButtons.Grey(BackButton, actions.Back);
+        ActionButtons.Grey(ForwardButton, actions.Forward);
     }
 }

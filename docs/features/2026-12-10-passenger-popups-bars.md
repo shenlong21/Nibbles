@@ -26,18 +26,18 @@ The popups (the palette and what it shows: commands, Go to File, Go to Symbol, t
 
 - [x] R1 Every popup has a title row over its field, as Passenger's: its name at the left, and at the right what it found ("4 usages", "12 matches in 3 files") and a link where it has one (Find in Files and Find Usages: "Open in Find Window"). Made once in `Nibbles.Ui`, which every popup takes. (A1) — evidence: PopupTests (palette lists, Find in Files, Usages), pictures popup-*.png
 - [x] R2 Tab and Shift+Tab stay inside an open popup, moving between its field, its options and its list; Enter chooses and Escape gives up wherever the keys are in it. (A1) — evidence: PopupKeysTests
-- [x] R3 A rule test fails a popup made without the shared frame and title row. (A1) — evidence: DesignRulesTests.PopupsTakeTheSharedFrame, ThePopupRuleFailsAPopupMadeWithoutTheFrame (temporary list of unconverted popups until G2)
+- [x] R3 A rule test fails a popup made without the shared frame and title row. (A1) — evidence: DesignRulesTests.PopupsTakeTheSharedFrame, ThePopupRuleFailsAPopupMadeWithoutTheFrame (the temporary list of unconverted popups removed by G2, 826b64a)
 
 The title bar
 
-- [ ] R4 Back and Forward are arrow buttons after the branch button, greyed while there is nowhere to go, their tips with their keys (Alt+Left, Alt+Right), running the same commands as the menu. (A1)
-- [ ] R8 A magnifier at the right of the title bar, where Passenger's Search Everywhere is, runs Find in Files (its tip names Ctrl+Shift+F) until Nibbles has Search Everywhere. (A3)
+- [x] R4 Back and Forward are arrow buttons after the branch button, greyed while there is nowhere to go, their tips with their keys (Alt+Left, Alt+Right), running the same commands as the menu. (A1) — evidence: TitleBarTests.The_arrows_are_greyed_until_there_is_somewhere_to_go_and_their_clicks_go, The_tips_name_each_button_and_its_keys_and_a_greyed_one_still_shows_its_tip, A_narrow_window_drops_the_arrows_whole
+- [x] R8 A magnifier at the right of the title bar, where Passenger's Search Everywhere is, runs Find in Files (its tip names Ctrl+Shift+F) until Nibbles has Search Everywhere. (A3) — evidence: TitleBarTests.The_magnifier_opens_find_in_files, Back_and_forward_stand_after_the_branch_button_and_the_magnifier_before_settings
 
 The status bar
 
 - [x] R5 The changes in the repository show as a pencil icon with their count (Passenger's), not "3 changes" in words; the words go in its tip; a click opens Source Control as now. (A1) — evidence: StatusChangesTests.Changes_show_as_a_pencil_and_their_count_with_the_words_in_the_tip
-- [ ] R6 The file's problems show as a tick when it has none, else each severity's icon with its count; the words go in the tip; a click opens Problems on the current file. (A1)
-- [ ] R7 The indentation says where it came from when an `.editorconfig` set it ("4 spaces, from .editorconfig"). (A1)
+- [x] R6 The file's problems show as a tick when it has none, else each severity's icon with its count; the words go in the tip; a click opens Problems on the current file. (A1) — evidence: StatusBarTests.A_file_without_problems_shows_a_tick_and_no_words, A_file_with_a_mistake_shows_the_error_and_its_count_and_a_click_opens_problems, Errors_and_warnings_show_each_icon_with_its_count_and_the_words_go_in_the_tip, A_file_nothing_checks_shows_no_mark
+- [x] R7 The indentation says where it came from when an `.editorconfig` set it ("4 spaces, from .editorconfig"). (A1) — evidence: IndentationTests (Said), StatusBarTests.An_editorconfig_that_sets_the_indentation_is_named, Without_an_editorconfig_the_indentation_says_only_its_size
 
 For every item: a window test and a picture beside Passenger's (`site/images/usages-dark.webp`, `find-in-files-dark.webp`,
 `project-files-dark.webp`).

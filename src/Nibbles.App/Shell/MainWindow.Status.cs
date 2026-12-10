@@ -27,7 +27,7 @@ internal sealed partial class MainWindow
         StartUpdateStatus();
         branchStatus = StatusBar.Add("Switch or create a branch", icon: IconKeys.Branch, click: () => scm.ShowBranches(), apart: true, goesWhole: true);
         changesStatus = StatusBar.Add("Show the changes", Shortcuts.Git, () => tools.Show(ToolWindowIds.Git), apart: true);
-        problemsStatus = StatusBar.Add("Show the file's problems", Shortcuts.Problems, () => problems.ShowCurrent(), IconKeys.Problems, apart: true);
+        problemsStatus = StatusBar.Add("Show the file's problems", Shortcuts.Problems, () => problems.ShowCurrent(), apart: true);
         modeStatus = StatusBar.Add("Editor mode: click to leave column selection and overwrite", click: () => modes.Leave());
         caretStatus = StatusBar.Add("Go to line", Shortcuts.GoToLine, GoToLine);
         eolStatus = StatusBar.Add("Line endings: click to change", click: ChooseLineEnding);

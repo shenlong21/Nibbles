@@ -1,0 +1,116 @@
+using Avalonia.Controls;
+using Avalonia.VisualTree;
+using Nibbles.App.Problems;
+using Nibbles.Core.Text;
+using Nibbles.Ui;
+using Xunit;
+
+namespace Nibbles.Tests.Window;
+
+/// <summary>The status bar's problems and indentation, said in marks and short words as Passenger's.</summary>
+public sealed class StatusBarTests
+{
+    private const string Broken = "{\n  \"name\": \"check\",\n  \"broken\": ,\n  \"after\": 1\n}\n";
+    private const string Whole = "{\n  \"name\": \"check\"\n}\n";
+
+    [Fact]
+    public Task A_file_without_problems_shows_a_tick_and_no_words() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("whole.json", Whole);
+
+        StatusItem item = await Shown(rig);
+        Assert.Equal(Icon(IconKeys.Check), Marks(item));
+        Assert.True(string.IsNullOrEmpty(item.Text));
+        Assert.Equal("No problems found in whole.json (Ctrl+Shift+M)", ToolTip.GetTip(item));
+        rig.Shot("status-bar-tick");
+    });
+
+    [Fact]
+    public Task A_file_with_a_mistake_shows_the_error_and_its_count_and_a_click_opens_problems() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("broken.json", Broken);
+
+        StatusItem item = await Shown(rig);
+        await Headless.Until(() => Counts(item).SequenceEqual(["1"]), "the error's count");
+        Assert.True(string.IsNullOrEmpty(item.Text));
+        Assert.StartsWith("1 error in broken.json: show them", (string)ToolTip.GetTip(item)!, StringComparison.Ordinal);
+        rig.Shot("status-bar-error");
+
+        await rig.Click(item);
+
+        await Headless.Until(() => rig.Find<ProblemsView>() is { Bounds.Height: > 0 }, "Problems to show");
+    });
+
+    [Fact]
+    public Task Errors_and_warnings_show_each_icon_with_its_count_and_the_words_go_in_the_tip() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("whole.json", Whole);
+        StatusItem item = await Shown(rig);
+
+        ProblemsController.Say(item, new ProblemCounts(2, 1, 5), "a.cs");
+
+        Assert.Equal(Icon(IconKeys.Error, IconKeys.Problems), Marks(item));
+        Assert.Equal(["2", "1"], Counts(item));
+        Assert.StartsWith("2 errors, 1 warning in a.cs: show them", (string)ToolTip.GetTip(item)!, StringComparison.Ordinal);
+        rig.Shot("status-bar-counts");
+
+        ProblemsController.Say(item, new ProblemCounts(0, 3, 0), "a.cs");
+        Assert.Equal(["3"], Counts(item));
+    });
+
+    [Fact]
+    public Task A_file_nothing_checks_shows_no_mark() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+
+        StatusItem item = Problems(rig);
+
+        Assert.False(item.IsVisible);
+    });
+
+    [Fact]
+    public Task An_editorconfig_that_sets_the_indentation_is_named() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        File.WriteAllText(rig.PathOf(".editorconfig"), "root = true\n[*]\nindent_style = space\nindent_size = 4\n");
+        File.WriteAllText(rig.PathOf("b.txt"), "b\n");
+        rig.Window.OpenFile(rig.PathOf("b.txt"));
+
+        await Headless.Until(() => Indent(rig).Text == "4 spaces, from .editorconfig", "the indentation's source");
+        Assert.Equal($"Indentation from {rig.PathOf(".editorconfig")}: click to change", ToolTip.GetTip(Indent(rig)));
+        rig.Shot("status-bar-editorconfig");
+    });
+
+    [Fact]
+    public Task Without_an_editorconfig_the_indentation_says_only_its_size() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n    b\n");
+
+        await Headless.Until(() => Indent(rig).Text == "4 spaces", "the indentation");
+        Assert.Equal("Indentation: click to change", ToolTip.GetTip(Indent(rig)));
+    });
+
+    // The items stand in the order MainWindow.Status adds them: updates, branch, changes, problems, mode, caret, line
+    // endings, encoding, indentation, language.
+    private static StatusItem Problems(Rig rig) => Items(rig)[3];
+
+    private static StatusItem Indent(Rig rig) => Items(rig)[8];
+
+    private static List<StatusItem> Items(Rig rig) => [.. rig.Window.GetVisualDescendants().OfType<StatusItem>()];
+
+    private static List<string?> Icon(params string[] keys) => [.. keys.Select(key => Icons.Get(key).ToString())];
+
+    private static async Task<StatusItem> Shown(Rig rig)
+    {
+        StatusItem item = Problems(rig);
+        await Headless.Until(() => item.IsVisible, "the problems item to show");
+        return item;
+    }
+
+    private static List<string?> Marks(StatusItem item) => [.. item.GetVisualDescendants().OfType<PathIcon>()
+        .Where(icon => icon.IsEffectivelyVisible).Select(icon => icon.Data?.ToString())];
+
+    private static List<string?> Counts(StatusItem item) => [.. item.GetVisualDescendants().OfType<TextBlock>()
+        .Where(text => text.IsEffectivelyVisible && !string.IsNullOrEmpty(text.Text)).Select(text => text.Text)];
+}

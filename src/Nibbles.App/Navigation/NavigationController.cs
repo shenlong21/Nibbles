@@ -10,6 +10,9 @@ internal sealed class NavigationController(INavigationHost host)
     private EditorTab? shown;
     private bool moving;
 
+    /// <summary>Raised when where Back or Forward can go may have changed, for the buttons that show it.</summary>
+    public event Action? Changed;
+
     public bool CanGoBack => history.CanGoBack;
 
     public bool CanGoForward => history.CanGoForward;
@@ -28,6 +31,7 @@ internal sealed class NavigationController(INavigationHost host)
             history.Switched(Of(shown));
         }
         shown = tab;
+        Changed?.Invoke();
     }
 
     /// <summary>Does a jump (to a match, a definition, a line), remembering where it was made from.</summary>
@@ -39,6 +43,7 @@ internal sealed class NavigationController(INavigationHost host)
         {
             history.Left(from);
         }
+        Changed?.Invoke();
     }
 
     public void Back() => Go(history.Back(Here, File.Exists));
@@ -51,6 +56,7 @@ internal sealed class NavigationController(INavigationHost host)
         {
             Move(() => host.GoTo(place));
         }
+        Changed?.Invoke();
     }
 
     private void Move(Action go)
