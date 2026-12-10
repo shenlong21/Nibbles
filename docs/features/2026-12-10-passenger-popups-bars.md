@@ -1,6 +1,6 @@
 # Passenger's popups, title bar and status bar
 
-status: building
+status: review
 branch: feature/passenger-popups-bars
 
 ## Asks
