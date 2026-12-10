@@ -409,7 +409,7 @@ internal sealed class SourceControlController
         host.SaveAll();
         string path = Path.GetFullPath(Path.Combine(Repository.Root, change.Path));
         DiffTab tab = host.OpenTabs.OfType<DiffTab>().FirstOrDefault(open => open.IsCurrent && open.Path == path && open.Staged == staged)
-            ?? Opened(new DiffTab(path, change, staged, host.FontSize));
+            ?? Opened(new DiffTab(path, change, staged, host.Look));
         host.Show(tab);
         await ReadDiffAsync(tab);
     }
@@ -422,7 +422,7 @@ internal sealed class SourceControlController
         }
         string path = Path.GetFullPath(Path.Combine(Repository.Root, change.Path));
         DiffTab tab = host.OpenTabs.OfType<DiffTab>().FirstOrDefault(open => open.Stash?.Commit == stash.Commit && open.Change.Path == change.Path)
-            ?? Opened(new DiffTab(path, change, staged: false, host.FontSize, stash));
+            ?? Opened(new DiffTab(path, change, staged: false, host.Look, stash));
         host.Show(tab);
         await ReadDiffAsync(tab);
     }
@@ -436,7 +436,7 @@ internal sealed class SourceControlController
         }
         string path = Path.GetFullPath(Path.Combine(Repository.Root, commit.Change.Path));
         DiffTab tab = host.OpenTabs.OfType<DiffTab>().FirstOrDefault(open => open.Commit?.Hash == commit.Hash && open.Change.Path == commit.Change.Path)
-            ?? Opened(new DiffTab(path, commit.Change, staged: false, host.FontSize, commit: commit));
+            ?? Opened(new DiffTab(path, commit.Change, staged: false, host.Look, commit: commit));
         host.Show(tab);
         await ReadDiffAsync(tab);
     }

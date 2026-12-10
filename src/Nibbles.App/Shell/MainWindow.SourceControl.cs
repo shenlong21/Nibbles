@@ -13,7 +13,7 @@ internal sealed partial class MainWindow : ISourceControlHost
 
     Window ISourceControlHost.Owner => this;
 
-    double ISourceControlHost.FontSize => settings.EditorSize;
+    EditorLook ISourceControlHost.Look => Look();
 
     EditorTab? ISourceControlHost.ActiveEditor => Active;
 

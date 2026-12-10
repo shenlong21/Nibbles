@@ -40,15 +40,7 @@ internal sealed class App : Application
             // opens the folder last left while "Reopen the last folder" holds, else the home folder, with the Welcome page.
             Session session = Session.Load(MainWindow.SessionFile);
             string? given = desktop.Args is [var first, ..] ? Path.GetFullPath(first) : null;
-            bool isFile = given is not null && File.Exists(given);
-            string folder = StartFolder.Choose(given, isFile, session.LastFolder, settings.ReopenLastFolder,
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
-            MainWindow window = new(settings, folder);
-            window.Restore(session);
-            if (isFile)
-            {
-                window.OpenFile(given!);
-            }
+            MainWindow window = MainWindow.Start(settings, session, given, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
             window.StartUpdates();
             CrashHandler.GoOnAfterUiErrors(window.SayError);
             if (CrashLog.TakeUnexpectedEnd())

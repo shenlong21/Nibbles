@@ -143,7 +143,7 @@ internal sealed class ExplorerController
     [
         ListMenus.Toggle(AlwaysSelectOpenedFile, host.FollowsEditor, () => host.FollowsEditor = !host.FollowsEditor),
         null,
-        ListMenus.Item(SettingsWords.Links.Explorer, () => host.ShowSettings(Pages.Explorer)),
+        ListMenus.Item(SettingsWords.Links.Explorer, () => host.ShowSettings(Pages.Explorer, Declared.OpenOnOneClick)),
     ];
 
     /// <summary>A file's tab has come to the front: chooses its row, with its folders open and the row in view, while

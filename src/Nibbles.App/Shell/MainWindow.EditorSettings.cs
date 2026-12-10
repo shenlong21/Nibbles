@@ -25,8 +25,8 @@ internal sealed partial class MainWindow
         }
         foreach (DiffTab diff in tabBar.All.OfType<DiffTab>())
         {
-            diff.FontSize = look.Size;
+            diff.Look = look;
         }
-        terminal.FontSize = look.Size;
+        terminal.FollowSettings();
     }
 }

@@ -15,8 +15,24 @@ internal sealed partial class MainWindow
     private Session session = new();
     private bool restoring;
 
-    /// <summary>Takes up the window's layout and the folder's tabs as they were left.</summary>
-    public void Restore(Session from)
+    /// <summary>The window a start opens: "nibbles &lt;folder&gt;" opens the folder; "nibbles &lt;file&gt;" opens its folder and
+    /// the file; "nibbles" alone opens the folder last left while "Reopen the last folder" holds, with its tabs, else the home
+    /// folder with the Welcome page in front (what that folder had open before is not brought back).</summary>
+    internal static MainWindow Start(Settings settings, Session session, string? given, string home)
+    {
+        bool isFile = given is not null && File.Exists(given);
+        string folder = StartFolder.Choose(given, isFile, session.LastFolder, settings.ReopenLastFolder, home);
+        MainWindow window = new(settings, folder);
+        window.Restore(session, StartFolder.RestoresTabs(given, settings.ReopenLastFolder));
+        if (isFile)
+        {
+            window.OpenFile(given!);
+        }
+        return window;
+    }
+
+    /// <summary>Takes up the window's layout and, where <paramref name="tabs"/> holds, the folder's tabs as they were left.</summary>
+    public void Restore(Session from, bool tabs = true)
     {
         session = from;
         WindowLayout layout = from.Layout;
@@ -58,7 +74,14 @@ internal sealed partial class MainWindow
         {
             tools.ShowSide(false);
         }
-        RestoreTabs();
+        if (tabs)
+        {
+            RestoreTabs();
+        }
+        else
+        {
+            ShowActive();
+        }
     }
 
     private void RestoreTabs()

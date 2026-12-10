@@ -7,7 +7,11 @@ using Nibbles.App;
 using Nibbles.App.Explorer;
 using Nibbles.App.Preferences;
 using Nibbles.App.Shell;
+using Nibbles.App.Welcome;
+using Nibbles.Core.State;
 using Nibbles.Editor;
+using Nibbles.Ui;
+using Passenger.Text;
 using Xunit;
 
 namespace Nibbles.Tests.Window;
@@ -95,9 +99,11 @@ public sealed class GeneralSettingsTests
         Assert.Equal(folder.PathOf("a.txt"), (Tree(window).SelectedItem as ExplorerNode)?.Path);
         Assert.False(IsOpen(window, folder.PathOf("a.txt")));
 
-        // The headless input does not make the double-tap gesture of two clicks, so it is raised as the platform raises it.
-        Row(window, "a.txt")!.RaiseEvent(new TappedEventArgs(InputElement.DoubleTappedEvent, pressed!));
-        await Headless.Until(() => IsOpen(window, folder.PathOf("a.txt")), "a double click to open a.txt");
+        // The second click of the pair, at once, as a person's.
+        window.MouseDown(at, MouseButton.Left);
+        window.MouseUp(at, MouseButton.Left);
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        Assert.True(IsOpen(window, folder.PathOf("a.txt")), $"second press click count {pressed!.ClickCount}");
     });
 
     [Fact]
@@ -112,8 +118,78 @@ public sealed class GeneralSettingsTests
         await Headless.Until(() => rig.Window.OwnedWindows.OfType<SettingsWindow>().Any(), "Settings to open");
         SettingsWindow window = rig.Window.OwnedWindows.OfType<SettingsWindow>().Single();
         await Headless.Until(() => window.Body.Page == Pages.Explorer, "the Explorer page");
-        Assert.NotNull(window.Body.RowOf(Declared.OpenOnOneClick));
+        OptionRow row = window.Body.RowOf(Declared.OpenOnOneClick)!;
+        await Headless.Until(() => row.Editor.IsFocused, "the first Explorer row to take focus");
         window.Close();
+    });
+
+    [Fact]
+    public Task Closing_stays_asked_after_the_unsaved_question_is_cancelled() => Headless.Run(async () =>
+    {
+        using Folder folder = new();
+        File.WriteAllText(folder.PathOf("a.txt"), "a\n");
+        MainWindow window = folder.Show(new Settings { ConfirmBeforeClosing = true });
+        window.OpenFile(folder.PathOf("a.txt"));
+        await Headless.Until(() => IsOpen(window, folder.PathOf("a.txt")), "a.txt to open");
+        // A file that cannot be written: the edit stays unsaved.
+        File.SetAttributes(folder.PathOf("a.txt"), FileAttributes.ReadOnly);
+        try
+        {
+            ((IExplorerHost)window).OpenTabs.OfType<EditorTab>().Single().Editor.ApplyEdits([new TextEdit(0, 0, "x")]);
+
+            window.Close();
+            Avalonia.Controls.Window asked = await Dialog(window);
+            Click(asked, Named(asked, SettingsWords.Closing.Button));
+            await Headless.Until(() => window.OwnedWindows.Count == 1 && window.OwnedWindows[0] != asked, "the unsaved question");
+            Avalonia.Controls.Window unsaved = await Dialog(window);
+            Assert.Contains(unsaved.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.Contains("could not be saved") == true);
+            Click(unsaved, Named(unsaved, "Cancel"));
+            await Headless.Until(() => window.OwnedWindows.Count == 0, "the question to go");
+            Assert.True(window.IsVisible);
+
+            // The next close asks the first question again.
+            window.Close();
+            asked = await Dialog(window);
+            Assert.Contains(asked.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == SettingsWords.Closing.Question);
+            Click(asked, Named(asked, "Cancel"));
+            await Headless.Until(() => window.OwnedWindows.Count == 0, "the question to go");
+        }
+        finally
+        {
+            File.SetAttributes(folder.PathOf("a.txt"), FileAttributes.Normal);
+        }
+    });
+
+    [Fact]
+    public Task A_start_that_does_not_reopen_shows_the_welcome_page_over_the_saved_tabs() => Headless.Run(async () =>
+    {
+        using Folder folder = new();
+        File.WriteAllText(folder.PathOf("a.txt"), "a\n");
+        // A window keeps its session as it closes, so each start is given a session of its own.
+        Session Saved()
+        {
+            Session saved = new() { LastFolder = folder.PathOf(string.Empty) };
+            saved.Remember(folder.PathOf(string.Empty), new FolderState([new OpenTab(folder.PathOf("a.txt"), 0)], folder.PathOf("a.txt")));
+            return saved;
+        }
+        Themes.Load();
+
+        // Off: the home folder opens, whatever it had open is not brought back, and the Welcome page is in front.
+        Settings off = new() { ReopenLastFolder = false };
+        off.ApplyTheme(Application.Current!);
+        MainWindow window = folder.Adopt(MainWindow.Start(off, Saved(), null, folder.PathOf(string.Empty)));
+        window.Show();
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        Assert.Empty(((IExplorerHost)window).OpenTabs.OfType<EditorTab>());
+        Assert.True(window.GetVisualDescendants().OfType<WelcomePage>().Single().IsVisible);
+        window.Close();
+
+        // On: the last folder opens with its tabs, and there is no Welcome page.
+        Settings on = new() { ReopenLastFolder = true };
+        MainWindow again = folder.Adopt(MainWindow.Start(on, Saved(), null, Path.GetTempPath()));
+        again.Show();
+        await Headless.Until(() => IsOpen(again, folder.PathOf("a.txt")), "the saved tab to come back");
+        Assert.False(again.GetVisualDescendants().OfType<WelcomePage>().Single().IsVisible);
     });
 
     private static async Task<Avalonia.Controls.Window> Dialog(MainWindow window)
@@ -158,6 +234,12 @@ public sealed class GeneralSettingsTests
         private readonly List<MainWindow> windows = [];
 
         public string PathOf(string name) => Path.Combine(path, name);
+
+        public MainWindow Adopt(MainWindow window)
+        {
+            windows.Add(window);
+            return window;
+        }
 
         public MainWindow Show(Settings settings)
         {

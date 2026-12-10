@@ -49,12 +49,6 @@ internal sealed class TerminalsController
         }
     }
 
-    /// <summary>The editor's text size changed (a zoom, a theme): a terminal with no size of its own follows it.</summary>
-    public double FontSize
-    {
-        set => FollowSettings();
-    }
-
     /// <summary>The panel come into view by its button or its keys: at a terminal, a new one if there is none.</summary>
     public void Opened()
     {
@@ -74,7 +68,7 @@ internal sealed class TerminalsController
     {
         if (shift)
         {
-            New(host.Shell);
+            NewChosen();
         }
         else if (panel.IsVisible && !focusedHere)
         {
@@ -85,6 +79,9 @@ internal sealed class TerminalsController
             host.TogglePanel();
         }
     }
+
+    /// <summary>A new terminal in the shell Settings chose.</summary>
+    public void NewChosen() => New(host.Shell);
 
     public void New(ShellType type, string? folder = null)
     {

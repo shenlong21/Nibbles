@@ -21,7 +21,7 @@ internal static class Declared
 
     public static readonly ChoiceSetting<Settings> Theme = new(nameof(Settings.Theme), s => s.Theme, (s, v) => s.Theme = v,
         () => [.. Themes.Palettes.Select(p => new SettingChoice(p.Name, p.Name))],
-        Row(Pages.Appearance, SettingsWords.Theme.Label, null, SettingsWords.Theme.Search))
+        Row(Pages.Appearance, SettingsWords.Theme.Label, null, SettingsWords.Theme.Search), keepsUnknown: true)
     {
         When = new(s => !AsksContrast(s), SettingsWords.Whys.HighContrast),
     };

@@ -113,7 +113,7 @@ public sealed class OptionRow : Panel
         if (!IsStacked)
         {
             Label.Measure(new Size(Sizes.FormLabel, double.PositiveInfinity));
-            MeasureUnder(Room(width - LabelColumn));
+            MeasureUnder(width - LabelColumn);
             (double label, double editor) = Tops();
             return new Size(LabelColumn + Math.Max(Editor.DesiredSize.Width, UnderWidth()),
                 Math.Max(label + Label.DesiredSize.Height, editor + Editor.DesiredSize.Height + Below()));
@@ -123,13 +123,13 @@ public sealed class OptionRow : Panel
         {
             double lead = Editor.DesiredSize.Width + BoxGap;
             Label.Measure(new Size(Math.Max(0, width - lead), double.PositiveInfinity));
-            MeasureUnder(Math.Max(0, Room(width) - lead));
+            MeasureUnder(width, lead);
             (double label, double editor) = Tops();
             return new Size(lead + Math.Max(Label.DesiredSize.Width, UnderWidth()),
                 Math.Max(label + Label.DesiredSize.Height + Below(), editor + Editor.DesiredSize.Height));
         }
         Label.Measure(new Size(width, double.PositiveInfinity));
-        MeasureUnder(Room(width));
+        MeasureUnder(width);
         return new Size(Math.Max(Label.DesiredSize.Width, Math.Max(Editor.DesiredSize.Width, UnderWidth())),
             Label.DesiredSize.Height + Gap + Editor.DesiredSize.Height + Below());
     }
@@ -143,47 +143,58 @@ public sealed class OptionRow : Panel
             (double label, double editor) = Tops();
             Editor.Arrange(new Rect(0, editor, Editor.DesiredSize.Width, Editor.DesiredSize.Height));
             Label.Arrange(new Rect(lead, label, Math.Max(0, width - lead), Label.DesiredSize.Height));
-            ArrangeUnder(lead, label + Label.DesiredSize.Height, Math.Max(0, Room(width) - lead));
+            ArrangeUnder(lead, label + Label.DesiredSize.Height, width, lead);
         }
         else if (IsStacked)
         {
             Label.Arrange(new Rect(0, 0, width, Label.DesiredSize.Height));
             double y = Label.DesiredSize.Height + Gap;
             Editor.Arrange(new Rect(0, y, Across(width), Editor.DesiredSize.Height));
-            ArrangeUnder(0, y + Editor.DesiredSize.Height, Room(width));
+            ArrangeUnder(0, y + Editor.DesiredSize.Height, width);
         }
         else
         {
             (double label, double editor) = Tops();
             Label.Arrange(new Rect(0, label, Sizes.FormLabel, Label.DesiredSize.Height));
             Editor.Arrange(new Rect(LabelColumn, editor, Across(width - LabelColumn), Editor.DesiredSize.Height));
-            ArrangeUnder(LabelColumn, editor + Editor.DesiredSize.Height, Room(width - LabelColumn));
+            ArrangeUnder(LabelColumn, editor + Editor.DesiredSize.Height, width - LabelColumn);
         }
         return finalSize;
     }
 
     private IEnumerable<Control> Shown() => under.Where(line => line.IsVisible);
 
-    private void MeasureUnder(double room)
+    /// <summary>Measures the lines under the editor in what the page has beside the row's start, less <paramref name="lead"/>,
+    /// the width before the lines.</summary>
+    /// <param name="room">What the page has beside the row's start.</param>
+    /// <param name="lead">The width before the lines.</param>
+    private void MeasureUnder(double room, double lead = 0)
     {
         foreach (Control line in Shown())
         {
-            line.Measure(new Size(room, double.PositiveInfinity));
+            line.Measure(new Size(Math.Max(0, LineRoom(line, room) - lead), double.PositiveInfinity));
         }
     }
 
     private double UnderWidth() => Shown().Select(line => line.DesiredSize.Width).DefaultIfEmpty(0).Max();
 
     /// <summary>Lays the lines under the editor out from <paramref name="top"/>, each a gap below the one above.</summary>
-    private void ArrangeUnder(double left, double top, double room)
+    private void ArrangeUnder(double left, double top, double room, double lead = 0)
     {
         foreach (Control line in Shown())
         {
             top += Gap;
-            line.Arrange(new Rect(left, top, line is TextBlock ? room : Math.Min(room, line.DesiredSize.Width), line.DesiredSize.Height));
+            double across = Math.Max(0, LineRoom(line, room) - lead);
+            // A button's words stand inside its padding: the box starts left of the edge, so that the words are on it.
+            double start = line is Button button ? left - button.Padding.Left - button.BorderThickness.Left : left;
+            line.Arrange(new Rect(start, top, line is TextBlock ? across : Math.Min(across, line.DesiredSize.Width), line.DesiredSize.Height));
             top += line.DesiredSize.Height;
         }
     }
+
+    /// <summary>What a line takes of <paramref name="room"/>: what the folder's files set (code, which reads badly cut in the
+    /// middle of a phrase) takes the pane's room, the others up to where the widest editor ends.</summary>
+    private double LineRoom(Control line, double room) => line == SaidOver ? room : Math.Min(room, Sizes.OptionEditor);
 
     /// <summary>Where the label and the editor beside it stand from the row's top: the label's first line centred on the
     /// editor, or the editor on it where the label's line is the taller.</summary>
@@ -195,9 +206,6 @@ public sealed class OptionRow : Panel
     }
 
     private double Below() => Shown().Sum(line => Gap + line.DesiredSize.Height);
-
-    /// <summary>What a line under the editor takes of the room: up to where the widest editor ends.</summary>
-    private static double Room(double room) => Math.Min(room, Sizes.OptionEditor);
 
     /// <summary>The editor's width in the room it has: up to its most width where it stretches to one, else its own.</summary>
     private double Across(double room) =>

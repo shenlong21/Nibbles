@@ -32,7 +32,7 @@ internal sealed class SearchController(ISearchHost host)
         string searched = within ?? folder;
         if (popup is null || !Paths.Same(popup.Folder, searched))
         {
-            popup = new FindInFilesPopup(searched, () => host.FontSize, host.SaveAll,
+            popup = new FindInFilesPopup(searched, () => host.Look, host.SaveAll,
                 Paths.Same(searched, folder) ? null : Path.GetRelativePath(folder, searched));
             popup.Done += Chosen;
             FindInFilesPopup made = popup;

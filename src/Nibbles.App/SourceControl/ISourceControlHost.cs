@@ -15,8 +15,8 @@ internal interface ISourceControlHost
     /// <summary>The window a dialog belongs to.</summary>
     Window Owner { get; }
 
-    /// <summary>The editor's text size, which a diff takes.</summary>
-    double FontSize { get; }
+    /// <summary>What the settings say an editor looks like, which a diff takes.</summary>
+    EditorLook Look { get; }
 
     /// <summary>The editor tab in front, if one is.</summary>
     EditorTab? ActiveEditor { get; }

@@ -346,4 +346,139 @@ Nibbles.slnx` after the last merge.
 
 ## Review
 
+By the `reviewer`, 2026-12-11, over `83525e1..HEAD` (78c0d5e).
+
+**Verdict: fail.** One finding blocks (1): an old `settings.json` no longer always loads with the same meaning. The fix is
+small. The rest do not block.
+
+**Gates (Debug, the Release copy left running):** `dotnet build Nibbles.slnx -c Debug`: 0 warnings, 0 errors.
+`dotnet test Nibbles.slnx -c Debug`: unit 287 passed, 0 failed; window and rules 399 passed, 0 failed. This includes every
+rule and feature test the brief names.
+
+**Asks against the R items.** A1 (compare with Passenger and do it best) is covered by R1 to R12. A2 (at once; Editor,
+General, Explorer, Terminal; approve) is covered by R5, R10, R11 and R12. A3's four answers: Q4 "later" is honoured. Q5 (a
+`PlainSecrets` row) and Q6 (wheel zoom on) are done (`Declared.PlainSecrets` on General; `Settings.WheelZoom = true`), but
+neither is named in any R item's evidence. Q3 "Welcome page in front" is only half held (finding 4).
+
+**R items (each test named in the evidence was found and read):**
+- R1 holds: `Listed` is the tree in order and the Editor and Saving labels are checked. The pictures were looked at.
+- R2 holds: unit tests plus the window's "wrap", "terminal" and nothing searches. The pictures were looked at.
+- R3 holds, apart from finding 1: four rules, the old-file and clamp tests, and a `[Theory]` row for each setting.
+- R4 holds: Theme and Light or dark are greyed while high contrast is asked. The `.editorconfig` lines and the "and N more"
+  line are tested. Delete without asking's `When` is not tested. In `settings-saving` the said-over lines wrap at
+  `OptionEditor` mid-phrase ("= true / for *") (finding 9).
+- R5 holds: font size and word wrap are in force, kept, and reset.
+- R6 holds: the indentation and Local History links open their pages (History's with the row focused). The Explorer link
+  opens the page with no row (finding 8).
+- R7, R8 and R9 hold through `Each_setting_stands_on_its_page`. `What_was_only_in_the_panels...` covers the panels and the
+  About line test covers the version.
+- R10 holds for code tabs only (finding 5).
+- R11 holds, with weak proof (findings 4 and 7).
+- R12 holds. The shell test returns early, and passes, where Git Bash is not installed.
+
+**Findings, most serious first:**
+
+1. **Blocks.** `src/Nibbles.Core/Preferences/Setting.cs:142` (`ChoiceSetting.Clamp`, ordinal) with
+   `src/Nibbles.App/Preferences/Declared.cs:23`: Theme is now clamped at load to the palettes found. Before, the name was
+   kept and `Themes.Find` (case ignored, `Themes.cs:153`) fell back only while drawing. This breaks two things:
+   - A hand-written `"theme":"dracula"` that differs only in case now resets to the default.
+   - A user theme whose file fails to load at this start (a JSON typo while editing it, which the themes folder row
+     invites, or a folder not yet there) loses its name. The next save of any setting writes the default over it.
+
+   That breaks "old files load with the same meanings". No test covers it. Fix: keep an unknown Theme name, or compare
+   case-insensitively and leave a missing palette's name alone. Add a test for each case.
+2. Does not block. `src/Nibbles.App/Shell/MainWindow.Actions.cs:253`: "New PowerShell Terminal" still carries
+   `Shortcuts.NewTerminal`, but that key (heard by `TerminalsController.Key`) now opens the shell Settings chose. With Git
+   Bash chosen, the menu and palette show Ctrl+Shift+` beside a command the key no longer runs. Fix: move the shortcut to a
+   "New Terminal" action that opens the chosen shell.
+3. Does not block. `src/Nibbles.App/Preferences/SettingsWindow.cs:39`: `folder ?? (Owner as MainWindow)?.FolderShown`. A
+   `Preferences/` view reaches into `Shell.MainWindow`, and `ShowSettings` (`MainWindow.Settings.cs:17`) passes no folder,
+   although the Design's constructor took it. Pass `Folder` from `ShowSettings` and drop the `Owner` cast. The walk is also
+   never cancelled when the window closes: no token is passed.
+4. Does not block. R11 "reopen off" is only a unit test of `StartFolder.Choose` plus one call in `App.axaml.cs:44`, which
+   nothing tests. Q3's answer was "the Welcome page in front", but `window.Restore(session)` restores the home folder's own
+   saved tabs and untitled files where it has any. In that case the Welcome page does not show, against the row's note
+   ("Nibbles starts on the Welcome page"). Neither case is tested.
+5. Does not block. `src/Nibbles.App/Shell/MainWindow.EditorSettings.cs:26-29`: diff tabs (`DiffTab`, `SideBySideView`)
+   and the Find in Files preview (`FindInFilesPopup.cs:297`) take only the size, not line spacing, ligatures or wheel zoom.
+   They take the font family through the resource. R10 says "the editor", so it holds for code tabs. Either route every
+   `CodeEditors.Create` through `CodeEditors.Apply`, or write the exception in `passenger-decisions.md`.
+6. Does not block. `tests/Nibbles.Tests/Window/TerminalSettingsTests.cs:21-22` reads `MainWindow`'s private `settings` by
+   reflection; C added `internal Settings Held` (`MainWindow.EditorSettings.cs:11`) for this. A rename fails only at run
+   time. Use `rig.Window.Held`.
+7. Does not block. `tests/Nibbles.Tests/Window/GeneralSettingsTests.cs:98` raises `DoubleTappedEvent` by hand, because the
+   headless input makes no double-tap. That proves the handler, not the gesture. It also sets `settings.OpenOnOneClick`
+   directly (line 64); the window reads it at each click, so that is valid.
+8. Does not block. `src/Nibbles.App/Explorer/ExplorerController.cs:146` and `IExplorerHost.ShowSettings(string page)`:
+   the Explorer link opens the page with no row focused. The Design's links scroll to and focus a row. The R6 test checks
+   the page only.
+9. Does not block (look). `src/Nibbles.Ui/Controls/OptionRow.cs`: the said-over `code` lines wrap at the editor's
+   `OptionEditor` width while the pane has room, which splits "… = true" from "for *" (`settings-saving.png`). The "Reset
+   to default" link stands a button's padding right of the note's left edge (`settings-reset.png`).
+10. Does not block (code). `src/Nibbles.App/Terminals/TerminalsController.cs:54-57`: `FontSize { set => FollowSettings(); }`
+    is a write-only property that ignores its value. Make it a method (`EditorSizeChanged()`).
+    `TerminalHandle.cs:78`: `=>Dispatcher` is missing a space.
+11. Does not block. `src/Nibbles.App/Shell/MainWindow.axaml.cs:416-430`: once the close question is answered yes,
+    `closeAgreed` stays true. If the unsaved-changes question that follows is cancelled, the next close is not asked
+    again.
+12. Does not block (words in place). `src/Nibbles.Editor/FolderConventions.cs:73` writes "and {n} more", and
+    `SettingEditors.cs:15` writes "(not installed)". Both are words outside `SettingsWords`. They are kept as constants
+    the way `Dialogs` keeps its own, which is allowed for Ui but not stated for Editor.
+
+**Points asked and found sound:**
+- `Settings.Change` is the only way declared members are assigned in `src/Nibbles.App`. A grep for direct assignment and
+  for `Save()` found none outside `Settings.cs` (the old Theme migration) and `Declared.cs`. `ChooseTheme` uses `Set` and
+  `Announce` on purpose, so the same theme chosen again is applied again.
+- Changing the theme while Settings is open cannot leave the Font size row stale: Settings is modal, and Theme and Font
+  size are on different pages, whose rows are rebuilt when chosen.
+- The docs B touched (`passenger-decisions.md`, `look.md`, `architecture.md`, this ledger) have nothing mangled: LF in the
+  index, CRLF only in the working copy as `text=auto` gives, no literal `\n`.
+- Core `Preferences/` takes no Avalonia (`LayeringTests` passes).
+- New tokens are in both `Sizes`/`TextSizes` and `Tokens.axaml`.
+- No private names, paths or emails in the diff.
+
+**Not checked:**
+- The app run by hand (no `run` or `app_*` by brief).
+- The real double-click gesture on a real desktop (the headless platform's clicks are tested, finding 7).
+- Start with reopen off, end to end in the built app (`MainWindow.Start` is tested; `App` only calls it).
+- Linux and macOS.
+- Fonts listed from a real install.
+- A large folder's `.editorconfig` walk timing.
+- A picture of Passenger's Settings: judged against its code, which has no Reset link (decision 1 says so).
+
+**Fixed** (after the review, all twelve):
+
+1. Theme keeps a name no palette matches (`ChoiceSetting` `keepsUnknown`, set on Theme in `Declared`), so a name that differs
+   in case and a user theme that failed to load keep their name; `Themes.Find` falls back at use. Test:
+   `SettingsWindowTests.A_theme_name_that_differs_in_case_or_matches_no_palette_survives_load_and_a_later_save`.
+2. Ctrl+Shift+` is the "New Terminal" action (the chosen shell, `TerminalsController.NewChosen`); "New PowerShell Terminal"
+   and "New Git Bash Terminal" have no key. Test: `TerminalSettingsTests.The_New_Terminal_command_that_carries_the_key_opens_the_chosen_shell`
+   (skips where Git Bash is not installed).
+3. `ShowSettings` passes `Folder`; the `Owner as MainWindow` cast and `FolderShown` are gone; the walk is cancelled when
+   Settings closes. Test: `SettingsLinksTests.Closing_settings_cancels_the_walk_of_the_folder_and_says_nothing_after`.
+4. `MainWindow.Start` (the start path `App` now calls) chooses the folder and restores the tabs only where
+   `StartFolder.RestoresTabs` says (a bare start with reopen off shows the Welcome page). Tests:
+   `GeneralSettingsTests.A_start_that_does_not_reopen_shows_the_welcome_page_over_the_saved_tabs`,
+   `StartFolderTests.Only_a_bare_start_that_does_not_reopen_leaves_the_saved_tabs`.
+5. Diff tabs (inline and side by side) and the Find in Files preview take the whole `EditorLook` through `CodeEditors.Apply`
+   (`EditorLook.ForDiff` leaves the diff's own number column and keeps its lines level, so no wrap there); the hosts give
+   `Look`, not `FontSize`. Test: `DiffTests.The_diff_in_either_view_follows_the_editors_look`.
+6. `TerminalSettingsTests` reads `rig.Window.Held`.
+7. The double-click test makes two real clicks through the headless input (the second is a click count of 2) and the headless
+   platform does raise the gesture: `GeneralSettingsTests.With_one_click_off_a_double_click_opens_the_file` no longer raises
+   the event by hand.
+8. "Explorer Settings…" opens Explorer at `OpenOnOneClick`, focused: `GeneralSettingsTests.Explorer_options_open_settings_at_Explorer`.
+9. The said-over lines take the pane's width and the Reset link's words stand at the note's left edge (`OptionRow`);
+   `settings-saving` and `settings-reset` were retaken and looked at.
+10. `TerminalsController.FontSize` is gone (`FollowSettings()` is called); the space in `TerminalHandle` is added.
+11. `closeAgreed` is cleared when the unsaved-changes question is cancelled. Test:
+    `GeneralSettingsTests.Closing_stays_asked_after_the_unsaved_question_is_cancelled`.
+12. "and {n} more" is `SettingsWords.AndMore`, given to `FolderConventions.ReadAsync`; "(not installed)" is
+    `OptionWords.NotInstalled`, the Ui's own words.
+
+Also: A3's Q5 and Q6 are proved by `SettingsWindowTests.The_passwords_row_stands_on_General_and_the_wheel_zooms_by_default`;
+R4's "Delete without asking" greyed where nothing keeps what is deleted by
+`SettingsWindowTests.Delete_without_asking_is_greyed_with_its_reason_where_nothing_keeps_what_is_deleted` (it holds only
+the arm of the platform it runs on: on Windows the Recycle Bin keeps it, so the row is not greyed).
+
 ## Audit

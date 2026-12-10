@@ -39,7 +39,7 @@ internal sealed class FindInFilesPopup : PopupBox
     private const double LeastPreview = ListRow.Height * 3;
 
     private readonly string folder;
-    private readonly Func<double> fontSize;
+    private readonly Func<EditorLook> look;
     private readonly Action saveAll;
     private readonly TextBox query;
     private readonly TextBox replacement = SearchBox.InPopup("Replacement", "Replace with");
@@ -59,14 +59,14 @@ internal sealed class FindInFilesPopup : PopupBox
     public string Folder => folder;
 
     /// <param name="folder">The folder searched.</param>
-    /// <param name="fontSize">The editor's size, which the preview takes.</param>
+    /// <param name="look">What the settings say an editor looks like, which the preview takes.</param>
     /// <param name="saveAll">Saves the editors, so that what is searched is what is seen.</param>
     /// <param name="within">The folder's name in the title, where it is one inside the open folder.</param>
-    public FindInFilesPopup(string folder, Func<double> fontSize, Action saveAll, string? within = null)
+    public FindInFilesPopup(string folder, Func<EditorLook> look, Action saveAll, string? within = null)
         : base(Named(within, replacing: false), PopupFrame.Widest)
     {
         this.folder = folder;
-        this.fontSize = fontSize;
+        this.look = look;
         this.saveAll = saveAll;
         this.within = within;
         query = SearchBox.InPopup("Find in Files", "Text to find");
@@ -294,7 +294,9 @@ internal sealed class FindInFilesPopup : PopupBox
                 return;
             }
             // An editor of its own for each file, its highlighting the file's.
-            preview = CodeEditors.Create(fontSize());
+            EditorLook current = look();
+            preview = CodeEditors.Create(current.Size);
+            CodeEditors.Apply(preview, current);
             preview.IsReadOnly = true;
             preview.Focusable = false;
             preview.Document = new TextDocument(text);

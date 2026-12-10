@@ -1,4 +1,3 @@
-using System.Globalization;
 using Nibbles.Core.Files;
 using Nibbles.Core.Preferences;
 using Passenger.Text;
@@ -14,15 +13,16 @@ public static class FolderConventions
     public const int Most = 4;
 
     /// <summary>Reads the .editorconfig files in <paramref name="folder"/> and below it, and those above it, off the calling
-    /// thread, and says what they set over each of <paramref name="overs"/>.</summary>
+    /// thread, and says what they set over each of <paramref name="overs"/>. <paramref name="andMore"/> words the last line
+    /// where there are more than <see cref="Most"/> (given the number left out), for the words are the caller's.</summary>
     public static Task<IReadOnlyDictionary<EditorConfigOver, IReadOnlyList<string>>> ReadAsync(
-        string folder, IEnumerable<EditorConfigOver> overs, CancellationToken cancel = default)
+        string folder, IEnumerable<EditorConfigOver> overs, Func<int, string> andMore, CancellationToken cancel = default)
     {
         EditorConfigOver[] asked = [.. overs];
-        return Task.Run(() => Read(folder, asked, cancel), cancel);
+        return Task.Run(() => Read(folder, asked, andMore, cancel), cancel);
     }
 
-    private static IReadOnlyDictionary<EditorConfigOver, IReadOnlyList<string>> Read(string folder, EditorConfigOver[] overs, CancellationToken cancel)
+    private static IReadOnlyDictionary<EditorConfigOver, IReadOnlyList<string>> Read(string folder, EditorConfigOver[] overs, Func<int, string> andMore, CancellationToken cancel)
     {
         Dictionary<EditorConfigOver, IReadOnlyList<string>> said = [];
         if (!Directory.Exists(folder))
@@ -36,12 +36,12 @@ public static class FolderConventions
             List<string> lines = [.. read.Keys
                 .Where(k => over.Keys.Contains(k.Key, StringComparer.OrdinalIgnoreCase))
                 .Select(k => k.Said(folder))];
-            said[over] = Shortly(lines);
+            said[over] = Shortly(lines, andMore);
         }
         return said;
     }
 
-    private static IReadOnlyList<string> Shortly(List<string> lines) => lines.Count <= Most
+    private static IReadOnlyList<string> Shortly(List<string> lines, Func<int, string> andMore) => lines.Count <= Most
         ? lines
-        : [.. lines.Take(Most - 1), string.Create(CultureInfo.InvariantCulture, $"and {lines.Count - (Most - 1)} more")];
+        : [.. lines.Take(Most - 1), andMore(lines.Count - (Most - 1))];
 }

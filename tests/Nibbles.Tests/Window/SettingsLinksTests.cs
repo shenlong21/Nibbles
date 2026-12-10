@@ -49,7 +49,7 @@ public sealed class SettingsLinksTests
                 "root = true\n[*.a]\nindent_size = 1\n[*.b]\nindent_size = 2\n[*.c]\nindent_size = 3\n[*.d]\nindent_size = 4\n[*.e]\nindent_size = 5\n[*.f]\nindent_size = 6\n");
             EditorConfigOver over = new(["indent_size"]);
 
-            IReadOnlyDictionary<EditorConfigOver, IReadOnlyList<string>> said = await FolderConventions.ReadAsync(folder, [over]);
+            IReadOnlyDictionary<EditorConfigOver, IReadOnlyList<string>> said = await FolderConventions.ReadAsync(folder, [over], SettingsWords.AndMore);
 
             Assert.Equal(FolderConventions.Most, said[over].Count);
             Assert.Equal("./.editorconfig sets indent_size = 1 for *.a", said[over][0]);
@@ -59,6 +59,24 @@ public sealed class SettingsLinksTests
         {
             Directory.Delete(folder, true);
         }
+    });
+
+    [Fact]
+    public Task Closing_settings_cancels_the_walk_of_the_folder_and_says_nothing_after() => Headless.Run(async () =>
+    {
+        using Rig rig = Rig.Empty();
+        File.WriteAllText(rig.PathOf(".editorconfig"), "root = true\n[*]\ntrim_trailing_whitespace = true\n");
+        using CancellationTokenSource cancelled = new();
+        await cancelled.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            FolderConventions.ReadAsync(rig.PathOf(string.Empty), [new EditorConfigOver(["trim_trailing_whitespace"])], SettingsWords.AndMore, cancelled.Token));
+
+        // Settings closed at once, before the walk is said: it ends without an error.
+        rig.Window.ShowSettings(Pages.Saving);
+        await Headless.Until(() => rig.Window.OwnedWindows.Count == 1, "Settings to open");
+        ((SettingsWindow)rig.Window.OwnedWindows[0]).Close();
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
     });
 
     [Fact]

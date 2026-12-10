@@ -18,21 +18,26 @@ internal sealed class SideBySideView : Grid
     private IReadOnlyList<DiffLine?> after = [];
     private bool following;
 
-    public SideBySideView(string path, double fontSize)
+    public SideBySideView(string path, EditorLook look)
     {
         ColumnDefinitions = new ColumnDefinitions("*,Auto,*");
         RowDefinitions = new RowDefinitions("Auto,*");
-        left = Side(path, fontSize, 0, "Before", row => At(before, row)?.Before);
-        right = Side(path, fontSize, 2, "After", row => At(after, row)?.After);
+        left = Side(path, look, 0, "Before", row => At(before, row)?.Before);
+        right = Side(path, look, 2, "After", row => At(after, row)?.After);
         HairlineSplitter splitter = new() { ResizeDirection = GridResizeDirection.Columns, [ColumnProperty] = 1, [RowSpanProperty] = 2 };
         Children.Add(splitter);
         left.ScrollChanged += (_, _) => Follow(left, right);
         right.ScrollChanged += (_, _) => Follow(right, left);
     }
 
-    public double FontSize
+    /// <summary>What the settings say an editor looks like now.</summary>
+    public EditorLook Look
     {
-        set => left.FontSize = right.FontSize = value;
+        set
+        {
+            CodeEditors.Apply(left, value.ForDiff(left.ShowLineNumbers));
+            CodeEditors.Apply(right, value.ForDiff(right.ShowLineNumbers));
+        }
     }
 
     /// <summary>The line of the diff in the row the caret is on, of the side with the caret; null where there is none.</summary>
@@ -66,10 +71,11 @@ internal sealed class SideBySideView : Grid
             .Select(each => new Passenger.Text.ChangeMark(each.row, 1, mark))]);
     }
 
-    private CodeEditor Side(string path, double fontSize, int column, string title, Func<int, int?> number)
+    private CodeEditor Side(string path, EditorLook look, int column, string title, Func<int, int?> number)
     {
         TextBlock name = new() { Text = title, Margin = Insets.Flat, Classes = { StyleClasses.Muted, StyleClasses.Caption }, [ColumnProperty] = column };
-        CodeEditor editor = CodeEditors.Create(fontSize);
+        CodeEditor editor = CodeEditors.Create(look.Size);
+        CodeEditors.Apply(editor, look.ForDiff(editor.ShowLineNumbers));
         editor.IsReadOnly = true;
         editor.ChangeBackgrounds = true;
         editor.SetGutterColumns([new Numbers(number)], []);

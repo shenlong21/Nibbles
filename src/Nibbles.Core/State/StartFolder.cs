@@ -13,4 +13,8 @@ public static class StartFolder
             : given ?? (reopen && Directory.Exists(lastFolder) ? lastFolder! : fallback);
         return Directory.Exists(folder) ? folder : fallback;
     }
+
+    /// <summary>Whether the folder's saved tabs come back: where it was named, or the last folder is reopened. A bare start
+    /// that does not reopen opens the home folder on the Welcome page.</summary>
+    public static bool RestoresTabs(string? given, bool reopen) => given is not null || reopen;
 }

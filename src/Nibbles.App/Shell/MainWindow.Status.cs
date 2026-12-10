@@ -132,9 +132,6 @@ internal sealed partial class MainWindow
         menu.ShowAt(indentStatus);
     }
 
-    /// <summary>The folder open, which Settings reads the .editorconfig files of.</summary>
-    internal string FolderShown => Folder;
-
     private void ChooseEncoding()
     {
         if (Active is not { } tab)

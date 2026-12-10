@@ -135,6 +135,32 @@ public sealed class SettingsWindowTests
     });
 
     [Fact]
+    public Task Delete_without_asking_is_greyed_with_its_reason_where_nothing_keeps_what_is_deleted() => Headless.Run(async () =>
+    {
+        using Rig rig = Rig.Empty();
+        SettingsWindow window = await Opened(new Settings(), Pages.Explorer);
+        OptionRow row = window.Body.RowOf(Declared.DeleteUnasked)!;
+
+        // The Recycle Bin keeps it on Windows; elsewhere there is no one way, and the row says so.
+        Assert.Equal(!Nibbles.Core.Files.Trash.Keeps, row.IsOff);
+        if (row.IsOff)
+        {
+            Assert.Contains("nothing on this computer keeps what is deleted", row.Why.Text);
+        }
+        window.Close();
+    });
+
+    [Fact]
+    public Task The_passwords_row_stands_on_General_and_the_wheel_zooms_by_default() => Headless.Run(async () =>
+    {
+        using Rig rig = Rig.Empty();
+        SettingsWindow window = await Opened(new Settings(), Pages.General);
+        Assert.NotNull(window.Body.RowOf(Declared.PlainSecrets));
+        Assert.True(new Settings().WheelZoom);
+        window.Close();
+    });
+
+    [Fact]
     public Task A_change_is_in_force_and_kept_at_once() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "a\n");
@@ -325,6 +351,33 @@ public sealed class SettingsWindowTests
             Assert.Equal(TextSizes.EditorLeast, loaded.TerminalFontSize);
             Assert.Null(loaded.EditorFont);
             Assert.Null(loaded.InstallingUpdate);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+        await Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task A_theme_name_that_differs_in_case_or_matches_no_palette_survives_load_and_a_later_save() => Headless.Run(async () =>
+    {
+        string file = DataFolder.Of("settings.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        try
+        {
+            Themes.Load();
+            string other = Themes.Palettes.First(p => !string.Equals(p.Name, Themes.Default, StringComparison.Ordinal)).Name;
+            string differing = other.ToUpperInvariant();
+            File.WriteAllText(file, $$"""{"Theme":"{{differing}}"}""");
+            Assert.Equal(differing, Settings.Load().Theme);
+
+            // A user theme whose file failed to load this start: its name is kept, and a save of another setting keeps it.
+            File.WriteAllText(file, """{"Theme":"My Own Theme"}""");
+            Settings loaded = Settings.Load();
+            Assert.Equal("My Own Theme", loaded.Theme);
+            loaded.Change(Declared.TrimOnSave, !loaded.TrimOnSave);
+            Assert.Equal("My Own Theme", Settings.Load().Theme);
         }
         finally
         {

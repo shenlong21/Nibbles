@@ -10,7 +10,7 @@ namespace Nibbles.App.Shell;
 /// <summary>The window as find in files sees it (<see cref="ISearchHost"/>).</summary>
 internal sealed partial class MainWindow : ISearchHost
 {
-    double ISearchHost.FontSize => settings.EditorSize;
+    EditorLook ISearchHost.Look => Look();
 
     bool ISearchHost.KeepsFound => Themes.Current.Layout.FindInWindow;
 

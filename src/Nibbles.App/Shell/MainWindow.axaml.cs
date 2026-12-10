@@ -447,6 +447,8 @@ internal sealed partial class MainWindow : Window
         }
         else
         {
+            // Stayed: the next close is asked about from the start.
+            closeAgreed = false;
             updates.StayedOpen();
         }
     }

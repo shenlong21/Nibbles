@@ -203,7 +203,7 @@ internal sealed class HistoryController
             return;
         }
         DiffTab tab = host.OpenTabs.OfType<DiffTab>().FirstOrDefault(open => open.Version == key && Paths.Same(open.Path, path))
-            ?? Opened(new DiffTab(path, key, when, restore, host.FontSize));
+            ?? Opened(new DiffTab(path, key, when, restore, host.Look));
         string current = editor.Editor.Text;
         host.Show(tab);
         tab.Show(VersionDiff.Of(text, current), "The file is the same as this version.");

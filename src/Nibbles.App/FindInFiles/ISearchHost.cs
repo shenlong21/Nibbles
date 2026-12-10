@@ -8,8 +8,8 @@ namespace Nibbles.App.FindInFiles;
 /// <summary>What find in files asks of the window around it.</summary>
 internal interface ISearchHost
 {
-    /// <summary>The editor's size, which the preview takes.</summary>
-    double FontSize { get; }
+    /// <summary>What the settings say an editor looks like, which the preview takes.</summary>
+    EditorLook Look { get; }
 
     /// <summary>Whether what was searched is also kept in the Find window once a match is gone to.</summary>
     bool KeepsFound { get; }

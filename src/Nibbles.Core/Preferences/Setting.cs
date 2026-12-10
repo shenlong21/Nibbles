@@ -130,8 +130,9 @@ public sealed class NumberSetting<T> : Setting<T, double> where T : class, new()
 public sealed record SettingChoice(string Value, string Words);
 
 /// <summary>One of a list of values (the list is asked for each time, so Theme can list the palettes found); a value that
-/// is not in it goes back to the default.</summary>
-public sealed class ChoiceSetting<T>(string member, Func<T, string> get, Action<T, string> set, Func<IReadOnlyList<SettingChoice>> choices, SettingRow? row = null)
+/// is not in it goes back to the default, unless <paramref name="keepsUnknown"/> (a name that may belong to a list not
+/// found yet, such as a user theme that failed to load this start, is kept: whoever uses it falls back then).</summary>
+public sealed class ChoiceSetting<T>(string member, Func<T, string> get, Action<T, string> set, Func<IReadOnlyList<SettingChoice>> choices, SettingRow? row = null, bool keepsUnknown = false)
     : Setting<T, string>(member, get, set, row, null, null) where T : class, new()
 {
     public IReadOnlyList<SettingChoice> Choices() => choices();
@@ -139,7 +140,11 @@ public sealed class ChoiceSetting<T>(string member, Func<T, string> get, Action<
     public override void Clamp(T settings)
     {
         string? value = Value(settings);
-        if (value is null || !Choices().Any(c => string.Equals(c.Value, value, StringComparison.Ordinal)))
+        if (value is null)
+        {
+            Set(settings, Default);
+        }
+        else if (!keepsUnknown && !Choices().Any(c => string.Equals(c.Value, value, StringComparison.Ordinal)))
         {
             Set(settings, Default);
         }

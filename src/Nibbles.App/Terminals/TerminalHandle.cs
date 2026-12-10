@@ -75,5 +75,5 @@ internal sealed class TerminalHandle
         View.CopyOnSelection = look.CopyOnSelection;
     }
 
-    public void Focus() =>Dispatcher.UIThread.Post(() => View.Focus());
+    public void Focus() => Dispatcher.UIThread.Post(() => View.Focus());
 }

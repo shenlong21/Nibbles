@@ -29,6 +29,14 @@ public sealed class StartFolderTests : IDisposable
     }
 
     [Fact]
+    public void Only_a_bare_start_that_does_not_reopen_leaves_the_saved_tabs()
+    {
+        Assert.False(StartFolder.RestoresTabs(null, reopen: false));
+        Assert.True(StartFolder.RestoresTabs(null, reopen: true));
+        Assert.True(StartFolder.RestoresTabs("a-folder", reopen: false));
+    }
+
+    [Fact]
     public void A_folder_given_wins_over_the_last_whether_reopening_is_on_or_off()
     {
         string given = Folder("given");

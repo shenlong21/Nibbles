@@ -7,4 +7,9 @@ namespace Nibbles.Editor;
 /// <param name="LineNumbers">Whether the gutter shows line numbers.</param>
 /// <param name="WheelZoom">Whether Ctrl+wheel asks for another size rather than scrolling.</param>
 /// <param name="Wrap">Whether long lines wrap.</param>
-public sealed record EditorLook(double Size, double LineSpacing, bool Ligatures, bool LineNumbers, bool WheelZoom, bool Wrap);
+public sealed record EditorLook(double Size, double LineSpacing, bool Ligatures, bool LineNumbers, bool WheelZoom, bool Wrap)
+{
+    /// <summary>The look for a view that draws its own numbers and keeps its lines level (a diff): the gutter is left as the
+    /// view has it, and lines do not wrap.</summary>
+    public EditorLook ForDiff(bool lineNumbers) => this with { LineNumbers = lineNumbers, Wrap = false };
+}

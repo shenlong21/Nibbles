@@ -12,6 +12,9 @@ internal static class SettingsWords
     /// <summary>The About line at the foot: the name and the version.</summary>
     public static string About => $"Nibbles {Product.Version}";
 
+    /// <summary>The last of the .editorconfig lines said of a row, where there are more than it shows.</summary>
+    public static string AndMore(int count) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"and {count} more");
+
     /// <summary>The pages' names.</summary>
     public static class PageNames
     {

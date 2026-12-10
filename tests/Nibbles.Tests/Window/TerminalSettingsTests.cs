@@ -1,10 +1,8 @@
-using System.Reflection;
 using Avalonia;
 using Avalonia.Input;
 using Avalonia.Media;
 using Nibbles.App;
 using Nibbles.App.Preferences;
-using Nibbles.App.Shell;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Scripts;
 using Nibbles.Terminal;
@@ -18,8 +16,7 @@ namespace Nibbles.Tests.Window;
 /// editor's), the shape of its cursor and copying a selection.</summary>
 public sealed class TerminalSettingsTests
 {
-    private static Settings SettingsOf(Rig rig) =>
-        (Settings)typeof(MainWindow).GetField("settings", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(rig.Window)!;
+    private static Settings SettingsOf(Rig rig) => rig.Window.Held;
 
     private static async Task<TerminalView> Terminal(Rig rig, bool another = false)
     {
@@ -47,6 +44,24 @@ public sealed class TerminalSettingsTests
         Assert.Equal(Shells.Name(ShellType.GitBash), panel.Current!.Title);
         Assert.Equal(2, panel.Handles.Count());
         Assert.Contains(panel.Handles, handle => handle.Title == Shells.Name(ShellType.PowerShell));
+    });
+
+    [Fact]
+    public Task The_New_Terminal_command_that_carries_the_key_opens_the_chosen_shell() => Headless.Run(async () =>
+    {
+        if (Shells.Find(ShellType.GitBash) is null)
+        {
+            return;
+        }
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        SettingsOf(rig).Change(Declared.TerminalShell, nameof(ShellType.GitBash));
+        await rig.Press(PhysicalKey.P, RawInputModifiers.Control | RawInputModifiers.Shift);
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        await rig.Type("New Terminal");
+        await rig.Press(PhysicalKey.Enter);
+        await Headless.Until(() => rig.Find<TerminalView>() is { Bounds.Height: > 0 }, "the terminal to show");
+
+        Assert.Equal(Shells.Name(ShellType.GitBash), rig.Find<TerminalPanel>()!.Current!.Title);
     });
 
     [Fact]

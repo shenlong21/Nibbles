@@ -166,7 +166,7 @@ public sealed class PopupTests
         PopupBox box = new("Link", PopupFrame.Wide) { Body = empty };
         Layer(rig).Show(box);
         await Headless.Until(() => Open(rig) == box, "the popup");
-        Layer(rig).Show(new FindInFilesPopup(rig.PathOf(string.Empty), () => 12, () => { }));
+        Layer(rig).Show(new FindInFilesPopup(rig.PathOf(string.Empty), () => new EditorLook(12, 1, false, true, true, false), () => { }));
         await Headless.Until(() => Open(rig) is FindInFilesPopup, "Find in Files");
 
         rig.Window.TryFindResource(BrushKeys.Accent, rig.Window.ActualThemeVariant, out object? accent);

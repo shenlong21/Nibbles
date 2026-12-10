@@ -12,7 +12,7 @@ internal sealed partial class MainWindow : IHistoryHost
 
     EditorTab? IHistoryHost.Current => Active;
 
-    double IHistoryHost.FontSize => settings.EditorSize;
+    EditorLook IHistoryHost.Look => Look();
 
     IEnumerable<ITab> IHistoryHost.OpenTabs => tabBar.All;
 

@@ -250,10 +250,12 @@ internal sealed partial class MainWindow
             OverShell = true,
         };
 
-        public AppAction NewPowerShell { get; } = new("New PowerShell Terminal", Shortcuts.NewTerminal, () => w.terminal.New(ShellType.PowerShell))
+        public AppAction NewTerminal { get; } = new("New Terminal", Shortcuts.NewTerminal, () => w.terminal.NewChosen())
         {
             Heard = false,
         };
+
+        public AppAction NewPowerShell { get; } = new("New PowerShell Terminal", null, () => w.terminal.New(ShellType.PowerShell));
 
         public AppAction NewGitBash { get; } = new("New Git Bash Terminal", null, () => w.terminal.New(ShellType.GitBash));
 
@@ -406,7 +408,7 @@ internal sealed partial class MainWindow
             RunScript, MarkdownPreview, FormatJson, Back, Forward, GoToSymbol, FindUsages, GoToDefinition, RenameSymbol, FormatDocument,
             GoToFile, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewUntitled, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
             CopyPath, ShowInFileManager, TerminalHere,
-            SidePanel, MaximisePanel, HideAllPanels, ResetLayout, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,
+            SidePanel, MaximisePanel, HideAllPanels, ResetLayout, Terminal, Problems, NewTerminal, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,
             Commit, Fetch, Pull, Push, StashAll, PopStash, DiscardChange, FileHistory, NewBranch, Branches,
             Undo, Redo, Cut, Copy, Paste, SelectAll, Find, Replace, WordWrap, CommandPalette, NextTab, PreviousTab,
             QuickInfo, Complete, FoldAll, UnfoldAll, NewConnection,

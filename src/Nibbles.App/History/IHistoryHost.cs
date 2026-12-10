@@ -10,8 +10,8 @@ internal interface IHistoryHost
     /// <summary>The editor in front, if any.</summary>
     EditorTab? Current { get; }
 
-    /// <summary>The size a comparison's text takes.</summary>
-    double FontSize { get; }
+    /// <summary>What the settings say an editor looks like, which a comparison's text takes.</summary>
+    EditorLook Look { get; }
 
     /// <summary>The open tabs.</summary>
     IEnumerable<ITab> OpenTabs { get; }

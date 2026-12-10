@@ -25,7 +25,7 @@ internal sealed partial class MainWindow : IExplorerHost
 
     bool IExplorerHost.OpensOnOneClick => settings.OpenOnOneClick;
 
-    void IExplorerHost.ShowSettings(string page) => ShowSettings(page);
+    void IExplorerHost.ShowSettings(string page, Nibbles.Core.Preferences.Setting<Settings> row) => ShowSettings(page, row);
 
     IEnumerable<ITab> IExplorerHost.OpenTabs => tabBar.All;
 

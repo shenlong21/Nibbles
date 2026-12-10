@@ -11,9 +11,6 @@ namespace Nibbles.Ui;
 /// value there and says so through <c>changed</c>.</summary>
 public static class SettingEditors
 {
-    /// <summary>Said in the font list after a name that no installed family answers to.</summary>
-    private const string NotInstalled = "(not installed)";
-
     private static Task<IReadOnlyList<string>>? families;
 
     /// <summary>The editor of <paramref name="setting"/> showing its value in <paramref name="settings"/>; for a font setting,
@@ -155,7 +152,7 @@ public static class SettingEditors
         box.ItemTemplate = new FuncDataTemplate<FontChoice>((choice, _) => new TextBlock
         {
             Text = choice?.Shown,
-            FontFamily = choice?.Name is { } name && !choice.Shown.EndsWith(NotInstalled, StringComparison.Ordinal) ? new FontFamily(name) : FontFamily.Default,
+            FontFamily = choice?.Name is { } name && !choice.Shown.EndsWith(OptionWords.NotInstalled, StringComparison.Ordinal) ? new FontFamily(name) : FontFamily.Default,
             VerticalAlignment = VerticalAlignment.Center,
         });
         bool filling = false;
@@ -196,7 +193,7 @@ public static class SettingEditors
             if (at < 0)
             {
                 // A name kept but not listed (yet) stays, and says so once the installed ones are known.
-                choices.Insert(1, new(chosen, installed is null ? chosen! : $"{chosen} {NotInstalled}"));
+                choices.Insert(1, new(chosen, installed is null ? chosen! : $"{chosen} {OptionWords.NotInstalled}"));
                 at = 1;
             }
             filling = true;

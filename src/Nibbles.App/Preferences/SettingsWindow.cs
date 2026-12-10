@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Nibbles.App.Shell;
 using Nibbles.Core.Preferences;
 using Nibbles.Editor;
 
@@ -12,6 +11,7 @@ internal sealed class SettingsWindow : DialogWindow
 {
     private readonly OptionPages<Settings> body;
     private readonly string? folder;
+    private readonly CancellationTokenSource walking = new();
 
     /// <summary>Settings, opened on <paramref name="page"/> (the first where none is named), at the row of
     /// <paramref name="setting"/> where one is.</summary>
@@ -31,22 +31,30 @@ internal sealed class SettingsWindow : DialogWindow
             }
             Passenger.Core.UnawaitedWork.Observe(SayWhatTheFolderSets());
         };
+        Closed += (_, _) => walking.Cancel();
     }
 
     /// <summary>Reads what the open folder's .editorconfig files set, off the window's thread, and says it under the rows
     /// that name those keys. The window is already shown: a slow walk only delays the lines.</summary>
     private async Task SayWhatTheFolderSets()
     {
-        string? where = folder ?? (Owner as MainWindow)?.FolderShown;
-        if (where is null)
+        if (folder is null)
         {
             return;
         }
         EditorConfigOver[] overs = [.. Declared.All.WithRows.Select(s => s.Row!.Over).OfType<EditorConfigOver>()];
-        IReadOnlyDictionary<EditorConfigOver, IReadOnlyList<string>> said = await FolderConventions.ReadAsync(where, overs);
-        foreach ((EditorConfigOver over, IReadOnlyList<string> lines) in said)
+        try
         {
-            body.SayOver(over, lines);
+            IReadOnlyDictionary<EditorConfigOver, IReadOnlyList<string>> said =
+                await FolderConventions.ReadAsync(folder, overs, SettingsWords.AndMore, walking.Token);
+            foreach ((EditorConfigOver over, IReadOnlyList<string> lines) in said)
+            {
+                body.SayOver(over, lines);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Settings was closed before the walk ended: there is nothing left to say it to.
         }
     }
 

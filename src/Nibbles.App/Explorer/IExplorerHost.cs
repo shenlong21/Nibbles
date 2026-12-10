@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Nibbles.Core.Preferences;
 using Nibbles.Editor;
 
 namespace Nibbles.App.Explorer;
@@ -20,8 +21,8 @@ internal interface IExplorerHost
     /// a double click or Enter opens it.</summary>
     bool OpensOnOneClick { get; }
 
-    /// <summary>Opens Settings on a page.</summary>
-    void ShowSettings(string page);
+    /// <summary>Opens Settings on a page, at a row.</summary>
+    void ShowSettings(string page, Setting<Settings> row);
 
     /// <summary>Every open tab.</summary>
     IEnumerable<ITab> OpenTabs { get; }

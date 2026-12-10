@@ -34,6 +34,7 @@ internal sealed class DiffTab : ITab
     public bool Pinned { get; set; }
 
     private SideBySideView? sides;
+    private EditorLook look;
 
     /// <summary>Raised when the person changes between the inline view and the two columns.</summary>
     public event Action<bool>? SideBySideChosen;
@@ -51,7 +52,7 @@ internal sealed class DiffTab : ITab
             Save();
             if (value)
             {
-                sides = new SideBySideView(Path, editor.FontSize);
+                sides = new SideBySideView(Path, look);
                 host.Children.Remove(editor);
                 host.Children.Add(sides);
                 sides.Show(lines, whenEmpty);
@@ -79,8 +80,8 @@ internal sealed class DiffTab : ITab
         : sides.Current is { } line ? lines.IndexOf(line) : -1;
 
     /// <summary>An earlier version of a file beside it as it is now, from Local History; read only, with a way back.</summary>
-    public DiffTab(string path, string version, string when, Action restore, double fontSize)
-        : this(path, new GitChange(path, 'M'), staged: false, fontSize, version: version)
+    public DiffTab(string path, string version, string when, Action restore, EditorLook look)
+        : this(path, new GitChange(path, 'M'), staged: false, look, version: version)
     {
         this.when = when;
         this.restore = restore;
@@ -99,15 +100,17 @@ internal sealed class DiffTab : ITab
     /// <summary>The Local History version this compares with, or null for a change of Git's.</summary>
     public string? Version { get; }
 
-    public DiffTab(string path, GitChange change, bool staged, double fontSize, GitStash? stash = null, string? version = null, GitCommit? commit = null)
+    public DiffTab(string path, GitChange change, bool staged, EditorLook look, GitStash? stash = null, string? version = null, GitCommit? commit = null)
     {
+        this.look = look;
         Commit = commit;
         Version = version;
         Stash = stash;
         Path = path;
         Change = change;
         Staged = staged;
-        editor = CodeEditors.Create(fontSize);
+        editor = CodeEditors.Create(look.Size);
+        CodeEditors.Apply(editor, look.ForDiff(editor.ShowLineNumbers));
         editor.IsReadOnly = !CanEdit;
         editor.ChangeBackgrounds = true;
         editor.SetGutterColumns([new Numbers(this)], []);
@@ -230,12 +233,14 @@ internal sealed class DiffTab : ITab
 
     public Control View => host;
 
-    public double FontSize
+    /// <summary>What the settings say an editor looks like now: both views of the diff follow it.</summary>
+    public EditorLook Look
     {
         set
         {
-            editor.FontSize = value;
-            sides?.FontSize = value;
+            look = value;
+            CodeEditors.Apply(editor, value.ForDiff(editor.ShowLineNumbers));
+            sides?.Look = value;
         }
     }
 
