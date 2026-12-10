@@ -16,6 +16,13 @@ internal interface IExplorerHost
     /// Setting it keeps the choice.</summary>
     bool FollowsEditor { get; set; }
 
+    /// <summary>Whether one click on a file's row opens it (Open a file with one click); off, a click only chooses the row and
+    /// a double click or Enter opens it.</summary>
+    bool OpensOnOneClick { get; }
+
+    /// <summary>Opens Settings on a page.</summary>
+    void ShowSettings(string page);
+
     /// <summary>Every open tab.</summary>
     IEnumerable<ITab> OpenTabs { get; }
 

@@ -37,16 +37,12 @@ internal sealed class App : Application
             };
 
             // "nibbles <folder>" opens the folder; "nibbles <file>" opens its folder and the file; "nibbles" alone
-            // opens the folder last left.
+            // opens the folder last left while "Reopen the last folder" holds, else the home folder, with the Welcome page.
             Session session = Session.Load(MainWindow.SessionFile);
             string? given = desktop.Args is [var first, ..] ? Path.GetFullPath(first) : null;
             bool isFile = given is not null && File.Exists(given);
-            string folder = isFile ? Path.GetDirectoryName(given)!
-                : given ?? (Directory.Exists(session.LastFolder) ? session.LastFolder! : Environment.CurrentDirectory);
-            if (!Directory.Exists(folder))
-            {
-                folder = Environment.CurrentDirectory;
-            }
+            string folder = StartFolder.Choose(given, isFile, session.LastFolder, settings.ReopenLastFolder,
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
             MainWindow window = new(settings, folder);
             window.Restore(session);
             if (isFile)
