@@ -14,8 +14,13 @@ explorer's. A new one follows this; a change to the look is made in the shared p
 
 ## Rules
 
-1. The view is a `PanelView`. The dock refuses a side window whose view is not one.
+1. The view is a `PanelView`. The dock refuses a view that is neither that nor a `BottomView`. Either kind can stand in any
+   of the six places (Options, Move to): a `PanelView` at the foot is under its pane's header, as at a side.
 2. A view makes no header, title or Hide of its own. Buttons that act on the whole window are given as `HeaderActions`.
+   What the window adds to its Options menu (⋮, or a right click on its stripe button) is `ToolWindow.Options`: its own items
+   only (the Explorer's Always Select Opened File, Source Control's Pull, Push, Fetch and Stash Changes…). The dock adds
+   Move to, Maximize or Restore Size, Reset Layout and Hide. A window makes no ⋮ button of its own
+   (`ToolWindowRulesTests.OneMenuButtonForEveryWindow`).
 3. A filter or a form goes in `AddBar`. A bar with nothing to do (a filter over no items) is hidden.
 4. A list has the class `rows` (`StyleClasses.Rows`). Its rows are chosen, hovered and marked by that style alone: a
    wash with the theme's row corners (`RowCorner`), inset from the list's sides by `RowInset`, the `ChosenMark` inside the
@@ -36,7 +41,9 @@ explorer's. A new one follows this; a change to the look is made in the shared p
 
 Problems, the terminal, and any window after them there.
 
-1. The view is a `BottomView`. The dock refuses a bottom window whose view is not one.
+1. The view is a `BottomView`; it brings its own header (`BottomView.Header`), which the dock answers for (Options, a double
+   click). In a side, it stands under a pane whose own header is hidden; its bar's parts are cut short at its buttons where
+   the room is too little.
 2. Its one bar is made by `AddBar`: the title, the window's own parts (tabs are `PanelTabs`), its filters and buttons at
    the end, then Hide, over a hairline. It makes no title or Hide of its own.
 3. The view stands on a tool window's ground. Content with a ground of its own (a terminal) paints it under the bar only.

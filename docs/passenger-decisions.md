@@ -161,11 +161,28 @@ runs; a copy that is not installed only says a newer one is out. Different:
   `stark`, `glass`) and fix only the colours that differ from what is worked out.
 - **Tool windows by name** are names written down the stripes. Passenger removes the stripes and puts tabs at the foot of
   each place.
-- **A layout's places hold while its theme does,** since Nibbles has no way to drag a window. Passenger keeps the user's
-  own arrangement over a theme's. Open windows and sizes are taken once, as the theme is chosen.
+- **A layout's places hold while its theme does, and the person's moves stand over every theme** (2026-12-10, as
+  Passenger): a window moved with Move to stays where it was put when another theme is chosen and at the next start, until
+  Reset Layout. Open windows and sizes are taken once, as the theme is chosen.
 - **Left out:** the windows Nibbles does not have (build, run, debug, tests, bookmarks), `closedWindows` (our windows
   have no close apart from hiding), a picture's `tint` (none of the built-in themes uses one), and Reef, which is a colour
   scheme for code and not a theme of the window.
+
+### Tool windows (2026-12-10)
+
+- **Move to is the only way to place a window** (decision 14 stands): no dragging, no float, no View Mode (Dock, Float,
+  Window, Editor Tab). Options has the window's own items, Move to, Maximize or Restore Size, Reset Layout and Hide;
+  Passenger's Dock, Auto Hide and Close are not here (a window only hides).
+- **One window a place.** A window moved to a place that is taken takes it, and the other is put away, keeping its stripe
+  button. Passenger puts several windows in a place with tabs at its foot; that is a later piece.
+- **Any window in any of the six places,** a side's `PanelView` at the foot and a bottom `BottomView` at a side. A side window at
+  the foot is under its pane's header; a bottom window brings its own.
+- **Sizes belong to the area,** as Passenger's (the left side's width, the right's, the bottom panel's height), not to the
+  window: a moved window shows at its new area's size.
+- **Maximize any place:** a side as wide as the editor's share allows, the bottom as tall, from Options, the double click on a
+  header, or the menu's Maximize Tool Window. The size from before is held and never kept in the session.
+- **Reset Layout** (Passenger: Restore Default Layout, Shift+F12) brings back the theme's places, sizes and open windows. It
+  has no key here, and sits after Maximize in Options.
 
 ## Proposed order
 

@@ -30,7 +30,7 @@ The chosen row (A1, "the rounded borders")
 The Explorer follows the file in front (A1, "explorer active file")
 
 - [x] R4 When a file's tab comes to the front (opened, clicked, Ctrl+Tab, Back), the Explorer opens its folders, chooses its row and scrolls it into view, without taking the keys from the editor. (A1) — evidence: ExplorerFollowTests.A_file_opened_is_chosen_with_its_folders_open_and_in_view_while_the_editor_keeps_the_keys, ExplorerFollowTests.A_tab_clicked_Ctrl_Tab_and_Back_each_choose_the_files_row, ExplorerFollowTests.A_file_outside_the_folder_and_a_filter_with_words_leave_the_tree_as_it_was, picture explorer-follows (cb4fb25)
-- [ ] R5 A setting, Always Select Opened File, on by default, turns it off, as Passenger's does. (A1) — in Settings: ExplorerFollowTests.With_the_setting_off_the_tree_is_left_and_Locate_still_works, ExplorerFollowTests.The_setting_is_on_at_first_and_its_check_box_flips_and_keeps_it (cb4fb25); the Explorer's Options item comes with G3
+- [x] R5 A setting, Always Select Opened File, on by default, turns it off, as Passenger's does. (A1) — in Settings: ExplorerFollowTests.With_the_setting_off_the_tree_is_left_and_Locate_still_works, ExplorerFollowTests.The_setting_is_on_at_first_and_its_check_box_flips_and_keeps_it (cb4fb25); the Explorer's Options item: ExplorerFollowTests.The_Explorers_Options_item_flips_the_setting_and_shows_it_ticked (G3)
 
 Scrollbars (A2)
 
@@ -39,16 +39,16 @@ Scrollbars (A2)
 
 A tool window's Options (A1, "every panel have the move to")
 
-- [ ] R8 Every tool window's header has a ⋮ Options button, after its own buttons and before Hide; a right click on its stripe button opens the same menu. (A1)
-- [ ] R9 Options holds the window's own items, then Move to (the six places: Left Top, Left Bottom, Right Top, Right Bottom, Bottom Left, Bottom Right, the one it is in ticked), Maximize or Restore Size, and Hide. (A1)
-- [ ] R10 Move to puts the window and its stripe button in that place at once, and the window keeps its size there. (A1)
-- [ ] R11 Where a window was moved is kept across restarts and over the theme's layout; Options has Reset Layout, which brings back the theme's places. (A1)
-- [ ] R12 A double click on a tool window's header maximizes it; another restores it. Any place can be maximized, not only the bottom one. (A2)
-- [ ] R13 Source Control's ··· menu becomes this Options menu (one kind of menu button for every window). (A1)
+- [x] R8 Every tool window's header has a ⋮ Options button, after its own buttons and before Hide; a right click on its stripe button opens the same menu. (A1) — evidence: ToolWindowOptionsTests.Every_header_has_its_own_buttons_then_Options_then_Hide_and_the_stripe_button_opens_the_same_menu (all eight windows), pictures options-explorer-dark/light
+- [x] R9 Options holds the window's own items, then Move to (the six places: Left Top, Left Bottom, Right Top, Right Bottom, Bottom Left, Bottom Right, the one it is in ticked), Maximize or Restore Size, and Hide. (A1) — evidence: ToolWindowOptionsTests.Options_holds_the_windows_own_items_then_Move_to_Maximize_Reset_Layout_and_Hide (items in order, the six places with the current one ticked, Maximize becomes Restore Size, greyed while the window is away, Hide)
+- [x] R10 Move to puts the window and its stripe button in that place at once, and the window keeps its size there. (A1) — evidence: ToolWindowOptionsTests.Move_to_puts_the_window_and_its_button_in_the_place_and_keeps_the_sizes, ToolWindowOptionsTests.A_window_moved_to_a_place_that_is_taken_takes_it_and_the_other_keeps_its_button, pictures moved-explorer-right, moved-problems-left
+- [x] R11 Where a window was moved is kept across restarts and over the theme's layout; Options has Reset Layout, which brings back the theme's places. (A1) — evidence: ToolArrangementTests (all), SessionTests.WhereTheWindowsWereMovedIsKeptByNameAndComesBack, ToolWindowOptionsTests.Where_a_window_was_moved_is_kept_over_a_restart_and_a_theme_until_Reset_Layout (restart through the saved session, another theme, Reset Layout from the menu)
+- [x] R12 A double click on a tool window's header maximizes it; another restores it. Any place can be maximized, not only the bottom one. (A2) — evidence: ToolWindowOptionsTests.A_double_click_on_a_header_maximizes_its_area_and_another_restores_it_in_any_place (left, right and bottom; the size kept is the one from before), picture maximized-explorer
+- [x] R13 Source Control's ··· menu becomes this Options menu (one kind of menu button for every window). (A1) — evidence: ToolWindowOptionsTests.Source_Controls_menu_is_its_Options_with_Pull_Push_Fetch_and_Stash, Source_Control_has_nothing_of_its_own_in_Options_without_a_repository, ToolWindowRulesTests.OneMenuButtonForEveryWindow, picture options-source-control
 
 The window that has the keys (A2)
 
-- [ ] R14 The tool window that holds the keys shows Passenger's chosen mark on its header; moving the keys to the editor or another window moves the mark. (A2)
+- [x] R14 The tool window that holds the keys shows Passenger's chosen mark on its header; moving the keys to the editor or another window moves the mark. (A2) — evidence: ToolWindowOptionsTests.The_window_that_has_the_keys_shows_the_mark_on_its_header_and_no_other_does (the Explorer, none for the editor, Problems, the terminal), pictures focus-mark-explorer, focus-mark-problems, focus-mark-terminal (the tree itself takes no focus in the headless window, so the Explorer is tested with its filter box)
 
 For every item: a window test and a picture beside Passenger's, in the Passenger theme dark and light.
 
