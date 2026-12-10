@@ -1,6 +1,6 @@
 # Passenger's window parts: rows, following, scrollbars, tool window options
 
-status: refining
+status: approved
 branch: feature/passenger-window-parts
 
 ## Asks
@@ -13,10 +13,11 @@ The owner's words, as said, dated. Only ever added to.
   diff those, all of those."
 - A2 (2026-12-10) "okay, lets go with the next task." (after 0.1.2: the differences from Passenger, `docs/passenger-diff.md`,
   its "What to do first" 1 to 5)
+- A3 (2026-12-10) "Yes, approve" (the requirement, with the recommended answers to Q1 to Q5)
 
 ## Requirement
 
-Approved by the owner: not yet
+Approved by the owner: 2026-12-10 ("Yes, approve"), with the recommended answer to each question
 
 The chosen row (A1, "the rounded borders")
 
@@ -53,16 +54,16 @@ For every item: a window test and a picture beside Passenger's, in the Passenger
 
 - Q1 Is this the right first piece: the five window items above, then the popups, title bar and status bar
   (`passenger-diff.md`, "What to do first" 6 and 7) as the next ledger, then the feature list's short list
-  (`passenger-features.md`)? — recommendation: yes; these five are seen on every screen and are each small. — answer:
+  (`passenger-features.md`)? — recommendation: yes; these five are seen on every screen and are each small. — answer: yes (owner, 2026-12-10)
 - Q2 Dragging a window, floating it, or opening it as its own window or an editor tab (Passenger's View Mode): still not
-  (decision 14), Move to only? — recommendation: Move to only; decision 14 stands. — answer:
+  (decision 14), Move to only? — recommendation: Move to only; decision 14 stands. — answer: Move to only (owner, 2026-12-10)
 - Q3 Is a moved window kept over every theme (R11), or does each theme keep its own arrangement? — recommendation: one
-  arrangement over every theme, as Passenger does, with Reset Layout to go back to the theme's. — answer:
+  arrangement over every theme, as Passenger does, with Reset Layout to go back to the theme's. — answer: one arrangement over every theme, with Reset Layout (owner, 2026-12-10)
 - Q4 Does Always Select Opened File go in Settings, in the Explorer's Options menu, or both? — recommendation: both, as
-  Passenger has it; the Explorer's Locate button stays for when the setting is off. — answer:
+  Passenger has it; the Explorer's Locate button stays for when the setting is off. — answer: both, Locate kept (owner, 2026-12-10)
 - Q5 Several windows in one place with tabs at its foot (Passenger has it; Nibbles shows one at a time): now, or later?
   — recommendation: later, its own ledger; Move to works without it (a window moved to a taken place takes it, and the
-  stripe switches between them as now). — answer:
+  stripe switches between them as now). — answer: later, its own ledger (owner, 2026-12-10)
 
 ## Design
 
