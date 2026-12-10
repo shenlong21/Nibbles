@@ -126,10 +126,13 @@ internal sealed class HistoryController
             ReadCommits();
             return;
         }
+        if (!settings.KeepHistory)
+        {
+            view.Show([], "Local history is off.", SettingsWords.Links.LocalHistory, () => host.ShowSettings(Pages.General, Declared.KeepHistory));
+            return;
+        }
         view.Show(listed is null ? [] : history.Of(listed),
-            !settings.KeepHistory ? "Local history is off. Turn it on in Settings."
-            : listed is null ? "Open a file to see its earlier versions."
-            : "No earlier versions yet.");
+            listed is null ? "Open a file to see its earlier versions." : "No earlier versions yet.");
     }
 
     private async void ReadCommits()

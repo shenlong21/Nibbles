@@ -1,5 +1,7 @@
 using Avalonia.Controls;
+using Nibbles.App.Shell;
 using Nibbles.Core.Preferences;
+using Nibbles.Editor;
 
 namespace Nibbles.App.Preferences;
 
@@ -9,19 +11,42 @@ namespace Nibbles.App.Preferences;
 internal sealed class SettingsWindow : DialogWindow
 {
     private readonly OptionPages<Settings> body;
+    private readonly string? folder;
 
     /// <summary>Settings, opened on <paramref name="page"/> (the first where none is named), at the row of
     /// <paramref name="setting"/> where one is.</summary>
-    public SettingsWindow(Settings settings, string? page = null, Setting<Settings>? setting = null)
+    public SettingsWindow(Settings settings, string? page = null, Setting<Settings>? setting = null, string? folder = null)
         : base(SettingsWords.Title, PopupFrame.Widest, Sizes.DialogTall)
     {
+        this.folder = folder;
         body = new OptionPages<Settings>(Pages.Tree, Declared.All, settings) { CarriedFont = Themes.CarriedCodeFont };
         body.Changed += settings.Announce;
         TextBlock about = new() { Text = SettingsWords.About, Classes = { StyleClasses.Caption, StyleClasses.Muted } };
         Content = Dialogs.WithFooter(body, about, Buttons.Of(SettingsWords.Close, Close));
-        if (page is not null)
+        Opened += (_, _) =>
         {
-            Opened += (_, _) => body.Show(page, setting);
+            if (page is not null)
+            {
+                body.Show(page, setting);
+            }
+            _ = SayWhatTheFolderSets();
+        };
+    }
+
+    /// <summary>Reads what the open folder's .editorconfig files set, off the window's thread, and says it under the rows
+    /// that name those keys. The window is already shown: a slow walk only delays the lines.</summary>
+    private async Task SayWhatTheFolderSets()
+    {
+        string? where = folder ?? (Owner as MainWindow)?.FolderShown;
+        if (where is null)
+        {
+            return;
+        }
+        EditorConfigOver[] overs = [.. Declared.All.WithRows.Select(s => s.Row!.Over).OfType<EditorConfigOver>()];
+        IReadOnlyDictionary<EditorConfigOver, IReadOnlyList<string>> said = await FolderConventions.ReadAsync(where, overs);
+        foreach ((EditorConfigOver over, IReadOnlyList<string> lines) in said)
+        {
+            body.SayOver(over, lines);
         }
     }
 

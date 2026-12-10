@@ -24,6 +24,8 @@ internal sealed partial class MainWindow : IHistoryHost
         return Active is { } tab && Paths.Same(tab.Path, path) ? tab : null;
     }
 
+    void IHistoryHost.ShowSettings(string page, Nibbles.Core.Preferences.Setting<Settings> row) => ShowSettings(page, row);
+
     void IHistoryHost.Say(string text) => StatusBar.Said = text;
 
     Git? IHistoryHost.Repository => scm.Repository;

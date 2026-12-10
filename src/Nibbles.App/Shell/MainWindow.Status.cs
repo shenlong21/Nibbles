@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Nibbles.App.Preferences;
 using Nibbles.Core.Files;
 using Nibbles.Core.Text;
 using Nibbles.Editor;
@@ -126,8 +127,13 @@ internal sealed partial class MainWindow
                 ShowDocument();
             }, enabled: !tab.Editor.IsReadOnly));
         }
+        menu.Items.Add(new Separator());
+        menu.Items.Add(ListMenus.Item(SettingsWords.Links.Indentation, () => ShowSettings(Pages.Saving)));
         menu.ShowAt(indentStatus);
     }
+
+    /// <summary>The folder open, which Settings reads the .editorconfig files of.</summary>
+    internal string FolderShown => Folder;
 
     private void ChooseEncoding()
     {
