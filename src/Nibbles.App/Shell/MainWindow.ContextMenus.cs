@@ -8,7 +8,6 @@ using Avalonia.Interactivity;
 using Nibbles.App.SourceControl;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Files;
-using Nibbles.Core.Scripts;
 using Nibbles.Editor;
 using Passenger.Editor;
 
@@ -128,7 +127,7 @@ internal sealed partial class MainWindow
     {
         if ((Directory.Exists(path) ? path : Path.GetDirectoryName(path)) is { } folder && Directory.Exists(folder))
         {
-            terminal.New(ShellType.PowerShell, folder);
+            terminal.New(((ITerminalsHost)this).Shell, folder);
         }
         else
         {
