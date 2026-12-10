@@ -94,6 +94,26 @@ public sealed class ExplorerFollowTests
     });
 
     [Fact]
+    public Task The_Explorers_Options_item_flips_the_setting_and_shows_it_ticked() => Harness.Three(async rig =>
+    {
+        await Tool.Open(rig, "explorer");
+        Assert.True(Tool.Item(rig, "Always Select Opened File")!.IsChecked);
+        await rig.Click(Tool.Item(rig, "Always Select Opened File")!);
+        await Headless.Until(() => !Settings.Load().AlwaysSelectOpenedFile, "the setting turned off from the menu");
+
+        rig.Window.OpenFile(rig.PathOf("a.txt"));
+        await Headless.Until(() => rig.Text == "a\n", "a.txt in front");
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        Assert.NotEqual(rig.PathOf("a.txt"), Chosen(rig));
+
+        await Tool.Open(rig, "explorer");
+        Assert.False(Tool.Item(rig, "Always Select Opened File")!.IsChecked);
+        // Turned on again, it follows at once.
+        await rig.Click(Tool.Item(rig, "Always Select Opened File")!);
+        await Headless.Until(() => Chosen(rig) == rig.PathOf("a.txt") && Settings.Load().AlwaysSelectOpenedFile, "the setting on again, following");
+    });
+
+    [Fact]
     public Task The_setting_is_on_at_first_and_its_check_box_flips_and_keeps_it() => Headless.Run(async () =>
     {
         using Rig rig = Rig.Empty();

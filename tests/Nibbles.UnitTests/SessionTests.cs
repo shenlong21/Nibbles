@@ -1,6 +1,7 @@
 using Xunit;
 using Nibbles.Core.Files;
 using Nibbles.Core.State;
+using Nibbles.Core.Theming;
 
 namespace Nibbles.UnitTests;
 
@@ -30,6 +31,30 @@ public sealed class SessionTests : IDisposable
         // The same folder with a separator at its end, and in other letters where the file system ignores case.
         Assert.Equal(new OpenTab(file, 12, true), Assert.Single(back.For(one + Path.DirectorySeparatorChar)!.Tabs));
         Assert.Equal(Paths.IgnoreCase, back.For(one.ToUpperInvariant()) is not null);
+    }
+
+    [Fact]
+    public void WhereTheWindowsWereMovedIsKeptByNameAndComesBack()
+    {
+        Session session = new()
+        {
+            Layout = new WindowLayout(Moved: new Dictionary<string, ToolSpot> { ["explorer"] = ToolSpot.BottomRight, ["later"] = ToolSpot.LeftBottom }),
+        };
+        session.Save(File_);
+
+        Assert.Contains("\"explorer\":\"BottomRight\"", File.ReadAllText(File_));
+        Dictionary<string, ToolSpot> back = new(Session.Load(File_).Layout.Moved!);
+        Assert.Equal(ToolSpot.BottomRight, back["explorer"]);
+        Assert.Equal(ToolSpot.LeftBottom, back["later"]);
+    }
+
+    [Fact]
+    public void ASessionKeptBeforeMovesWereKeptHasNone()
+    {
+        string old = Path.Combine(folder, "old.json");
+        File.WriteAllText(old, "{\"Layout\":{\"Width\":900,\"SideShown\":true}}");
+
+        Assert.Null(Session.Load(old).Layout.Moved);
     }
 
     [Fact]

@@ -36,12 +36,13 @@ internal sealed class Rig : IDisposable
     public MainWindow Window { get; private set; }
 
     /// <summary>Closes the window and opens another on the same folder, as quitting and starting again does.</summary>
-    public async Task Reopen()
+    public async Task Reopen(bool keepSession = false)
     {
         Window.Close();
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
         Window = Show();
-        Window.Restore(new Nibbles.Core.State.Session());
+        // What the window kept as it closed, as a start brings it back; else a start with nothing kept.
+        Window.Restore(keepSession ? Nibbles.Core.State.Session.Load(MainWindow.SessionFile) : new Nibbles.Core.State.Session());
         await Headless.Pass(TimeSpan.FromMilliseconds(200));
     }
 
@@ -108,6 +109,28 @@ internal sealed class Rig : IDisposable
         Window.MouseDown(at, MouseButton.Left);
         Window.MouseUp(at, MouseButton.Left);
         await Headless.Pass(TimeSpan.FromMilliseconds(50));
+    }
+
+    /// <summary>A double click in a control's middle, or at a point of it.</summary>
+    public async Task DoubleClick(Control control, Point? at = null)
+    {
+        Point point = at ?? Of(control).Center;
+        Window.MouseMove(point);
+        Window.MouseDown(point, MouseButton.Left);
+        Window.MouseUp(point, MouseButton.Left);
+        Window.MouseDown(point, MouseButton.Left);
+        Window.MouseUp(point, MouseButton.Left);
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+    }
+
+    /// <summary>A right click in a control's middle.</summary>
+    public async Task RightClick(Control control)
+    {
+        Point at = Of(control).Center;
+        Window.MouseMove(at);
+        Window.MouseDown(at, MouseButton.Right);
+        Window.MouseUp(at, MouseButton.Right);
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
     }
 
     /// <summary>The first shown control of a kind, if any.</summary>

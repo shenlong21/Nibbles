@@ -7,15 +7,11 @@ using Nibbles.Core.SourceControl;
 namespace Nibbles.App.SourceControl;
 
 /// <summary>The source control view, as Passenger's Commit window: two tabs, Changes (<see cref="ChangesPage"/>) and Stashes
-/// (<see cref="StashesPage"/>), each with its buttons beside the tabs, and what the last operation said over them. The menu of
-/// Pull, Push, Fetch and Stash is <see cref="Actions"/>, for the header above. It runs one operation at a time and raises what
-/// the window does for it.</summary>
+/// (<see cref="StashesPage"/>), each with its buttons beside the tabs, and what the last operation said over them. Pull, Push,
+/// Fetch and Stash are its items in the window's Options menu (<see cref="OptionItems"/>). It runs one operation at a time and
+/// raises what the window does for it.</summary>
 internal sealed class GitPanel : PanelView
 {
-    /// <summary>The menu's dots, turned to lie along the row.</summary>
-    private const double AlongAngle = 90;
-
-    private readonly Button more = ToolButtons.Of(IconKeys.More, "More actions");
     private readonly SelectableTextBlock report = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Caption } };
     private readonly PanelTabs tabs = new();
     private readonly ToggleButton changesTab;
@@ -42,16 +38,8 @@ internal sealed class GitPanel : PanelView
         Children.Add(new Panel { Children = { changes, stashes, none } });
 
         tabs.Chosen += _ => ShowTab();
-        more.Click += (_, _) => ShowMore();
-        if (more.Content is PathIcon dots)
-        {
-            dots.RenderTransform = new RotateTransform(AlongAngle);
-        }
         Update(null, null, []);
     }
-
-    /// <summary>The menu of Pull, Push, Fetch and Stash, for the header above this panel.</summary>
-    public Control Actions => more;
 
     /// <summary>Raised to open a change's diff, with whether it is the staged side.</summary>
     public event Action<GitChange, bool>? DiffRequested;
@@ -143,7 +131,6 @@ internal sealed class GitPanel : PanelView
         bool repository = Status is not null;
         bool first = tabs.Choice == 0;
         top.IsVisible = repository;
-        more.IsVisible = repository;
         none.IsVisible = !repository;
         changes.IsVisible = changes.Tools.IsVisible = repository && first;
         stashes.IsVisible = stashes.Tools.IsVisible = repository && !first;
@@ -244,26 +231,27 @@ internal sealed class GitPanel : PanelView
 
     private void Enable()
     {
-        more.IsEnabled = !Busy;
         changes.Enable();
         stashes.Enable();
     }
 
-    /// <summary>The menu of what the tabs leave: Pull, Push and Fetch, and a stash of the changes.</summary>
-    private void ShowMore()
+    /// <summary>The window's own items in its Options menu, what the tabs leave: Pull, Push and Fetch, and a stash of the
+    /// changes. None while there is no repository.</summary>
+    public IReadOnlyList<Control?> OptionItems()
     {
         if (Status is not { } status)
         {
-            return;
+            return [];
         }
-        MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedRight };
-        menu.Items.Add(ListMenus.Item(status.Behind > 0 ? $"Pull  ({status.Behind} behind)" : "Pull",
-            () => Do("Pulling…", repository => repository.PullAsync(), changesFiles: true), enabled: !Busy));
-        menu.Items.Add(ListMenus.Item(status.Ahead > 0 ? $"Push  ({status.Ahead} ahead)" : "Push",
-            () => Do("Pushing…", repository => repository.PushAsync(Status!)), enabled: !Busy));
-        menu.Items.Add(ListMenus.Item("Fetch", () => Do("Fetching…", repository => repository.FetchAsync()), enabled: !Busy));
-        menu.Items.Add(new Separator());
-        menu.Items.Add(ListMenus.Item("Stash Changes…", Stash, enabled: !Busy && HasChanges));
-        menu.ShowAt(more);
+        return
+        [
+            ListMenus.Item(status.Behind > 0 ? $"Pull  ({status.Behind} behind)" : "Pull",
+                () => Do("Pulling…", repository => repository.PullAsync(), changesFiles: true), enabled: !Busy),
+            ListMenus.Item(status.Ahead > 0 ? $"Push  ({status.Ahead} ahead)" : "Push",
+                () => Do("Pushing…", repository => repository.PushAsync(Status!)), enabled: !Busy),
+            ListMenus.Item("Fetch", () => Do("Fetching…", repository => repository.FetchAsync()), enabled: !Busy),
+            null,
+            ListMenus.Item("Stash Changes…", Stash, enabled: !Busy && HasChanges),
+        ];
     }
 }

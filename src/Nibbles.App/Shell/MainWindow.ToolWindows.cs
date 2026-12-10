@@ -22,20 +22,29 @@ internal sealed partial class MainWindow
     private readonly ResultsView resultsView = new();
     private ToolHost tools = null!;
 
+    /// <summary>The window's tool windows, for the tests that look at where they stand and how they are laid.</summary>
+    internal ToolHost Tools => tools;
+
     private void StartToolWindows()
     {
-        tools = new ToolHost(Body, (Stripe, SidePanel, Splitter), (RightStripe, RightPanel, RightSplitter), BottomPanel, BottomSplitter, Work);
+        tools = new ToolHost(Body, (Stripe, SidePanel, Splitter), (RightStripe, RightPanel, RightSplitter), BottomPanel, BottomSplitter, Work)
+        {
+            ResetLayout = () => actions.ResetLayout.Run(),
+        };
         tools.Add(new ToolWindow(ToolWindowIds.Explorer, "Explorer", IconKeys.Explorer, ToolPlace.Side)
         {
             Keys = Shortcuts.Explorer,
             View = explorerView,
             HeaderActions = explorerView.Actions,
+            Options = () => explorer.OptionItems(),
+            // Its row for the file in front is chosen while it is away, and brought into view as it opens.
+            Shown = () => explorer.Follow(),
         });
         tools.Add(new ToolWindow(ToolWindowIds.Git, "Source Control", IconKeys.Branch, ToolPlace.Side)
         {
             Keys = Shortcuts.Git,
             View = gitPanel,
-            HeaderActions = gitPanel.Actions,
+            Options = () => gitPanel.OptionItems(),
             Shown = () => scm.Read(),
         });
         tools.Add(new ToolWindow(ToolWindowIds.Connections, "Connections", IconKeys.Server, ToolPlace.Side)
@@ -73,6 +82,7 @@ internal sealed partial class MainWindow
             Shown = () => terminal.Opened(),
             Hidden = () => Active?.Editor.Focus(),
         });
-        tools.Show(ToolWindowIds.Explorer);
+        // Without what it does when it comes: the controllers it uses are not made yet.
+        tools.Place(ToolWindowIds.Explorer, true);
     }
 }

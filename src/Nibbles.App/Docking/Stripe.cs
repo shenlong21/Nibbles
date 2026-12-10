@@ -28,17 +28,26 @@ internal sealed class Stripe : Border
         bottom.Children.Clear();
     }
 
-    /// <summary>Puts the window's button in its place's group, an icon or its name written down the stripe; a click on it runs
-    /// <paramref name="pressed"/>.</summary>
-    public Button Add(ToolWindow window, Action pressed, bool named)
+    /// <summary>Puts the window's button in the stripe's top group, or its foot (a bottom place's), an icon or its name written
+    /// down the stripe; a click on it runs <paramref name="pressed"/>, and a right click <paramref name="options"/> with the
+    /// button, to open the window's Options menu.</summary>
+    public Button Add(ToolWindow window, bool atFoot, Action pressed, bool named, Action<Control> options)
     {
         Button button = named
             ? ToolButtons.StripeNamed(window.Title, pressed, window.Keys)
             : ToolButtons.Stripe(window.Icon, window.Title, pressed, window.Keys);
+        button.ContextRequested += (_, e) =>
+        {
+            e.Handled = true;
+            options(button);
+        };
         buttons[window.Id] = button;
-        (window.Place == ToolPlace.Side ? side : bottom).Children.Add(button);
+        (atFoot ? bottom : side).Children.Add(button);
         return button;
     }
+
+    /// <summary>A window's button, to be pointed at.</summary>
+    public Button? ButtonOf(string id) => buttons.GetValueOrDefault(id);
 
     /// <summary>Shows the window's button pressed, or not.</summary>
     public void Press(string id, bool pressed) => buttons.GetValueOrDefault(id)?.Classes.Set(StyleClasses.Active, pressed);

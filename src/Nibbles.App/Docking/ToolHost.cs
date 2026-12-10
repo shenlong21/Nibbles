@@ -22,6 +22,10 @@ internal sealed class ToolHost
     private readonly List<ToolWindow> windows = [];
     private readonly Dictionary<ToolWindow, ToolSpot> spots = [];
     private readonly Dictionary<ToolSpot, ToolWindow> open = [];
+    private static readonly ToolSpot[] AllSpots = [.. Enum.GetValues<ToolSpot>()];
+
+    private ToolArrangement arrangement = new();
+    private IReadOnlyDictionary<string, ToolSpot> theme = new Dictionary<string, ToolSpot>();
     private IReadOnlyDictionary<string, ToolSpot> places = new Dictionary<string, ToolSpot>();
     private bool named;
     private GridLength height = new(Sizes.PanelFirst);
@@ -66,19 +70,26 @@ internal sealed class ToolHost
         bottomRow = work.RowDefinitions[2];
         body.SizeChanged += (_, _) => Fit();
         work.SizeChanged += (_, _) => Fit();
-        // A header's Hide puts its window away as its stripe button does.
-        foreach (ToolPane pane in new[] { left.Area.Upper, left.Area.Lower, right.Area.Upper, right.Area.Lower })
+        // A header's Hide puts its window away as its stripe button does; its Options and double click are the window's.
+        foreach (ToolPane pane in new[] { left.Area.Upper, left.Area.Lower, right.Area.Upper, right.Area.Lower, bottomArea.Left, bottomArea.Right })
         {
-            pane.HideRequested += () =>
-            {
-                if (pane.Window is { } window)
-                {
-                    Toggle(window.Id);
-                }
-            };
+            pane.Header.HideRequested += () => Ask(pane.Window, window => Toggle(window.Id));
+            pane.Header.OptionsRequested += at => Ask(pane.Window, window => ShowOptions(window, at, atPointer: false));
+            pane.Header.MaximizeRequested += () => Ask(pane.Window, ToggleMaximised);
         }
         Lay();
     }
+
+    private static void Ask(ToolWindow? window, Action<ToolWindow> run)
+    {
+        if (window is not null)
+        {
+            run(window);
+        }
+    }
+
+    /// <summary>What Reset Layout does, set by the window: it brings back the theme's places and sizes.</summary>
+    public Action? ResetLayout { get; set; }
 
     public ToolWindow this[string id] => windows.First(window => window.Id == id);
 
@@ -88,44 +99,108 @@ internal sealed class ToolHost
     /// <summary>Declares a window: its stripe button shows or hides it.</summary>
     public void Add(ToolWindow window)
     {
-        if (window.Place == ToolPlace.Side && window.View is not PanelView)
+        if (window.View is not (PanelView or BottomView))
         {
-            throw new InvalidOperationException($"{window.Title}: a side window's view is a PanelView (docs/side-panels.md).");
-        }
-        if (window.Place == ToolPlace.Bottom && window.View is not BottomView)
-        {
-            throw new InvalidOperationException($"{window.Title}: a bottom window's view is a BottomView (docs/side-panels.md).");
+            throw new InvalidOperationException($"{window.Title}: a tool window's view is a PanelView or a BottomView (docs/side-panels.md).");
         }
         windows.Add(window);
         spots[window] = SpotOf(window);
-        if (window.Place == ToolPlace.Bottom && window.View is { } view)
+        if (window.View is BottomView view)
         {
             view.IsVisible = false;
-            bottomArea.Put(view, spots[window] == ToolSpot.BottomRight);
+            PaneOf(spots[window]).Keep(view);
+            // A bottom window's own header asks for what the pane's does.
+            if (view.Header is { } header)
+            {
+                header.ShowsOptions = true;
+                header.OptionsRequested += at => ShowOptions(window, at, atPointer: false);
+                header.MaximizeRequested += () => ToggleMaximised(window);
+            }
         }
         Buttons();
     }
 
-    /// <summary>Where a window stands: where the theme puts it, if that is a place its view fits, else the left side's top or
-    /// the bottom panel's left.</summary>
-    private ToolSpot SpotOf(ToolWindow window)
+    /// <summary>Where a window stands: the person's move, else where the theme puts it, else the left side's top or the bottom
+    /// panel's left, by the kind of its view.</summary>
+    private ToolSpot SpotOf(ToolWindow window) =>
+        places.TryGetValue(window.Id, out ToolSpot spot) ? spot : window.Place == ToolPlace.Side ? ToolSpot.LeftTop : ToolSpot.BottomLeft;
+
+    /// <summary>Whether a place is in one of the sides.</summary>
+    public static bool IsSide(ToolSpot spot) => SideSpots.Contains(spot);
+
+    private static bool IsBottomSpot(ToolSpot spot) => !IsSide(spot);
+
+    private ToolPane PaneOf(ToolSpot spot) => spot switch
     {
-        bool side = window.Place == ToolPlace.Side;
-        return places.TryGetValue(window.Id, out ToolSpot spot) && SideSpots.Contains(spot) == side
-            ? spot
-            : side ? ToolSpot.LeftTop : ToolSpot.BottomLeft;
+        ToolSpot.LeftTop => left.Area.Upper,
+        ToolSpot.LeftBottom => left.Area.Lower,
+        ToolSpot.RightTop => right.Area.Upper,
+        ToolSpot.RightBottom => right.Area.Lower,
+        ToolSpot.BottomLeft => bottomArea.Left,
+        _ => bottomArea.Right,
+    };
+
+    /// <summary>The window's places that the person has moved it to, to be kept for the next start.</summary>
+    public IReadOnlyDictionary<string, ToolSpot> Moved => arrangement.Moved;
+
+    /// <summary>Takes up the moves a session kept, and puts the windows where they say.</summary>
+    public void Restore(IReadOnlyDictionary<string, ToolSpot>? moves)
+    {
+        arrangement = new ToolArrangement(moves);
+        Rearrange(named);
     }
 
-    /// <summary>Puts every window where a theme says, and switches them by icons or by names. What shows stays shown, in its
-    /// new place.</summary>
-    public void Arrange(IReadOnlyDictionary<string, ToolSpot> newPlaces, bool byName)
+    /// <summary>Puts every window where a theme says, with the person's moves over it, and switches them by icons or by names.
+    /// What shows stays shown, in its new place.</summary>
+    public void Arrange(IReadOnlyDictionary<string, ToolSpot> themePlaces, bool byName)
     {
-        places = newPlaces;
+        theme = themePlaces;
+        Rearrange(byName);
+    }
+
+    /// <summary>Gives up the person's moves: every window goes back where the theme puts it.</summary>
+    public void ResetMoves()
+    {
+        Unmaximise();
+        arrangement.Reset();
+        Rearrange(named);
+    }
+
+    /// <summary>Puts a window and its stripe button in a place at once. If it showed it shows there, in place of the window
+    /// there, which is put away but keeps its button; the place it left is empty. Each area keeps its size.</summary>
+    public void Move(string id, ToolSpot spot)
+    {
+        ToolWindow window = this[id];
+        if (spots[window] == spot)
+        {
+            return;
+        }
+        Unmaximise();
+        bool shown = IsShown(id);
+        if (shown)
+        {
+            open.Remove(spots[window]);
+        }
+        arrangement.Move(id, spot);
+        places = arrangement.Over(theme);
+        spots[window] = spot;
+        if (shown)
+        {
+            open[spot] = window;
+        }
+        Buttons();
+        Lay();
+    }
+
+    private void Rearrange(bool byName)
+    {
+        places = arrangement.Over(theme);
         bool moved = windows.Any(window => SpotOf(window) != spots[window]);
         if (!moved && byName == named)
         {
             return;
         }
+        Unmaximise();
         named = byName;
         List<ToolWindow> shown = [.. open.Values];
         open.Clear();
@@ -133,10 +208,6 @@ internal sealed class ToolHost
         foreach (ToolWindow window in windows)
         {
             spots[window] = SpotOf(window);
-            if (window.Place == ToolPlace.Bottom && window.View is { } view)
-            {
-                bottomArea.Put(view, spots[window] == ToolSpot.BottomRight);
-            }
         }
         foreach (ToolWindow window in shown)
         {
@@ -155,10 +226,44 @@ internal sealed class ToolHost
         foreach (ToolWindow window in windows.OrderBy(window => spots[window] is ToolSpot.LeftBottom or ToolSpot.RightBottom))
         {
             bool atRight = spots[window] is ToolSpot.RightTop or ToolSpot.RightBottom or ToolSpot.BottomRight;
-            (atRight ? right : left).Stripe.Add(window, () => Toggle(window.Id), named);
+            (atRight ? right : left).Stripe.Add(window, IsBottomSpot(spots[window]), () => Toggle(window.Id), named,
+                at => ShowOptions(window, at, atPointer: true));
         }
         right.Stripe.IsVisible = !right.Stripe.Empty;
         Press();
+    }
+
+    /// <summary>A window's stripe button, to be pointed at.</summary>
+    public Button? ButtonOf(string id) => (spots[this[id]] is ToolSpot.RightTop or ToolSpot.RightBottom or ToolSpot.BottomRight ? right : left).Stripe.ButtonOf(id);
+
+    /// <summary>The place a window stands in.</summary>
+    public ToolSpot SpotOfWindow(string id) => spots[this[id]];
+
+    /// <summary>The Options menu of a window, opened from its header's ⋮ (down from it) or from a right click on its stripe
+    /// button (at the pointer): its own items, Move to, Maximize or Restore Size, Reset Layout and Hide.</summary>
+    private void ShowOptions(ToolWindow window, Control at, bool atPointer)
+    {
+        MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedRight };
+        IReadOnlyList<Control?> own = window.Options?.Invoke() ?? [];
+        foreach (Control? item in own)
+        {
+            menu.Items.Add(item ?? new Separator());
+        }
+        if (own.Count > 0)
+        {
+            menu.Items.Add(new Separator());
+        }
+        menu.Items.Add(ListMenus.Sub(DockingWords.MoveTo, AllSpots.Select(spot =>
+            MenuChoice.Of(DockingWords.Spot(spot), spots[window] == spot, () => Move(window.Id, spot)))));
+        bool shown = IsShown(window.Id);
+        menu.Items.Add(ListMenus.Item(IsMaximised(window) ? DockingWords.RestoreSize : DockingWords.Maximize, () => ToggleMaximised(window), enabled: shown));
+        menu.Items.Add(ListMenus.Item(DockingWords.ResetLayout, () => ResetLayout?.Invoke()));
+        if (shown)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(ListMenus.Item(DockingWords.Hide, () => Toggle(window.Id)));
+        }
+        menu.ShowAt(at, atPointer);
     }
 
     private void Press()
@@ -179,17 +284,27 @@ internal sealed class ToolHost
     public double SideWidth
     {
         get => WidthOf(left);
-        set => Widen(left, value);
+        set
+        {
+            Unmaximise();
+            Widen(left, value);
+        }
     }
 
     /// <summary>The right side's width, likewise.</summary>
     public double RightWidth
     {
         get => WidthOf(right);
-        set => Widen(right, value);
+        set
+        {
+            Unmaximise();
+            Widen(right, value);
+        }
     }
 
-    private static double WidthOf(Side side) => side.Shown ? side.Column.Width.Value : side.Width.Value;
+    /// <summary>A side's width: the one held while its window is maximised, else as it is, or as it was while it is away.</summary>
+    private double WidthOf(Side side) =>
+        held is { Side: { } maximised } size && maximised == side ? size.Size : side.Shown ? side.Column.Width.Value : side.Width.Value;
 
     private void Widen(Side side, double value)
     {
@@ -213,35 +328,76 @@ internal sealed class ToolHost
     /// <summary>The bottom panel's height: as it is while shown, as it will come back while hidden.</summary>
     public double BottomHeight
     {
-        get => Bottom is not null ? bottomRow.Height.Value : height.Value;
+        get => held is { Side: null } size ? size.Size : Bottom is not null ? bottomRow.Height.Value : height.Value;
         set
         {
-            height = new GridLength(Math.Clamp(value, Sizes.PanelLeast, Sizes.PanelMost));
-            if (Bottom is not null)
-            {
-                bottomRow.Height = height;
-            }
+            Unmaximise();
+            Tall(value);
         }
     }
 
-    /// <summary>The height the bottom panel had before it was maximised, while it is.</summary>
-    private double? before;
-
-    /// <summary>Whether the bottom panel is as tall as the window lets it be.</summary>
-    public bool Maximised => before is not null && Bottom is not null;
-
-    /// <summary>Makes the bottom panel as tall as the window lets it be, or puts it back.</summary>
-    public void ToggleMaximised()
+    private void Tall(double value)
     {
-        if (before is { } was)
+        height = new GridLength(Math.Clamp(value, Sizes.PanelLeast, Sizes.PanelMost));
+        if (bottomArea.IsVisible)
         {
-            before = null;
-            BottomHeight = was;
+            bottomRow.Height = height;
         }
-        else if (Bottom is not null)
+    }
+
+    /// <summary>The window that is maximised, with the area it widened (a side; none for the bottom panel) and the size
+    /// that area had before, which its width or height gives while it is.</summary>
+    private sealed record Held(ToolWindow Window, Side? Side, double Size);
+
+    private Held? held;
+
+    /// <summary>Whether a tool window is as large as its area may be made.</summary>
+    public bool Maximised => held is { } maximised && IsShown(maximised.Window.Id);
+
+    /// <summary>Whether this window is the one that is maximised.</summary>
+    public bool IsMaximised(ToolWindow window) => Maximised && held!.Window == window;
+
+    /// <summary>The window Maximize acts on: the one that has the keys, else the bottom one that shows.</summary>
+    public ToolWindow? MaximiseTarget => open.Values.FirstOrDefault(window => window.View?.IsKeyboardFocusWithin == true) ?? Bottom;
+
+    /// <summary>Makes a window's area as large as the window lets it be (its side as wide, the bottom panel as tall), keeping
+    /// the size it had; again, or for another window, gives that size back. A window that does not show is left.</summary>
+    public void ToggleMaximised(ToolWindow window)
+    {
+        bool same = IsMaximised(window);
+        Unmaximise();
+        if (same || !IsShown(window.Id))
         {
-            before = BottomHeight;
-            BottomHeight = Sizes.PanelMost;
+            return;
+        }
+        ToolSpot spot = spots[window];
+        Side? side = spot is ToolSpot.LeftTop or ToolSpot.LeftBottom ? left : spot is ToolSpot.RightTop or ToolSpot.RightBottom ? right : null;
+        held = new Held(window, side, side is null ? BottomHeight : WidthOf(side));
+        if (side is null)
+        {
+            Tall(Sizes.PanelMost);
+        }
+        else
+        {
+            Widen(side, Sizes.SideMost);
+        }
+    }
+
+    /// <summary>Gives back the size a maximised window's area had. It comes before any move, hide or reset.</summary>
+    private void Unmaximise()
+    {
+        if (held is not { } maximised)
+        {
+            return;
+        }
+        held = null;
+        if (maximised.Side is { } side)
+        {
+            Widen(side, maximised.Size);
+        }
+        else
+        {
+            Tall(maximised.Size);
         }
     }
 
@@ -354,6 +510,11 @@ internal sealed class ToolHost
     /// <summary>Gives every area what shows in it and its room.</summary>
     private void Lay()
     {
+        // What was maximised goes back before its area is laid again without it.
+        if (held is { } maximised && !IsShown(maximised.Window.Id))
+        {
+            Unmaximise();
+        }
         LaySide(left, open.GetValueOrDefault(ToolSpot.LeftTop), open.GetValueOrDefault(ToolSpot.LeftBottom));
         LaySide(right, open.GetValueOrDefault(ToolSpot.RightTop), open.GetValueOrDefault(ToolSpot.RightBottom));
 
@@ -369,12 +530,8 @@ internal sealed class ToolHost
         bottomGap.Height = new GridLength(shown ? Gaps.Tight : 0);
         bottomSplitter.IsVisible = shown;
         bottomArea.IsVisible = shown;
-        bottomArea.Lay(atLeft is not null, atRight is not null);
+        bottomArea.Lay(atLeft, atRight);
         Fit();
-        foreach (ToolWindow each in windows.Where(each => each.Place == ToolPlace.Bottom))
-        {
-            each.View?.IsVisible = each == atLeft || each == atRight;
-        }
         Press();
     }
 

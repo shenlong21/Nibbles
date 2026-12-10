@@ -208,11 +208,19 @@ internal sealed partial class MainWindow
             OverShell = true,
         };
 
-        public AppAction MaximisePanel { get; } = new("Maximise Bottom Panel", null, () => w.tools.ToggleMaximised())
+        public AppAction MaximisePanel { get; } = new("Maximize Tool Window", null, () =>
         {
-            Can = () => w.tools.Bottom is not null,
+            if (w.tools.MaximiseTarget is { } window)
+            {
+                w.tools.ToggleMaximised(window);
+            }
+        })
+        {
+            Can = () => w.tools.MaximiseTarget is not null,
             On = () => w.tools.Maximised,
         };
+
+        public AppAction ResetLayout { get; } = new(DockingWords.ResetLayout, null, () => w.ResetLayout()) { Palette = DockingWords.ResetLayout };
 
         public AppAction HideAllPanels { get; } = new("Hide or Restore All Panels", null, () => w.tools.ToggleAll());
 
@@ -390,7 +398,7 @@ internal sealed partial class MainWindow
             RunScript, MarkdownPreview, FormatJson, Back, Forward, GoToSymbol, FindUsages, GoToDefinition, RenameSymbol, FormatDocument,
             GoToFile, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewUntitled, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
             CopyPath, ShowInFileManager, TerminalHere,
-            SidePanel, MaximisePanel, HideAllPanels, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,
+            SidePanel, MaximisePanel, HideAllPanels, ResetLayout, Terminal, Problems, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,
             Commit, Fetch, Pull, Push, StashAll, PopStash, DiscardChange, FileHistory, NewBranch, Branches,
             Undo, Redo, Cut, Copy, Paste, SelectAll, Find, Replace, WordWrap, CommandPalette, NextTab, PreviousTab,
             QuickInfo, Complete, FoldAll, UnfoldAll, NewConnection,

@@ -22,6 +22,14 @@ internal sealed partial class MainWindow
         ApplyFontSize();
     }
 
+    /// <summary>Reset Layout: brings back the theme's places for the tool windows, over the moves made, and its sizes and open
+    /// windows.</summary>
+    private void ResetLayout()
+    {
+        tools.ResetMoves();
+        OpenAsThemeSays();
+    }
+
     /// <summary>Takes up what a theme sets once, as it is chosen: the areas' sizes and which windows are open. What is changed
     /// after that is the user's.</summary>
     private void OpenAsThemeSays()

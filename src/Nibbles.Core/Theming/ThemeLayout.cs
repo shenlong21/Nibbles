@@ -1,8 +1,11 @@
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace Nibbles.Core.Theming;
 
-/// <summary>Where a tool window can stand: either half of a side, or either half of the panel under the editor.</summary>
+/// <summary>Where a tool window can stand: either half of a side, or either half of the panel under the editor. Written by
+/// name where a session keeps a move.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<ToolSpot>))]
 public enum ToolSpot
 {
     LeftTop,

@@ -36,13 +36,16 @@ public sealed class ToolHeader : Panel
 
     private readonly ShrinkingRow beside;
     private readonly Button options;
-    private int own;
+    private readonly List<Control> own = [];
 
     /// <param name="keys">The keys that show or hide the window, named in Hide's tip.</param>
     public ToolHeader(string? keys = null)
     {
         Classes.Add(StyleClasses.ToolHeader);
-        beside = new ShrinkingRow { VerticalAlignment = VerticalAlignment.Center, Spacing = Gaps.Normal, Children = { title } };
+        // So that a double click on its empty room is heard here.
+        Background = Brushes.Transparent;
+        // A bottom window's bar in a side too narrow for it is cut short at its buttons, which it does not draw over.
+        beside = new ShrinkingRow { VerticalAlignment = VerticalAlignment.Center, Spacing = Gaps.Normal, ClipToBounds = true, Children = { title } };
         options = ToolButtons.Glyph(IconKeys.More, OptionsWord);
         options.Click += (_, _) => OptionsRequested?.Invoke(options);
         options.IsVisible = false;
@@ -99,17 +102,20 @@ public sealed class ToolHeader : Panel
     /// <summary>Puts the window's own buttons before Options, in place of those it had.</summary>
     public void SetButtons(IEnumerable<Control> buttons)
     {
-        for (; own > 0; own--)
+        // A button may have been taken by another header since (its window moved): only what this one still holds is removed.
+        foreach (Control button in own)
         {
-            end.Children.RemoveAt(0);
+            end.Children.Remove(button);
         }
+        own.Clear();
         foreach (Control button in buttons)
         {
             if (button.Parent is Panel held)
             {
                 held.Children.Remove(button);
             }
-            end.Children.Insert(own++, button);
+            end.Children.Insert(own.Count, button);
+            own.Add(button);
         }
     }
 }

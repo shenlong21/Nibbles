@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Nibbles.Core.Files;
+using Nibbles.Core.Theming;
 
 namespace Nibbles.Core.State;
 
@@ -16,7 +17,8 @@ public sealed record WindowLayout(
     bool SideShown = true,
     double TerminalHeight = 260,
     double RightWidth = 280,
-    IReadOnlyList<string>? Open = null);
+    IReadOnlyList<string>? Open = null,
+    IReadOnlyDictionary<string, ToolSpot>? Moved = null);
 
 /// <summary>What a later start brings back: the last folder, each folder's tabs, and the window's layout.</summary>
 public sealed class Session

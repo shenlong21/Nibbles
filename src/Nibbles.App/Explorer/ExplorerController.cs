@@ -110,6 +110,11 @@ internal sealed class ExplorerController
         }
     }
 
+    /// <summary>The Explorer's own items in its Options menu: Always Select Opened File, ticked while it holds. Turning it on
+    /// follows the file in front at once.</summary>
+    public IReadOnlyList<Control?> OptionItems() =>
+        [ListMenus.Toggle("Always Select Opened File", host.FollowsEditor, () => host.FollowsEditor = !host.FollowsEditor)];
+
     /// <summary>A file's tab has come to the front: chooses its row, with its folders open and the row in view, while
     /// <see cref="IExplorerHost.FollowsEditor"/> holds. It does nothing while the filter has words, for a file outside the
     /// folder, or when no editor is in front. Nothing is focused, so the editor keeps the keys.</summary>

@@ -29,14 +29,24 @@ internal sealed partial class MainWindow
         tools.SideWidth = layout.SideWidth;
         tools.RightWidth = layout.RightWidth;
         tools.BottomHeight = layout.TerminalHeight;
-        // The side windows that were open, and no others.
+        // Where the windows were moved to, over the theme's places.
+        tools.Restore(layout.Moved);
+        // The windows that stood in the sides and were open, and no others.
         if (layout.Open is { Count: > 0 } open)
         {
-            foreach (ToolWindow window in tools.All.Where(window => window.Place == ToolPlace.Side))
+            foreach (ToolWindow window in tools.All.Where(window => ToolHost.IsSide(tools.SpotOfWindow(window.Id))))
             {
                 if (open.Contains(window.Id))
                 {
-                    tools.Show(window.Id);
+                    // A bottom window's view (the terminal) is put there without what it does when it comes: it would take the keys.
+                    if (window.Place == ToolPlace.Bottom)
+                    {
+                        tools.Place(window.Id, true);
+                    }
+                    else
+                    {
+                        tools.Show(window.Id);
+                    }
                 }
                 else
                 {
@@ -101,7 +111,8 @@ internal sealed partial class MainWindow
             tools.SideShown,
             tools.BottomHeight,
             tools.RightWidth,
-            tools.OpenSide);
+            tools.OpenSide,
+            tools.Moved);
         try
         {
             session.Save(SessionFile);

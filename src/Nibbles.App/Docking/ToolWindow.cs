@@ -2,7 +2,8 @@ using Avalonia.Controls;
 
 namespace Nibbles.App.Docking;
 
-/// <summary>Where a tool window stands: in the side panel, one at a time, or in the panel under the editor.</summary>
+/// <summary>The kind of a tool window's view, which also says where it first stands (the side's top, or the bottom panel's
+/// left). It can stand in any of the six places (<see cref="Nibbles.Core.Theming.ToolSpot"/>).</summary>
 internal enum ToolPlace
 {
     Side,
@@ -34,6 +35,10 @@ internal sealed class ToolWindow(string id, string title, string icon, ToolPlace
 
     /// <summary>The buttons at a side window's header's end (made by ToolButtons), if any.</summary>
     public Control? HeaderActions { get; init; }
+
+    /// <summary>The window's own items at the head of its Options menu (a separator where one is null), asked each time the
+    /// menu opens; none while the list is empty.</summary>
+    public Func<IReadOnlyList<Control?>>? Options { get; init; }
 
     /// <summary>What it does each time its button or its keys bring it into view (reads the repository again, lists the
     /// connections, gives a terminal the keys).</summary>
