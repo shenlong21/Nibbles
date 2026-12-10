@@ -1,6 +1,6 @@
 # Passenger's window parts: rows, following, scrollbars, tool window options
 
-status: building
+status: review
 branch: feature/passenger-window-parts
 
 ## Asks
