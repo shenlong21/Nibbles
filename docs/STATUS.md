@@ -14,6 +14,12 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
   popup on one frame with a title row (name, count, "Open in Find Window"), Tab kept inside, a Usages popup under the caret
   for Find Usages; Back, Forward and a magnifier (Find in Files) in the title bar; the changes as a pencil and count, the
   problems as a tick or counts, "from .editorconfig". Left: the kind of a usage (the servers do not say it).
+- **The settings window, as Passenger's:** done ([ledger](features/2026-12-11-settings-window.md)): pages under a search
+  box, each setting declared once (a rule test holds it), changes at once with Reset to default, greyed rows say why, the
+  folder's `.editorconfig` values under their rows, links into Settings from the Explorer, the indentation and Local
+  History; new settings for the editor (font, spacing, ligatures, line numbers, wheel zoom), the terminal (shell, font,
+  size, cursor, copy on selection), start, closing and one-click open. Later: indentation where nothing says, a keymap
+  page.
 - **Next:** the feature list's short list (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
 
 ## Next, in order

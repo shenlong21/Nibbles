@@ -1,6 +1,6 @@
 # The settings window, as Passenger's
 
-status: review
+status: done
 branch: feature/settings-window
 
 ## Asks
@@ -482,3 +482,29 @@ R4's "Delete without asking" greyed where nothing keeps what is deleted by
 the arm of the platform it runs on: on Windows the Recycle Bin keeps it, so the row is not greyed).
 
 ## Audit
+
+Commits: 4eb5fad (A, shared parts), 6e60ec8 (B, the window and today's settings), fffdda8 (C, editor), 2699128 (F merged,
+links and `.editorconfig` lines), ddbb7e4 (D merged, terminal), f422ca6 (a terminal opened from the Explorer takes the
+chosen shell), 4d8b0fa (E merged, start, closing, Explorer), 6428af9 (two tests after the merges), 78c0d5e (to review),
+dabd960 (the review's twelve findings), b561a62 (the shell tests start from the default shell).
+
+Checked:
+- The whole suite at b561a62, Debug: 288 unit and 407 window tests passed, 0 failed; build 0 warnings. The first whole runs
+  after the merges and after the fixes each failed once (a menu list and a discarded task; then two shell tests leaving Git
+  Bash chosen in the settings the tests share): each was fixed and the suite run again.
+- The reviewer read every R item against the asks and every tick's tests (R1–R12 hold); its one blocking finding (a theme
+  name lost at load) and the eleven others are fixed, each with a test (Review, Fixed).
+- Old `settings.json` files load with the same meanings (three loading tests); every change in the App goes through
+  `Settings.Change` (a rule test).
+- Pictures looked at: `options-pages-Dark`, `settings-general-dark` (pages, rows in one column, notes, the version at the
+  foot), `settings-saving` (the `.editorconfig` lines under Trim, wrapping at the pane), the editor without line numbers,
+  the closing question and the Explorer's options menu (by the workers).
+
+Not checked:
+- The app used by hand: nobody has opened this Settings in the running window.
+- A picture of Passenger's Settings (there is none): the look was judged against its code.
+- Linux and macOS (the Recycle Bin arm of "Delete without asking", fonts, the shells).
+- The shell tests and the New Terminal test skip where Git Bash is not installed (it is here).
+- The cancel of the `.editorconfig` walk from the window's own close, and its time on a large folder.
+- Left for later, as the owner chose: indentation where nothing says (Q4), a keymap page, trusted folders, code colour
+  schemes, two windows seeing each other's changes.
