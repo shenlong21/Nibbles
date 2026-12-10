@@ -1,6 +1,6 @@
 # The settings window, as Passenger's
 
-status: approved
+status: building
 branch: feature/settings-window
 
 ## Asks
@@ -11,6 +11,8 @@ The owner's words, as said, dated. Only ever added to.
   how passenger is doing it and how we can do it the best."
 - A2 (2026-12-11) On the questions: applying "At once (Recommended)"; new settings "Editor (Recommended), General
   (Recommended), Explorer (Recommended), Terminal (Recommended)"; the requirement "Approve".
+- A3 (2026-12-11) On the Design's open points: start without reopening "Welcome page (Recommended)"; Ctrl+wheel zoom "On
+  by default"; passwords kept unencrypted "Yes, a row (Recommended)"; indentation where nothing says "Later (Recommended)".
 
 ## What was compared
 
@@ -286,6 +288,9 @@ constructor), so `DesignRulesTests`, `KeyRulesTests` and `LayeringTests` see the
 - **Q5** Should "Keep passwords unencrypted where no keyring runs" (`PlainSecrets`, asked once today) get a General row?
   Recommended: yes, rowless until the owner says.
 - **Q6** Ctrl+wheel zoom off by default (today there is none), as VS Code; Passenger's default is on. Recommended: off.
+
+Answered (A3): Q3 the Welcome page in front (the home folder behind it only because Nibbles needs a folder; the Welcome
+page and its recent folders are what shows); Q4 later; Q5 a General row now; Q6 **on** by default, as Passenger.
 
 ## Plan
 
