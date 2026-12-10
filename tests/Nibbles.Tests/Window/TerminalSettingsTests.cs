@@ -34,16 +34,25 @@ public sealed class TerminalSettingsTests
         }
         using Rig rig = await Rig.Open("a.txt", "a\n");
         Settings settings = SettingsOf(rig);
-        await Terminal(rig);
-        TerminalPanel panel = rig.Find<TerminalPanel>()!;
-        Assert.Equal(Shells.Name(ShellType.PowerShell), panel.Current!.Title);
+        // The settings are kept between tests: start from the default shell, and leave it so.
+        settings.Reset(Declared.TerminalShell);
+        try
+        {
+            await Terminal(rig);
+            TerminalPanel panel = rig.Find<TerminalPanel>()!;
+            Assert.Equal(Shells.Name(ShellType.PowerShell), panel.Current!.Title);
 
-        settings.Change(Declared.TerminalShell, nameof(ShellType.GitBash));
-        await Terminal(rig, another: true);
+            settings.Change(Declared.TerminalShell, nameof(ShellType.GitBash));
+            await Terminal(rig, another: true);
 
-        Assert.Equal(Shells.Name(ShellType.GitBash), panel.Current!.Title);
-        Assert.Equal(2, panel.Handles.Count());
-        Assert.Contains(panel.Handles, handle => handle.Title == Shells.Name(ShellType.PowerShell));
+            Assert.Equal(Shells.Name(ShellType.GitBash), panel.Current!.Title);
+            Assert.Equal(2, panel.Handles.Count());
+            Assert.Contains(panel.Handles, handle => handle.Title == Shells.Name(ShellType.PowerShell));
+        }
+        finally
+        {
+            settings.Reset(Declared.TerminalShell);
+        }
     });
 
     [Fact]
@@ -54,14 +63,23 @@ public sealed class TerminalSettingsTests
             return;
         }
         using Rig rig = await Rig.Open("a.txt", "a\n");
-        SettingsOf(rig).Change(Declared.TerminalShell, nameof(ShellType.GitBash));
-        await rig.Press(PhysicalKey.P, RawInputModifiers.Control | RawInputModifiers.Shift);
-        await Headless.Pass(TimeSpan.FromMilliseconds(100));
-        await rig.Type("New Terminal");
-        await rig.Press(PhysicalKey.Enter);
-        await Headless.Until(() => rig.Find<TerminalView>() is { Bounds.Height: > 0 }, "the terminal to show");
+        Settings settings = SettingsOf(rig);
+        settings.Change(Declared.TerminalShell, nameof(ShellType.GitBash));
+        try
+        {
+            await rig.Press(PhysicalKey.P, RawInputModifiers.Control | RawInputModifiers.Shift);
+            await Headless.Pass(TimeSpan.FromMilliseconds(100));
+            await rig.Type("New Terminal");
+            await rig.Press(PhysicalKey.Enter);
+            await Headless.Until(() => rig.Find<TerminalView>() is { Bounds.Height: > 0 }, "the terminal to show");
 
-        Assert.Equal(Shells.Name(ShellType.GitBash), rig.Find<TerminalPanel>()!.Current!.Title);
+            Assert.Equal(Shells.Name(ShellType.GitBash), rig.Find<TerminalPanel>()!.Current!.Title);
+        }
+        finally
+        {
+            // The settings are kept between tests: the next one starts from the default shell.
+            settings.Reset(Declared.TerminalShell);
+        }
     });
 
     [Fact]
