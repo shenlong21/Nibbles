@@ -29,7 +29,7 @@ internal sealed class SettingsWindow : DialogWindow
             {
                 body.Show(page, setting);
             }
-            _ = SayWhatTheFolderSets();
+            Passenger.Core.UnawaitedWork.Observe(SayWhatTheFolderSets());
         };
     }
 

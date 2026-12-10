@@ -67,7 +67,7 @@ public sealed class ToolWindowOptionsTests
         ToolHost tools = rig.Window.Tools;
 
         await Tool.Open(rig, ToolWindowIds.Explorer);
-        Assert.Equal(["Always Select Opened File", "Move to", "Maximize", "Reset Layout", "Hide"], Tool.Names(rig));
+        Assert.Equal(["Always Select Opened File", "Explorer Settings…", "Move to", "Maximize", "Reset Layout", "Hide"], Tool.Names(rig));
         Assert.True(Tool.Item(rig, "Always Select Opened File")!.IsChecked);
         // The six places, the one it is in ticked.
         MenuItem moveTo = Tool.Item(rig, "Move to")!;
@@ -81,13 +81,13 @@ public sealed class ToolWindowOptionsTests
         await rig.Click(Tool.Item(rig, "Maximize")!);
         await Headless.Until(() => tools.Maximised, "the Explorer maximized");
         await Tool.Open(rig, ToolWindowIds.Explorer);
-        Assert.Equal(["Always Select Opened File", "Move to", "Restore Size", "Reset Layout", "Hide"], Tool.Names(rig));
+        Assert.Equal(["Always Select Opened File", "Explorer Settings…", "Move to", "Restore Size", "Reset Layout", "Hide"], Tool.Names(rig));
         await Tool.Close(rig);
 
         tools.Place(ToolWindowIds.Explorer, false);
         await rig.RightClick(tools.ButtonOf(ToolWindowIds.Explorer)!);
         await Headless.Until(() => Tool.Names(rig).Contains("Move to"), "the Explorer's stripe button's menu");
-        Assert.Equal(["Always Select Opened File", "Move to", "Maximize", "Reset Layout"], Tool.Names(rig));
+        Assert.Equal(["Always Select Opened File", "Explorer Settings…", "Move to", "Maximize", "Reset Layout"],Tool.Names(rig));
         Assert.False(Tool.Item(rig, "Maximize")!.IsEnabled);
         await Tool.Close(rig);
 
