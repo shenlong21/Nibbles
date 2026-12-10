@@ -29,8 +29,8 @@ The chosen row (A1, "the rounded borders")
 
 The Explorer follows the file in front (A1, "explorer active file")
 
-- [ ] R4 When a file's tab comes to the front (opened, clicked, Ctrl+Tab, Back), the Explorer opens its folders, chooses its row and scrolls it into view, without taking the keys from the editor. (A1)
-- [ ] R5 A setting, Always Select Opened File, on by default, turns it off, as Passenger's does. (A1)
+- [x] R4 When a file's tab comes to the front (opened, clicked, Ctrl+Tab, Back), the Explorer opens its folders, chooses its row and scrolls it into view, without taking the keys from the editor. (A1) — evidence: ExplorerFollowTests.A_file_opened_is_chosen_with_its_folders_open_and_in_view_while_the_editor_keeps_the_keys, ExplorerFollowTests.A_tab_clicked_Ctrl_Tab_and_Back_each_choose_the_files_row, ExplorerFollowTests.A_file_outside_the_folder_and_a_filter_with_words_leave_the_tree_as_it_was, picture explorer-follows (cb4fb25)
+- [ ] R5 A setting, Always Select Opened File, on by default, turns it off, as Passenger's does. (A1) — in Settings: ExplorerFollowTests.With_the_setting_off_the_tree_is_left_and_Locate_still_works, ExplorerFollowTests.The_setting_is_on_at_first_and_its_check_box_flips_and_keeps_it (cb4fb25); the Explorer's Options item comes with G3
 
 Scrollbars (A2)
 
