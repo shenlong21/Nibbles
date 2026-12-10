@@ -18,6 +18,14 @@ internal static class ActionButtons
         return button;
     }
 
+    /// <summary>Greys the button while its command cannot be run (<see cref="AppAction.Can"/>), keeping its tip, which a
+    /// greyed button still shows. Called again whenever that may have changed.</summary>
+    public static void Grey(Button button, AppAction action)
+    {
+        ToolTip.SetShowOnDisabled(button, true);
+        button.IsEnabled = action.Can();
+    }
+
     /// <summary>The command's name as a tip says it: without the "…" a menu puts after one that asks more.</summary>
     private static string Tip(AppAction action) => action.Name.TrimEnd('…');
 }

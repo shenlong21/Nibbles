@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nibbles.Terminal;
 using Nibbles.Editor;
+using Nibbles.Core.Text;
 
 using Nibbles.App.SourceControl;
 
@@ -264,7 +265,10 @@ internal sealed partial class MainWindow : Window
             // An .editorconfig may have been changed since the tab was last shown.
             tab.ReadConventions();
             Passenger.Text.IndentOptions indent = tab.Indent;
-            indentStatus.Text = indent.UseTabs ? "Tabs" : $"{indent.Size} spaces";
+            indentStatus.Text = Indentation.Said(indent.UseTabs, indent.Size, tab.IndentSource);
+            indentStatus.Tip = tab.IndentSource == IndentSource.EditorConfig && tab.IndentFrom is { } from
+                ? $"Indentation from {from}: click to change"
+                : "Indentation: click to change";
             tab.Editor.Indent = indent;
         }
     }

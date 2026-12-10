@@ -22,6 +22,7 @@
       <ui:ToolbarRow>
         <ui:CaptionButtons DockPanel.Dock="Right" Margin="{StaticResource Inset.Lead}" />
         <ui:ShrinkingRow DockPanel.Dock="Right" VerticalAlignment="Center" Spacing="{StaticResource Gap.Hair}">
+          <Button x:Name="SearchButton" />
           <Button x:Name="SettingsButton" />
         </ui:ShrinkingRow>
 
@@ -43,6 +44,8 @@
               <TextBlock x:Name="BranchName" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             </DockPanel>
           </Button>
+          <Button x:Name="BackButton" ui:ShrinkingRow.GoesWhole="True" />
+          <Button x:Name="ForwardButton" ui:ShrinkingRow.GoesWhole="True" />
         </ui:ShrinkingRow>
       </ui:ToolbarRow>
     </Border>

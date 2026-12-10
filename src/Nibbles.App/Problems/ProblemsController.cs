@@ -1,4 +1,6 @@
+using System.Globalization;
 using Nibbles.Core.Files;
+using Nibbles.Editor.LanguageServers;
 using Nibbles.Core.Text;
 using Nibbles.Editor;
 
@@ -118,8 +120,45 @@ internal sealed class ProblemsController
         ProblemCounts open = list.Counts(ProblemScope.OpenFiles, current);
         IReadOnlyList<ProblemRow> rows = list.Rows(scope, current, filter);
         view.Show(scope, rows, file, open, filter, EmptyText(scope == ProblemScope.CurrentFile ? file : open, current));
-        status.Text = file.Serious == 0 ? null : Counted(file);
+        ShowStatus(file);
     }
+
+    /// <summary>The status bar's item: a tick where the file was checked and has no problems, else each severity's icon with
+    /// its count (hints are not counted). A file nothing checks, and no file, show nothing.</summary>
+    private void ShowStatus(ProblemCounts file)
+    {
+        if (host.Current is not { } tab || (file.Serious == 0 && !Checked(tab)))
+        {
+            status.Show([]);
+            return;
+        }
+        Say(status, file, Path.GetFileName(tab.Path));
+    }
+
+    /// <summary>Puts a checked file's counts in the item: the tick, or the severities' icons with their counts.</summary>
+    internal static void Say(StatusItem status, ProblemCounts file, string name)
+    {
+        if (file.Serious == 0)
+        {
+            status.Show([new StatusMark(IconKeys.Check, BrushKeys.Passed)]);
+            status.Tip = $"No problems found in {name}";
+            return;
+        }
+        List<StatusMark> marks = [];
+        if (file.Errors > 0)
+        {
+            marks.Add(new StatusMark(IconKeys.Error, Underlines.BrushKey(Severity.Error), file.Errors.ToString(CultureInfo.CurrentCulture)));
+        }
+        if (file.Warnings > 0)
+        {
+            marks.Add(new StatusMark(IconKeys.Problems, Underlines.BrushKey(Severity.Warning), file.Warnings.ToString(CultureInfo.CurrentCulture)));
+        }
+        status.Show(marks);
+        status.Tip = $"{Counted(file)} in {name}: show them";
+    }
+
+    /// <summary>Whether something checks the file: a JSON file's own check, or its language server once it is ready.</summary>
+    private static bool Checked(EditorTab tab) => tab.IsJson || tab.Language is { State: LspState.Ready };
 
     private string EmptyText(ProblemCounts counts, string? current) =>
         scope == ProblemScope.CurrentFile && current is null ? "No file is open."
@@ -135,5 +174,5 @@ internal sealed class ProblemsController
             (var errors, var warnings) => $"{Plural(errors, "error")}, {Plural(warnings, "warning")}",
         };
 
-    private static string Plural(int count, string name) => count == 1 ? $"1 {name}" : $"{count} {name}s";
+    private static string Plural(int count, string name) => Plurals.Of(count, name, name + "s");
 }

@@ -36,6 +36,23 @@ public sealed partial class EditorTab
         }
     }
 
+    /// <summary>Where <see cref="Indent"/> comes from: the menu's choice, an .editorconfig, or the file's own lines.</summary>
+    public IndentSource IndentSource
+    {
+        get
+        {
+            if (IndentOverride is not null)
+            {
+                return IndentSource.Chosen;
+            }
+            (bool tabs, int size) = Workspace.Indentation(Sample);
+            return conventions.Indent(new IndentOptions(size, tabs, size)) is null ? IndentSource.File : IndentSource.EditorConfig;
+        }
+    }
+
+    /// <summary>The .editorconfig that set the indentation, for the status bar's tip, or null.</summary>
+    public string? IndentFrom => conventions.IndentFrom;
+
     private IndentOptions Configured(IndentOptions found) => conventions.Indent(found) ?? found;
 
     /// <summary>Reads the .editorconfig files again: one may have changed since.</summary>
