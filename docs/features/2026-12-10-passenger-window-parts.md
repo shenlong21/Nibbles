@@ -67,7 +67,250 @@ For every item: a window test and a picture beside Passenger's, in the Passenger
 
 ## Design
 
-(architect)
+Written 2026-12-10, by the architect, from Passenger `a5b028d48` and Nibbles at `4e6382c`.
+
+**Said first:**
+
+- **R9's six places cross the two kinds of view.** Today a side window's view must be a `PanelView` with a header made by
+  the dock (`ToolPane`), and a bottom one's a `BottomView` that draws its own bar. `ToolHost.SpotOf` refuses to put either in
+  the other's place. "The six places" for every window means both kinds must be able to stand anywhere. This design does
+  that with one shared header (`ToolHeader`, below) and a pane in every place. The other reading, moving side windows only
+  among the four side places and bottom ones between the two bottom places, would be much smaller. That would be a change
+  to R9, so it is the owner's call (open point 1).
+- **"Beside Passenger's, dark and light" cannot be met fully.** Passenger's own pictures (`site/images/*-dark.webp`) are of
+  its dark theme only. The light pictures can be compared with Passenger's shapes and parts, not its colours (open point 2).
+- **R10 "keeps its size":** sizes belong to an area (the left side's width, the right side's, the bottom panel's height),
+  as in Passenger (`DockHost.Move` keeps `leftWidth`, `rightWidth`, `bottomHeight`). A moved window shows at the size its new
+  area has, or had when it was last open. Nothing is resized by a move. Moved back, it has its old area's size again. If the
+  owner meant a size kept for each window, that is more than Passenger does (open point 3).
+- **The cause of the edge-to-edge row is not yet known.** The lists already carry `Inset.Tree` (4,0) and `Radius.Control`,
+  yet the pictures show no inset and no rounding. G1 starts by measuring it (R1), not by guessing.
+
+### How it works
+
+**The chosen row (R1–R3), all in `Nibbles.Ui`**
+
+- A new shared control, **`ChosenMark`** (`Controls/ChosenMark.cs`), is Passenger's `ChosenMark` made smaller:
+  - It draws a bar `Hairlines.Marker` broad, with rounded ends, along one side (`Side`), kept clear of the host's corners
+    (`Corners`, bound to the host's `CornerRadius`). The brush is `ChosenMarkBrush`, given by a style.
+  - It replaces `Border.chosenMark.side` in the `TreeViewItem` and `:is(ListBox).rows ListBoxItem` templates (Styles.axaml)
+    and on the stripe button (App.axaml).
+  - The mark then follows each theme's corners by itself, so `Inset.RowMark` (a fixed 0,6) goes.
+  - Tabs keep their `chosenMark.foot` for now (open point 6).
+- **What a theme's shape sets:** `ThemeShape` gains `Row` (a row's corners, by default the shape's `Control`; glass 0,
+  square 2, stark 4) and `RowInset` (by default `Insets.Tree`).
+  - `Themes.cs` publishes them as `ResourceKeys.RowCorner` and `ResourceKeys.RowInset`.
+  - `Styles.axaml` takes `{DynamicResource RowCorner}` for the tree row's `PART_LayoutRoot` and the list row, and
+    `{DynamicResource RowInset}` as the `Padding` of every `TreeView` and `.rows` list.
+  - `ExplorerView.axaml` drops its own `Padding`.
+- **Hover:** `TreeViewItem:pointerover` gets the same wash shape in `HoverBrush`. Today only the list rows have a hover.
+- **R2 for each built-in theme:** each theme's shape decides the corners, so no palette is edited.
+- **R3, a rule** in `DesignRulesTests`, `RowsAreChosenOnlyByTheSharedStyle`. It fails:
+  - a `:selected` or `:pointerover` style, or a `Template`, for `ListBoxItem` or `TreeViewItem` outside `Nibbles.Ui/Styles.axaml`;
+  - C# that sets a row's `Background` or `CornerRadius`, or names `BrushKeys.Selection` or `BrushKeys.Hover`, outside `Nibbles.Ui`;
+  - a list or tree given its own `Padding`.
+
+  `WhatAThemeShapesFollowsTheTheme` also learns `Inset.Tree`/`Insets.Tree`.
+
+**The Explorer follows the file in front (R4, R5)**
+
+- `ExplorerController.Follow()` is called from `ShowActive` in `MainWindow.axaml.cs`, beside `structure.Follow()`. Every
+  way a tab comes to the front goes through it: opened, clicked, Ctrl+Tab, Back.
+- `Follow` and the Locate button share one walk, `Reveal(path, clearFilter)`, taken out of `SelectOpened`. It opens the
+  folders, sets `tree.SelectedItem` and posts `BringIntoView`. Nothing is focused, so the editor keeps the keys.
+- **When it does nothing:**
+  - the setting is off;
+  - no editor tab is in front (a terminal, a diff, Untitled);
+  - the file is outside the folder;
+  - the filter has words (the person's filter is not cleared; Locate still clears it, as now).
+- **When the Explorer is hidden:** the row is still chosen. The Explorer's `ToolWindow.Shown` calls `Follow` again so the
+  row is scrolled to when the Explorer opens (wired by G3).
+- **The setting:** `Settings.AlwaysSelectOpenedFile`, on by default. `IExplorerHost` gains `FollowsEditor { get; set; }`,
+  which saves the settings and follows at once when turned on.
+- **Where it is set:**
+  - Settings has a check box for it (`SettingsWindow`, beside the other window choices).
+  - `ExplorerController.OptionItems()` gives the Explorer's own Options item, `ListMenus.Toggle("Always Select Opened File", …)`.
+  - The Locate button stays.
+
+**Scrollbars (R6, R7), all in `Nibbles.Ui`**
+
+- **One look for every scrollbar,** in a new `src/Nibbles.Ui/ScrollBars.axaml`, included by `Styles.axaml`. It takes the
+  shape of Passenger's `ControlThemes.axaml` lines 30–150, written as selector styles (decision 13):
+  - the template is a `Track` of a thumb and two page areas, with no arrow buttons;
+  - the bar is `Sizes.ScrollBar` (10) and the thumb `Sizes.ScrollThumb` (6), broadening to `Sizes.ScrollThumbHover` (8);
+  - the thumb is at least `Sizes.ScrollThumbLeast` (24) long and rounded by `Radii.Thumb` (4);
+  - the track is transparent, and shows in a new `ScrollTrackBrush` (`BrushKeys.ScrollTrack`, made in `ThemeBuilder`)
+    only under the pointer;
+  - the thumb takes the existing `ThumbBrush` and `ThumbHoverBrush`.
+- **The editor's bar** is `ScrollBar.stripe:vertical` at `Sizes.EditorScrollBar` (14). `stripe` is the class Passenger's
+  `CodeEditor` gives its bar, and it is added to `StyleClasses` with the same word.
+- **R7:** the editor draws its marks itself on `StripeTrack`. Without the arrows, the track runs the bar's whole height.
+  `FindBar`'s margin moves from `Sizes.Stripe` to `Sizes.EditorScrollBar` so it stays clear of the bar.
+- The terminal draws no scrollbar, so there is none to change there.
+
+**A tool window's Options (R8–R13), and the window that has the keys (R14)**
+
+- **One header for every tool window,** a new shared control **`ToolHeader`** (`Nibbles.Ui/Controls/ToolHeader.cs`):
+  - It is made from `ToolbarRow`/`ShrinkingRow` and holds the title, any parts after it, the window's own buttons, ⋮
+    Options (`ToolButtons.Glyph(IconKeys.More, …)`, upright) and Hide, in that order.
+  - Its height comes from `ResourceKeys.HeaderHeight`, the title's margin from `ResourceKeys.ToolTitle`, and it has the
+    class `toolHeader`.
+  - A `ChosenMark` lies along its top.
+  - It raises `HideRequested`, `OptionsRequested(Control at)` and `MaximizeRequested`. The last comes from a double click
+    on the header that is not on one of its buttons, as Passenger's `ToolPane` does.
+  - `Hide()` raises `HideRequested`, so the Options menu's Hide and the header's Hide button take one path.
+  - Its words (Options, Hide) are constants on `ToolHeader`. `DockingWords` reuses them.
+  - **Where it is used:** `BottomView.AddBar` keeps its signature and builds a `ToolHeader` over its hairline, exposed as
+    `BottomView.Header`. `ToolPane` builds its header as a `ToolHeader`.
+- **R14:** a style in `Styles.axaml` shows the header's `ChosenMark` while its window's host (class `toolWindow`: a
+  `ToolPane`, a `BottomView`) has the keys inside it (`:focus-within`). This is Passenger's Shell.axaml rule. Nothing
+  tracks focus in code.
+- **A pane in every place:** `BottomArea` holds two `ToolPane`s side by side, as `SideArea` holds two one above the other.
+  (The worker may merge the two into one area with an orientation.)
+  - A pane hides its own header when its view is a `BottomView`, which brings its own.
+  - A `PanelView` at the bottom gets the pane's header.
+  - `ToolHost.Add` still refuses a view that is neither kind. `SpotOf` stops refusing the other kind's places.
+  - `ToolWindow.Place` now names only the kind of view and its first place. Everything else asks the window's spot:
+    - the stripe's group (top for a side place, foot for a bottom place);
+    - `OpenSide`, `ShowSide`, `Bottom`;
+    - `MainWindow.Session`'s restore.
+- **Options** comes from `ToolHost.ShowOptions(window, at, atPointer)`, a `MenuFlyout` made only with `ListMenus` and
+  `MenuChoice`. It opens from ⋮ (down from it, as Passenger places it) and from a right click (`ContextRequested`) on the
+  window's stripe button, which `Stripe.Add` is given. Its items, in order:
+  1. the window's own items (`ToolWindow.Options`, a `Func<IReadOnlyList<Control>>`), then a separator;
+  2. **Move to**, a submenu of six `MenuChoice`s, the current one ticked;
+  3. **Maximize** or **Restore Size**, greyed while the window does not show;
+  4. **Reset Layout** (open point 4);
+  5. a separator, then **Hide** while the window shows.
+
+  The words live in a new `Docking/DockingWords.cs`.
+- **R10, `ToolHost.Move(id, spot)`:**
+  - A size that is maximised is given back first.
+  - The window and its stripe button go to the new spot. If the window showed, it shows there and takes the spot; the
+    window that stood there is put away but keeps its stripe button (the answer to Q5). The spot it left is left empty.
+  - Area sizes are kept as they are.
+- **R11, kept across restarts and over every theme:**
+  - New pure logic in Core, `Theming/ToolArrangement.cs`. A window's place is the person's move, else the theme's place,
+    else the first place of its kind. `Move` and `Reset` change it, and the names of windows this version lacks are kept.
+  - It is kept in `session.json` as `WindowLayout.Moved` (window id to `ToolSpot`, written by name through a
+    `JsonStringEnumConverter` on `ToolSpot`).
+  - `MainWindow.Layout.FollowTheme` arranges the theme's places with the moves over them.
+  - **Reset Layout** is an `AppAction` ("Reset Layout", in the menu and the palette; Options runs the same action). It
+    clears the moves, arranges by the theme, then calls `OpenAsThemeSays` (the theme's sizes and open windows).
+- **R12, maximize any place:** `ToolHost.ToggleMaximised(window)` replaces the bottom-only version.
+  - A side window's side is widened to the most `Fit` allows (the editor keeps `EditorKeeps`). A bottom window's panel is
+    made as tall as it may be, as now.
+  - The sizes from before are held. `SideWidth`, `RightWidth` and `BottomHeight` give those back while maximised, so the
+    session never keeps a maximised size.
+  - Restore, Move, Hide and Reset Layout give the sizes back.
+  - The existing `MaximisePanel` action becomes "Maximize Tool Window". It acts on the tool window that has the keys, else
+    the bottom one that shows.
+- **R13:** `GitPanel` loses its rotated ··· button and its `Actions`. `GitPanel.OptionItems()` returns Pull, Push, Fetch, a
+  separator and Stash Changes…, or nothing while there is no repository. The Source Control `ToolWindow` declares
+  `Options = gitPanel.OptionItems`.
+- **Wiring in `MainWindow.ToolWindows.cs`:** Explorer gets `Options = explorer.OptionItems` and `Shown = explorer.Follow`;
+  Source Control as above.
+
+### Shared parts, and where state is kept
+
+| Part | Where | Reuses or extends |
+|---|---|---|
+| `ChosenMark` | `Nibbles.Ui/Controls` (new) | replaces `Border.chosenMark.side`; Passenger's `ChosenMark` |
+| `ToolHeader` | `Nibbles.Ui/Controls` (new) | `ToolbarRow`, `ShrinkingRow`, `ToolButtons.Glyph`, `ChosenMark`; used by `BottomView` and `ToolPane` |
+| Row corner and inset | `ThemeShape.Row` and `RowInset`; `ResourceKeys.RowCorner` and `RowInset` | `Themes.cs` publishes them as it does the other shape resources |
+| Scrollbar look | `Nibbles.Ui/ScrollBars.axaml` (new) | tokens: `Sizes.ScrollBar`, `EditorScrollBar`, `ScrollThumb`, `ScrollThumbHover`, `ScrollThumbLeast`, `Radii.Thumb` (in `Design/*.cs` and `Tokens.axaml`); brush: `BrushKeys.ScrollTrack` |
+| Options menu | `ToolHost.ShowOptions`, `DockingWords` | `ListMenus.Item`, `Toggle`, `Sub`, `MenuChoice.Of` |
+| Arrangement | `Nibbles.Core/Theming/ToolArrangement.cs` (new) | `ToolSpot`, `ThemeLayout` |
+| New keys | `StyleClasses.ToolHeader`, `ToolWindow`, `Stripe` (= "stripe") | no new icon: `IconKeys.More` (⋮) and `Minimize` exist |
+
+**Where state is kept:**
+
+- the moved arrangement: `session.json`, `WindowLayout.Moved`;
+- Always Select Opened File: `settings.json`, `Settings.AlwaysSelectOpenedFile`;
+- the size held while maximised: in memory only.
+
+### R item and its proof
+
+Pictures are `Rig.Shot`, in the Passenger theme, dark and light, set beside `passenger/site/images/*-dark.webp`.
+
+| R | Test | Picture |
+|---|---|---|
+| R1 | `Window/RowTests`: in the Explorer, Problems, Find, Source Control, Structure, the palette (and History, Connections where the test can fill them), choose a row, then check: <br>• the wash's left edge is `RowInset.Left` in from the list's, its right edge at least `RowInset.Right` in;<br>• its `CornerRadius` is the theme's `RowCorner`;<br>• the mark's `Bar` lies between the corners;<br>• in the drawn frame, the pixel at the wash's corner is not the selection colour while the pixel one corner in is;<br>• the same for the row under the pointer, in `HoverBrush`. | `rows-<window>-passenger-dark/light` |
+| R2 | `RowTests.EachThemesShapeSetsTheRowCorner`: for each built-in palette, the applied `RowCorner` is its shape's `Row`; glass is 0 | `rows-explorer-glass` |
+| R3 | `DesignRulesTests.RowsAreChosenOnlyByTheSharedStyle` (rule); `WhatAThemeShapesFollowsTheTheme` extended | |
+| R4 | `Window/ExplorerFollowTests`: open, click a tab, Ctrl+Tab, and Back each choose the file's row with its folders open and the row in view, while the keys stay in the editor (`FocusManager`); an outside file and a filter with words leave the tree as it was | `explorer-follows-passenger-dark/light` |
+| R5 | `ExplorerFollowTests`: with the setting off, Ctrl+Tab leaves the tree and Locate still works; the Settings check box flips and keeps the setting (`settings.json` read again). G3 adds: the Explorer's Options item flips it too. | |
+| R6 | `Window/ScrollBarTests`: <br>• a long Explorer: its bar is 10 wide, has no line buttons, a rounded thumb, and a transparent track that turns `ScrollTrackBrush` under the pointer;<br>• the editor's bar is 14 wide.<br>Rule `ScrollBarsAreStyledInOnePlace`: no `ScrollBar` template, width or brush outside `ScrollBars.axaml`. | `scrollbars-rest`, `scrollbars-hover`, dark and light |
+| R7 | `ScrollBarTests.EditorMarksStayReadable`: a file with an error, a changed line and the caret has every `StripePoint` inside the 14-wide bar and `StripeTrack` spans its height; the pixel at an error mark is the error colour | `editor-stripe-passenger-dark/light` |
+| R8 | `Window/ToolWindowOptionsTests`: every window's header has its own buttons, ⋮, then Hide, in that order; a right click on its stripe button opens a menu with the same items as ⋮ | `options-explorer`, `options-problems` |
+| R9 | `ToolWindowOptionsTests`: the items in order, as listed in How it works; the six places, the current one ticked; Maximize becomes Restore Size once used | |
+| R10 | `ToolWindowOptionsTests`: <br>• Explorer to Right Top is in the right side, its button on the right stripe, it still shows, and the side widths are unchanged;<br>• Problems to Left Bottom stands under the left side's upper window with its own bar, and the pane's header is hidden;<br>• Source Control to Left Top, where the Explorer is, takes the place and the Explorer's button stays. | `moved-problems-left`, `moved-explorer-right` |
+| R11 | Unit `ToolArrangementTests` (moves over the theme over the first places, Reset, unknown names kept, written by name); `SessionTests` round trip; window: moved, `Rig.Reopen`, still moved; another theme, still moved; Reset Layout, back to the theme's | |
+| R12 | `ToolWindowOptionsTests`: double-clicking the Explorer's header widens the left side to its most and double-clicking again restores it; the same for Problems at the bottom and the right side; the kept session has the size from before | `maximized-explorer` |
+| R13 | `ToolWindowOptionsTests`: Source Control's header has no ···, and its Options start with Pull, Push, Fetch, Stash Changes…; rule `ToolWindowRulesTests.OneMenuButtonForEveryWindow` (`IconKeys.More` is used only by `ToolHeader`) | `options-source-control` |
+| R14 | `ToolWindowOptionsTests`: <br>• focus the Explorer's tree: its header's mark shows and no other does;<br>• focus the editor: none shows;<br>• focus the terminal: the Terminal's shows. | `focus-mark-explorer`, `focus-mark-terminal` |
+
+`PanelTests` (row heights, icon alignment, the bottom bar) and `ThemeLayoutTests` must still pass unchanged.
+
+### Build groups
+
+No file is in two groups. **G1 and G2 run together. G3 starts when G1 has landed, and wires G2's items as its last step.**
+
+- **G1, the design system (R1–R3, R6, R7; the parts G3 needs: `ToolHeader`, the mark's style).**
+  - Ui design and keys: `src/Nibbles.Ui/Design/Sizes.cs`, `Insets.cs`, `Radii.cs`, `Tokens.axaml`, `ThemeShape.cs`;
+    `src/Nibbles.Ui/Keys/StyleClasses.cs`, `ResourceKeys.cs`.
+  - Ui controls and styles: `src/Nibbles.Ui/Controls/ChosenMark.cs` (new), `ToolHeader.cs` (new), `BottomView.cs`;
+    `src/Nibbles.Ui/Styles.axaml`, `ScrollBars.axaml` (new).
+  - Theming: `src/Nibbles.Core/Theming/BrushKeys.cs`, `ThemeBuilder.cs`.
+  - App and editor: `src/Nibbles.App/Ui/Themes.cs`, `App.axaml`, `Explorer/ExplorerView.axaml`;
+    `src/Nibbles.Editor/FindBar.cs`.
+  - Tests: `tests/Nibbles.Tests/DesignRulesTests.cs`, `Window/RowTests.cs` (new), `Window/ScrollBarTests.cs` (new).
+  - Docs: `docs/look.md`, `docs/side-panels.md` (the header's ⋮ and mark, the shared row inset, the scrollbar).
+- **G2, the Explorer follows (R4, R5).**
+  - Code: `src/Nibbles.App/Explorer/ExplorerController.cs`, `IExplorerHost.cs`; `Shell/MainWindow.Explorer.cs`,
+    `Shell/MainWindow.axaml.cs`; `Settings.cs`; `Preferences/SettingsWindow.cs`.
+  - Tests: `tests/Nibbles.Tests/Window/ExplorerFollowTests.cs` (new).
+- **G3, tool windows (R8–R14).**
+  - Docking: `src/Nibbles.App/Docking/ToolHost.cs`, `ToolPane.cs`, `ToolWindow.cs`, `Stripe.cs`, `SideArea.cs`,
+    `BottomArea.cs`, `DockingWords.cs` (new).
+  - Shell: `Shell/MainWindow.ToolWindows.cs`, `MainWindow.Actions.cs`, `MainWindow.Layout.cs`, `MainWindow.Session.cs`.
+  - Source Control: `SourceControl/GitPanel.cs`.
+  - Core: `src/Nibbles.Core/Theming/ThemeLayout.cs`, `ToolArrangement.cs` (new); `State/Session.cs`.
+  - Tests: `tests/Nibbles.Tests/Window/ToolWindowOptionsTests.cs` (new), `Window/Rig.cs` (double and right click),
+    `ToolWindowRulesTests.cs` (new); `tests/Nibbles.UnitTests/ToolArrangementTests.cs` (new), `SessionTests.cs`.
+  - Docs: `docs/passenger-decisions.md`, `docs/architecture.md`.
+  - **Passenger decisions to write** (G3, in `passenger-decisions.md`):
+    - Themes, "A layout's places hold while its theme does": now the person's moves stand over every theme.
+    - Docking: Move to only (14 stands: no drag, View Mode or float); Options' Hide only, no Close or Auto Hide; one window
+      a place, tabs at a place's foot later.
+    - Reset Layout's name (Passenger: Restore Default Layout, Shift+F12).
+
+### Risks
+
+- **Two kinds of view in every place.** A `BottomView` at a side is narrow: its bar's parts must give way (`ShrinkingRow`).
+  No built-in layout puts a window in the other kind's place, so themes do not change.
+- **A bottom window's `Shown` takes the keys** (the terminal starts). If it is moved to a side and reopened at start,
+  `Restore` must place it without `Shown` (`ToolHost.Place`), or the terminal steals the keys at startup.
+- **Maximize** today acts on the bottom panel only and is in the menu as "Maximise Bottom Panel". Its name, what it acts
+  on, and the sizes the session keeps all change. Restore must come before any move, hide or reset.
+- **R14:** a click on a file in the Explorer opens it and `ShowActive` gives the editor the keys, so the mark leaves the
+  Explorer at once. That is right (the editor has the keys), but it may surprise. An open popup (the palette) takes the
+  mark too.
+- **R4:** opening folders down a large tree on every tab switch, and making sure a chosen row by code never opens a file
+  (it should not: only `ListKeys` clicks and Enter open one).
+- **`session.json` is shared by every window** (decision 8). The arrangement kept is the one of the last window to save.
+- **Rows:** the inset could move row icons out of line with the bars above (`PanelTests` hold this). The bar overlays a
+  row's end, as in Passenger.
+
+### Open points
+
+1. Move to across kinds (R9 as written, designed here) or within a kind only (smaller). The owner's call.
+2. Passenger has no light pictures: light is compared by shape only.
+3. Sizes per area (Passenger's, designed here) or per window.
+4. Where Reset Layout sits in Options: designed as an item after Maximize. It could be the foot of Move to instead.
+5. Square and stark shapes: their rows designed rounded 2 and 4 (their `Control`). Should they be 0, as glass is?
+6. The editor tabs' and `PanelTabs`' marks stay `Border.chosenMark.foot`. Should they move to `ChosenMark` in a later
+   piece, so there is one mark everywhere?
 
 ## Plan
 
