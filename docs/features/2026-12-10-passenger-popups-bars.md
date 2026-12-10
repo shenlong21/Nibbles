@@ -1,6 +1,6 @@
 # Passenger's popups, title bar and status bar
 
-status: approved
+status: building
 branch: feature/passenger-popups-bars
 
 ## Asks
@@ -15,6 +15,8 @@ The owner's words, as said, dated. Only ever added to.
 - A3 (2026-12-10) "all alright. One thing we can do is that instead of opening search everywhere in search bar, we can just
   put the find shortcut there till then. rest seems file." (approves the requirement and the answers; the magnifier
   stays, running Find in Files until Search Everywhere exists: R8)
+- A4 (2026-12-11) On the Design's open points: Find Usages "Open the popup (Recommended)"; a file nothing checks "No mark
+  (Recommended)".
 
 ## Requirement
 
@@ -289,9 +291,21 @@ No file is in two groups. **G1 first. G2 and G3 run together once G1 has landed.
    the file.
 3. Hints are not counted in the status bar (as now, and as Passenger). Recommendation: keep it so.
 
+Answers (owner, 2026-12-11): 1 "Open the popup"; 2 "No mark". 3 decided by the main session as recommended (hints not
+counted).
+
 ## Plan
 
-(main session: file-level steps, one group a worker, no file in two groups)
+One worker a group, each owning only its group's files as **Build groups** lists them.
+
+1. **G1** (shared parts, R3's rule) alone, committed on this branch.
+2. **G2** (popups, R1, R2, R5) here and **G3** (title bar and status bar, R4, R6, R7, R8) in its own worktree, together,
+   once G1 is committed; G3's branch is merged here after.
+3. Whole suite, then the `reviewer`.
+
+Workers read and check Nibbles through Passenger IDE's MCP tools (`find_symbol`, `outline`, `definition`, `usages`,
+`diagnostics`, `tests_run`), keep each call short, filter every test run and give it a hang limit, and never touch the
+owner's running copy of the app.
 
 ## Review
 
