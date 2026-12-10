@@ -142,6 +142,18 @@ public static class Sizes
     /// <summary>The widest a form's label grows before it wraps.</summary>
     public const double FormLabel = 160;
 
+    /// <summary>The height of a tall dialog (Settings).</summary>
+    public const double DialogTall = 640;
+
+    /// <summary>The column of pages at the left of an options dialog.</summary>
+    public const double PagesColumn = 220;
+
+    /// <summary>The widest an option's editor is: a list, a line of text; its note wraps where it ends.</summary>
+    public const double OptionEditor = 400;
+
+    /// <summary>The widest a number box is: room for the longest number a setting takes, and its buttons.</summary>
+    public const double NumberField = 140;
+
     /// <summary>The narrowest a shortened step of the breadcrumbs is: a few letters and the ellipsis.</summary>
     public const double CrumbLeast = 40;
 

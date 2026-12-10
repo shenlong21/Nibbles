@@ -34,6 +34,16 @@ public static class Buttons
         return button;
     }
 
+    /// <summary>A link: words in the accent that run <paramref name="run"/>, standing in a line of text or under a row (an
+    /// option's "Reset to default").</summary>
+    public static Button Link(string words, Action run)
+    {
+        Button button = Of(words, run);
+        button.Classes.Add(StyleClasses.Flat);
+        button.Classes.Add(StyleClasses.Link);
+        return button;
+    }
+
     /// <summary>A small button with words, at the caption's size (a stash's Apply), with what it does in
     /// <paramref name="tip"/>.</summary>
     public static Button Compact(string words, string tip, Action run)

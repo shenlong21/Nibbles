@@ -33,6 +33,11 @@ public static class TextSizes
     /// <summary>The editor's line height, as a multiple of its size.</summary>
     public const double EditorLeading = 1.2;
 
+    /// <summary>The least and most the person may set the editor's line height to, as a multiple of its size.</summary>
+    public const double EditorLeadingLeast = 1.0;
+
+    public const double EditorLeadingMost = 2.0;
+
     /// <summary>A document's text, as Passenger's Markdown sets it at the editor's first size: its headings scale with the
     /// editor's size from these (a third heading and below is the text's size, in bold).</summary>
     public const double Prose = 14;

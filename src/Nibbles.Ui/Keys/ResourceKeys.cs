@@ -6,6 +6,9 @@ public static class ResourceKeys
 {
     public const string CodeFont = "CodeFont";
 
+    /// <summary>The terminal's typeface: the person's own, or the code's.</summary>
+    public const string TerminalFont = "TerminalFont";
+
     /// <summary>The same face, under the name the editor's own parts ask for.</summary>
     public const string EditorPartsFont = "Passenger.CodeFont";
 

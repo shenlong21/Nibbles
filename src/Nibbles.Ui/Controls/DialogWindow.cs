@@ -57,6 +57,17 @@ public class DialogWindow : Window
         };
     }
 
+    /// <summary>A dialog of a fixed size that may be resized, down to the window's least size (or its own width where that
+    /// is less): Settings.</summary>
+    public DialogWindow(string title, double width, double height) : this(title, width)
+    {
+        SizeToContent = SizeToContent.Manual;
+        Height = height;
+        CanResize = true;
+        MinWidth = Math.Min(Sizes.WindowLeastWidth, width);
+        MinHeight = Math.Min(Sizes.WindowLeastHeight, height);
+    }
+
     /// <summary>What the dialog shows under its title.</summary>
     public new object? Content
     {

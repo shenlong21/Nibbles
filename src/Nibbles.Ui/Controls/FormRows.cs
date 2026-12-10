@@ -69,6 +69,10 @@ public static class FormRows
         return row;
     }
 
+    /// <summary>An option's row on an options page (<see cref="OptionPages{T}"/>): its label, its editor and its note, with
+    /// room under for why it is greyed, what a folder's files set over it, and a link that gives it its default back.</summary>
+    public static OptionRow Setting(string label, Control editor, string? note = null) => new(label, editor, note);
+
     /// <summary>A field's note, under it: muted, at the caption's size, wrapping.</summary>
     public static TextBlock Note(string? words = null) => new()
     {
