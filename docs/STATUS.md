@@ -7,7 +7,7 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
 
 ## Now
 
-- **0.1.2** is tagged (2026-12-10); the owner publishes it through the Release workflow.
+- **0.1.3** is tagged (2026-12-11); the owner publishes it through the Release workflow. 0.1.2 was tagged 2026-12-10.
 - **The differences from Passenger, the window's parts:** done, the first five of `passenger-diff.md`'s "What to do first"
   ([ledger](features/2026-12-10-passenger-window-parts.md)).
 - **The popups, the title bar and the status bar:** done ([ledger](features/2026-12-10-passenger-popups-bars.md)): every
@@ -59,6 +59,8 @@ The owner's order (2026-12-10): the release, then the differences from Passenger
 ## Known to be wrong
 
 - No shadow on menus and flyouts.
+- The palette can run the wrong command when Enter follows the letters at once: it picks before it filters (a fix of its
+  own; seen 2026-12-11, older than the editor commands feature).
 - A huge one-line file still takes about 560 MB.
 - Source Control writes a folder two ways on Windows (`src\deep` and `src/deep`).
 - `crash.log` keeps an exception whole: a secret in its message is not masked.
