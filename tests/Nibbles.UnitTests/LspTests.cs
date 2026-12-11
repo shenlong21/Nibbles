@@ -97,6 +97,38 @@ public class LspTests
     }
 
     [Fact]
+    public void Highlights_say_which_uses_write_and_come_in_the_texts_order()
+    {
+        JsonNode? answer = JsonNode.Parse("""
+            [{"range":{"start":{"line":4,"character":2},"end":{"line":4,"character":5}},"kind":3},
+             {"range":{"start":{"line":1,"character":8},"end":{"line":1,"character":11}},"kind":2},
+             {"range":{"start":{"line":1,"character":0},"end":{"line":1,"character":3}}},
+             {"kind":2}]
+            """);
+
+        IReadOnlyList<LspHighlight> found = LspText.ReadHighlights(answer);
+
+        Assert.Equal([(1, 0, false), (1, 8, false), (4, 2, true)], found.Select(use => (use.Range.Start.Line, use.Range.Start.Character, use.Write)));
+        Assert.Empty(LspText.ReadHighlights(null));
+    }
+
+    [Fact]
+    public void Folding_ranges_keep_their_kinds_and_leave_out_a_single_line()
+    {
+        JsonNode? answer = JsonNode.Parse("""
+            [{"startLine":10,"endLine":14},
+             {"startLine":2,"endLine":6,"kind":"comment"},
+             {"startLine":3,"endLine":3,"kind":"region"},
+             {"startLine":0,"endLine":1,"kind":"imports"}]
+            """);
+
+        Assert.Equal(
+            [new LspFoldingRange(0, 1, "imports"), new LspFoldingRange(2, 6, LspFoldingRange.CommentKind), new LspFoldingRange(10, 14, null)],
+            LspText.ReadFoldingRanges(answer));
+        Assert.Empty(LspText.ReadFoldingRanges(null));
+    }
+
+    [Fact]
     public void A_rename_gives_its_edits_by_file()
     {
         string a = Path.Combine(Path.GetTempPath(), "a.sh");

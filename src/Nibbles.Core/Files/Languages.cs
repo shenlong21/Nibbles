@@ -27,6 +27,10 @@ public sealed record Language(string Id, string Name, IReadOnlyList<string> Exte
     /// <summary>What a comment of any length is written between, if it has that.</summary>
     public (string Start, string End)? BlockComment { get; init; }
 
+    /// <summary>What a documentation comment starts with (<c>///</c>, <c>/**</c>), if it has such; each is the start of a
+    /// comment's first line.</summary>
+    public IReadOnlyList<string> DocComment { get; init; } = [];
+
     /// <summary>The shell a file of it runs in (Run Script, the gutter's run mark), if it runs.</summary>
     public ShellType? Runs { get; init; }
 
@@ -44,10 +48,13 @@ public sealed record Language(string Id, string Name, IReadOnlyList<string> Exte
 /// is read: every other place asks <see cref="Of"/>. A rule test fails an extension read anywhere else.</summary>
 public static class Languages
 {
+    // Declared before All, which reads it as it is made.
+    private static readonly string[] PowerShellDocs = ["<#", "##"];
+
     public static IReadOnlyList<Language> All { get; } =
     [
-        new("powershell", "PowerShell", [".ps1"], "PowerShell", "blue") { Server = "powershell", Runs = ShellType.PowerShell, LineComment = "#", BlockComment = ("<#", "#>") },
-        new("powershell-module", "PowerShell Module", [".psm1", ".psd1"], "PowerShell", "blue") { Server = "powershell", ProtocolId = "powershell", LineComment = "#", BlockComment = ("<#", "#>") },
+        new("powershell", "PowerShell", [".ps1"], "PowerShell", "blue") { Server = "powershell", Runs = ShellType.PowerShell, LineComment = "#", BlockComment = ("<#", "#>"), DocComment = PowerShellDocs },
+        new("powershell-module", "PowerShell Module", [".psm1", ".psd1"], "PowerShell", "blue") { Server = "powershell", ProtocolId = "powershell", LineComment = "#", BlockComment = ("<#", "#>"), DocComment = PowerShellDocs },
         new("bash", "Shell Script", [".sh", ".bash"], "Terminal", "green") { Server = "bash", ProtocolId = "shellscript", Runs = ShellType.GitBash, LineComment = "#" },
         new("zsh", "Zsh", [".zsh"], "Terminal", "green") { Server = "bash", ProtocolId = "shellscript", LineComment = "#" },
         new("batch", "Batch", [".cmd", ".bat"], "Terminal", "green") { LineComment = "REM" },
@@ -55,7 +62,7 @@ public static class Languages
         new("json", "JSON", [".json"], "Json", "cyan") { Server = "json", Json = true },
         new("jsonc", "JSON with Comments", [".jsonc"], "Json", "cyan") { Server = "json", Json = true, Comments = true, LineComment = "//", BlockComment = ("/*", "*/") },
         new("yaml", "YAML", [".yml", ".yaml"], "Yaml", "red") { Server = "yaml", LineComment = "#" },
-        new("csharp", "C#", [".cs"], "CSharp", "blue") { LineComment = "//", BlockComment = ("/*", "*/") },
+        new("csharp", "C#", [".cs"], "CSharp", "blue") { LineComment = "//", BlockComment = ("/*", "*/"), DocComment = ["///", "/**"] },
         new("msbuild", "MSBuild", [".csproj", ".props", ".targets", ".sln", ".slnx"], "Stack", "purple") { BlockComment = ("<!--", "-->") },
         new("toml", "TOML", [".toml"], "Config", "yellow") { LineComment = "#" },
         new("ini", "INI", [".ini"], "Config", "yellow") { LineComment = ";" },
@@ -63,8 +70,8 @@ public static class Languages
         new("config", "Config", [".config"], "Config", "yellow") { BlockComment = ("<!--", "-->") },
         new("xml", "XML", [".xml", ".axaml", ".xaml"], "Code", "yellow") { BlockComment = ("<!--", "-->") },
         new("html", "HTML", [".html"], "Code", "yellow") { BlockComment = ("<!--", "-->") },
-        new("javascript", "JavaScript", [".js"], "Code", "yellow") { LineComment = "//", BlockComment = ("/*", "*/") },
-        new("typescript", "TypeScript", [".ts"], "Code", "yellow") { LineComment = "//", BlockComment = ("/*", "*/") },
+        new("javascript", "JavaScript", [".js"], "Code", "yellow") { LineComment = "//", BlockComment = ("/*", "*/"), DocComment = ["/**"] },
+        new("typescript", "TypeScript", [".ts"], "Code", "yellow") { LineComment = "//", BlockComment = ("/*", "*/"), DocComment = ["/**"] },
         new("python", "Python", [".py"], "Code", "yellow") { LineComment = "#" },
         new("git", "Git", [], "Git", "red") { FileNames = [".gitignore", ".gitattributes", ".gitmodules"], LineComment = "#" },
         new("image", "Image", [".png", ".jpg", ".jpeg", ".gif", ".ico", ".svg"], "Image", "purple"),

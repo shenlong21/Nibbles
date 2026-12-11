@@ -19,6 +19,12 @@ public sealed record LspLocation(string Path, LspRange Range);
 /// <summary>A name a file declares: what it is (the protocol's SymbolKind), where its name is, and how deep inside others.</summary>
 public sealed record LspSymbol(string Name, int Kind, LspPosition At, int Depth)
 {
+    /// <summary>The whole declaration, where the server or the reader says it; null where only its name's place is known.</summary>
+    public LspRange? Range { get; init; }
+
+    /// <summary>Where the declaration starts: its range's start, else its name's.</summary>
+    public LspPosition Start => Range?.Start ?? At;
+
     /// <summary>The kind in a word.</summary>
     public string KindName => Kind switch
     {
@@ -53,6 +59,18 @@ public sealed record LspCompletionItem(
 public sealed record LspSignature(string Label, string? Documentation, IReadOnlyList<string> Parameters, int Active);
 
 public sealed record LspHoverResult(string Markdown, LspRange? Range);
+
+/// <summary>Where the symbol at a place is used in a file, and whether that use writes it (the protocol's
+/// DocumentHighlightKind Write; Read and Text are not writes).</summary>
+public sealed record LspHighlight(LspRange Range, bool Write);
+
+/// <summary>A stretch of lines a server says folds (lines from zero, the last included), and what it is: <c>comment</c>,
+/// <c>imports</c>, <c>region</c>, or none.</summary>
+public sealed record LspFoldingRange(int StartLine, int EndLine, string? Kind)
+{
+    /// <summary>The kind of a comment's range.</summary>
+    public const string CommentKind = "comment";
+}
 
 /// <summary>Converting between what a language server says and what the editor holds.</summary>
 public static class LspText
@@ -274,12 +292,38 @@ public static class LspText
                 string name = item["name"]?.GetValue<string>() ?? string.Empty;
                 if (name.Length > 0)
                 {
-                    found.Add(new LspSymbol(name, item["kind"]?.GetValue<int>() ?? 0, range.Start, depth));
+                    // A tree's symbol has its whole range; a flat one's location is its range.
+                    LspRange? whole = ReadRange(item["range"] ?? item["location"]?["range"]);
+                    found.Add(new LspSymbol(name, item["kind"]?.GetValue<int>() ?? 0, range.Start, depth) { Range = whole });
                 }
                 Read(item["children"] as JsonArray, depth + 1);
             }
         }
     }
+
+    /// <summary>The places a documentHighlight answer lists, in the order of the text; a use that writes (kind 3) says so.</summary>
+    public static IReadOnlyList<LspHighlight> ReadHighlights(JsonNode? result) =>
+        result is not JsonArray array
+            ? []
+            : [.. array
+                .Select(item => ReadRange(item?["range"]) is { } range ? new LspHighlight(range, item?["kind"]?.GetValue<int>() == 3) : null)
+                .OfType<LspHighlight>()
+                .OrderBy(highlight => highlight.Range.Start.Line)
+                .ThenBy(highlight => highlight.Range.Start.Character)];
+
+    /// <summary>The ranges a foldingRange answer lists, in the order of the text; one over a single line folds nothing, so
+    /// it is left out.</summary>
+    public static IReadOnlyList<LspFoldingRange> ReadFoldingRanges(JsonNode? result) =>
+        result is not JsonArray array
+            ? []
+            : [.. array
+                .Select(item => item?["startLine"] is { } start && item["endLine"] is { } end
+                    ? new LspFoldingRange(start.GetValue<int>(), end.GetValue<int>(), item["kind"]?.GetValue<string>())
+                    : null)
+                .OfType<LspFoldingRange>()
+                .Where(range => range.EndLine > range.StartLine)
+                .OrderBy(range => range.StartLine)
+                .ThenByDescending(range => range.EndLine)];
 
     /// <summary>The edits of a rename, by file: from a WorkspaceEdit's changes, or its document changes.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<LspTextEdit>> ReadWorkspaceEdit(JsonNode? edit)
