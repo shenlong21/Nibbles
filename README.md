@@ -74,8 +74,8 @@ If a copy of Nibbles is running it locks the Debug build; test with `-c Release`
 
 | | |
 |---|---|
-| Open folder / file | Ctrl+K / Ctrl+O |
-| Go to file / line | Ctrl+P / Ctrl+G |
+| Open folder / file | Ctrl+K Ctrl+O / Ctrl+O |
+| Go to file / line | Ctrl+P / Ctrl+G (a line, `line:column` or `:column`) |
 | Command palette | Ctrl+Shift+P |
 | Find / replace / in files | Ctrl+F / Ctrl+H / Ctrl+Shift+F |
 | Save | Ctrl+S (files also save as you type) |
@@ -90,6 +90,13 @@ If a copy of Nibbles is running it locks the Debug build; test with `-c Release`
 | Completion | Ctrl+Space |
 | Quick information | Ctrl+Q |
 | Settings | Ctrl+, |
+| New line below / above | Ctrl+Enter / Ctrl+Shift+Enter |
+| Paste as plain text | Ctrl+Alt+Shift+V |
+| Fold to level 1 to 5 | Ctrl+K Ctrl+1 to Ctrl+K Ctrl+5 |
+| Last edit location | Ctrl+K Ctrl+Q |
+| Next / previous usage | F7 / Shift+F7 |
+| Find in selection | Alt+L |
+| Find the word at the caret, forward / back | Ctrl+F3 / Ctrl+Shift+F3 |
 
 ## Where things are
 

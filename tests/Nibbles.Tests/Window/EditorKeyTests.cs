@@ -17,7 +17,7 @@ public sealed class EditorKeyTests
         nameof(Shortcuts.MoveLineUp), nameof(Shortcuts.MoveLineDown), nameof(Shortcuts.DuplicateLine), nameof(Shortcuts.DeleteLine),
         nameof(Shortcuts.JoinLines), nameof(Shortcuts.LineComment), nameof(Shortcuts.BlockComment), nameof(Shortcuts.NextOccurrence),
         nameof(Shortcuts.AllOccurrences), nameof(Shortcuts.CaretAbove), nameof(Shortcuts.CaretBelow), nameof(Shortcuts.ColumnMode),
-        nameof(Shortcuts.MatchBracket),
+        nameof(Shortcuts.MatchBracket), nameof(Shortcuts.PasteAsPlainText), nameof(Shortcuts.NewLineBelow), nameof(Shortcuts.NewLineAbove),
     ];
 
     /// <summary>Keys heard only where no editor has them: in a popup of the window's.</summary>
@@ -40,7 +40,10 @@ public sealed class EditorKeyTests
         return Task.CompletedTask;
     });
 
-    private static string AsTheEditorWrites(string keys) => string.Join(' ', keys.Split('+').Select(part => part switch
+    /// <summary>Keys as a keymap writes them: the gestures of a two-key command are told apart by a comma.</summary>
+    private static string AsTheEditorWrites(string keys) => string.Join(" , ", keys.Split(' ').Select(AsOneGesture));
+
+    private static string AsOneGesture(string gesture) => string.Join(' ', gesture.Split('+').Select(part => part switch
     {
         "Ctrl" => "control",
         "Shift" => "shift",

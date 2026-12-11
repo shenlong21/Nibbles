@@ -52,7 +52,10 @@ public sealed class KeyWordsTests
         foreach (FieldInfo field in shortcuts.GetFields(BindingFlags.Public | BindingFlags.Static))
         {
             string keys = (string)field.GetRawConstantValue()!;
-            Assert.NotEqual(Key.None, KeyWords.Gesture(keys).Key);
+            // A command of two keys is two gestures.
+            KeyChord chord = KeyWords.Chord(keys);
+            Assert.NotEqual(Key.None, chord.First.Key);
+            Assert.NotEqual(Key.None, chord.Second?.Key ?? chord.First.Key);
         }
     }
 }

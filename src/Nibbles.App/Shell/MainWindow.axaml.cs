@@ -313,6 +313,10 @@ internal sealed partial class MainWindow : Window
 
     private void OnShortcut(object? sender, KeyEventArgs e)
     {
+        if (HearSecondKey(e))
+        {
+            return;
+        }
         // The key left of 1, by where it is as well as by what the layout calls it.
         if ((e.PhysicalKey == PhysicalKey.Backquote || e.Key == Key.OemTilde) && e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {

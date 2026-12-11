@@ -7,7 +7,7 @@ namespace Nibbles.App.Shell;
 /// on), the command palette lists it while it can run, and the window hears its keys; a tip names its keys.</summary>
 internal sealed class AppAction(string name, string? keys, Action run)
 {
-    private KeyGesture? gesture;
+    private KeyChord? chord;
     private KeyGesture? also;
 
     public string Name { get; } = name;
@@ -22,6 +22,10 @@ internal sealed class AppAction(string name, string? keys, Action run)
 
     /// <summary>The palette's words for it, where they say more than the menu's ("Show Explorer", "Git: Fetch").</summary>
     public string? Palette { get; init; }
+
+    /// <summary>That it is in no menu of the window, by choice, and only the palette (and its keys) reach it: a command left
+    /// out of every menu without saying so is a fault (<c>MenuRulesTests</c>).</summary>
+    public bool PaletteOnly { get; init; }
 
     /// <summary>Whether the window hears its keys; false where the editor, a language server or the terminal hears them.</summary>
     public bool Heard { get; init; } = true;
@@ -39,15 +43,23 @@ internal sealed class AppAction(string name, string? keys, Action run)
 
     public void Run() => run();
 
-    /// <summary>Whether a press is its keys, where the window hears them.</summary>
+    /// <summary>Whether a press is its keys, where the window hears them. A command of two keys (Ctrl+K Ctrl+Q) is never one
+    /// press: <see cref="Starts"/> and <see cref="Follows"/> tell its two.</summary>
     public bool Matches(KeyEventArgs e)
     {
-        if (!Heard || Keys is null)
+        if (!Heard || Keys is null || Chord is { IsTwoKeys: true })
         {
             return false;
         }
-        gesture ??= KeyWords.Gesture(Keys);
         also ??= AlsoKeys is null ? null : KeyWords.Gesture(AlsoKeys);
-        return gesture.Matches(e) || also?.Matches(e) == true;
+        return Chord!.First.Matches(e) || also?.Matches(e) == true;
     }
+
+    /// <summary>Whether a press is the first of its two keys, where the window hears them.</summary>
+    public bool Starts(KeyEventArgs e) => Heard && Chord is { IsTwoKeys: true } keys && keys.First.Matches(e);
+
+    /// <summary>Whether a press is the second of its two keys (the first having been pressed).</summary>
+    public bool Follows(KeyEventArgs e) => Heard && Chord?.Second is { } second && second.Matches(e);
+
+    private KeyChord? Chord => Keys is null ? null : chord ??= KeyWords.Chord(Keys);
 }

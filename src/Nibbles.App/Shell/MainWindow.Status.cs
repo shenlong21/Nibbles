@@ -30,7 +30,7 @@ internal sealed partial class MainWindow
         changesStatus = StatusBar.Add("Show the changes", Shortcuts.Git, () => tools.Show(ToolWindowIds.Git), apart: true);
         problemsStatus = StatusBar.Add("Show the file's problems", Shortcuts.Problems, () => problems.ShowCurrent(), apart: true, name: "ProblemsStatus");
         modeStatus = StatusBar.Add("Editor mode: click to leave column selection and overwrite", click: () => modes.Leave());
-        caretStatus = StatusBar.Add("Go to line", Shortcuts.GoToLine, GoToLine);
+        caretStatus = StatusBar.Add("Go to line", Shortcuts.GoToLine, ShowGoToLine);
         eolStatus = StatusBar.Add("Line endings: click to change", click: ChooseLineEnding);
         encodingStatus = StatusBar.Add("Encoding: click to change", click: ChooseEncoding);
         indentStatus = StatusBar.Add("Indentation: click to change", click: ChooseIndentation, name: "IndentStatus");

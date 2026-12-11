@@ -1,6 +1,7 @@
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using Nibbles.Editor;
 using Nibbles.Ui;
 using Xunit;
 
@@ -117,6 +118,179 @@ public sealed class EditorCommandTests
             await Choose(rig, "Show Whitespace");
         }
     });
+
+    private const string Nested = "function a() {\n  if (x) {\n    y();\n  }\n  if (z) {\n    w();\n  }\n}\n";
+
+    private const RawInputModifiers Ctrl = RawInputModifiers.Control;
+
+    [Fact]
+    public Task Fold_to_level_two_closes_the_second_depth_and_opens_the_first() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.js", Nested);
+        await Chord(rig, PhysicalKey.Digit1);
+        Assert.Equal([0, 1, 4], FoldedStarts(rig));
+
+        await Chord(rig, PhysicalKey.Digit2);
+        Assert.Equal([1, 4], FoldedStarts(rig));
+        rig.Shot("fold-level-two");
+
+        // Past the deepest, nothing is closed.
+        await Chord(rig, PhysicalKey.Digit5);
+        Assert.Empty(FoldedStarts(rig));
+    });
+
+    [Fact]
+    public Task Fold_and_unfold_recursively_take_the_block_at_the_caret_and_those_inside_it() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.js", Nested);
+        rig.CaretTo(Nested.IndexOf("function", StringComparison.Ordinal));
+
+        await Choose(rig, "Fold Recursively");
+        Assert.Equal([0, 1, 4], FoldedStarts(rig));
+        await Choose(rig, "Unfold Recursively");
+        Assert.Empty(FoldedStarts(rig));
+    });
+
+    [Fact]
+    public Task Fold_doc_comments_closes_a_comment_block_over_a_function_with_no_server_and_leaves_the_body() => Headless.Run(async () =>
+    {
+        const string text = "## Does a thing.\n## And another.\nfunction Get-A {\n    $a = 1\n    $b = 2\n}\n";
+        using Rig rig = await Rig.Open("a.ps1", text);
+
+        await Choose(rig, "Fold Doc Comments");
+        await Headless.Until(() => FoldedStarts(rig).Contains(0), "the doc comment to fold");
+        Assert.DoesNotContain(2, FoldedStarts(rig));
+    });
+
+    [Fact]
+    public Task Ctrl_Enter_and_Ctrl_Shift_Enter_open_an_indented_line_below_and_above() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.js", "function a() {\n  one two\n}\n");
+        int middle = rig.Text.IndexOf("one", StringComparison.Ordinal) + 1;
+        rig.CaretTo(middle);
+
+        await rig.Press(PhysicalKey.Enter, Ctrl);
+        Assert.Equal("function a() {\n  one two\n  \n}\n", rig.Text);
+        Assert.Equal(rig.Text.IndexOf("\n}", StringComparison.Ordinal), rig.Editor.CaretOffset);
+
+        rig.CaretTo(middle);
+        await rig.Press(PhysicalKey.Enter, Ctrl | RawInputModifiers.Shift);
+        Assert.Equal("function a() {\n  \n  one two\n  \n}\n", rig.Text);
+        Assert.Equal(rig.Text.IndexOf("\n  one", StringComparison.Ordinal), rig.Editor.CaretOffset);
+    });
+
+    [Fact]
+    public Task Delete_to_line_end_and_start_take_the_rest_of_the_line_in_one_undo_step_and_never_the_break() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one two\nthree\n");
+        rig.CaretTo(3);
+
+        await Choose(rig, "Delete to Line End");
+        Assert.Equal("one\nthree\n", rig.Text);
+        await Choose(rig, "Delete to Line End");
+        Assert.Equal("one\nthree\n", rig.Text);
+        await rig.Press(PhysicalKey.Z, Ctrl);
+        Assert.Equal("one two\nthree\n", rig.Text);
+
+        rig.CaretTo(4);
+        await Choose(rig, "Delete to Line Start");
+        Assert.Equal("two\nthree\n", rig.Text);
+        await rig.Press(PhysicalKey.Z, Ctrl);
+        Assert.Equal("one two\nthree\n", rig.Text);
+    });
+
+    [Fact]
+    public Task Find_word_at_caret_chooses_the_next_whole_word_and_back_with_the_bar_shut() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "foo food foo\n");
+        rig.CaretTo(1);
+
+        await rig.Press(PhysicalKey.F3, Ctrl);
+        Assert.Equal("foo", rig.Selected);
+        Assert.Equal(9, rig.Editor.Selections.Primary.Start);
+        Assert.True(rig.Find<FindBar>() is not { IsVisible: true }, "the find bar to stay shut");
+
+        await rig.Press(PhysicalKey.F3, Ctrl | RawInputModifiers.Shift);
+        Assert.Equal("foo", rig.Selected);
+        Assert.Equal(0, rig.Editor.Selections.Primary.Start);
+        Assert.True(rig.Find<FindBar>() is not { IsVisible: true }, "the find bar to stay shut");
+    });
+
+    [Fact]
+    public Task Ctrl_K_Ctrl_Q_goes_back_to_the_last_edit_and_the_status_bar_says_it_waits() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\neleven\ntwelve\nthirteen\nfourteen\n");
+        rig.CaretTo(0);
+        await rig.Type("x");
+        rig.CaretTo(rig.Text.Length);
+        Assert.Equal(rig.Text.Length, rig.Editor.CaretOffset);
+
+        await rig.Press(PhysicalKey.K, Ctrl);
+        Assert.Contains("Waiting for the second key", Said(rig));
+        await rig.Press(PhysicalKey.Q, Ctrl);
+        Assert.DoesNotContain("Waiting", Said(rig));
+        Assert.Equal(0, rig.Editor.CaretPosition.Line);
+        Assert.True(rig.Editor.CaretOffset <= 1, "the caret back where the text was changed");
+    });
+
+    [Fact]
+    public Task Escape_or_another_key_ends_the_wait_for_a_second_key() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.js", Nested);
+
+        await rig.Press(PhysicalKey.K, Ctrl);
+        Assert.Contains("Waiting", Said(rig));
+        await rig.Press(PhysicalKey.Escape);
+        Assert.DoesNotContain("Waiting", Said(rig));
+        // The wait is over: the second key alone is nothing.
+        await rig.Press(PhysicalKey.Digit1, Ctrl);
+        Assert.Empty(FoldedStarts(rig));
+
+        await rig.Press(PhysicalKey.K, Ctrl);
+        await rig.Press(PhysicalKey.A);
+        Assert.DoesNotContain("Waiting", Said(rig));
+        await rig.Press(PhysicalKey.Digit1, Ctrl);
+        Assert.Empty(FoldedStarts(rig));
+    });
+
+    [Fact]
+    public Task Ctrl_K_Ctrl_O_is_Open_Folder_and_Ctrl_K_alone_waits_for_it() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        Assert.Equal("Ctrl+K Ctrl+O", Nibbles.App.Shortcuts.OpenFolder);
+
+        await rig.Press(PhysicalKey.K, Ctrl);
+        Assert.Contains("(Ctrl+K) was pressed", Said(rig));
+        await rig.Press(PhysicalKey.Escape);
+        Assert.Equal("a.txt", Said(rig));
+    });
+
+    [Fact]
+    public Task The_keys_and_the_status_bar_item_open_the_go_to_line_popup() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\nb\nc\n");
+
+        await rig.Press(PhysicalKey.G, Ctrl);
+        await Headless.Until(() => rig.Find<AskPopup>() is not null, "Ctrl+G to open the popup");
+        await rig.Press(PhysicalKey.Escape);
+        await Headless.Until(() => rig.Find<AskPopup>() is null, "the popup to close");
+
+        await rig.Click(Mode(rig, "1:1"));
+        await Headless.Until(() => rig.Find<AskPopup>() is not null, "the caret item to open the popup");
+    });
+
+    private static string? Said(Rig rig) => rig.Window.GetVisualDescendants().OfType<StatusBar>().First().Said;
+
+    /// <summary>Two keys, as a person presses them: Ctrl+K, then Ctrl and a second.</summary>
+    private static async Task Chord(Rig rig, PhysicalKey second)
+    {
+        await rig.Press(PhysicalKey.K, Ctrl);
+        await rig.Press(second, Ctrl);
+    }
+
+    /// <summary>The line (from zero) each closed fold starts on; a fold starts where its first line ends.</summary>
+    private static int[] FoldedStarts(Rig rig) => [.. rig.Editor.FoldRegions.Where(region => region.Folded)
+        .Select(region => rig.Text.Take(region.Start).Count(letter => letter == '\n')).Order()];
 
     /// <summary>Runs a command from the command palette, as a person without its keys would.</summary>
     private static async Task Choose(Rig rig, string command)

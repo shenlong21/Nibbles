@@ -72,6 +72,140 @@ public sealed class ContextMenuTests
     });
 
     [Fact]
+    public Task Close_tabs_to_the_left_closes_those_before_keeps_pinned_ones_and_asks_for_an_unsaved_untitled_one() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        // The first tab is pinned, the second an untitled file with something typed in it.
+        await RightClick(rig, rig.Of(Tabs(rig)[0]).Center);
+        await Headless.Until(() => Item(rig, "Pin Tab") is not null, "the tab's menu");
+        await rig.Click(Item(rig, "Pin Tab")!);
+        await rig.Press(PhysicalKey.N, RawInputModifiers.Control);
+        await Headless.Until(() => Tabs(rig).Count == 2, "the untitled tab");
+        await rig.Type("typed");
+        foreach (string name in new[] { "b.txt", "c.txt", "d.txt" })
+        {
+            File.WriteAllText(rig.PathOf(name), name);
+            rig.Window.OpenFile(rig.PathOf(name));
+        }
+        await Headless.Until(() => Tabs(rig).Count == 5, "the files to open");
+
+        // Asked on the fourth tab, c: those before it are a (pinned), the untitled one and b.
+        await RightClick(rig, rig.Of(Tabs(rig)[3]).Center);
+        await Headless.Until(() => Item(rig, "Close Tabs to the Left") is not null, "the tab's menu");
+        Assert.True(Item(rig, "Close Tabs to the Left")!.IsEnabled);
+        rig.Shot("menu-tab-left");
+        await rig.Click(Item(rig, "Close Tabs to the Left")!);
+
+        await Headless.Until(() => rig.Window.OwnedWindows.Count == 1, "the unsaved untitled file to be asked about");
+        Assert.Equal(4, Tabs(rig).Count);
+        Assert.DoesNotContain("b.txt", Titles(rig));
+        Assert.Contains("a.txt", Titles(rig));
+        Assert.Contains("c.txt", Titles(rig));
+        Assert.Contains("d.txt", Titles(rig));
+        rig.Window.OwnedWindows[0].Close();
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+
+        // With nothing left before it that can close, the command is greyed.
+        await RightClick(rig, rig.Of(Tabs(rig)[0]).Center);
+        await Headless.Until(() => Item(rig, "Close Tabs to the Left") is not null, "the first tab's menu");
+        Assert.False(Item(rig, "Close Tabs to the Left")!.IsEnabled);
+    });
+
+    [Fact]
+    public Task The_palettes_Compare_Files_compares_the_two_files_chosen_in_the_Explorer() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        File.WriteAllText(rig.PathOf("b.txt"), "two\n");
+        ((ISourceControlHost)rig.Window).Refresh();
+        TreeView tree = rig.Find<TreeView>()!;
+        await Headless.Until(() => TreeRow(rig, "b.txt") is not null && TreeRow(rig, "a.txt") is not null, "the files in the tree");
+        tree.SelectedItem = TreeRow(rig, "a.txt")!.DataContext;
+        tree.SelectedItems.Add(TreeRow(rig, "b.txt")!.DataContext);
+        Assert.Equal(2, tree.SelectedItems.Count);
+        await Palette(rig, "Compare Files");
+
+        await Headless.Until(() => ((ISourceControlHost)rig.Window).OpenTabs.OfType<DiffTab>().Count() == 1, "the diff tab");
+        Assert.Equal("a.txt ↔ b.txt", ((ISourceControlHost)rig.Window).OpenTabs.OfType<DiffTab>().Single().Title);
+    });
+
+    [Fact]
+    public Task The_palettes_Commit_and_Push_commits_the_message_and_pushes_it() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        Git(rig, "init", "-q");
+        Git(rig, "config", "core.autocrlf", "false");
+        Git(rig, "config", "user.name", "Test");
+        Git(rig, "config", "user.email", "test@example.invalid");
+        Git(rig, "config", "commit.gpgsign", "false");
+        Git(rig, "add", "a.txt");
+        Git(rig, "commit", "-q", "-m", "first");
+        string remote = Directory.CreateTempSubdirectory("nibbles-remote-").FullName;
+        try
+        {
+            ProcessStartInfo init = new("git") { WorkingDirectory = remote };
+            init.ArgumentList.Add("init");
+            init.ArgumentList.Add("-q");
+            init.ArgumentList.Add("--bare");
+            using (Process made = Process.Start(init)!)
+            {
+                made.WaitForExit();
+            }
+            Git(rig, "remote", "add", "origin", remote);
+            File.WriteAllText(rig.PathOf("a.txt"), "changed\n");
+            await rig.Press(PhysicalKey.G, RawInputModifiers.Control | RawInputModifiers.Shift);
+            await Headless.Until(() => Row(rig) is { Bounds.Height: > 0 }, "the change to be listed");
+            ((GitPanel)rig.Find<PanelView>()!).GetVisualDescendants().OfType<TextBox>().Single().Text = "sent from the palette";
+
+            await Palette(rig, "Commit and Push");
+
+            await Headless.Until(() => Said(remote, "log", "-1", "--format=%s", "HEAD") == "sent from the palette", "the commit to reach the remote");
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(remote, true);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Git's objects are read-only on Windows: left for the system's temp cleaning.
+            }
+        }
+    });
+
+    [Fact]
+    public Task The_menus_new_commands_are_shown_where_their_kind_is() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.js", Nested);
+        foreach (Avalonia.Styling.ThemeVariant variant in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+        {
+            rig.Window.RequestedThemeVariant = variant;
+            foreach ((string menu, string[] shown, string[] sub) in new (string, string[], string[])[]
+            {
+                ("Edit", ["Paste as Plain Text", "Find in Selection", "Find Word at Caret", "Lines"], ["New Line Below", "Delete to Line End"]),
+                ("Navigate", ["Last Edit Location", "Next Usage", "Previous Usage", "Method Down", "Method Up"], []),
+                ("Code", ["Folding"], ["Fold Recursively", "Fold to Level 3", "Fold to Definitions", "Fold Doc Comments"]),
+                ("Git", ["Commit and Push…"], []),
+            })
+            {
+                await rig.Click(rig.Window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "MenuButton"));
+                await Headless.Until(() => Item(rig, menu) is not null, "the window menu");
+                Item(rig, menu)!.IsSubMenuOpen = true;
+                await Headless.Until(() => shown.All(name => Item(rig, name) is not null), $"the {menu} menu's items");
+                if (sub.Length > 0)
+                {
+                    Item(rig, shown[^1])!.IsSubMenuOpen = true;
+                    await Headless.Until(() => sub.All(name => Item(rig, name) is not null), $"the {menu} submenu's items");
+                }
+                rig.Shot($"menu-{menu.ToLowerInvariant()}-{variant.Key.ToString()!.ToLowerInvariant()}");
+                await rig.Press(PhysicalKey.Escape);
+                await rig.Press(PhysicalKey.Escape);
+                await Headless.Pass(TimeSpan.FromMilliseconds(100));
+            }
+        }
+    });
+
+    [Fact]
     public Task A_changed_files_menu_discards_its_changes_once_agreed() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "one\n");
@@ -132,6 +266,36 @@ public sealed class ContextMenuTests
         : null;
 
     private static List<TabHeader> Tabs(Rig rig) => [.. rig.Window.GetVisualDescendants().OfType<TabHeader>()];
+
+    private static TreeViewItem? TreeRow(Rig rig, string name) => rig.Window.GetVisualDescendants().OfType<TreeViewItem>()
+        .FirstOrDefault(row => row.IsEffectivelyVisible && row.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault()?.Text == name);
+
+    private const string Nested = "function a() {\n  if (x) {\n    y();\n  }\n}\n";
+
+    /// <summary>The words each tab shows.</summary>
+    private static List<string?> Titles(Rig rig) => [.. Tabs(rig).Select(tab => tab.GetVisualDescendants().OfType<TextBlock>().First().Text)];
+
+    /// <summary>Picks from the command palette, as a person without the command's keys would.</summary>
+    private static async Task Palette(Rig rig, string command)
+    {
+        await rig.Press(PhysicalKey.P, RawInputModifiers.Control | RawInputModifiers.Shift);
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        await rig.Type(command);
+        await rig.Press(PhysicalKey.Enter);
+    }
+
+    private static string Said(string folder, params string[] arguments)
+    {
+        ProcessStartInfo start = new("git") { WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (string argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+        using Process process = Process.Start(start)!;
+        string said = process.StandardOutput.ReadToEnd().Trim();
+        process.WaitForExit();
+        return said;
+    }
 
     private static void Git(Rig rig, params string[] arguments)
     {

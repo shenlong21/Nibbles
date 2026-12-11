@@ -4,7 +4,7 @@ namespace Nibbles.App;
 /// say different keys for one action. (The window's key handling, in MainWindow, is what hears them.)</summary>
 internal static class Shortcuts
 {
-    public const string OpenFolder = "Ctrl+K";
+    public const string OpenFolder = "Ctrl+K Ctrl+O";
     public const string OpenFile = "Ctrl+O";
     public const string NewUntitled = "Ctrl+N";
     public const string NewWindow = "Ctrl+Shift+N";
@@ -73,4 +73,18 @@ internal static class Shortcuts
     public const string ZoomIn = "Ctrl+=";
     public const string ZoomOut = "Ctrl+-";
     public const string ZoomReset = "Ctrl+0";
+    public const string PasteAsPlainText = "Ctrl+Alt+Shift+V";
+    public const string NewLineBelow = "Ctrl+Enter";
+    public const string NewLineAbove = "Ctrl+Shift+Enter";
+    public const string LastEdit = "Ctrl+K Ctrl+Q";
+    public const string NextUsage = "F7";
+    public const string PreviousUsage = "Shift+F7";
+    public const string InSelection = "Alt+L";
+    public const string FindWordAtCaret = "Ctrl+F3";
+    public const string FindWordAtCaretBack = "Ctrl+Shift+F3";
+    public const string FoldLevel1 = "Ctrl+K Ctrl+1";
+    public const string FoldLevel2 = "Ctrl+K Ctrl+2";
+    public const string FoldLevel3 = "Ctrl+K Ctrl+3";
+    public const string FoldLevel4 = "Ctrl+K Ctrl+4";
+    public const string FoldLevel5 = "Ctrl+K Ctrl+5";
 }

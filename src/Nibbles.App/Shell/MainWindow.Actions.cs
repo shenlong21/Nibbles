@@ -1,6 +1,8 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Nibbles.App.Docking;
 using Nibbles.App.Terminals;
 using Nibbles.Editor.LanguageServers;
@@ -17,6 +19,9 @@ internal sealed partial class MainWindow
 
     private void StartActions() => actions = new Actions(this);
 
+    /// <summary>Every command of the window, as the palette lists them.</summary>
+    internal IReadOnlyList<AppAction> Commands => actions.All;
+
     /// <summary>Runs the command whose keys a press is, where the window hears them: as before the registry, a command's keys
     /// run it whether or not the menu would grey it (it does nothing where there is nothing to do). A press a terminal has
     /// runs only a command that goes over the shell (<see cref="AppAction.OverShell"/>); the rest are the shell's.</summary>
@@ -31,7 +36,40 @@ internal sealed partial class MainWindow
                 return true;
             }
         }
-        return false;
+        List<AppAction> begun = [.. actions.All.Where(action => (!inShell || action.OverShell) && action.Starts(e))];
+        if (begun.Count == 0)
+        {
+            return false;
+        }
+        e.Handled = true;
+        waiting = begun;
+        waitingSaid = StatusBar.Said;
+        StatusBar.Said = $"({begun[0].Keys!.Split(' ')[0]}) was pressed. Waiting for the second key of the chord…";
+        return true;
+    }
+
+    /// <summary>The commands whose first of two keys was pressed, while the window waits for the second; null while it does not.</summary>
+    private List<AppAction>? waiting;
+
+    private string? waitingSaid;
+
+    /// <summary>Hears the press that follows the first of a two-key command, before the editor does: the command whose second
+    /// key it is runs; Escape, or any other key, ends the wait (a press of a modifier alone is part of the keys, and waits on).</summary>
+    private bool HearSecondKey(KeyEventArgs e)
+    {
+        if (waiting is not { } started)
+        {
+            return false;
+        }
+        if (e.Key is Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin or Key.None)
+        {
+            return true;
+        }
+        waiting = null;
+        StatusBar.Said = waitingSaid;
+        e.Handled = true;
+        started.FirstOrDefault(action => action.Follows(e))?.Run();
+        return true;
     }
 
     /// <summary>A command's item in the menu: its keys at its end, greyed while it cannot run, ticked while it is on.</summary>
@@ -68,6 +106,7 @@ internal sealed partial class MainWindow
         {
             Can = () => w.Active is { IsJson: true },
             Heard = false,
+            PaletteOnly = true,
         };
 
         public AppAction GoToSymbol { get; } = new("Go to Symbol in File", Shortcuts.GoToSymbol, w.languageServers.GoToSymbol)
@@ -143,6 +182,49 @@ internal sealed partial class MainWindow
 
         public AppAction MatchBracket { get; } = Editing(w, "Go to Matching Bracket", Shortcuts.MatchBracket, EditorActions.MatchBrace, changes: false);
 
+        public AppAction PasteAsPlainText { get; } = Editing(w, "Paste as Plain Text", Shortcuts.PasteAsPlainText, EditorActions.PasteAsPlainText);
+
+        public AppAction NewLineBelow { get; } = Editing(w, "New Line Below", Shortcuts.NewLineBelow, EditorActions.StartNewLine);
+
+        public AppAction NewLineAbove { get; } = Editing(w, "New Line Above", Shortcuts.NewLineAbove, EditorActions.StartNewLineBefore);
+
+        public AppAction DeleteToLineEnd { get; } = new("Delete to Line End", null, () => w.Active?.DeleteAlongLine(toEnd: true))
+        {
+            Can = () => w.actions.Source && !w.Active!.Editor.IsReadOnly,
+        };
+
+        public AppAction DeleteToLineStart { get; } = new("Delete to Line Start", null, () => w.Active?.DeleteAlongLine(toEnd: false))
+        {
+            Can = () => w.actions.Source && !w.Active!.Editor.IsReadOnly,
+        };
+
+        // Finding in the file.
+        public AppAction FindInSelection { get; } = new("Find in Selection", Shortcuts.InSelection, () => FindInSelectionNow(w))
+        {
+            Can = () => w.actions.Source,
+        };
+
+        public AppAction FindWordAtCaret{ get; } = new("Find Word at Caret", Shortcuts.FindWordAtCaret, () => w.Active?.FindAtCaret(forward: true, Nibbles.App.FindInFiles.FindInFilesPopup.Options))
+        {
+            Can = () => w.actions.Source,
+        };
+
+        public AppAction FindWordAtCaretBack { get; } = new("Find Previous Word at Caret", Shortcuts.FindWordAtCaretBack, () => w.Active?.FindAtCaret(forward: false, Nibbles.App.FindInFiles.FindInFilesPopup.Options))
+        {
+            Can = () => w.actions.Source,
+        };
+
+        // Moving around.
+        public AppAction LastEdit { get; } = new("Last Edit Location", Shortcuts.LastEdit, w.GoToLastEdit);
+
+        public AppAction NextUsage { get; } = new("Next Usage", Shortcuts.NextUsage, w.GoToNextUsage) { Can = () => w.actions.Source };
+
+        public AppAction PreviousUsage { get; } = new("Previous Usage", Shortcuts.PreviousUsage, w.GoToPreviousUsage) { Can = () => w.actions.Source };
+
+        public AppAction MethodDown { get; } = new("Method Down", null, w.GoToMethodDown) { Can = () => w.actions.Source };
+
+        public AppAction MethodUp { get; } = new("Method Up", null, w.GoToMethodUp) { Can = () => w.actions.Source };
+
         // How the text is shown.
         public AppAction ZoomIn { get; } = new("Zoom In", Shortcuts.ZoomIn, () => w.Zoom(1)) { AlsoKeys = "Ctrl+Add" };
 
@@ -152,7 +234,7 @@ internal sealed partial class MainWindow
 
         public AppAction Whitespace { get; } = new("Show Whitespace", null, () => w.modes.ToggleWhitespace()) { On = () => w.settings.ShowWhitespace };
 
-        public AppAction VimKeys { get; } = new("Vim Keys", null, () => w.modes.ToggleVim()) { On = () => w.settings.VimKeys };
+        public AppAction VimKeys { get; } = new("Vim Keys", null, () => w.modes.ToggleVim()) { On = () => w.settings.VimKeys, PaletteOnly = true };
 
         // Files and the window.
         public AppAction GoToFile { get; } = new("Go to File…", Shortcuts.GoToFile, w.GoToFile) { OverShell = true };
@@ -196,6 +278,18 @@ internal sealed partial class MainWindow
         public AppAction CloseToRight { get; } = new("Close Tabs to the Right", null, () => w.tabBar.CloseOthers(w.tabBar.Selected!, onlyAfter: true))
         {
             Can = () => w.tabBar.Selected is { } tab && w.tabBar.All.SkipWhile(other => other != tab).Skip(1).Any(other => other is not TerminalTab),
+        };
+
+        public AppAction CloseToLeft { get; } = new("Close Tabs to the Left", null, () => w.tabBar.CloseOthers(w.tabBar.Selected!, onlyBefore: true))
+        {
+            Can = () => w.tabBar.Selected is { } tab && w.tabBar.All.TakeWhile(other => other != tab).Any(other => other is not TerminalTab),
+        };
+
+        public AppAction CompareFiles { get; } = new("Compare Files…", null, () => w.explorer.CompareChosen())
+        {
+            Can = () => w.explorer.ChosenFiles.Count > 0 || w.Active is { IsUntitled: false },
+            Palette = "Compare Files",
+            PaletteOnly = true,
         };
 
         public AppAction CopyPath { get; } = new("Copy Path", null, () => w.CopyText(w.ShownPath!)) { Can = () => w.ShownPath is not null };
@@ -282,7 +376,7 @@ internal sealed partial class MainWindow
 
         public AppAction Settings { get; } = new("Settings…", Shortcuts.Settings, () => w.ShowSettings()) { OverShell = true };
 
-        public AppAction GoToLine { get; } = new("Go to Line…", Shortcuts.GoToLine, w.GoToLine) { Can = () => w.actions.File };
+        public AppAction GoToLine { get; } = new("Go to Line…", Shortcuts.GoToLine, w.ShowGoToLine) { Can = () => w.actions.File };
 
         public AppAction NewWindow { get; } = new("New Window", Shortcuts.NewWindow, w.NewWindow) { OverShell = true };
 
@@ -290,6 +384,8 @@ internal sealed partial class MainWindow
 
         // Git.
         public AppAction Commit { get; } = new("Commit…", null, () => w.tools.Show(ToolWindowIds.Git)) { Can = () => w.actions.Repository, Palette = "Git: Commit…" };
+
+        public AppAction CommitAndPush { get; } = new("Commit and Push…", null, () => w.scm.CommitAndPush()) { Can = () => w.actions.Repository, Palette = "Git: Commit and Push…" };
 
         public AppAction Fetch { get; } = new("Fetch", null, () => w.scm.Run(r => r.FetchAsync(), false)) { Can = () => w.actions.Repository, Palette = "Git: Fetch" };
 
@@ -358,6 +454,7 @@ internal sealed partial class MainWindow
         {
             Can = () => w.tabBar.Count > 1,
             OverShell = true,
+            PaletteOnly = true,
         };
 
         public AppAction PinTab { get; } = new("Pin Tab", null, () => w.tabBar.TogglePin(w.tabBar.Selected!))
@@ -382,6 +479,24 @@ internal sealed partial class MainWindow
 
         public AppAction UnfoldAll { get; } = new("Unfold All", null, () => w.Active?.FoldAll(false)) { Can = () => w.actions.Source };
 
+        public AppAction FoldRecursively { get; } = new("Fold Recursively", null, () => w.Active?.RunFold(EditorActions.FoldRecursively)) { Can = () => w.actions.Source };
+
+        public AppAction UnfoldRecursively { get; } = new("Unfold Recursively", null, () => w.Active?.RunFold(EditorActions.UnfoldRecursively)) { Can = () => w.actions.Source };
+
+        public AppAction FoldToDefinitions { get; } = new("Fold to Definitions", null, () => FoldByKind(w, EditorActions.FoldToDefinitions)) { Can = () => w.actions.Source };
+
+        public AppAction FoldDocComments { get; } = new("Fold Doc Comments", null, () => FoldByKind(w, EditorActions.FoldDocComments)) { Can = () => w.actions.Source };
+
+        public AppAction FoldLevel1 { get; } = Level(w, 1, Shortcuts.FoldLevel1);
+
+        public AppAction FoldLevel2 { get; } = Level(w, 2, Shortcuts.FoldLevel2);
+
+        public AppAction FoldLevel3 { get; } = Level(w, 3, Shortcuts.FoldLevel3);
+
+        public AppAction FoldLevel4 { get; } = Level(w, 4, Shortcuts.FoldLevel4);
+
+        public AppAction FoldLevel5 { get; } = Level(w, 5, Shortcuts.FoldLevel5);
+
         public AppAction NewConnection { get; } = new("New Connection…", null, () => w.connections.Edit(null));
 
         public AppAction About { get; } = new("About Nibbles", null, () => _ = new About.AboutWindow(w.ShowLicences).ShowDialog(w));
@@ -395,6 +510,38 @@ internal sealed partial class MainWindow
                 Heard = false,
             };
 
+        /// <summary>Turns In Selection over: in the find bar that has the keys, as it is (opening the bar again would drop its
+        /// replace row); else opening the bar first.</summary>
+        private static void FindInSelectionNow(MainWindow w)
+        {
+            if (w.FocusManager?.GetFocusedElement() is Visual focused && focused.FindAncestorOfType<Nibbles.Editor.FindBar>() is { } bar)
+            {
+                bar.ToggleInSelection();
+            }
+            else
+            {
+                w.Active?.FindInSelection(Nibbles.App.FindInFiles.FindInFilesPopup.Options);
+            }
+        }
+
+        private static AppAction Level(MainWindow w, int level, string keys) =>
+            new($"Fold to Level {level}", keys, () => w.Active?.FoldToLevel(level)) { Can = () => w.actions.Source };
+
+        /// <summary>A fold by what the lines hold: the editor's kinds are asked for first, then its action runs.</summary>
+        private static void FoldByKind(MainWindow w, string action)
+        {
+            if (w.Active is { } tab)
+            {
+                Passenger.Core.UnawaitedWork.Observe(FoldByKindAsync(tab, action));
+            }
+        }
+
+        private static async Task FoldByKindAsync(Nibbles.Editor.EditorTab tab, string action)
+        {
+            await tab.FoldKindsAsync();
+            tab.RunFold(action);
+        }
+
         /// <summary>The command that brings a tool window into view: named and keyed as the window is.</summary>
         private static AppAction Showing(MainWindow w, string id)
         {
@@ -406,14 +553,17 @@ internal sealed partial class MainWindow
         public IReadOnlyList<AppAction> All => all ??=
         [
             RunScript, MarkdownPreview, FormatJson, Back, Forward, GoToSymbol, FindUsages, GoToDefinition, RenameSymbol, FormatDocument,
-            GoToFile, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewUntitled, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, ReopenClosed,
+            GoToFile, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewUntitled, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, CloseToLeft, ReopenClosed, CompareFiles,
             CopyPath, ShowInFileManager, TerminalHere,
             SidePanel, MaximisePanel, HideAllPanels, ResetLayout, Terminal, Problems, NewTerminal, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,
-            Commit, Fetch, Pull, Push, StashAll, PopStash, DiscardChange, FileHistory, NewBranch, Branches,
+            Commit, CommitAndPush, Fetch, Pull, Push, StashAll, PopStash, DiscardChange, FileHistory, NewBranch, Branches,
             Undo, Redo, Cut, Copy, Paste, SelectAll, Find, Replace, WordWrap, CommandPalette, NextTab, PreviousTab,
             QuickInfo, Complete, FoldAll, UnfoldAll, NewConnection,
             MoveLineUp, MoveLineDown, DuplicateLine, DeleteLine, JoinLines, ToggleCase, LineComment, BlockComment,
             NextOccurrence, AllOccurrences, CaretAbove, CaretBelow, ColumnMode, MatchBracket,
+            PasteAsPlainText, NewLineBelow, NewLineAbove, DeleteToLineEnd, DeleteToLineStart,
+            FindInSelection, FindWordAtCaret, FindWordAtCaretBack, LastEdit, NextUsage, PreviousUsage, MethodDown, MethodUp,
+            FoldRecursively, UnfoldRecursively, FoldToDefinitions, FoldDocComments, FoldLevel1, FoldLevel2, FoldLevel3, FoldLevel4, FoldLevel5,
             ZoomIn, ZoomOut, ZoomReset, Whitespace, VimKeys, SwitchTab, SwitchTabBack, PinTab, NextProblem, PreviousProblem, CheckForUpdates, ReleaseNotes, ReportProblem, About, Exit,
         ];
 

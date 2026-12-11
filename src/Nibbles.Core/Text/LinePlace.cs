@@ -6,13 +6,8 @@ namespace Nibbles.Core.Text;
 /// caret is on), also with a comma.</summary>
 public static class LinePlace
 {
-    /// <summary>The line and column named, both from one; column one where none is named. Null for anything else. A place
-    /// naming only a column, which <see cref="Typed"/> reads, is none here.</summary>
-    public static (int Line, int Column)? Of(string? typed) =>
-        Typed(typed) is ({ } line, var column) ? (line, column) : null;
-
-    /// <summary>What was typed, as <see cref="Of"/> reads it, and also <c>:5</c>, which names a column only: its line is
-    /// null, the one the caret is on. Null for anything that names no place.</summary>
+    /// <summary>What was typed: a line, with the column (one where none is named), or <c>:5</c>, which names a column only,
+    /// its line null, the one the caret is on. Null for anything that names no place.</summary>
     public static (int? Line, int Column)? Typed(string? typed)
     {
         string[] parts = (typed ?? string.Empty).Split([':', ','], StringSplitOptions.TrimEntries);

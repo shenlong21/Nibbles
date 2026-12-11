@@ -28,8 +28,11 @@ internal sealed class FindInFilesPopup : PopupBox
     private static readonly OptionToggles.Option WordsOption = new("Words", IconKeys.WholeWord, Shortcuts.WholeWords);
     private static readonly OptionToggles.Option RegexOption = new("Regex", null, Shortcuts.Regex);
 
-    /// <summary>The options of a search, as the bar that finds in one file has them too.</summary>
-    public static FindOptions Options => new(MatchCaseOption, WordsOption, RegexOption);
+    private static readonly OptionToggles.Option InSelectionOption = new("In selection", IconKeys.Selection, Shortcuts.InSelection);
+
+    /// <summary>The options of a search, as the bar that finds in one file has them too, and In Selection, which only that bar
+    /// offers (a search of files has no selection).</summary>
+    public static FindOptions Options => new(MatchCaseOption, WordsOption, RegexOption, InSelectionOption);
 
     /// <summary>The results' height, the least they give way to, and the preview's least.</summary>
     private const double ResultsHeight = ListRow.Height * 10;

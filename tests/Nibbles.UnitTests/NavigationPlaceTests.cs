@@ -14,7 +14,6 @@ public sealed class NavigationPlaceTests
     [InlineData("0:0", 1, 1)]
     public void A_line_and_column_are_read(string typed, int line, int column)
     {
-        Assert.Equal((line, column), LinePlace.Of(typed));
         Assert.Equal((line, column), LinePlace.Typed(typed));
     }
 
@@ -25,7 +24,6 @@ public sealed class NavigationPlaceTests
     public void A_column_alone_is_on_the_line_the_caret_is_on(string typed, int column)
     {
         Assert.Equal((null, column), LinePlace.Typed(typed));
-        Assert.Null(LinePlace.Of(typed));
     }
 
     [Theory]
@@ -39,7 +37,6 @@ public sealed class NavigationPlaceTests
     [InlineData("1:x")]
     public void What_names_no_place_is_none(string typed)
     {
-        Assert.Null(LinePlace.Of(typed));
         Assert.Null(LinePlace.Typed(typed));
     }
 
