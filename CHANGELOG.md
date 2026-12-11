@@ -1,5 +1,53 @@
 # Changelog
 
+## 0.1.3 (2026-12-11)
+
+For Windows and Linux (x64). The same downloads as 0.1.2; an installed 0.1.2 offers this one by itself.
+
+### New since 0.1.2
+
+- **Open Folder is now Ctrl+K Ctrl+O** (VS Code's key). Keys of two presses work: press the first, the status bar says it
+  waits, then the second; Escape gives up.
+- **Editor:** fold to a level (Ctrl+K Ctrl+1 to 5), fold and unfold recursively, Fold to Definitions, Fold Doc Comments;
+  Paste as Plain Text; New Line Below and Above (Ctrl+Enter, Ctrl+Shift+Enter); Delete to Line End and to Line Start.
+- **Moving around:** Go to Line (Ctrl+G) is a popup that moves the caret as you type and takes `line`, `line:column` or
+  `:column`; Escape puts the caret back. Last Edit Location (Ctrl+K Ctrl+Q). Next and Previous Usage (F7, Shift+F7) light
+  and step through the uses of the symbol at the caret, from the language server, else the word's matches. Method Up and
+  Down. Find in Selection (Alt+L in the find bar). Find the word at the caret (Ctrl+F3, Ctrl+Shift+F3).
+- **Tabs, Git, files:** Close to the Left. One Commit button whose drop-down holds Commit and Push (also in the palette).
+  Compare Files: choose two files in the Explorer with Ctrl+click, or one and pick the other from the file list.
+- **Settings** is a window of pages under a search box. A change takes effect at once, with Reset to default; a greyed
+  row says why; the folder's `.editorconfig` values show under their rows. New settings for the editor (font, spacing,
+  ligatures, line numbers, Ctrl+wheel zoom), the terminal (shell, font, size, cursor, copy on selection), what opens at
+  start, closing, and opening a file with one click in the Explorer.
+- **Popups** share one frame with a title row (its name, what it found, "Open in Find Window"); Tab stays inside them.
+  Find Usages opens a Usages popup under the caret.
+- **Title bar and status bar:** Back and Forward arrows and a magnifier (Find in Files) in the title bar; the changes as a
+  pencil and count, the problems as a tick or counts, and the indentation says when it comes "from .editorconfig".
+- **Tool windows:** each header has an Options button (also a right click on its stripe button) to move the window to any
+  of six places, maximize it (or double-click its header) and hide it; where they were moved is kept, and Reset Layout
+  brings back the theme's places. The window that has the keys shows it on its header.
+- **Lists and scrollbars:** a chosen row is a rounded wash, as the theme shapes it; scrollbars are thin, without arrows,
+  showing their track under the pointer. The Explorer follows the file in front (Always Select Opened File, in Settings).
+
+### Fixed
+
+- Picking a command from the palette that opens another popup (Go to File) showed nothing.
+
+### Known to be wrong
+
+- The palette can run the wrong command when Enter follows the letters at once: it picks before it filters.
+- The first Fold to Definitions while a language server is still starting folds nothing and says nothing.
+- Menus and flyouts have no shadow.
+- A huge one-line file takes a lot of memory (about 560 MB).
+- `crash.log` keeps an error's message whole, so anything secret in it is not masked.
+- Contrast and colour choices are not settled; Dracula has no light variant of its own.
+
+### Not yet seen working
+
+- Linux, beyond start-up, the session and saved passwords.
+- Next and Previous Usage and Fold to Definitions have been tried by hand with PowerShell's language server only.
+
 ## 0.1.2 (2026-12-10)
 
 For Windows and Linux (x64). The same downloads as 0.1.1; an installed 0.1.1 offers this one by itself.
