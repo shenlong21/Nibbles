@@ -75,6 +75,9 @@ internal sealed class SourceControlController
 
     public IReadOnlyList<GitStash> Stashes { get; private set; } = [];
 
+    /// <summary>Whether a read of the repository (its status, then the open diffs and marks) is under way.</summary>
+    public bool Reading => reading;
+
     /// <summary>Each changed file's status letter by its full path, which the explorer marks its files by.</summary>
     public Dictionary<string, char> Decorations { get; } = new(Paths.Comparer);
 

@@ -154,7 +154,7 @@ public sealed class ContextMenuTests
         // A file saved, as a status read is asked for: the comparison is not read as a change of the repository.
         File.WriteAllText(rig.PathOf("c.txt"), "three\n");
         host.Refresh();
-        await Headless.Pass(TimeSpan.FromMilliseconds(500));
+        await Headless.Until(() => !rig.Window.ReadingRepository, "the repository's read, diffs included, to end");
 
         Assert.Single(host.OpenTabs.OfType<DiffTab>());
         Assert.False(Emptied(diff), "the comparison was read again as a change of the repository and emptied");

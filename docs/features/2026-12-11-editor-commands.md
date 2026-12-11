@@ -1,6 +1,6 @@
 # The editor's commands, tabs, Git and moving around (the short list, 1 to 3)
 
-status: review
+status: done
 branch: feature/editor-commands
 
 ## Asks
@@ -470,6 +470,99 @@ no-reply address).
 **Not checked:** the running app (no `run`/`app_*` used); R11 and R16 with a live server; F2 by pressing it; Linux; a
 terminal tab with Close to the Left.
 
+### Second round
+
+Re-reviewed 2026-12-11 at `d94d08d` (the fixes `7c55691` and the R16 hand check; `git diff bb845bf HEAD`).
+
+**Verdict: pass with findings.** Each first-round finding is fixed or answered. R8 and R16 hold again. What is left is
+small, or a fault that is older than this branch (S1).
+
+**Gates.** `dotnet build Nibbles.slnx -c Release`: 0 warnings, 0 errors. `dotnet test Nibbles.slnx -c Release`:
+`Nibbles.UnitTests` 332 of 332, `Nibbles.Tests` 462 of 462. The rule tests alone (the same seven): 63 of 63.
+
+**The fixes, against the findings.**
+- F1: holds. The compared tab is left out of the status re-read (`SourceControlController.cs:376`).
+  `A_comparison_of_two_files_stays_when_the_repository_is_read_again` runs in a Git repository. I made a scratch worktree with
+  the one-line fix put back, and the test failed there, so it fails without the fix.
+- F2, F3: hold. `PopupLayer` stamps each `Show`, and a focus-loss check queued before it leaves the new popup alone. That
+  check only stops closes that were queued before a `Show`; a popup that really loses the keys still closes.
+  `A_popup_a_palette_command_opens_stays_open_and_takes_the_keys` covers Go to Line, Go to File and the one-file Compare
+  Files from the palette. In the same scratch worktree, with the stamp's check taken out, it failed.
+- F4: answered by the hand check. R16 is re-ticked: Fold to Definitions with PowerShell Editor Services, at `7c55691`, the
+  build, file and outcome written on the item. That is enough evidence for a hand check.
+- F5 (`EditorTab.Bar`), F6 (`ExplorerWords`, `ShellWords`), F9 (ledger), F11 (CLAUDE.md, `docs/look.md`): hold.
+- F7: holds. With the caret in `if (x)`, only line 1 folds, which Fold All cannot pass.
+- F8: holds. The chord is pressed, and the picker seam counts one ask.
+- F10: holds. The requests are read off the wire (method, position, uri) and answered. The silent-server test proves the
+  2 s limit gives way to the text, and that a caller's own cancel is still thrown.
+- F12: the untitled tab's edit is now proved to count (`NavigationTests`). My first-round reading was wrong.
+
+**R8, R16 again.** R8 holds: the repository test, and the palette's one-file path, now under test. R16 holds by the
+window test for doc comments and the recorded hand check for bodies.
+
+**The new code, against the standards.**
+- `PopupLayer.showings`: sound, and in the shell's own layer. The handler is still a lambda, as before.
+- `MainWindow.FolderPicker`: acceptable. It is an `internal` hook that is null in the app and is set only by a test, in the
+  same way as the window's other `internal` test entries (`ShowGoToLine`, `Commands`, `BuildMenu`). The cleaner shape is an
+  `IFolderPicker` behind the window's host, worth doing when a second system dialog needs one. Not a finding.
+- `LspSession.QuickAnswer`: a named value, `public static readonly` in Core, beside the other waits. Its use is only for
+  highlights, and fine. Fold to Definitions' `FoldKindsAsync` keeps its own 5 s literal (`EditorTab.Structure.cs:179`), the
+  existing pattern.
+- `ExplorerWords`, `ShellWords`: the words' homes, as `NavigationWords`. `ShellWords` is named for the folder `Shell/`, which
+  is not a type, so the namespace rule holds.
+
+**Findings, second round**, most serious first.
+1. **S1. Medium, older than this branch. A palette Enter can run the wrong command, which is what the hand check saw run.**
+   The palette filters on `TextChanged`, which Avalonia raises a moment after the text changes (the comment at
+   `Palette.cs:55` says so). `PickChosen` (`Palette.cs:122`) picks `list.SelectedItem` without filtering first. So an
+   Enter that comes right after the letters picks the row the old filter left on top. With nothing filtered yet, that is
+   the first command in `Actions.All`, which is `RunScript`, and a `.ps1` file is in front.
+   - That is the "Run: folds.ps1" terminal seen during the hand check: `app_key` sends keys faster than the filter follows.
+     A quick typist can do the same.
+   - `Palette.cs` is unchanged on this branch, so it is not this feature's fault. But it runs a script unasked.
+   - It wants its own fix ledger: `PickChosen` filters when `typed.Text != filtered`, with a test that types a command and
+     presses Enter with no `Pass` between, in a `.ps1`.
+2. **S2. Low. The first Fold to Definitions while the server starts does nothing, and says nothing.** `LspDocument.SymbolsAsync`
+   gives none until the server is ready (`LspDocument.cs:205`). `FoldKindsAsync` then finds no bodies, and only doc
+   comments fold. F7 is no longer silent in the same case, as `HighlightsAsync` gives none, so the word's matches are used.
+   A status-bar notice ("the language server is starting") where the server is not ready, as other server commands say
+   through `NothingFor`, would tell the person why. The coordinator saw this by hand; it is weighed as low, since a second
+   press works.
+3. **S3. Low. The F1 test waits a guessed time.** `A_comparison_of_two_files_stays_when_the_repository_is_read_again` passes
+   500 ms after `Refresh()` instead of waiting until the read is done (engineering rules: wait for what you check). It
+   failed without the fix here. On a slow machine it could pass with the read not yet done. Better to wait until the
+   status shows `c.txt`, then assert.
+
+**Not checked, second round:** the running app (the hand checks are the coordinator's, read from the ledger); Linux.
+
 ## Audit
 
-(commits, what was checked, what was not)
+**Commits** on `feature/editor-commands`, from `main` at a427a3c: 8d1d2f5 (ledger), 2eae595 (design), 8c1f4c9 (plan),
+e865d33 (Ui: split button, AskPopup, two-key chords), 1532bc4 (Core), cd3b25f (Editor), 87a17f7 (moves), be28ff1 (tabs,
+Git, Compare), fa4f867 (commands, keys, menus), 92502f9 (faults after the build), 7c55691 (first review's findings),
+d94d08d (R16 by hand), and the closing commit (the S3 wait, this audit, STATUS).
+
+**Checked**
+- The whole suite in Release at the close: Nibbles.UnitTests 332 of 332, Nibbles.Tests 462 of 462; the build has no
+  warnings. The rule tests (design, keys, layering, menus, process, editor keys, key words) pass, with the new
+  `MenuRulesTests` (every command in a menu or named palette-only; no two commands share keys or a name).
+- Each R item ticked with its test or picture (the Requirement says which). The two fixes that matter were shown to fail
+  without them (the reviewer, second round; S3's test again at the close).
+- By hand in the built app (Debug, through Passenger's `run`, a scratch folder, the owner's settings backed up and put
+  back each time): R11 with PowerShell Editor Services (F7 and Shift+F7 lit and stepped `$total` alone); R16's Fold to
+  Definitions with the same server; Go to File and Go to Line picked from the palette open their popups.
+- The pictures of the menus, the find bar's In Selection, the Go to Line popup, the split Commit button and Compare
+  Files, beside the reference (workers and reviewer).
+- Review: first round failed (Compare Files emptied in a repository, palette popups closing); fixed; second round passed.
+  S3 (a test waiting a guessed time) is fixed at the close: the test waits until the repository's read has ended.
+
+**Not checked, or left**
+- S1, older than this branch: the palette can run the wrong command when Enter follows the letters at once (it picks
+  before it filters); seen once by hand as a script run. A fix of its own.
+- S2: the first Fold to Definitions while a language server is still starting folds nothing and says nothing (F7 falls
+  back to the word's matches after 2 s).
+- Fold to Definitions also closes a doc comment at the file's first line (seen by hand); Fold Doc Comments is apart.
+- Close to the Left with a terminal tab (none opens headless); Plain paste by its key (Ctrl+Alt+Shift+V is AltGr to a
+  headless window); Linux and macOS; other language servers than PowerShell's.
+- With several Explorer rows chosen, Cut, Copy, Rename and Delete act on one row (the owner's answer to Q8).
+- Last Edit Location counts every change to an unsaved file, a format too.

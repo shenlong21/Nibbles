@@ -10,6 +10,9 @@ namespace Nibbles.App.Shell;
 /// <summary>The window as source control sees it (<see cref="ISourceControlHost"/>): nothing of Git is done here.</summary>
 internal sealed partial class MainWindow : ISourceControlHost
 {
+    /// <summary>Whether the repository is being read: a test waits on it rather than on time.</summary>
+    internal bool ReadingRepository => scm.Reading;
+
     string ISourceControlHost.Folder => Folder;
 
     Window ISourceControlHost.Owner => this;
