@@ -17,6 +17,9 @@ The owner's words, as said, dated. Only ever added to.
   (Recommended)".
 - A3 (2026-12-11) Go to Line, once told how the dialog and the popup differ: "Popup, remove dialog (Recommended)".
 - A4 (2026-12-11) On the requirement: "Approve".
+- A5 (2026-12-11) On the design's questions: Ctrl+K keys "how much time for two key ones"; Close Unpinned "Keep Close All
+  as is"; Commit and Push "One split button"; two files in the Explorer "Several rows (Recommended)".
+- A6 (2026-12-11) Two-key keys, once told what they cost: "Two-key keys (Recommended)".
 
 ## What was compared
 
@@ -51,9 +54,12 @@ Item 1, the editor's own commands:
 - [ ] R5 Delete to Line End and Delete to Line Start: from the caret, one undo step; never past the line. (A1)
 
 Item 2, tabs, Git, files, lines:
-- [ ] R6 Close to the Left and Close Unpinned, in the tab's menu and the palette; pinned tabs stay for both, an unsaved
-      tab asks as closing does now. (A1)
-- [ ] R7 Commit and Push: one command and a choice on the Commit button; it pushes only when the commit was made, and a
+- [ ] R6 Close to the Left, in the tab's menu and the palette; pinned tabs stay, an unsaved tab asks as closing does
+      now. (A1)
+- [x] ~~R6b Close Unpinned~~ — dropped: owner, 2026-12-11 (A5: "Keep Close All as is"; Close All already leaves pinned
+      tabs open)
+- [ ] R7 Commit and Push: one command, and one split Commit button whose drop-down holds Commit and Push in place of the
+      two buttons there are (A5); it pushes only when the commit was made, and a
       failed push says so as Push does now. (A1)
 - [ ] R8 Compare Files: two files chosen in the Explorer, compared in the diff tab there is, from the Explorer's menu
       and the palette (it asks for the second file when one is chosen). (A1)
@@ -88,10 +94,250 @@ Every item:
 - Q3 Go to Line: a popup in place of the dialog (R9). — recommendation: the popup, the dialog removed — answer: the popup, the dialog removed (A3)
 - Q4 Next and Previous Usage with no language server: the word's matches (R11), or nothing. — recommendation: the word's
   matches — answer: the word's matches (A2)
+- Q5 (architect) Ctrl+K is Open Folder here, and the window has no two-key chords, so Ctrl+K Ctrl+Q (R10) and Ctrl+K
+  Ctrl+1 to 5 (Q1) cannot be pressed as things stand. (a) The window learns chords and Open Folder moves to VS Code's
+  Ctrl+K Ctrl+O; (b) Ctrl+K stays Open Folder, Last Edit Location takes Ctrl+Shift+Backspace (Passenger's and Rider's) and
+  the fold levels have no key. — recommendation: (a), as VS Code's keys (A2) mean; it changes a key the owner uses — answer: (a), two-key keys, Open Folder on Ctrl+K Ctrl+O (A6)
+- Q6 (architect) Close All Tabs already leaves pinned tabs open (`TabsController.CloseAll`), so Close Unpinned (R6) would do
+  just what it does. (a) Close All closes pinned tabs too, as Passenger's does, and Close Unpinned does what Close All does
+  now; (b) leave Close All as it is and add Close Unpinned anyway. — recommendation: (a) — answer: Close All stays as it is,
+  Close Unpinned dropped (A5)
+- Q7 (architect) The Git view already has a Commit and Push button beside Commit (`ChangesPage`, as Passenger's Commit
+  window has). R7's "a choice on the Commit button": (a) keep the two buttons and add the command; (b) make Commit one split
+  button with a menu holding Commit and Push. — recommendation: (a), Passenger's way and already built — answer: (b), one split button (A5)
+- Q8 (architect) The Explorer chooses one row at a time. R8 needs two: (a) the tree takes Ctrl+click and Shift+click (only
+  Compare Files reads more than one row; Cut, Copy, Rename and Delete still act on the row in front); with one file chosen,
+  the second is picked from the Go to File list. — recommendation: (a) — answer: (a) (A5)
 
 ## Design
 
-(architect)
+Written 2026-12-11 by the architect. Sources: Passenger's `AppActions.cs`, `MainWindow.Structure.cs`, `MainWindow.Tabs.cs`,
+`MainWindow.Vcs.cs`, `MainWindow.Compare.cs`, `Navigation/GoToLinePopup`, `Navigation/NavigationHistory`,
+`Editors/FindBar.axaml.cs`, `ToolWindows/CommitView.cs`; Nibbles at `8d1d2f5`.
+
+**Said first:**
+
+- **Keys after Ctrl+K cannot be pressed now (Q5).** Ctrl+K is Open Folder (`Shortcuts.OpenFolder`), and `AppAction` takes
+  one key press only. R10's Ctrl+K Ctrl+Q and Q1's Ctrl+K Ctrl+1 to 5 need Q5. This design follows (a): the window learns
+  two-key chords and Open Folder becomes Ctrl+K Ctrl+O. If the owner picks (b), only the key words in `Shortcuts` change.
+- **Close Unpinned is Close All already (Q6).** `TabsController.CloseAll` leaves pinned tabs open. This design follows (a).
+- **Commit and Push is a button already (Q7).** `ChangesPage` has Commit and Commit and Push, the second pushing only after
+  the commit was made, as Passenger's. What is missing is the command (palette, Git menu). This design follows (a).
+- **The Explorer chooses one row (Q8).** R8 needs two chosen. This design follows (a).
+- **R16, from the server's kinds.** The protocol's folding ranges have three kinds only: comment, imports, region. No kind
+  marks a member's body. So Fold to Definitions always takes the bodies from the document symbols. Only Fold Doc Comments
+  can use a kind the server gives (comment). Python's docstrings are strings, not comments, so they are not folded.
+- **R5 is not the editor's own Delete to Line End.** Passenger's `TextEditing.DeleteToLineEnd` takes the line break at a
+  line's end. R5 says "never past the line", so Nibbles makes its own (below). `external/passenger` is not edited.
+- **R14 "the find bar unopened"** is not Passenger's way: Passenger's `FindAtCaret` shows the bar. The requirement is followed.
+- **Most of item 1 is in the editor already.** `EditorActions` has `PasteAsPlainText`, `StartNewLine`,
+  `StartNewLineBefore`, `FoldRecursively`, `UnfoldRecursively`, `FoldToDefinitions` and `FoldDocComments`, and
+  `FoldActions.ToLevel` is public. VS Code's keymap already binds Ctrl+Enter, Ctrl+Shift+Enter and Ctrl+Alt+Shift+V.
+  Its Ctrl+F3 is Select Next Occurrence, which R14 takes away from it.
+
+### How it works
+
+**Shared parts, made first**
+
+- Core
+  - `Text/LinePlace` also reads `:12` (a column on the current line). It returns `(int? Line, int Column)`.
+  - `Text/PlaceHistory` keeps a list of the places edited beside Back and Forward: `Edited(Place)` and
+    `LastEdit(Place? here, exists)`. Places close together are one, as `Near` decides now. A new edit starts again from
+    the latest. A step that goes back passes over files that are gone and places where the caret already is. Places are
+    line numbers, as Back already keeps (decision of 2026-12-08).
+  - `Text/Folds`: `Fold` gains a `FoldPart Kind` (`Code`, `Body`, `DocComment`, `Comment`, `Header`). A new
+    `Folds.Classify(folds, lines, declarations, commentRanges, language)` does this:
+    - A fold whose first line is a member declaration (a method, function, constructor or property) is a `Body`.
+    - A run of comment lines, or a block comment, is a `DocComment` when it opens with the language's doc marker or ends
+      on the line right above a declaration. It comes from the server's comment ranges, else from the file's comment
+      lines. Such a run is added as a fold when the indentation gave none.
+  - `Text/LineEdits` (new): the stretch from the caret to its line's end or start, never past the line, for each caret.
+    A selection gives its own stretch.
+  - `Lsp/Declarations` (new): the start of the declaration above or below a line, from document symbols. It counts types
+    and members, and Markdown headings. It leaves out variables, keys and fields of a JSON file.
+  - `Lsp/LspTypes`: `LspSymbol` gains `Range` (the whole declaration), and `MarkdownHeadings` fills it. Two readers are
+    added: `LspHighlight(Range, Write)` and `LspFoldingRange(StartLine, EndLine, Kind)`.
+  - `Lsp/LspSession`: the client says it can take `documentHighlight` and `foldingRange`. It gains `HighlightsAsync` and
+    `FoldingRangesAsync`.
+  - `Files/Languages`: a `DocComment` marker for each language that has one. C# `///` and `/**`; JS and TS `/**`;
+    PowerShell `<#` and `##`.
+  - `SourceControl/VersionDiff` moves from `App/History`, as two features now use it: two texts to `DiffLine`s.
+  - `Theming`: `BrushKeys.EditorUsageRead` and `EditorUsageWrite`, made in `ThemeBuilder`.
+- Ui
+  - `Controls/AskPopup` (new) is a `PopupBox` holding one field (`SearchBox.InPopup`) and a hint line under it (`caption`,
+    `muted`). It raises `Typed(string)` on each change, `Chosen` on Enter and `GaveUp` on Escape. Its width is
+    `PopupFrame.Narrow`. Go to Line is its first use.
+  - `Controls/KeyWords.Chord("Ctrl+K Ctrl+Q")` reads one or two gestures (Q5a).
+  - `IconKeys.Selection` and its path in `Icons.axaml`, taken from Passenger's In Selection icon (MIT).
+- Editor
+  - `EditorTab.Structure`: `RunFold(action)` lays the folds out again and then runs the editor's action, as `FoldAll`
+    does now. `FoldToLevel(n)` sets regions from `FoldActions.ToLevel(regions, n - 1)`: level `n` and deeper fold, those
+    above open. `FoldKindsAsync()` gets the symbols and folding ranges, runs `Folds.Classify`, and gives each region its
+    Passenger `FoldKind` before the fold action runs. Kinds are asked for when a command runs, not at each edit.
+  - New partial `EditorTab.Commands.cs`:
+    - `DeleteAlongLine(toEnd)` applies `LineEdits` as one undo step.
+    - `ShowUsages(IReadOnlyList<UsageHighlight>)` and `StepUsage(next)` move to the next highlighted use's start.
+    - `WordMatches()` gives the whole word's matches under the caret, as uses `ByText`.
+    - `FindAtCaret(forward)`.
+  - `FindBar`: `FindOptions` gains `InSelection` (Alt+L). When the bar opens it keeps the selection as it stood, as an
+    anchored range (`TextDocument.MarkAt`). The toggle keeps the search, the count and Replace All inside it
+    (`SearchResult.Within`). Closing the bar lets the range go. `FindAtCaret(forward)` puts the word at the caret in the
+    field, turns Words on, and chooses the next or previous match. The bar stays hidden and nothing else is lit.
+  - `CodeEditors.Keys` takes Ctrl+F3 from Select Next Occurrence. `EditorKeyTests` fails until it does.
+  - `LspDocument` gains `HighlightsAsync(offset)` and `FoldingRangesAsync()`.
+  - `PassengerTheme` maps `Editor_UsageRead` and `Editor_UsageWrite` to the new brushes.
+- App (Q5a): `AppAction` takes a chord. `MainWindow.OnShortcut` keeps the first press. While it waits, it hears the next
+  press on the tunnel, before the editor does. The status bar says it is waiting, and Escape or any other key ends the wait.
+
+**Item 1 (R1–R5, R16)**
+
+- Each is an `AppAction` that calls the editor through the parts above:
+  - R1: Fold to Level 1 to 5 call `FoldToLevel`.
+  - R2: Fold Recursively and Unfold Recursively call `RunFold`.
+  - R16: Fold to Definitions and Fold Doc Comments run `FoldKindsAsync`, then `RunFold`.
+  - R3: Paste as Plain Text uses the `Editing` helper with `PasteAsPlainText`, keyed `Shortcuts.PasteAsPlainText`
+    (Ctrl+Alt+Shift+V, which the editor already hears).
+  - R4: New Line Below and Above use `Editing` with `StartNewLine` and `StartNewLineBefore`.
+  - R5: Delete to Line End and Start call `DeleteAlongLine`. They are greyed on text that is only read.
+- The fold commands go in Code, in a Folding submenu with Fold All and Unfold All. Paste as Plain Text goes in Edit, after
+  Paste. The new-line and delete commands go in Edit > Lines. The editor's right-click menu gets the Folding submenu.
+
+**Item 2 (R6–R9)**
+
+- R6, tabs. `TabsController.CloseOthers` gains `onlyBefore`. `CloseUnpinned()` takes over today's `CloseAll`, and
+  `CloseAll` closes pinned tabs too (Q6a). Terminals stay, and an unsaved tab asks through `Close`, as now. Close to the
+  Left and Close Unpinned go in the tab menu (`MainWindow.ContextMenus`) and the palette.
+- R7, Git. The new `CommitAndPush` command calls `SourceControlController.CommitAndPush()`, then `GitPanel`, then
+  `ChangesPage.Commit(push: true)`.
+  - Where the Git view cannot commit yet (no message, nothing ticked), the command shows the view and puts the keys in the
+    message, as Passenger's does.
+  - The push and its failure stay what `ChangesPage` does now. The command goes in the Git menu.
+- R8, Compare Files.
+  - The Explorer tree takes several rows (`SelectionMode` Multiple, in `ExplorerView.axaml`), and `ExplorerController`
+    gains `ChosenFiles`.
+  - The tree's menu offers "Compare Files" with two files chosen, else "Compare With…". Compare With… picks the second
+    file from the Go to File list: `MainWindow.Commands` gains `PickFile(title, then)`, which `GoToFile` uses too.
+  - The palette's command compares the Explorer's two files, else the file in front and one picked.
+  - `SourceControlController.CompareFiles(left, right)` opens a new kind of `DiffTab`, read-only: `DiffTab(left, right,
+    look)`, titled "a ↔ b". Its `VersionDiff.Of(leftText, rightText)` takes an open tab's text over the file's. Its banner
+    has Side by side and Open file. The Explorer reaches it through `IExplorerHost.CompareFiles`.
+- R9, Go to Line. `NavigationController.GoToLine()` shows an `AskPopup` on the popup layer, under the title bar as Go to
+  File is (`INavigationHost.ShowPopup`).
+  - The hint reads, for example, "Line 12 of 340. Type a line, line:column or :column". The words are in
+    `Navigation/NavigationWords.cs`.
+  - Each change parses with `LinePlace.Of`, and the caret goes there with `EditorTab.Go`, which already clamps a line or
+    column past the end.
+  - Escape puts back the caret, the selection and the scroll. Enter puts the starting place in Back's history (`Left`).
+  - The Ctrl+G command and the status bar's caret item both call it. `MainWindow.GoToLine` and its
+    `Dialogs.AskAsync` go.
+
+**Item 3 (R10–R14)**
+
+- R10. `ITabsHost.Configure` hands each editor to `navigation.Watch(tab)`. Each document change then calls `Edited` at the
+  caret. The Last Edit Location command jumps through `LastEdit`, as a jump that Back returns from, and its own move is
+  not counted as an edit. It goes in Navigate.
+- R11, R12. A new partial `LanguageServersController.Moves.cs` (it already reads symbols and usages).
+  - Next and Previous Usage take the server's highlights at the caret (`tab.HighlightsAsync`). With no server, or none
+    answering, they take `WordMatches()`. They show them with `ShowUsages` and step with `StepUsage`.
+  - The highlights go at an edit (the editor clears them) or with Escape. With nothing to step to, the status bar says so,
+    as Passenger refuses.
+  - Method Up and Down take `tab.SymbolsAsync()`, then `Declarations.Next`, then `tab.Go`. They do nothing where there
+    are no symbols. Both go in Navigate.
+- R13. The Find in Selection command (Alt+L) opens the bar if it is shut and turns In Selection over (Passenger's
+  `ToggleInSelection`). Inside the bar, Alt+L is heard by `OptionToggles.Hear`. Edit menu.
+- R14. Find Word at Caret (Ctrl+F3) and Find Previous Word at Caret (Ctrl+Shift+F3) call `tab.FindAtCaret`. Edit menu.
+
+**Every item (R15).** Each command is one `AppAction` in `Actions.All`, so it is in the palette. Its key is in `Shortcuts`.
+Its menu is one of Edit, Code, Navigate (Nibbles' name for Go), Git, the tab menu or the Explorer menu.
+
+### Differences from Passenger (for `docs/passenger-decisions.md`)
+
+- Edit places are line numbers, not anchors, as Back already keeps.
+- Find Word at Caret leaves the bar shut (R14).
+- Delete to Line End and Start never take a line break (R5).
+- Compare With… picks the second file from the Go to File list, not the system's file picker. It is read-only on both
+  sides, where Passenger lets the right side be edited when that file is open.
+- Close All closes pinned tabs, if Q6a is taken; it is Passenger's way but changes what Nibbles does now.
+- The fold kinds are asked for when a fold command runs. Passenger's parser marks them as it reads the file.
+- Open Folder moves to Ctrl+K Ctrl+O, if Q5a is taken.
+
+### R item → proof
+
+| R | Unit test (`tests/Nibbles.UnitTests`) | Window test (`tests/Nibbles.Tests/Window`), picture |
+|---|---|---|
+| R1 | `JsonAndFoldTests`: the depths `ToLevel(n-1)` leaves folded | `EditorCommandTests.Fold_to_level_two_closes_the_second_depth_and_opens_the_first` |
+| R16 | `JsonAndFoldTests`: `Classify` makes bodies from symbols, doc comments from the marker and from "above a declaration", the server's comment ranges over comment lines | `EditorCommandTests`: Fold Doc Comments folds a `##` block over a PowerShell function, with no server |
+| R2 | | `EditorCommandTests`: recursive fold and unfold of the block at the caret and those inside it |
+| R3 | | `PasteTests`: plain paste keeps the clipboard's indentation where Paste re-indents |
+| R4 | | `EditorCommandTests`: Ctrl+Enter and Ctrl+Shift+Enter from the middle of a line make an indented empty line with the caret on it |
+| R5 | `LineEditsTests`: carets at the middle, the end and the start of a line, and a selection | `EditorCommandTests`: one Undo puts it back, and at the end of a line nothing is taken |
+| R6 | | `ContextMenuTests`: Close to the Left and Close Unpinned keep pinned tabs and terminals; an unsaved untitled tab asks; Close All closes a pinned one (Q6a) |
+| R7 | | `SourceControlTests`: the palette's Commit and Push commits and pushes to a bare remote; with no message it shows the view with the keys in the message; a failed push says so |
+| R8 | `VersionDiffTests` (moved logic) | `ExplorerMenuTests`: Ctrl+click two files, then Compare Files opens one diff tab; with one file chosen, Compare With… opens the file list. `DiffTests`: both sides shown, read-only. `Rig.Shot("compare-files")` |
+| R9 | `NavigationPlaceTests`: `12`, `12:5`, `:5`, `0`, `abc` | `GoToLineTests`: the caret follows typing; Escape puts it back; `99999` goes to the last line; Enter, then Alt+Left, comes back; the status bar item opens it. `Rig.Shot("go-to-line")` |
+| R10 | `NavigationPlaceTests`: edits in two files, stepping back twice, a new edit starting again, a gone file passed over | `NavigationTests`: edit a.txt, then b.txt, open c.txt; Last Edit Location goes to b, then a |
+| R11 | `LspTests`: `ReadHighlights` (read and write) | `NavigationTests`: with no server, F7 and Shift+F7 step through a word's whole-word matches, all lit (`UsageHighlights` count). The server's path is checked by hand (no server runs headless) |
+| R12 | `SymbolTests`: `Declarations.Next` up and down, none past the last | `NavigationTests`: Method Down and Up over a Markdown file's headings; nothing happens in a plain text file |
+| R13 | | `LookTests`: with a three-line selection, Alt+L makes the count and Replace All keep inside it. `Rig.Shot("find-in-selection")`, light and dark |
+| R14 | | `EditorCommandTests`: Ctrl+F3 on `foo` in `foo food foo` chooses the third word, Ctrl+Shift+F3 comes back, and the bar stays hidden |
+| R15 | | `EditorKeyTests` gets the new editor keys in `TheEditors` and fails Ctrl+F3 while the editor holds it. New rule `MenuRulesTests.Every_command_is_in_a_menu_or_named_palette_only` reads `Actions.All` against the built menus. `KeyWordsTests` reads a chord. `ContextMenuTests` and `Rig.Shot` of the Code > Folding, Navigate and tab menus |
+
+The rule test for a fault of this kind is `MenuRulesTests`: a command left out of every menu is the fault R15 guards
+against, and it could come again with any command. Popups are held already by `DesignRulesTests.PopupsTakeTheSharedFrame`,
+which takes in `AskPopup`.
+
+### Worker groups (no file in two groups)
+
+Order: G1, G2 and G3 at once; then G4 and G5 at once; G6 last, as it wires what the others made.
+
+- **G1 Core** owns:
+  - `src/Nibbles.Core/Text/LinePlace.cs`, `PlaceHistory.cs`, `Folds.cs`, `LineEdits.cs` (new)
+  - `src/Nibbles.Core/Lsp/Declarations.cs` (new), `LspTypes.cs`, `LspSession.cs`, `MarkdownHeadings.cs`
+  - `src/Nibbles.Core/Files/Languages.cs`
+  - `src/Nibbles.Core/SourceControl/VersionDiff.cs` (moved from `src/Nibbles.App/History/VersionDiff.cs`, which it deletes)
+  - `src/Nibbles.App/History/HistoryController.cs` (its call only)
+  - `src/Nibbles.Core/Theming/BrushKeys.cs`, `ThemeBuilder.cs`
+  - Tests: `tests/Nibbles.UnitTests/JsonAndFoldTests.cs`, `LspTests.cs`, `SymbolTests.cs`, `GitCloneTests.cs` (the
+    `LinePlace` rows move out), and the new `NavigationPlaceTests.cs`, `LineEditsTests.cs`, `VersionDiffTests.cs`
+- **G2 Ui** owns `src/Nibbles.Ui/Controls/AskPopup.cs` (new), `KeyWords.cs`, `src/Nibbles.Ui/Keys/IconKeys.cs`,
+  `src/Nibbles.Ui/Icons.axaml` and `tests/Nibbles.Tests/KeyWordsTests.cs`.
+- **G3 Editor** owns:
+  - `src/Nibbles.Editor/EditorTab.Structure.cs`, `EditorTab.Commands.cs` (new), `EditorTab.Language.cs`
+  - `src/Nibbles.Editor/FindBar.cs`, `CodeEditors.cs`
+  - `src/Nibbles.Editor/LanguageServers/LspDocument.cs`, `src/Nibbles.Editor/Colouring/PassengerTheme.cs`
+- **G4 Moving around** owns:
+  - `src/Nibbles.App/Navigation/NavigationController.cs`, `INavigationHost.cs`, `NavigationWords.cs` (new)
+  - `src/Nibbles.App/Shell/MainWindow.Navigation.cs`, `MainWindow.Tabs.cs`
+  - `src/Nibbles.App/LanguageServers/LanguageServersController.Moves.cs` (new)
+  - Tests: `tests/Nibbles.Tests/Window/NavigationTests.cs`, `GoToLineTests.cs` (new)
+- **G5 Tabs, Git, Compare** owns:
+  - `src/Nibbles.App/Shell/TabsController.cs`, `MainWindow.Commands.cs`, `MainWindow.Explorer.cs`,
+    `MainWindow.SourceControl.cs`
+  - `src/Nibbles.App/SourceControl/SourceControlController.cs`, `ISourceControlHost.cs`, `GitPanel.cs`, `ChangesPage.cs`,
+    `DiffTab.cs`
+  - `src/Nibbles.App/Explorer/ExplorerController.cs`, `ExplorerView.axaml`, `ExplorerView.axaml.cs`, `IExplorerHost.cs`
+  - Tests: `tests/Nibbles.Tests/Window/SourceControlTests.cs`, `ExplorerMenuTests.cs`, `DiffTests.cs`
+- **G6 Commands and menus** owns:
+  - `src/Nibbles.App/Shell/MainWindow.Actions.cs`, `AppAction.cs`, `MainWindow.axaml.cs` (the chord), `MainWindow.Menu.cs`
+    (the dialog goes), `MainWindow.ContextMenus.cs`
+  - `src/Nibbles.App/Ui/Shortcuts.cs`, `src/Nibbles.App/FindInFiles/FindInFilesPopup.cs` (`Options` with In Selection)
+  - `README.md` (the keys table)
+  - Tests: `tests/Nibbles.Tests/Window/EditorKeyTests.cs`, `EditorCommandTests.cs`, `PasteTests.cs`,
+    `ContextMenuTests.cs`, `LookTests.cs`, and the new `tests/Nibbles.Tests/MenuRulesTests.cs`
+  - Writes the differences into `docs/passenger-decisions.md`.
+
+### Open points
+
+1. Q5: chords, with Open Folder moved to Ctrl+K Ctrl+O, or keys without chords.
+2. Q6: Close All closing pinned tabs.
+3. Q7: two buttons kept, or one split Commit button.
+4. Q8: the Explorer choosing several rows, and the second file picked from Go to File.
+5. R16 can take only doc comments from the server's kinds, and Python's docstrings are left out (said above). If the owner
+   wanted more, the requirement needs a word changed.
+6. R11's server path (document highlights) has no headless test, as no server runs there. It is checked by hand with
+   Passenger's `run` and `app_key` tools on a scratch `NIBBLES_HOME`, and the audit says so.
+7. Last Edit Location counts every change to a document, a reload from disk or a format included. It is not limited to
+   typing.
 
 ## Plan
 
