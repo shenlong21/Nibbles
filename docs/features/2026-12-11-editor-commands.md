@@ -1,6 +1,6 @@
 # The editor's commands, tabs, Git and moving around (the short list, 1 to 3)
 
-status: building
+status: review
 branch: feature/editor-commands
 
 ## Asks
@@ -43,7 +43,7 @@ Approved by the owner: 2026-12-11 (A4)
 
 Item 1, the editor's own commands:
 - [x] R1 Fold to level 1, 2, 3, 4 and 5 (each a command): folds at that depth and deeper close, those above open. (A1) — evidence: `EditorCommandTests.Fold_to_level_two_closes_the_second_depth_and_opens_the_first` (Ctrl+K Ctrl+1, 2 and 5 pressed as two keys; picture `fold-level-two`); the Code > Folding menu, picture `menu-code-dark`
-- [ ] R16 Fold to Definitions (every member's body closes, the declarations stay in sight) and Fold Doc Comments (each doc comment block closes), from the language server's folding ranges where it says their kind, else from the file's document symbols and comment lines. (A2) — evidence: `EditorCommandTests.Fold_doc_comments_closes_a_comment_block_over_a_function_with_no_server_and_leaves_the_body`, `JsonAndFoldTests` (`Classify`: bodies from symbols, doc comments from the marker); Fold to Definitions' bodies come only from a server's symbols, so no headless window test shows them: by hand with a server — unticked by the reviewer, 2026-12-11: half the item rests on a hand check not yet made (as R11's does); see Review F4
+- [x] R16 Fold to Definitions (every member's body closes, the declarations stay in sight) and Fold Doc Comments (each doc comment block closes), from the language server's folding ranges where it says their kind, else from the file's document symbols and comment lines. (A2) — evidence: `EditorCommandTests.Fold_doc_comments_closes_a_comment_block_over_a_function_with_no_server_and_leaves_the_body`, `JsonAndFoldTests` (`Classify`: bodies from symbols, doc comments from the marker); Fold to Definitions' bodies come only from a server's symbols, so no headless window test shows them: by hand with a server — unticked by the reviewer, 2026-12-11: half the item rests on a hand check not yet made (as R11's does); see Review F4 — re-ticked, 2026-12-11: checked by hand (Debug build at 7c55691 through Passenger's `run`, a scratch `.ps1` with two functions, a `<# #>` and a `##` doc comment, PowerShell Editor Services): Fold to Definitions from the palette closed both function bodies with `function Get-Total {` and `function Show-Total {` left in sight, and the leading `<# #>` block; the first press, while the server was starting, folded nothing (as R11's first F7)
 - [x] R2 Fold Recursively and Unfold Recursively at the caret: the fold holding the caret and all inside it. (A1) — evidence: `EditorCommandTests.Fold_and_unfold_recursively_take_the_block_at_the_caret_and_those_inside_it`
 - [x] R3 Paste as Plain Text: the clipboard's text pasted as it is, without the editor's indent fixing or a format on paste. (A1) — evidence: `PasteTests.Plain_paste_keeps_the_clipboards_indentation_where_Paste_fixes_it` (from the palette: its key, Ctrl+Alt+Shift+V, is AltGr's to a headless Windows window, so the key itself is not pressed in a test)
 - [x] R4 New Line Below (Ctrl+Enter) and New Line Above (Ctrl+Shift+Enter): an indented empty line, caret on it, wherever the caret was on its line. (A1) — evidence: `EditorCommandTests.Ctrl_Enter_and_Ctrl_Shift_Enter_open_an_indented_line_below_and_above`
