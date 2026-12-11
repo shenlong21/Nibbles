@@ -210,6 +210,29 @@ public sealed class LspDocument : IDisposable
         return await Session!.SymbolsAsync(path, cancel);
     }
 
+    /// <summary>The places the symbol at <paramref name="offset"/> is used in this file, each read or written; none where the
+    /// server does not say.</summary>
+    public async Task<IReadOnlyList<LspHighlight>> HighlightsAsync(int offset, CancellationToken cancel)
+    {
+        if (!Can("documentHighlightProvider"))
+        {
+            return [];
+        }
+        Flush();
+        return await Session!.HighlightsAsync(path, PositionAt(offset), cancel);
+    }
+
+    /// <summary>The ranges the server says fold, with their kinds; none where it does not say.</summary>
+    public async Task<IReadOnlyList<LspFoldingRange>> FoldingRangesAsync(CancellationToken cancel)
+    {
+        if (!Can("foldingRangeProvider"))
+        {
+            return [];
+        }
+        Flush();
+        return await Session!.FoldingRangesAsync(path, cancel);
+    }
+
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<LspTextEdit>>> RenameAsync(int offset, string newName, CancellationToken cancel)
     {
         if (!Can("renameProvider"))
