@@ -1,6 +1,6 @@
 # The editor's commands, tabs, Git and moving around (the short list, 1 to 3)
 
-status: approved
+status: building
 branch: feature/editor-commands
 
 ## Asks
@@ -117,13 +117,15 @@ Written 2026-12-11 by the architect. Sources: Passenger's `AppActions.cs`, `Main
 
 **Said first:**
 
-- **Keys after Ctrl+K cannot be pressed now (Q5).** Ctrl+K is Open Folder (`Shortcuts.OpenFolder`), and `AppAction` takes
-  one key press only. R10's Ctrl+K Ctrl+Q and Q1's Ctrl+K Ctrl+1 to 5 need Q5. This design follows (a): the window learns
-  two-key chords and Open Folder becomes Ctrl+K Ctrl+O. If the owner picks (b), only the key words in `Shortcuts` change.
-- **Close Unpinned is Close All already (Q6).** `TabsController.CloseAll` leaves pinned tabs open. This design follows (a).
-- **Commit and Push is a button already (Q7).** `ChangesPage` has Commit and Commit and Push, the second pushing only after
-  the commit was made, as Passenger's. What is missing is the command (palette, Git menu). This design follows (a).
-- **The Explorer chooses one row (Q8).** R8 needs two chosen. This design follows (a).
+- **Two-key keys (Q5, A6).** Ctrl+K was Open Folder and `AppAction` took one press only. The window now learns two-key
+  keys, and Open Folder moves to VS Code's Ctrl+K Ctrl+O, so R10's Ctrl+K Ctrl+Q and Q1's Ctrl+K Ctrl+1 to 5 can be pressed.
+- **Close All stays as it is (Q6, A5).** It already leaves pinned tabs open. Close Unpinned is dropped (R6b); R6 is Close
+  to the Left only.
+- **One split Commit button (Q7, A5).** `ChangesPage`'s two buttons, Commit and Commit and Push, become one split button:
+  its main part commits, and its drop-down holds Commit and Commit and Push. Nibbles has no split button, so one is made in
+  `Buttons` first. The Commit and Push command is added too (palette, Git menu).
+- **Several rows in the Explorer (Q8, A5).** The tree takes Ctrl+click and Shift+click; only Compare Files reads more than
+  one row.
 - **R16, from the server's kinds.** The protocol's folding ranges have three kinds only: comment, imports, region. No kind
   marks a member's body. So Fold to Definitions always takes the bodies from the document symbols. Only Fold Doc Comments
   can use a kind the server gives (comment). Python's docstrings are strings, not comments, so they are not folded.
@@ -167,7 +169,14 @@ Written 2026-12-11 by the architect. Sources: Passenger's `AppActions.cs`, `Main
   - `Controls/AskPopup` (new) is a `PopupBox` holding one field (`SearchBox.InPopup`) and a hint line under it (`caption`,
     `muted`). It raises `Typed(string)` on each change, `Chosen` on Enter and `GaveUp` on Escape. Its width is
     `PopupFrame.Narrow`. Go to Line is its first use.
-  - `Controls/KeyWords.Chord("Ctrl+K Ctrl+Q")` reads one or two gestures (Q5a).
+  - `Controls/KeyWords.Chord("Ctrl+K Ctrl+Q")` reads one or two gestures (Q5).
+  - `Buttons.Split(words, run, params (string Words, Action Run)[] choices)` (new), with `Buttons.PrimarySplit` for the
+    accent's. It is Avalonia's `SplitButton`: the main part runs `run`, and the arrow part (`IconKeys.ChevronDown`) drops a
+    `MenuFlyout` of `ListMenus.Item`s, one for each choice. `IsEnabled` greys both parts. Its look is a new class
+    `StyleClasses.Split` in `Styles.axaml`, with the same height, padding, corners and accent as `Buttons.Of` and
+    `Primary`, so Fluent's own sizes do not leak in; the line between the two parts is a `Hairlines` token in a theme
+    brush. `ButtonsWithWordsAreMadeOnlyByTheDesignSystem` (`DesignRulesTests`) is widened to fail a `SplitButton` or
+    `DropDownButton` made outside `Buttons`.
   - `IconKeys.Selection` and its path in `Icons.axaml`, taken from Passenger's In Selection icon (MIT).
 - Editor
   - `EditorTab.Structure`: `RunFold(action)` lays the folds out again and then runs the editor's action, as `FoldAll`
@@ -186,7 +195,7 @@ Written 2026-12-11 by the architect. Sources: Passenger's `AppActions.cs`, `Main
   - `CodeEditors.Keys` takes Ctrl+F3 from Select Next Occurrence. `EditorKeyTests` fails until it does.
   - `LspDocument` gains `HighlightsAsync(offset)` and `FoldingRangesAsync()`.
   - `PassengerTheme` maps `Editor_UsageRead` and `Editor_UsageWrite` to the new brushes.
-- App (Q5a): `AppAction` takes a chord. `MainWindow.OnShortcut` keeps the first press. While it waits, it hears the next
+- App (Q5): `AppAction` takes a chord. `MainWindow.OnShortcut` keeps the first press. While it waits, it hears the next
   press on the tunnel, before the editor does. The status bar says it is waiting, and Escape or any other key ends the wait.
 
 **Item 1 (R1–R5, R16)**
@@ -204,14 +213,17 @@ Written 2026-12-11 by the architect. Sources: Passenger's `AppActions.cs`, `Main
 
 **Item 2 (R6–R9)**
 
-- R6, tabs. `TabsController.CloseOthers` gains `onlyBefore`. `CloseUnpinned()` takes over today's `CloseAll`, and
-  `CloseAll` closes pinned tabs too (Q6a). Terminals stay, and an unsaved tab asks through `Close`, as now. Close to the
-  Left and Close Unpinned go in the tab menu (`MainWindow.ContextMenus`) and the palette.
-- R7, Git. The new `CommitAndPush` command calls `SourceControlController.CommitAndPush()`, then `GitPanel`, then
-  `ChangesPage.Commit(push: true)`.
-  - Where the Git view cannot commit yet (no message, nothing ticked), the command shows the view and puts the keys in the
-    message, as Passenger's does.
-  - The push and its failure stay what `ChangesPage` does now. The command goes in the Git menu.
+- R6, tabs. `TabsController.CloseOthers` gains `onlyBefore`. Pinned tabs and terminals stay, and an unsaved tab asks
+  through `Close`, as now. Close to the Left goes in the tab menu (`MainWindow.ContextMenus`), beside Close to the Right,
+  and in the palette. `CloseAll` is not touched.
+- R7, Git.
+  - `ChangesPage` puts one `Buttons.PrimarySplit("Commit", …)` in place of its `commit` and `commitPush` buttons. Its
+    drop-down holds Commit and Commit and Push, both calling the `Commit(push)` there is. `Enable` greys it as it greys
+    the two now, and Ctrl+Enter in the message still commits.
+  - The new `CommitAndPush` command calls `SourceControlController.CommitAndPush()`, then `GitPanel`, then
+    `ChangesPage.Commit(push: true)`. Where the Git view cannot commit yet (no message, nothing ticked), the command shows
+    the view and puts the keys in the message, as Passenger's does.
+  - The push, and what a failed push says, stay what `ChangesPage` does now. The command goes in the Git menu.
 - R8, Compare Files.
   - The Explorer tree takes several rows (`SelectionMode` Multiple, in `ExplorerView.axaml`), and `ExplorerController`
     gains `ChosenFiles`.
@@ -257,9 +269,11 @@ Its menu is one of Edit, Code, Navigate (Nibbles' name for Go), Git, the tab men
 - Delete to Line End and Start never take a line break (R5).
 - Compare With… picks the second file from the Go to File list, not the system's file picker. It is read-only on both
   sides, where Passenger lets the right side be edited when that file is open.
-- Close All closes pinned tabs, if Q6a is taken; it is Passenger's way but changes what Nibbles does now.
+- No Close Unpinned, and Close All leaves pinned tabs open (Passenger has both commands, and its Close All closes pinned
+  tabs).
+- Commit and Commit and Push are one split button; Passenger has two buttons.
 - The fold kinds are asked for when a fold command runs. Passenger's parser marks them as it reads the file.
-- Open Folder moves to Ctrl+K Ctrl+O, if Q5a is taken.
+- Open Folder is Ctrl+K Ctrl+O, VS Code's, and the window hears two-key keys.
 
 ### R item → proof
 
@@ -271,8 +285,8 @@ Its menu is one of Edit, Code, Navigate (Nibbles' name for Go), Git, the tab men
 | R3 | | `PasteTests`: plain paste keeps the clipboard's indentation where Paste re-indents |
 | R4 | | `EditorCommandTests`: Ctrl+Enter and Ctrl+Shift+Enter from the middle of a line make an indented empty line with the caret on it |
 | R5 | `LineEditsTests`: carets at the middle, the end and the start of a line, and a selection | `EditorCommandTests`: one Undo puts it back, and at the end of a line nothing is taken |
-| R6 | | `ContextMenuTests`: Close to the Left and Close Unpinned keep pinned tabs and terminals; an unsaved untitled tab asks; Close All closes a pinned one (Q6a) |
-| R7 | | `SourceControlTests`: the palette's Commit and Push commits and pushes to a bare remote; with no message it shows the view with the keys in the message; a failed push says so |
+| R6 | | `ContextMenuTests`: Close to the Left closes the tabs before the one asked on and keeps pinned tabs and terminals; an unsaved untitled tab asks |
+| R7 | | `SplitButtonTests` (new, the shared part): the main part runs its action; the arrow opens a menu of the choices and one runs; greyed, neither part runs. `DesignRulesTests` fails a `SplitButton` made outside `Buttons`. `SourceControlTests`: the Git view has one Commit split button and no Commit and Push button; its drop-down's Commit and Push and the palette's command commit and push to a bare remote; with no message, the command shows the view with the keys in the message; a failed push says so. `Rig.Shot("commit-split-button")` with the drop-down open, light and dark |
 | R8 | `VersionDiffTests` (moved logic) | `ExplorerMenuTests`: Ctrl+click two files, then Compare Files opens one diff tab; with one file chosen, Compare With… opens the file list. `DiffTests`: both sides shown, read-only. `Rig.Shot("compare-files")` |
 | R9 | `NavigationPlaceTests`: `12`, `12:5`, `:5`, `0`, `abc` | `GoToLineTests`: the caret follows typing; Escape puts it back; `99999` goes to the last line; Enter, then Alt+Left, comes back; the status bar item opens it. `Rig.Shot("go-to-line")` |
 | R10 | `NavigationPlaceTests`: edits in two files, stepping back twice, a new edit starting again, a gone file passed over | `NavigationTests`: edit a.txt, then b.txt, open c.txt; Last Edit Location goes to b, then a |
@@ -299,8 +313,11 @@ Order: G1, G2 and G3 at once; then G4 and G5 at once; G6 last, as it wires what 
   - `src/Nibbles.Core/Theming/BrushKeys.cs`, `ThemeBuilder.cs`
   - Tests: `tests/Nibbles.UnitTests/JsonAndFoldTests.cs`, `LspTests.cs`, `SymbolTests.cs`, `GitCloneTests.cs` (the
     `LinePlace` rows move out), and the new `NavigationPlaceTests.cs`, `LineEditsTests.cs`, `VersionDiffTests.cs`
-- **G2 Ui** owns `src/Nibbles.Ui/Controls/AskPopup.cs` (new), `KeyWords.cs`, `src/Nibbles.Ui/Keys/IconKeys.cs`,
-  `src/Nibbles.Ui/Icons.axaml` and `tests/Nibbles.Tests/KeyWordsTests.cs`.
+- **G2 Ui** owns:
+  - `src/Nibbles.Ui/Controls/AskPopup.cs` (new), `KeyWords.cs`, `Buttons.cs`
+  - `src/Nibbles.Ui/Keys/IconKeys.cs`, `StyleClasses.cs`, `src/Nibbles.Ui/Icons.axaml`, `src/Nibbles.Ui/Styles.axaml`
+  - Tests: `tests/Nibbles.Tests/KeyWordsTests.cs`, `DesignRulesTests.cs`, `tests/Nibbles.Tests/Window/SplitButtonTests.cs`
+    (new)
 - **G3 Editor** owns:
   - `src/Nibbles.Editor/EditorTab.Structure.cs`, `EditorTab.Commands.cs` (new), `EditorTab.Language.cs`
   - `src/Nibbles.Editor/FindBar.cs`, `CodeEditors.cs`
@@ -328,20 +345,27 @@ Order: G1, G2 and G3 at once; then G4 and G5 at once; G6 last, as it wires what 
 
 ### Open points
 
-1. Q5: chords, with Open Folder moved to Ctrl+K Ctrl+O, or keys without chords.
-2. Q6: Close All closing pinned tabs.
-3. Q7: two buttons kept, or one split Commit button.
-4. Q8: the Explorer choosing several rows, and the second file picked from Go to File.
-5. R16 can take only doc comments from the server's kinds, and Python's docstrings are left out (said above). If the owner
+1. R16 can take only doc comments from the server's kinds, and Python's docstrings are left out (said above). If the owner
    wanted more, the requirement needs a word changed.
-6. R11's server path (document highlights) has no headless test, as no server runs there. It is checked by hand with
+2. R11's server path (document highlights) has no headless test, as no server runs there. It is checked by hand with
    Passenger's `run` and `app_key` tools on a scratch `NIBBLES_HOME`, and the audit says so.
-7. Last Edit Location counts every change to a document, a reload from disk or a format included. It is not limited to
+3. Last Edit Location counts every change to a document, a reload from disk or a format included. It is not limited to
    typing.
 
 ## Plan
 
-(main session: file-level steps, one group a worker, no file in two groups)
+The Design's six groups, each owning the files it lists there; no file is in two groups. G3 stands on G1's Core types, so
+it does not run beside G1. Two workers at once each work in their own worktree (two builds in one tree lock each other's
+output), and their branches are merged into `feature/editor-commands` before the next step.
+
+1. G1 Core and G2 Ui at once (worktrees), merged.
+2. G3 Editor.
+3. G4 Moving around and G5 Tabs, Git, Compare at once (worktrees), merged.
+4. G6 Commands and menus, which wires every command, key and menu.
+5. The whole suite (`dotnet test Nibbles.slnx -c Release`), then the reviewer.
+
+Each worker: builds with warnings as errors, runs the tests it owns, ticks only the R items it proves with evidence, and
+commits on its branch at the end of its group.
 
 ## Review
 
