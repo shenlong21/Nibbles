@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Nibbles.App;
 using Nibbles.App.Docking;
 using Nibbles.App.History;
 using Nibbles.App.SourceControl;
@@ -293,6 +294,138 @@ public sealed class SourceControlTests
         await Headless.Until(() => Row(rig, "src/deep") is { Bounds.Height: > 0 } folder && folder != Row(rig, "in.txt"), "the folder's row");
         rig.Shot("git-folders");
     });
+
+    [Theory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    public Task The_git_view_has_one_split_Commit_button_whose_drop_down_commits_and_pushes(string appearance) => Headless.Run(async () =>
+    {
+        using Rig rig = await Repository();
+        using Remote remote = Remote.Beside(rig);
+        new Settings { Theme = "Passenger", Appearance = appearance }.ApplyTheme(Application.Current!);
+        File.WriteAllText(rig.PathOf("a.txt"), "changed\n");
+        await rig.Press(PhysicalKey.G, CtrlShift);
+        await Headless.Until(() => Box(rig, "a.txt") is { Bounds.Height: > 0 }, "the changes to be listed");
+
+        Assert.Single(Panel(rig)!.GetVisualDescendants().OfType<SplitButton>());
+        Assert.DoesNotContain(Panel(rig)!.GetVisualDescendants().OfType<Button>(), button => Equals(button.Content, "Commit and Push"));
+        SplitButton commit = Panel(rig)!.GetVisualDescendants().OfType<SplitButton>().Single();
+        Assert.False(commit.IsEnabled);
+
+        Panel(rig)!.GetVisualDescendants().OfType<TextBox>().Single().Text = "pushed";
+        await Headless.Until(() => commit.IsEnabled, "Commit to be possible");
+        rig.Window.MouseDown(Middle(rig, commit, "PART_SecondaryButton"), MouseButton.Left);
+        rig.Window.MouseUp(Middle(rig, commit, "PART_SecondaryButton"), MouseButton.Left);
+        await Headless.Until(() => Choice(rig, "Commit and Push") is not null, "the drop-down");
+        rig.Shot("commit-split-button-" + appearance.ToLowerInvariant());
+        if (appearance == "Light")
+        {
+            rig.Shot("commit-split-button");
+        }
+        Choice(rig, "Commit and Push")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+        await Headless.Until(() => Said(rig, "log", "-1", "--format=%s") == "pushed", "the commit");
+        await Headless.Until(() => remote.Said("log", "-1", "--format=%s", "HEAD") == "pushed", "the push");
+    });
+
+    [Fact]
+    public Task The_main_part_of_Commit_commits_without_pushing_and_the_command_with_no_message_gives_the_message_the_keys() => Headless.Run(async () =>
+    {
+        using Rig rig = await Repository();
+        using Remote remote = Remote.Beside(rig);
+        File.WriteAllText(rig.PathOf("a.txt"), "changed\n");
+        await rig.Press(PhysicalKey.G, CtrlShift);
+        // With no message the command takes no step but putting the keys in the message box.
+        await Headless.Until(() => Box(rig, "a.txt") is { Bounds.Height: > 0 }, "the view");
+        Panel(rig)!.CommitAndPush();
+        TextBox message = Panel(rig)!.GetVisualDescendants().OfType<TextBox>().Single();
+        await Headless.Until(() => message.IsFocused, "the message to take the keys");
+        Assert.Equal("first", Said(rig, "log", "-1", "--format=%s"));
+
+        message.Text = "local only";
+        SplitButton commit = Panel(rig)!.GetVisualDescendants().OfType<SplitButton>().Single();
+        await Headless.Until(() => commit.IsEnabled, "Commit to be possible");
+        await rig.Click(Part(commit, "PART_PrimaryButton"));
+        await Headless.Until(() => Said(rig, "log", "-1", "--format=%s") == "local only", "the commit");
+        await Headless.Pass(TimeSpan.FromMilliseconds(300));
+        Assert.Equal(string.Empty, remote.Said("branch", "--list"));
+    });
+
+    [Fact]
+    public Task A_failed_push_after_Commit_and_Push_says_so() => Headless.Run(async () =>
+    {
+        // No remote named origin: the commit is made, the push fails, and the view says why.
+        using Rig rig = await Repository();
+        File.WriteAllText(rig.PathOf("a.txt"), "changed\n");
+        await rig.Press(PhysicalKey.G, CtrlShift);
+        await Headless.Until(() => Box(rig, "a.txt") is { Bounds.Height: > 0 }, "the changes to be listed");
+        Panel(rig)!.GetVisualDescendants().OfType<TextBox>().Single().Text = "no remote";
+        SplitButton commit = Panel(rig)!.GetVisualDescendants().OfType<SplitButton>().Single();
+        await Headless.Until(() => commit.IsEnabled, "Commit to be possible");
+        rig.Window.MouseDown(Middle(rig, commit, "PART_SecondaryButton"), MouseButton.Left);
+        rig.Window.MouseUp(Middle(rig, commit, "PART_SecondaryButton"), MouseButton.Left);
+        await Headless.Until(() => Choice(rig, "Commit and Push") is not null, "the drop-down");
+        Choice(rig, "Commit and Push")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+        await Headless.Until(() => Said(rig, "log", "-1", "--format=%s") == "no remote", "the commit");
+        await Headless.Until(() => Panel(rig)!.GetVisualDescendants().OfType<SelectableTextBlock>().Any(text => text.IsEffectivelyVisible
+            && !string.IsNullOrEmpty(text.Text) && text.Text.Contains("origin", StringComparison.OrdinalIgnoreCase)), "the failure to be said");
+    });
+
+    private static Button Part(SplitButton split, string name) => split.GetVisualDescendants().OfType<Button>().Single(button => button.Name == name);
+
+    private static Point Middle(Rig rig, SplitButton split, string name) => rig.Of(Part(split, name)).Center;
+
+    private static MenuItem? Choice(Rig rig, string words) => rig.Window.GetVisualDescendants().OfType<MenuItem>()
+        .FirstOrDefault(item => item.IsEffectivelyVisible && AutomationProperties.GetName(item) == words);
+
+    /// <summary>A bare repository to push to, named origin in the rig's repository.</summary>
+    private sealed class Remote : IDisposable
+    {
+        private readonly string folder;
+
+        private Remote(string folder) => this.folder = folder;
+
+        public static Remote Beside(Rig rig)
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "nibbles-remote-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            Run(folder, "init", "-q", "--bare");
+            SourceControlTests.Said(rig, "remote", "add", "origin", folder);
+            return new Remote(folder);
+        }
+
+        public string Said(params string[] arguments) => Run(folder, arguments);
+
+        public void Dispose()
+        {
+            try
+            {
+                foreach (string file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+                {
+                    File.SetAttributes(file, FileAttributes.Normal);
+                }
+                Directory.Delete(folder, true);
+            }
+            catch (IOException)
+            {
+                // Left in the temp folder.
+            }
+        }
+
+        private static string Run(string folder, params string[] arguments)
+        {
+            ProcessStartInfo start = new("git") { WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (string argument in arguments)
+            {
+                start.ArgumentList.Add(argument);
+            }
+            using Process process = Process.Start(start)!;
+            string said = process.StandardOutput.ReadToEnd();
+            process.WaitForExit();
+            return said.Replace("\r\n", "\n").TrimEnd('\n');
+        }
+    }
 
     private static async Task<Rig> Repository()
     {

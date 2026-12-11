@@ -31,6 +31,10 @@ internal sealed partial class MainWindow : IExplorerHost
 
     void IExplorerHost.OpenFile(string path) => OpenFile(path);
 
+    void IExplorerHost.CompareFiles(string left, string right) => scm.CompareFiles(left, right);
+
+    void IExplorerHost.PickFile(string title, Action<string> then) => PickFile(title, then);
+
     void IExplorerHost.CloseEditor(EditorTab tab) => tabBar.Remove(tab);
 
     bool IExplorerHost.CanLeave() => tabBar.CanLeave();

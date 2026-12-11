@@ -29,6 +29,12 @@ internal interface IExplorerHost
 
     void OpenFile(string path);
 
+    /// <summary>Compares two files in the diff tab: the first as it was, the second as it is.</summary>
+    void CompareFiles(string left, string right);
+
+    /// <summary>Drops the Go to File list under a title, and gives the full path of the file chosen to <paramref name="then"/>.</summary>
+    void PickFile(string title, Action<string> then);
+
     /// <summary>Closes an editor tab without asking: its file has moved or gone.</summary>
     void CloseEditor(EditorTab tab);
 

@@ -1,5 +1,6 @@
 using Nibbles.Core.History;
 using Avalonia.Controls;
+using Nibbles.App.Docking;
 using Nibbles.App.SourceControl;
 using Nibbles.Core.Files;
 using Nibbles.Editor;
@@ -51,6 +52,8 @@ internal sealed partial class MainWindow : ISourceControlHost
     }
 
     void ISourceControlHost.OpenFolder(string folder) => ChooseWindow(folder);
+
+    void ISourceControlHost.ShowGitView() => tools.Show(ToolWindowIds.Git);
 
     void ISourceControlHost.Drop(Control under, string title, string placeholder, IReadOnlyList<Choice> choices) =>
         commandBox.Open(title, placeholder, choices, searchNote: false, under);

@@ -66,6 +66,9 @@ internal interface ISourceControlHost
     /// <summary>The repository's commands as choices, those that can run now.</summary>
     IEnumerable<Choice> GitCommands { get; }
 
+    /// <summary>Shows the Git view.</summary>
+    void ShowGitView();
+
     /// <summary>Opens a folder, asking whether here or in a new window where that matters.</summary>
     void OpenFolder(string folder);
 }
