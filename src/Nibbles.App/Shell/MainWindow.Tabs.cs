@@ -20,6 +20,7 @@ internal sealed partial class MainWindow : ITabsHost
         tab.AskedOnSave = () => (settings.TrimOnSave, settings.FinalNewlineOnSave);
         OfferEditorMenu(tab.Editor);
         modes.Configure(tab);
+        navigation.Watch(tab);
         tab.Editor.SelectionChanged += (_, _) => ShowCaret();
         tab.PropertyChanged += (_, _) => ShowProblem();
         tab.RunRequested += selection => terminal.Run(tab, selection);
