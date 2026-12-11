@@ -174,6 +174,14 @@ public sealed class GeneralSettingsTests
                 File.SetUnixFileMode(place, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             }
         }
+
+        // The file can be written again: the window is closed here, its edit saved, rather than left with a question open
+        // as the test ends (on Linux the headless session then crashed the test host).
+        window.Close();
+        Avalonia.Controls.Window last = await Dialog(window);
+        Click(last, Named(last, SettingsWords.Closing.Button));
+        await Headless.Until(() => !window.IsVisible, "the window to close");
+        Assert.Equal("xa\n", File.ReadAllText(folder.PathOf("a.txt")));
     });
 
     [Fact]
