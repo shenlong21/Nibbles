@@ -1,6 +1,6 @@
 # The editor's commands, tabs, Git and moving around (the short list, 1 to 3)
 
-status: building
+status: review
 branch: feature/editor-commands
 
 ## Asks
