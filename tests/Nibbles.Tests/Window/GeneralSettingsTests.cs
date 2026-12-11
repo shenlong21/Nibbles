@@ -131,8 +131,17 @@ public sealed class GeneralSettingsTests
         MainWindow window = folder.Show(new Settings { ConfirmBeforeClosing = true });
         window.OpenFile(folder.PathOf("a.txt"));
         await Headless.Until(() => IsOpen(window, folder.PathOf("a.txt")), "a.txt to open");
-        // A file that cannot be written: the edit stays unsaved.
-        File.SetAttributes(folder.PathOf("a.txt"), FileAttributes.ReadOnly);
+        // A file that cannot be written: the edit stays unsaved. Windows will not replace a read-only file; elsewhere a save
+        // replaces the file through its folder (a read-only file in a writable folder is replaced), so the folder is closed.
+        string place = folder.PathOf(string.Empty);
+        if (OperatingSystem.IsWindows())
+        {
+            File.SetAttributes(folder.PathOf("a.txt"), FileAttributes.ReadOnly);
+        }
+        else
+        {
+            File.SetUnixFileMode(place, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        }
         try
         {
             ((IExplorerHost)window).OpenTabs.OfType<EditorTab>().Single().Editor.ApplyEdits([new TextEdit(0, 0, "x")]);
@@ -156,7 +165,14 @@ public sealed class GeneralSettingsTests
         }
         finally
         {
-            File.SetAttributes(folder.PathOf("a.txt"), FileAttributes.Normal);
+            if (OperatingSystem.IsWindows())
+            {
+                File.SetAttributes(folder.PathOf("a.txt"), FileAttributes.Normal);
+            }
+            else
+            {
+                File.SetUnixFileMode(place, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
         }
     });
 
