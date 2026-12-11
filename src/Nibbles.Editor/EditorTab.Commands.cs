@@ -76,16 +76,8 @@ public sealed partial class EditorTab
         {
             return false;
         }
-        findBar ??= AddFindBar(options);
-        findBar.FindWord(word, forward);
+        Bar(options).FindWord(word, forward);
         return true;
-    }
-
-    private FindBar AddFindBar(FindOptions options)
-    {
-        FindBar bar = new(Editor, options);
-        host.Children.Add(bar);
-        return bar;
     }
 
     /// <summary>Opens the find bar if it is shut (one open is left as it is, its replace row too) and turns In Selection

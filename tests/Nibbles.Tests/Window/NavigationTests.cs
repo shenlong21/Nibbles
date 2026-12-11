@@ -57,6 +57,23 @@ public sealed class NavigationTests
     });
 
     [Fact]
+    public Task Last_edit_location_counts_an_edit_made_in_an_untitled_tab_while_it_is_open() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", Lines);
+        rig.CaretTo(0);
+        await rig.Type("A");
+        await rig.Press(PhysicalKey.N, RawInputModifiers.Control);
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        await rig.Type("scratch");
+        await Open(rig, "b.txt", "other\n");
+
+        rig.Window.GoToLastEdit();
+        await Headless.Until(() => rig.Text == "scratch", "the untitled tab edited last");
+        rig.Window.GoToLastEdit();
+        await Headless.Until(() => rig.Text.StartsWith("Aline 1", StringComparison.Ordinal), "the edit before it, in the file");
+    });
+
+    [Fact]
     public Task Last_edit_location_is_where_the_text_changed_though_the_caret_stayed_elsewhere() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", Lines);

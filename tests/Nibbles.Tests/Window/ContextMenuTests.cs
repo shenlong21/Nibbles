@@ -129,6 +129,81 @@ public sealed class ContextMenuTests
     });
 
     [Fact]
+    public Task A_comparison_of_two_files_stays_when_the_repository_is_read_again() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        Git(rig, "init", "-q");
+        Git(rig, "config", "core.autocrlf", "false");
+        Git(rig, "config", "user.name", "Test");
+        Git(rig, "config", "user.email", "test@example.invalid");
+        Git(rig, "config", "commit.gpgsign", "false");
+        Git(rig, "add", "a.txt");
+        Git(rig, "commit", "-q", "-m", "first");
+        File.WriteAllText(rig.PathOf("b.txt"), "two\n");
+        ISourceControlHost host = (ISourceControlHost)rig.Window;
+        host.Refresh();
+        TreeView tree = rig.Find<TreeView>()!;
+        await Headless.Until(() => TreeRow(rig, "b.txt") is not null && TreeRow(rig, "a.txt") is not null, "the files in the tree");
+        tree.SelectedItem = TreeRow(rig, "a.txt")!.DataContext;
+        tree.SelectedItems.Add(TreeRow(rig, "b.txt")!.DataContext);
+        await Palette(rig, "Compare Files");
+        await Headless.Until(() => host.OpenTabs.OfType<DiffTab>().Count() == 1, "the diff tab");
+        DiffTab diff = host.OpenTabs.OfType<DiffTab>().Single();
+        Assert.False(Emptied(diff), "the comparison starts with the two files' lines");
+
+        // A file saved, as a status read is asked for: the comparison is not read as a change of the repository.
+        File.WriteAllText(rig.PathOf("c.txt"), "three\n");
+        host.Refresh();
+        await Headless.Pass(TimeSpan.FromMilliseconds(500));
+
+        Assert.Single(host.OpenTabs.OfType<DiffTab>());
+        Assert.False(Emptied(diff), "the comparison was read again as a change of the repository and emptied");
+    });
+
+    /// <summary>Whether a diff tab says it holds nothing.</summary>
+    private static bool Emptied(DiffTab diff) => ((Panel)diff.View).Children.OfType<Passenger.Editor.CodeEditor>().Single().Document.Snapshot.ToString() == "No changes left here.";
+
+    [Fact]
+    public Task A_popup_a_palette_command_opens_stays_open_and_takes_the_keys() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", string.Concat(Enumerable.Range(1, 30).Select(line => $"line {line}\n")));
+        File.WriteAllText(rig.PathOf("b.txt"), "two\n");
+        ((ISourceControlHost)rig.Window).Refresh();
+
+        // Go to Line, a popup on the layer the palette has just closed.
+        await Palette(rig, "Go to Line");
+        await Headless.Pass(TimeSpan.FromMilliseconds(300));
+        Assert.True(rig.Find<AskPopup>() is { IsEffectivelyVisible: true }, "Go to Line from the palette shows its popup");
+        await rig.Type("7");
+        await Headless.Until(() => rig.Editor.CaretPosition.Line == 6, "the caret on line 7 as it is typed");
+        await rig.Press(PhysicalKey.Escape);
+        await Headless.Until(() => rig.Find<AskPopup>() is not { IsEffectivelyVisible: true }, "the popup to go with Escape");
+
+        // Go to File, the file list in the same layer.
+        await Palette(rig, "Go to File");
+        await Headless.Until(() => Words(rig, "Go to File"), "the file list from the palette");
+        await Headless.Pass(TimeSpan.FromMilliseconds(300));
+        Assert.True(Words(rig, "Go to File"), "the file list stays open");
+        await rig.Type("b.txt");
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        await rig.Press(PhysicalKey.Enter);
+        await Headless.Until(() => ((ISourceControlHost)rig.Window).OpenTabs.Any(tab => tab.Title == "b.txt"), "b.txt opened from the list");
+
+        // Compare Files with one file chosen asks for the second from the same list.
+        await Palette(rig, "Compare Files");
+        await Headless.Until(() => Words(rig, "Compare b.txt With"), "the list asking for the second file");
+        await Headless.Pass(TimeSpan.FromMilliseconds(300));
+        Assert.True(Words(rig, "Compare b.txt With"), "the list asking for the second file stays open");
+        await rig.Type("a.txt");
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        await rig.Press(PhysicalKey.Enter);
+        await Headless.Until(() => ((ISourceControlHost)rig.Window).OpenTabs.OfType<DiffTab>().Count() == 1, "the diff tab");
+    });
+
+    private static bool Words(Rig rig, string words) => rig.Window.GetVisualDescendants().OfType<TextBlock>()
+        .Any(text => text.IsEffectivelyVisible && text.Text == words);
+
+    [Fact]
     public Task The_palettes_Commit_and_Push_commits_the_message_and_pushes_it() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "one\n");

@@ -42,7 +42,7 @@ internal sealed partial class MainWindow
         e.Handled = true;
         waiting = begun;
         waitingSaid = StatusBar.Said;
-        StatusBar.Said = $"({begun[0].Keys!.Split(' ')[0]}) was pressed. Waiting for the second key of the chord…";
+        StatusBar.Said = ShellWords.WaitingForSecondKey(begun[0].Keys!.Split(' ')[0]);
         return true;
     }
 

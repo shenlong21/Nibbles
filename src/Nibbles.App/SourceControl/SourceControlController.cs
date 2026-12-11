@@ -373,7 +373,7 @@ internal sealed class SourceControlController
 
     private async Task ReadDiffsAndMarksAsync()
     {
-        foreach (DiffTab tab in host.OpenTabs.OfType<DiffTab>().Where(tab => tab.Version is null).ToList())
+        foreach (DiffTab tab in host.OpenTabs.OfType<DiffTab>().Where(tab => tab.Version is null && tab.Compared is null).ToList())
         {
             await ReadDiffAsync(tab);
         }

@@ -230,10 +230,10 @@ internal sealed class ExplorerController
                 break;
             case 1:
                 string first = files[0];
-                host.PickFile($"Compare {Path.GetFileName(first)} With", second => host.CompareFiles(first, second));
+                host.PickFile(ExplorerWords.CompareWithTitle(Path.GetFileName(first)), second => host.CompareFiles(first, second));
                 break;
             default:
-                host.Say("Choose two files in the Explorer (Ctrl+click) to compare.");
+                host.Say(ExplorerWords.ChooseTwoToCompare);
                 break;
         }
     }
@@ -263,7 +263,7 @@ internal sealed class ExplorerController
             ListMenus.Item(FileManager.Words, () => host.ShowInFileManager(path)),
             ListMenus.Item("Add to .gitignore", () => host.Ignore(path), enabled: node is not null && host.CanIgnore(path)),
             new Separator(),
-            ListMenus.Item(chosen.Count == 2 ? "Compare Files" : "Compare With…", CompareChosen, enabled: chosen.Count is 1 or 2),
+            ListMenus.Item(chosen.Count == 2 ? ExplorerWords.CompareFiles : ExplorerWords.CompareWith, CompareChosen, enabled: chosen.Count is 1 or 2),
             new Separator(),
             ListMenus.Edit("Rename…", Rename),
             ListMenus.Remove("Delete", Delete),

@@ -211,7 +211,7 @@ public sealed class LspDocument : IDisposable
     }
 
     /// <summary>The places the symbol at <paramref name="offset"/> is used in this file, each read or written; none where the
-    /// server does not say.</summary>
+    /// server does not say, or not soon (<see cref="LspSession.QuickAnswer"/>).</summary>
     public async Task<IReadOnlyList<LspHighlight>> HighlightsAsync(int offset, CancellationToken cancel)
     {
         if (!Can("documentHighlightProvider"))
@@ -219,7 +219,7 @@ public sealed class LspDocument : IDisposable
             return [];
         }
         Flush();
-        return await Session!.HighlightsAsync(path, PositionAt(offset), cancel);
+        return await Session!.HighlightsWithinAsync(path, PositionAt(offset), LspSession.QuickAnswer, cancel);
     }
 
     /// <summary>The ranges the server says fold, with their kinds; none where it does not say.</summary>

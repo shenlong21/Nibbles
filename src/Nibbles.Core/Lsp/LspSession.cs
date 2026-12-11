@@ -308,6 +308,25 @@ public sealed class LspSession : IDisposable
     public async Task<IReadOnlyList<LspHighlight>> HighlightsAsync(string path, LspPosition position, CancellationToken cancel) =>
         LspText.ReadHighlights(await connection.RequestAsync("textDocument/documentHighlight", At(path, position), cancel));
 
+    /// <summary>How long a key's answer waits for a server before it does without it (a server still starting, or silent).</summary>
+    public static readonly TimeSpan QuickAnswer = TimeSpan.FromSeconds(2);
+
+    /// <summary>As <see cref="HighlightsAsync"/>, but none where the server has not answered within <paramref name="within"/>;
+    /// the asker then has the text to go by.</summary>
+    public async Task<IReadOnlyList<LspHighlight>> HighlightsWithinAsync(string path, LspPosition position, TimeSpan within, CancellationToken cancel)
+    {
+        using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        limit.CancelAfter(within);
+        try
+        {
+            return await HighlightsAsync(path, position, limit.Token);
+        }
+        catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+        {
+            return [];
+        }
+    }
+
     /// <summary>The stretches of lines the server says fold (ask <see cref="Has"/> with <c>foldingRangeProvider</c>
     /// first).</summary>
     public async Task<IReadOnlyList<LspFoldingRange>> FoldingRangesAsync(string path, CancellationToken cancel) =>

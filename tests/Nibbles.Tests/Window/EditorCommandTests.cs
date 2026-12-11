@@ -143,8 +143,16 @@ public sealed class EditorCommandTests
     public Task Fold_and_unfold_recursively_take_the_block_at_the_caret_and_those_inside_it() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.js", Nested);
-        rig.CaretTo(Nested.IndexOf("function", StringComparison.Ordinal));
+        // On the first inner block: Fold All would close the outer block and the second inner one too.
+        rig.CaretTo(Nested.IndexOf("if (x)", StringComparison.Ordinal) + 1);
 
+        await Choose(rig, "Fold Recursively");
+        Assert.Equal([1], FoldedStarts(rig));
+        await Choose(rig, "Unfold Recursively");
+        Assert.Empty(FoldedStarts(rig));
+
+        // On the outer block, it and everything inside it close.
+        rig.CaretTo(Nested.IndexOf("function", StringComparison.Ordinal));
         await Choose(rig, "Fold Recursively");
         Assert.Equal([0, 1, 4], FoldedStarts(rig));
         await Choose(rig, "Unfold Recursively");
@@ -259,10 +267,23 @@ public sealed class EditorCommandTests
         using Rig rig = await Rig.Open("a.txt", "a\n");
         Assert.Equal("Ctrl+K Ctrl+O", Nibbles.App.Shortcuts.OpenFolder);
 
+        int asked = 0;
+        rig.Window.FolderPicker = () =>
+        {
+            asked++;
+            return Task.FromResult<string?>(null);
+        };
+
         await rig.Press(PhysicalKey.K, Ctrl);
         Assert.Contains("(Ctrl+K) was pressed", Said(rig));
         await rig.Press(PhysicalKey.Escape);
         Assert.Equal("a.txt", Said(rig));
+        Assert.Equal(0, asked);
+
+        // The two keys ask for a folder, and the wait is over.
+        await Chord(rig, PhysicalKey.O);
+        await Headless.Until(() => asked == 1, "Ctrl+K Ctrl+O to ask for a folder");
+        Assert.DoesNotContain("Waiting", Said(rig));
     });
 
     [Fact]

@@ -87,7 +87,7 @@ How a request is run (a ledger a feature, the owner's asks kept in their words, 
   `WorkingRing` beside words that say something is being worked on, the text classes (`caption`, `small`, `muted`, `strong`,
   `paneTitle`, `code`) for a text's role, `ToolbarRow` of `ShrinkingRow`s for every bar (the title bar, a header), `StatusBar.Add` for a status bar's item, `ToolButtons` for every icon button (`ActionButtons` in the App for one that runs a
   command), `Tips.Set` and `Tips.Text` for every tip, `CopyButton`, `HairlineSplitter`,
-  `DialogWindow` and `Dialogs` (with `Dialogs.WithFooter`), `Buttons` for every button with words, `FormRows` for every
+  `DialogWindow` and `Dialogs` (with `Dialogs.WithFooter`), `Buttons` for every button with words (`Buttons.Split` for one with a drop-down of other choices), `AskPopup` for a popup that asks one line of text, `KeyWords.Chord` to read a one- or two-key gesture, `FormRows` for every
   form, `PathCrumbs`, `TabHeader`, `CaptionButtons`, `Icons.Get`. A style only one feature uses stays in the App's
   `App.axaml`. In `src/Nibbles.Editor`: `CodeEditors.Create` for every editor, `HoverHost` for hover, `DiagnosticMarks` for problems,
   `CompletionList` for a list under the caret, `EditorLayer` to place a card over the text.

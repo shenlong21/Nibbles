@@ -42,7 +42,7 @@ read already (`LspSession`, `LspDocument`); document highlights are not asked fo
 Approved by the owner: 2026-12-11 (A4)
 
 Item 1, the editor's own commands:
-- [x] R1 Fold to level 1, 2, 3, 4 and 5 (each a command): folds at that depth and deeper close, those above open. (A1) — evidence: `EditorCommandTests.Fold_to_level_two_closes_the_second_depth_and_opens_the_first` (Ctrl+K Ctrl+1, 2 and 5 pressed as two keys; picture `fold-level-two`), `JsonAndFoldTests`; the Code > Folding menu, picture `menu-code-dark`
+- [x] R1 Fold to level 1, 2, 3, 4 and 5 (each a command): folds at that depth and deeper close, those above open. (A1) — evidence: `EditorCommandTests.Fold_to_level_two_closes_the_second_depth_and_opens_the_first` (Ctrl+K Ctrl+1, 2 and 5 pressed as two keys; picture `fold-level-two`); the Code > Folding menu, picture `menu-code-dark`
 - [ ] R16 Fold to Definitions (every member's body closes, the declarations stay in sight) and Fold Doc Comments (each doc comment block closes), from the language server's folding ranges where it says their kind, else from the file's document symbols and comment lines. (A2) — evidence: `EditorCommandTests.Fold_doc_comments_closes_a_comment_block_over_a_function_with_no_server_and_leaves_the_body`, `JsonAndFoldTests` (`Classify`: bodies from symbols, doc comments from the marker); Fold to Definitions' bodies come only from a server's symbols, so no headless window test shows them: by hand with a server — unticked by the reviewer, 2026-12-11: half the item rests on a hand check not yet made (as R11's does); see Review F4
 - [x] R2 Fold Recursively and Unfold Recursively at the caret: the fold holding the caret and all inside it. (A1) — evidence: `EditorCommandTests.Fold_and_unfold_recursively_take_the_block_at_the_caret_and_those_inside_it`
 - [x] R3 Paste as Plain Text: the clipboard's text pasted as it is, without the editor's indent fixing or a format on paste. (A1) — evidence: `PasteTests.Plain_paste_keeps_the_clipboards_indentation_where_Paste_fixes_it` (from the palette: its key, Ctrl+Alt+Shift+V, is AltGr's to a headless Windows window, so the key itself is not pressed in a test)
@@ -53,12 +53,12 @@ Item 2, tabs, Git, files, lines:
 - [x] R6 Close to the Left, in the tab's menu and the palette; pinned tabs stay, an unsaved tab asks as closing does now. (A1) — evidence: `ContextMenuTests.Close_tabs_to_the_left_closes_those_before_keeps_pinned_ones_and_asks_for_an_unsaved_untitled_one` (picture `menu-tab-left`); the palette lists it (`MenuRulesTests.Every_command_is_in_a_menu_or_named_palette_only`); a terminal tab staying is not shown by a test (none opens headless)
 - ~~R6b Close Unpinned~~ — dropped: owner, 2026-12-11 (A5: "Keep Close All as is"; Close All already leaves pinned tabs open)
 - [x] R7 Commit and Push: one command, and one split Commit button whose drop-down holds Commit and Push in place of the two buttons there are (A5); it pushes only when the commit was made, and a failed push says so as Push does now. (A1) — evidence: SourceControlTests.The_git_view_has_one_split_Commit_button_whose_drop_down_commits_and_pushes, ContextMenuTests.The_palettes_Commit_and_Push_commits_the_message_and_pushes_it
-- [ ] R8 Compare Files: two files chosen in the Explorer, compared in the diff tab there is, from the Explorer's menu and the palette (it asks for the second file when one is chosen). (A1) — evidence: `ExplorerMenuTests.Ctrl_click_chooses_several_rows_and_Compare_Files_opens_one_diff_tab_of_the_two` (picture `compare-files`), `ExplorerMenuTests.With_one_file_chosen_Compare_With_asks_for_the_second_from_the_file_list`, `DiffTests.Two_files_compared_show_both_sides_and_cannot_be_edited`, `ContextMenuTests.The_palettes_Compare_Files_compares_the_two_files_chosen_in_the_Explorer`; the palette's one-file path (which opens the file list) shows nothing in a headless window, as the palette's Go to File does, and is not shown by a test — unticked by the reviewer, 2026-12-11: every test runs outside a Git repository; in one, the next status read overwrites the comparison (Review F1)
+- [x] R8 Compare Files: two files chosen in the Explorer, compared in the diff tab there is, from the Explorer's menu and the palette (it asks for the second file when one is chosen). (A1) — evidence: `ExplorerMenuTests.Ctrl_click_chooses_several_rows_and_Compare_Files_opens_one_diff_tab_of_the_two` (picture `compare-files`), `ExplorerMenuTests.With_one_file_chosen_Compare_With_asks_for_the_second_from_the_file_list`, `DiffTests.Two_files_compared_show_both_sides_and_cannot_be_edited`, `ContextMenuTests.The_palettes_Compare_Files_compares_the_two_files_chosen_in_the_Explorer`, `ContextMenuTests.A_comparison_of_two_files_stays_when_the_repository_is_read_again` (in a Git repository), `ContextMenuTests.A_popup_a_palette_command_opens_stays_open_and_takes_the_keys` (the one-file path from the palette)
 - [x] R9 Go to Line (it takes `line:column` already) also takes `:column`, as a popup on the shared popup frame under the title bar (as Go to File is), with the current line and the line count in its hint; the caret moves as it is typed, Esc puts it back where it was; a number past the end goes to the end; the dialog is removed. (A1, A3) — evidence: `GoToLineTests` (typing, `:column`, past the end, Escape, Enter then Back; picture `go-to-line`), `NavigationPlaceTests`, `EditorCommandTests.The_keys_and_the_status_bar_item_open_the_go_to_line_popup` (Ctrl+G and the caret item); `MainWindow.GoToLine` and its dialog are gone, and `LinePlace.Of` with it
 
 Item 3, moving around:
 - [x] R10 Last Edit Location (Ctrl+K Ctrl+Q): back to where the text was last changed, across files; again goes to the one before. (A1) — evidence: `NavigationTests.Last_edit_location_goes_back_across_files_one_edit_at_a_time`, `NavigationPlaceTests`, `EditorCommandTests.Ctrl_K_Ctrl_Q_goes_back_to_the_last_edit_and_the_status_bar_says_it_waits` (the two keys; the status bar says it waits), `EditorCommandTests.Escape_or_another_key_ends_the_wait_for_a_second_key`
-- [x] R11 Next Usage and Previous Usage (F7, Shift+F7) of the symbol under the caret, from the language server's document highlights, each highlighted; with no server, the whole word's matches. (A1) — evidence: no server, `NavigationTests.Next_and_previous_usage_step_through_the_words_matches_with_no_server`; with a server, checked by hand 2026-12-11 (Debug build at 39dcd41 through Passenger's `run`, a scratch `.ps1`, PowerShell Editor Services): on `$total` F7 lit `$total` on lines 3, 5 and 7 only (not "Total" in the function names nor "total" in a string, which word matches would take) and stepped 3 → 5 → 7, Shift+F7 back to 5:9; the first F7, pressed as the server was starting, did nothing visible
+- [x] R11 Next Usage and Previous Usage (F7, Shift+F7) of the symbol under the caret, from the language server's document highlights, each highlighted; with no server, the whole word's matches. (A1) — evidence: no server, `NavigationTests.Next_and_previous_usage_step_through_the_words_matches_with_no_server`; with a server, checked by hand 2026-12-11 (Debug build at 39dcd41 through Passenger's `run`, a scratch `.ps1`, PowerShell Editor Services): on `$total` F7 lit `$total` on lines 3, 5 and 7 only (not "Total" in the function names nor "total" in a string, which word matches would take) and stepped 3 → 5 → 7, Shift+F7 back to 5:9; the first F7, pressed as the server was starting, did nothing visible, so the ask now has a time limit (`LspSession.QuickAnswer`, 2 s) after which the word's matches are used: `LspTests.A_silent_server_gives_no_highlights_once_the_time_is_up_and_a_late_one_is_not_waited_for`, and the request itself `LspTests.Highlights_and_folding_ranges_are_asked_of_the_server_by_place_and_read`
 - [x] R12 Method Up and Method Down: the caret to the start of the declaration above or below, from the file's document symbols; nothing happens where there are none. (A1) — evidence: `NavigationTests.Method_down_and_up_go_between_a_markdown_files_headings`, `NavigationTests.Method_down_does_nothing_in_a_file_with_no_symbols`, `SymbolTests`
 - [x] R13 Find in Selection: a toggle on the find bar (with `OptionToggles`, Alt+L) that keeps the find and replace to the selection it was opened with. (A1) — evidence: `LookTests.In_selection_keeps_the_find_and_replace_all_to_the_selection_the_bar_was_opened_with` (Alt+L, the count, Replace All inside the selection, one undo; pictures `find-in-selection-dark`, `find-in-selection-light`)
 - [x] R14 Find Word at Caret (Ctrl+F3) and back (Ctrl+Shift+F3): the word under the caret becomes the find's text and the next or previous whole-word match is chosen, the find bar unopened. (A1) — evidence: `EditorCommandTests.Find_word_at_caret_chooses_the_next_whole_word_and_back_with_the_bar_shut`
@@ -145,7 +145,9 @@ Written 2026-12-11 by the architect. Sources: Passenger's `AppActions.cs`, `Main
     `FoldingRangesAsync`.
   - `Files/Languages`: a `DocComment` marker for each language that has one. C# `///` and `/**`; JS and TS `/**`;
     PowerShell `<#` and `##`.
-  - `SourceControl/VersionDiff` moves from `App/History`, as two features now use it: two texts to `DiffLine`s.
+  - `SourceControl/VersionDiff` moves from `App/History`, as two features now use it: two texts to `DiffLine`s. (Not done:
+  it stayed `internal` in `App/History`, as Core may not take Passenger, which `LayeringTests` holds; `VersionDiffTests` is in
+  `tests/Nibbles.Tests`.)
   - `Theming`: `BrushKeys.EditorUsageRead` and `EditorUsageWrite`, made in `ThemeBuilder`.
 - Ui
   - `Controls/AskPopup` (new) is a `PopupBox` holding one field (`SearchBox.InPopup`) and a hint line under it (`caption`,
@@ -435,6 +437,29 @@ has no R item and no test that presses it (F8).
     (`ExplorerController.cs:244`). The menu offers them enabled with two rows chosen (picture `compare-files`) and acts on
     one; Q8(a) allowed this. Last Edit Location also forgets edits made in an untitled tab: its place fails `File.Exists`
     and is dropped (`NavigationController.cs:61-66`, `PlaceHistory.LastEdit`).
+
+**Fixes after the review** (2026-12-11, by the worker; finding by finding):
+- F1 fixed: a compared tab is left out of the status read's re-read (`SourceControlController.ReadDiffsAndMarksAsync`).
+  Test `ContextMenuTests.A_comparison_of_two_files_stays_when_the_repository_is_read_again` (a Git repository; fails without
+  the fix). R8 ticked again.
+- F2 fixed at the root: `PopupLayer` ignores a focus-loss check queued before a new popup was shown (a command picked from
+  the palette closes the palette, then opens its own popup). Test `ContextMenuTests.A_popup_a_palette_command_opens_stays_open_and_takes_the_keys`
+  (Go to Line, Go to File and Compare Files with one file chosen, each from the palette; the headless window does show it, and
+  the test fails without the fix at Go to Line).
+- F3 fixed by the same test.
+- F4 not changed: R16 stays unticked, waiting for the hand check with a server.
+- F5 fixed: one `EditorTab.Bar` makes the find bar for `Find` and `FindAtCaret`.
+- F6 fixed: `ExplorerWords` (compare words, notice) and `ShellWords` (the chord's wait).
+- F7 fixed: `EditorCommandTests.Fold_and_unfold_recursively_take_the_block_at_the_caret_and_those_inside_it` puts the caret in
+  the first inner block and checks the outer and the second inner block stay open.
+- F8 fixed: `EditorCommandTests.Ctrl_K_Ctrl_O_is_Open_Folder_and_Ctrl_K_alone_waits_for_it` presses the chord; a test seam
+  (`MainWindow.FolderPicker`, internal) stands in for the system's folder dialog and counts the ask.
+- F9 fixed: R1 no longer cites `JsonAndFoldTests`; the Design notes that `VersionDiff` stayed in `App/History`.
+- F10 fixed: `LspTests.Highlights_and_folding_ranges_are_asked_of_the_server_by_place_and_read` and the silent-server test.
+- F11 fixed: `Buttons.Split`, `AskPopup` and `KeyWords.Chord` are in CLAUDE.md's list and `docs/look.md`.
+- F12, the untitled tab: could not be reproduced (an untitled tab's scratch file exists while it is open, so its place counts);
+  `NavigationTests.Last_edit_location_counts_an_edit_made_in_an_untitled_tab_while_it_is_open` holds it. Cut, Copy, Rename and
+  Delete on one of several rows stays as Q8(a) allowed.
 
 **Checked and clean:** layering (Core takes no Avalonia; `Folds` and `Declarations` stay in Core); one `AppAction` per command;
 keys only in `Shortcuts`; brushes made in `ThemeBuilder` and mapped in `PassengerTheme`; style class, icon and tokens in their
