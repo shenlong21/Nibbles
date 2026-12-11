@@ -58,7 +58,8 @@ public static class Buttons
     /// drops a menu of <paramref name="choices"/> (Commit, with Commit and Push in its menu). Both parts grey together.</summary>
     public static SplitButton Split(object words, Action run, params (string Words, Action Run)[] choices)
     {
-        MenuFlyout menu = new();
+        // Opens from the button's left edge, inside the panel the button is in, not leftward past it.
+        MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
         foreach ((string choiceWords, Action choose) in choices)
         {
             menu.Items.Add(ListMenus.Item(choiceWords, choose));

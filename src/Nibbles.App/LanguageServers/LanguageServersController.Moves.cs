@@ -11,7 +11,7 @@ internal sealed partial class LanguageServersController
 {
     /// <summary>Puts the caret at the next (or previous) use of the symbol at it, the uses all lit. They are the server's
     /// document highlights, else the whole word's matches in the text. Pressed again, it steps through the uses lit.</summary>
-    public async void StepUsage(bool next)
+    public async Task StepUsage(bool next)
     {
         if (host.ActiveEditor is not { } tab)
         {
@@ -37,7 +37,7 @@ internal sealed partial class LanguageServersController
 
     /// <summary>Puts the caret at the start of the declaration below (or above) the line it is on, from the file's document
     /// symbols; nothing happens where there are none that way.</summary>
-    public async void MoveByDeclaration(bool down)
+    public async Task MoveByDeclaration(bool down)
     {
         if (host.ActiveEditor is not { } tab)
         {

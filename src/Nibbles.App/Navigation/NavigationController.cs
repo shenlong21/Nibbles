@@ -55,12 +55,15 @@ internal sealed class NavigationController(INavigationHost host)
     public void Forward() => Go(history.Forward(Here, File.Exists));
 
     /// <summary>Keeps the places where this editor's text is changed, for <see cref="LastEdit"/>.</summary>
-    public void Watch(EditorTab tab) => tab.Editor.Document.Changed += (_, _) =>
+    public void Watch(EditorTab tab) => tab.Editor.Document.Changed += (_, changed) =>
     {
         // A file read (opened, reloaded) is not an edit: the tab holds text the file does not only once it is changed.
-        if (!moving && tab.IsDirty)
+        if (!moving && tab.IsDirty && changed.Edits.Count > 0)
         {
-            history.Edited(Of(tab));
+            // The caret is not yet moved when the text changes: the place is where the change ends, in the new text.
+            TextEdit first = changed.Edits[0];
+            TextPosition at = changed.After.GetPosition(Math.Min(first.Start + first.Text.Length, changed.After.Length));
+            history.Edited(new Place(tab.Path, at.Line + 1, at.Column + 1));
         }
     };
 

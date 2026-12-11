@@ -57,6 +57,21 @@ public sealed class NavigationTests
     });
 
     [Fact]
+    public Task Last_edit_location_is_where_the_text_changed_though_the_caret_stayed_elsewhere() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", Lines);
+        rig.CaretTo(0);
+        int start = rig.Text.IndexOf("line 20", StringComparison.Ordinal);
+        // A change made from afar (a replace, a refactoring): the caret has not moved when the text is told of it.
+        rig.Editor.Document.Edit([new Passenger.Text.TextEdit(start, 0, "Z")], Passenger.Text.SelectionSet.Single(0), Passenger.Text.SelectionSet.Single(0));
+        await Open(rig, "b.txt", "other\n");
+
+        rig.Window.GoToLastEdit();
+
+        await Headless.Until(() => rig.Text.Contains("Zline 20", StringComparison.Ordinal) && Line(rig) == 20, "the place of the change");
+    });
+
+    [Fact]
     public Task Reading_a_file_is_not_an_edit() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", Lines);

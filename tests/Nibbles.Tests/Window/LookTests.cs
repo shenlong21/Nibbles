@@ -160,6 +160,21 @@ public sealed class LookTests
         Assert.Single(rig.Find<FindBar>()!.GetVisualDescendants().OfType<ToggleButton>(), toggle => Equals(Avalonia.Automation.AutomationProperties.GetName(toggle), "In selection"));
     });
 
+    [Fact]
+    public Task In_selection_keeps_the_replace_row_of_a_bar_open_with_it() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "ab\nab\nab\n");
+        await rig.Press(PhysicalKey.H, RawInputModifiers.Control);
+        FindBar find = rig.Find<FindBar>()!;
+        Assert.Contains(find.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible
+            && Equals(button.Content, "Replace all"));
+
+        await rig.Press(PhysicalKey.L, RawInputModifiers.Alt);
+
+        Assert.Contains(find.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible
+            && Equals(button.Content, "Replace all"));
+    });
+
     private static string Counted(FindBar find) => find.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text).FirstOrDefault(text => text?.Contains(" of ", StringComparison.Ordinal) == true) ?? string.Empty;
 
     [Fact]

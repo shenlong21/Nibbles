@@ -33,16 +33,16 @@ internal sealed partial class MainWindow : INavigationHost
     internal void GoToLastEdit() => navigation.LastEdit();
 
     /// <summary>Goes to the next use of the symbol at the caret.</summary>
-    internal void GoToNextUsage() => languageServers.StepUsage(next: true);
+    internal void GoToNextUsage() => Passenger.Core.UnawaitedWork.Observe(languageServers.StepUsage(next: true));
 
     /// <summary>Goes to the previous use of the symbol at the caret.</summary>
-    internal void GoToPreviousUsage() => languageServers.StepUsage(next: false);
+    internal void GoToPreviousUsage() => Passenger.Core.UnawaitedWork.Observe(languageServers.StepUsage(next: false));
 
     /// <summary>Puts the caret at the start of the declaration below it.</summary>
-    internal void GoToMethodDown() => languageServers.MoveByDeclaration(down: true);
+    internal void GoToMethodDown() => Passenger.Core.UnawaitedWork.Observe(languageServers.MoveByDeclaration(down: true));
 
     /// <summary>Puts the caret at the start of the declaration above it.</summary>
-    internal void GoToMethodUp() => languageServers.MoveByDeclaration(down: false);
+    internal void GoToMethodUp() => Passenger.Core.UnawaitedWork.Observe(languageServers.MoveByDeclaration(down: false));
 
     /// <summary>The mouse's side buttons go back and forward, as in a browser.</summary>
     private void StartNavigation() => AddHandler(PointerPressedEvent, (_, e) =>

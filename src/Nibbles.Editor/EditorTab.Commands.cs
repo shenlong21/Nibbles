@@ -88,10 +88,14 @@ public sealed partial class EditorTab
         return bar;
     }
 
-    /// <summary>Opens the find bar if it is shut and turns In Selection over.</summary>
+    /// <summary>Opens the find bar if it is shut (one open is left as it is, its replace row too) and turns In Selection
+    /// over.</summary>
     public void FindInSelection(FindOptions options)
     {
-        Find(replace: false, options);
+        if (findBar is not { IsVisible: true })
+        {
+            Find(replace: false, options);
+        }
         findBar?.ToggleInSelection();
     }
 }

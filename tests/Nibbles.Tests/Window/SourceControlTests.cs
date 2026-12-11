@@ -317,6 +317,10 @@ public sealed class SourceControlTests
         rig.Window.MouseDown(Middle(rig, commit, "PART_SecondaryButton"), MouseButton.Left);
         rig.Window.MouseUp(Middle(rig, commit, "PART_SecondaryButton"), MouseButton.Left);
         await Headless.Until(() => Choice(rig, "Commit and Push") is not null, "the drop-down");
+        // The menu opens from the button's left edge, inside the Git panel and not leftward over the side stripe.
+        double menuLeft = Choice(rig, "Commit and Push")!.TranslatePoint(default, rig.Window)!.Value.X;
+        double panelLeft = Panel(rig)!.TranslatePoint(default, rig.Window)!.Value.X;
+        Assert.True(menuLeft >= panelLeft, $"the drop-down starts at {menuLeft}, left of the panel at {panelLeft}");
         rig.Shot("commit-split-button-" + appearance.ToLowerInvariant());
         if (appearance == "Light")
         {

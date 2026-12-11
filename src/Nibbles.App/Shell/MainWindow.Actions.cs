@@ -1,8 +1,6 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.VisualTree;
 using Nibbles.App.Docking;
 using Nibbles.App.Terminals;
 using Nibbles.Editor.LanguageServers;
@@ -199,7 +197,7 @@ internal sealed partial class MainWindow
         };
 
         // Finding in the file.
-        public AppAction FindInSelection { get; } = new("Find in Selection", Shortcuts.InSelection, () => FindInSelectionNow(w))
+        public AppAction FindInSelection { get; } = new("Find in Selection", Shortcuts.InSelection, () => w.Active?.FindInSelection(Nibbles.App.FindInFiles.FindInFilesPopup.Options))
         {
             Can = () => w.actions.Source,
         };
@@ -509,20 +507,6 @@ internal sealed partial class MainWindow
                 Can = () => w.actions.Source && (!changes || !w.Active!.Editor.IsReadOnly),
                 Heard = false,
             };
-
-        /// <summary>Turns In Selection over: in the find bar that has the keys, as it is (opening the bar again would drop its
-        /// replace row); else opening the bar first.</summary>
-        private static void FindInSelectionNow(MainWindow w)
-        {
-            if (w.FocusManager?.GetFocusedElement() is Visual focused && focused.FindAncestorOfType<Nibbles.Editor.FindBar>() is { } bar)
-            {
-                bar.ToggleInSelection();
-            }
-            else
-            {
-                w.Active?.FindInSelection(Nibbles.App.FindInFiles.FindInFilesPopup.Options);
-            }
-        }
 
         private static AppAction Level(MainWindow w, int level, string keys) =>
             new($"Fold to Level {level}", keys, () => w.Active?.FoldToLevel(level)) { Can = () => w.actions.Source };
