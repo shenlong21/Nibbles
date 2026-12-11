@@ -39,6 +39,7 @@ public static class IconKeys
     public const string Rerun = "Icon.Rerun";
     public const string Rollback = "Icon.Rollback";
     public const string Search = "Icon.Search";
+    public const string Selection = "Icon.Selection";
     public const string Server = "Icon.Server";
     public const string Settings = "Icon.Settings";
     public const string SolutionFolder = "Icon.SolutionFolder";

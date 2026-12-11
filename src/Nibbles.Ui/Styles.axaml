@@ -61,6 +61,40 @@
     <Setter Property="Background" Value="{DynamicResource ButtonBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
   </Style>
+  <!-- A split button (Buttons.Split): its two parts as tall, as wide in their padding and as round as one button, a hairline
+       between them; with the accent, the accent's ground and the accent's hover. -->
+  <Style Selector="SplitButton.split">
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+    <Setter Property="MinHeight" Value="{StaticResource Size.Control}" />
+  </Style>
+  <Style Selector="SplitButton.split /template/ Button">
+    <Setter Property="MinHeight" Value="{StaticResource Size.Control}" />
+    <Setter Property="Padding" Value="{StaticResource Inset.Button}" />
+  </Style>
+  <Style Selector="SplitButton.split /template/ Button#PART_SecondaryButton">
+    <Setter Property="Padding" Value="{StaticResource Inset.Field}" />
+    <Setter Property="BorderThickness" Value="{StaticResource Hairline.Before}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderLineBrush}" />
+  </Style>
+  <Style Selector="SplitButton.split.accent /template/ Button#PART_SecondaryButton">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
+  </Style>
+  <Style Selector="SplitButton.split.accent Button /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="SplitButton.split.accent Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="SplitButton.split.accent Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="SplitButton.split.accent:disabled Button /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ButtonBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+  </Style>
   <Style Selector="Button">
     <Setter Property="Padding" Value="{StaticResource Inset.Button}" />
     <Setter Property="MinHeight" Value="{StaticResource Size.Control}" />

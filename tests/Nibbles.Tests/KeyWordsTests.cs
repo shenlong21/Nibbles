@@ -21,6 +21,30 @@ public sealed class KeyWordsTests
         Assert.Equal((key, modifiers), (gesture.Key, gesture.KeyModifiers));
     }
 
+    [Theory]
+    [InlineData("Ctrl+K Ctrl+Q", Key.K, Key.Q)]
+    [InlineData("Ctrl+K Ctrl+1", Key.K, Key.D1)]
+    [InlineData("Ctrl+K Ctrl+5", Key.K, Key.D5)]
+    [InlineData("Ctrl+K Ctrl+O", Key.K, Key.O)]
+    public void A_chord_is_two_gestures_pressed_one_after_the_other(string keys, Key first, Key second)
+    {
+        KeyChord chord = KeyWords.Chord(keys);
+
+        Assert.True(chord.IsTwoKeys);
+        Assert.Equal((first, KeyModifiers.Control), (chord.First.Key, chord.First.KeyModifiers));
+        Assert.Equal((second, KeyModifiers.Control), (chord.Second!.Key, chord.Second.KeyModifiers));
+    }
+
+    [Fact]
+    public void A_single_gesture_is_a_chord_of_one_and_three_are_refused()
+    {
+        KeyChord one = KeyWords.Chord("Ctrl+Shift+Enter");
+
+        Assert.False(one.IsTwoKeys);
+        Assert.Equal((Key.Enter, KeyModifiers.Control | KeyModifiers.Shift), (one.First.Key, one.First.KeyModifiers));
+        Assert.Throws<FormatException>(() => KeyWords.Chord("Ctrl+K Ctrl+K Ctrl+K"));
+    }
+
     [Fact]
     public void Every_shortcut_the_window_names_is_keys()
     {

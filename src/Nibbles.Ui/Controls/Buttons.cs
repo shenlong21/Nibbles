@@ -53,4 +53,27 @@ public static class Buttons
         Tips.Text(button, tip);
         return button;
     }
+
+    /// <summary>A split button: its main part shows <paramref name="words"/> and runs <paramref name="run"/>, and its arrow
+    /// drops a menu of <paramref name="choices"/> (Commit, with Commit and Push in its menu). Both parts grey together.</summary>
+    public static SplitButton Split(object words, Action run, params (string Words, Action Run)[] choices)
+    {
+        MenuFlyout menu = new();
+        foreach ((string choiceWords, Action choose) in choices)
+        {
+            menu.Items.Add(ListMenus.Item(choiceWords, choose));
+        }
+        SplitButton button = new() { Content = words, Flyout = menu };
+        button.Classes.Add(StyleClasses.Split);
+        button.Click += (_, _) => run();
+        return button;
+    }
+
+    /// <summary>The split button that does what its form is for, in the accent.</summary>
+    public static SplitButton PrimarySplit(object words, Action run, params (string Words, Action Run)[] choices)
+    {
+        SplitButton button = Split(words, run, choices);
+        button.Classes.Add(StyleClasses.Accent);
+        return button;
+    }
 }
