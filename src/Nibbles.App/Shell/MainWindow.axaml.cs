@@ -313,6 +313,10 @@ internal sealed partial class MainWindow : Window
 
     private void OnShortcut(object? sender, KeyEventArgs e)
     {
+        if (HearSecondKey(e))
+        {
+            return;
+        }
         // The key left of 1, by where it is as well as by what the layout calls it.
         if ((e.PhysicalKey == PhysicalKey.Backquote || e.Key == Key.OemTilde) && e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
@@ -332,13 +336,26 @@ internal sealed partial class MainWindow : Window
         HearAction(e, inShell: e.Source is TerminalView);
     }
 
+    /// <summary>Asks the person for a folder; a test puts its own answer here, where no system dialog can be shown.</summary>
+    internal Func<Task<string?>>? FolderPicker { get; set; }
+
     private async void OnOpenFolder(object? sender, RoutedEventArgs e)
     {
-        var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Open Folder" });
-        if (picked is [var folder] && folder.TryGetLocalPath() is { } path)
+        string? path = await PickFolderAsync();
+        if (path is not null)
         {
             ChooseWindow(path);
         }
+    }
+
+    private async Task<string?> PickFolderAsync()
+    {
+        if (FolderPicker is { } own)
+        {
+            return await own();
+        }
+        var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Open Folder" });
+        return picked is [var folder] ? folder.TryGetLocalPath() : null;
     }
 
     /// <summary>Opens a folder here or in a new window, as the person says or has said. A window with nothing open takes it

@@ -1,5 +1,6 @@
 using Nibbles.Core.History;
 using Avalonia.Controls;
+using Nibbles.App.Docking;
 using Nibbles.App.SourceControl;
 using Nibbles.Core.Files;
 using Nibbles.Editor;
@@ -9,6 +10,9 @@ namespace Nibbles.App.Shell;
 /// <summary>The window as source control sees it (<see cref="ISourceControlHost"/>): nothing of Git is done here.</summary>
 internal sealed partial class MainWindow : ISourceControlHost
 {
+    /// <summary>Whether the repository is being read: a test waits on it rather than on time.</summary>
+    internal bool ReadingRepository => scm.Reading;
+
     string ISourceControlHost.Folder => Folder;
 
     Window ISourceControlHost.Owner => this;
@@ -51,6 +55,8 @@ internal sealed partial class MainWindow : ISourceControlHost
     }
 
     void ISourceControlHost.OpenFolder(string folder) => ChooseWindow(folder);
+
+    void ISourceControlHost.ShowGitView() => tools.Show(ToolWindowIds.Git);
 
     void ISourceControlHost.Drop(Control under, string title, string placeholder, IReadOnlyList<Choice> choices) =>
         commandBox.Open(title, placeholder, choices, searchNote: false, under);

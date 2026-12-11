@@ -88,21 +88,32 @@ internal sealed class DiffTab : ITab
         ShowBanner();
     }
 
+    /// <summary>Two files side by side (Compare Files): <paramref name="left"/> as it was before, <paramref name="right"/> as it
+    /// is now; read only, and shown with the right file's look.</summary>
+    public DiffTab(string left, string right, EditorLook look)
+        : this(right, new GitChange(right, 'M'), staged: false, look, compared: left)
+    {
+    }
+
     /// <summary>Raised with the file's text before and after its edits are written here, for Local History.</summary>
     public event Action<string, string>? Written;
 
     /// <summary>The commit whose change this shows, or null.</summary>
     public GitCommit? Commit { get; }
 
+    /// <summary>The first file of a comparison of two files, or null for any other diff.</summary>
+    public string? Compared { get; }
+
     /// <summary>Whether this is a change of the working tree or of the index, and not of the past.</summary>
-    public bool IsCurrent => Version is null && Stash is null && Commit is null;
+    public bool IsCurrent => Version is null && Stash is null && Commit is null && Compared is null;
 
     /// <summary>The Local History version this compares with, or null for a change of Git's.</summary>
     public string? Version { get; }
 
-    public DiffTab(string path, GitChange change, bool staged, EditorLook look, GitStash? stash = null, string? version = null, GitCommit? commit = null)
+    public DiffTab(string path, GitChange change, bool staged, EditorLook look, GitStash? stash = null, string? version = null, GitCommit? commit = null, string? compared = null)
     {
         this.look = look;
+        Compared = compared;
         Commit = commit;
         Version = version;
         Stash = stash;
@@ -140,7 +151,8 @@ internal sealed class DiffTab : ITab
             }
             return;
         }
-        string text = Commit is not null ? $"What commit {Commit.ShortHash} changed: {Commit.Subject}"
+        string text = Compared is not null ? $"{System.IO.Path.GetFileName(Compared)} compared with {System.IO.Path.GetFileName(Path)}: neither can be edited here."
+            : Commit is not null ? $"What commit {Commit.ShortHash} changed: {Commit.Subject}"
             : Stash is not null ? "This is what the stash holds, and it cannot be edited."
             : Staged ? "Staged changes cannot be edited here. Unstage them, or open the file."
             : !CanEdit ? "This file is not in the folder any more."
@@ -225,7 +237,8 @@ internal sealed class DiffTab : ITab
 
     public bool IsDirty => dirty;
 
-    public string Title => $"{System.IO.Path.GetFileName(Path)} ({when ?? Commit?.ShortHash ?? (Stash is { } stash ? stash.Name : Staged ? "staged" : "changes")})";
+    public string Title => Compared is not null ? $"{System.IO.Path.GetFileName(Compared)} ↔ {System.IO.Path.GetFileName(Path)}"
+        : $"{System.IO.Path.GetFileName(Path)} ({when ?? Commit?.ShortHash ?? (Stash is { } stash ? stash.Name : Staged ? "staged" : "changes")})";
 
     public Geometry Glyph => FileLook.File(Path).Glyph;
 

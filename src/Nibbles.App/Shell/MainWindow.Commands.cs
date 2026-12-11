@@ -48,13 +48,17 @@ internal sealed partial class MainWindow
         }
     }
 
-    private async void GoToFile()
+    private void GoToFile() => PickFile("Go to File", OpenFile);
+
+    /// <summary>Drops the Go to File list under <paramref name="title"/>, and hands the full path of the file chosen to
+    /// <paramref name="then"/>: Go to File opens it, Compare With… compares with it.</summary>
+    internal async void PickFile(string title, Action<string> then)
     {
         listing?.Cancel();
         listing = new CancellationTokenSource();
         CancellationToken cancel = listing.Token;
         string folder = Folder;
-        commandBox.Open("Go to File", "Go to file", [], searchNote: true);
+        commandBox.Open(title, "Go to file", [], searchNote: true);
         try
         {
             List<string> files = await Task.Run(() => Workspace.Find(folder, string.Empty, cancel)
@@ -70,7 +74,7 @@ internal sealed partial class MainWindow
                 commandBox.Offer([.. lately.Concat(files.Where(file => !first.Contains(file))).Select(file => new Choice(
                     Path.GetFileName(file),
                     Path.GetDirectoryName(file) ?? string.Empty,
-                    () => OpenFile(Path.Combine(folder, file))))]);
+                    () => then(Path.Combine(folder, file))))]);
             }
         }
         catch (OperationCanceledException)

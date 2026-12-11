@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Styling;
@@ -124,6 +125,57 @@ public sealed class LookTests
         await rig.Press(PhysicalKey.Escape);
         rig.Shot("look-window-light");
     });
+
+    [Fact]
+    public Task In_selection_keeps_the_find_and_replace_all_to_the_selection_the_bar_was_opened_with() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "ab\nab\nab\nab\nab\n");
+        rig.Window.RequestedThemeVariant = ThemeVariant.Dark;
+        // Three of the five lines.
+        rig.Editor.Select(new Passenger.Text.TextRange(3, 9));
+        await rig.Press(PhysicalKey.H, RawInputModifiers.Control);
+        await rig.Type("ab");
+        FindBar find = rig.Find<FindBar>()!;
+        Assert.Contains("of 5", Counted(find));
+
+        await rig.Press(PhysicalKey.L, RawInputModifiers.Alt);
+        await Headless.Until(() => Counted(find).Contains("of 3", StringComparison.Ordinal), "the count to keep inside the selection");
+        Assert.Single(find.GetVisualDescendants().OfType<ToggleButton>(), toggle => toggle.IsChecked == true
+            && Equals(Avalonia.Automation.AutomationProperties.GetName(toggle), "In selection"));
+        rig.Shot("find-in-selection-dark");
+        rig.Window.RequestedThemeVariant = ThemeVariant.Light;
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        rig.Shot("find-in-selection-light");
+
+        // Replace All takes the three inside it and leaves the lines outside alone, and one Undo gives them back.
+        await rig.Click("Replace all", with: "X");
+        await Headless.Until(() => rig.Text == "ab\nX\nX\nX\nab\n", "Replace all to stay inside the selection");
+        await rig.Press(PhysicalKey.Escape);
+        await rig.Press(PhysicalKey.Z, RawInputModifiers.Control);
+        await Headless.Until(() => rig.Text == "ab\nab\nab\nab\nab\n", "the replace to be undone");
+
+        // The bar closed, Alt+L opens it again with the choice kept; Alt+L inside it turns it off.
+        await rig.Press(PhysicalKey.L, RawInputModifiers.Alt);
+        await Headless.Until(() => rig.Find<FindBar>() is { IsVisible: true }, "Alt+L to open the bar");
+        Assert.Single(rig.Find<FindBar>()!.GetVisualDescendants().OfType<ToggleButton>(), toggle => Equals(Avalonia.Automation.AutomationProperties.GetName(toggle), "In selection"));
+    });
+
+    [Fact]
+    public Task In_selection_keeps_the_replace_row_of_a_bar_open_with_it() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "ab\nab\nab\n");
+        await rig.Press(PhysicalKey.H, RawInputModifiers.Control);
+        FindBar find = rig.Find<FindBar>()!;
+        Assert.Contains(find.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible
+            && Equals(button.Content, "Replace all"));
+
+        await rig.Press(PhysicalKey.L, RawInputModifiers.Alt);
+
+        Assert.Contains(find.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible
+            && Equals(button.Content, "Replace all"));
+    });
+
+    private static string Counted(FindBar find) => find.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text).FirstOrDefault(text => text?.Contains(" of ", StringComparison.Ordinal) == true) ?? string.Empty;
 
     [Fact]
     public Task The_title_bars_buttons_act_on_their_window() => Headless.Run(async () =>

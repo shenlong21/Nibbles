@@ -425,7 +425,7 @@ public sealed partial class DesignRulesTests
     public void ButtonsWithWordsAreMadeOnlyByTheDesignSystem()
     {
         // The two that are not: a command's icon button, handed to ToolButtons at once, and the welcome page's own tiles.
-        Outside("Make a button with Buttons.Of, Primary, Default or Compact (an icon's with ToolButtons)",
+        Outside("Make a button with Buttons.Of, Primary, Default, Compact, Split or PrimarySplit (an icon's with ToolButtons)",
             ButtonMade(), "ActionButtons.cs", "WelcomePage.cs");
     }
 
@@ -539,7 +539,7 @@ public sealed partial class DesignRulesTests
         Assert.True(found.Count == 0, instead + Environment.NewLine + string.Join(Environment.NewLine, found));
     }
 
-    [GeneratedRegex(@"new\s+Button\b|\bButton\s+\w+\s*=\s*new\b")]
+    [GeneratedRegex(@"new\s+(Button|SplitButton|DropDownButton)\b|\b(Button|SplitButton|DropDownButton)\s+\w+\s*=\s*new\b")]
     private static partial Regex ButtonMade();
 
     [GeneratedRegex(@"\b(ComboBox|NumericUpDown|CheckBox)\s+\w+\s*=\s*new\b")]

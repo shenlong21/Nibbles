@@ -209,12 +209,42 @@ internal sealed class ExplorerController
         });
     }
 
+    /// <summary>The files of the rows chosen in the tree (Ctrl+click and Shift+click choose several), by their full paths;
+    /// a folder's row is not one. Only Compare Files reads more than the first row.</summary>
+    public IReadOnlyList<string> ChosenFiles => [.. tree.SelectedItems.OfType<ExplorerNode>().Where(node => !node.IsFolder).Select(node => node.Path)];
+
+    /// <summary>Compare Files: the two files chosen; with one chosen (or none, and a file in front) the other is picked from
+    /// the Go to File list, the chosen file as it was and the picked one as it is. With more than two, or none, it says what
+    /// to do.</summary>
+    public void CompareChosen()
+    {
+        IReadOnlyList<string> files = ChosenFiles;
+        if (files.Count == 0 && host.ActiveEditor is { IsUntitled: false, Path: { } front })
+        {
+            files = [front];
+        }
+        switch (files.Count)
+        {
+            case 2:
+                host.CompareFiles(files[0], files[1]);
+                break;
+            case 1:
+                string first = files[0];
+                host.PickFile(ExplorerWords.CompareWithTitle(Path.GetFileName(first)), second => host.CompareFiles(first, second));
+                break;
+            default:
+                host.Say(ExplorerWords.ChooseTwoToCompare);
+                break;
+        }
+    }
+
     /// <summary>The tree's right-click menu, for the row chosen (a right-click chooses the row under it).</summary>
     private void Fill(ContextMenu menu)
     {
         ExplorerNode? node = tree.SelectedItem as ExplorerNode;
         string path = node?.Path ?? root.Path;
         string within = TargetFolder();
+        IReadOnlyList<string> chosen = tree.SelectedItems.Count == ChosenFiles.Count ? ChosenFiles : [];
         menu.Items.Clear();
         foreach (Control item in new Control[]
         {
@@ -232,6 +262,8 @@ internal sealed class ExplorerController
             ListMenus.Item("Open Terminal Here", () => host.TerminalHere(within)),
             ListMenus.Item(FileManager.Words, () => host.ShowInFileManager(path)),
             ListMenus.Item("Add to .gitignore", () => host.Ignore(path), enabled: node is not null && host.CanIgnore(path)),
+            new Separator(),
+            ListMenus.Item(chosen.Count == 2 ? ExplorerWords.CompareFiles : ExplorerWords.CompareWith, CompareChosen, enabled: chosen.Count is 1 or 2),
             new Separator(),
             ListMenus.Edit("Rename…", Rename),
             ListMenus.Remove("Delete", Delete),

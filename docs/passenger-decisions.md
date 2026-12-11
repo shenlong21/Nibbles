@@ -216,6 +216,23 @@ why, the `.editorconfig` shown). Where it differs, and why:
 Also: a button row (the themes folder) is an `ActionSetting`, a declaration that keeps nothing, so that no row is built by
 hand; Ctrl+wheel zoom is on by default as Passenger's (the owner's answer, A3).
 
+## The editor's commands (2026-12-11, `docs/features/2026-12-11-editor-commands.md`)
+
+Folds, lines, tabs, Git, Go to Line and moving around are Passenger's commands in Nibbles' shape. Where it differs, and why:
+
+1. **Edit places are line numbers, not anchors**, as Back already keeps (decision of 2026-12-08).
+2. **Find Word at Caret leaves the find bar shut** (the owner's requirement); Passenger's shows it.
+3. **Delete to Line End and Start never take a line break** ("never past the line"); Passenger's `DeleteToLineEnd` does at
+   a line's end. `external/passenger` is not edited, so Nibbles makes its own (`LineEdits`).
+4. **Compare With… picks the second file from the Go to File list**, not the system's file picker. It is read-only on both
+   sides, where Passenger lets the right side be edited when that file is open.
+5. **No Close Unpinned, and Close All leaves pinned tabs open** (the owner's answer, A5); Passenger has both commands and its
+   Close All closes pinned tabs.
+6. **Commit and Commit and Push are one split button**; Passenger has two buttons.
+7. **The fold kinds are asked for when a fold command runs**; Passenger's parser marks them as it reads the file.
+8. **Open Folder is Ctrl+K Ctrl+O**, VS Code's, and the window hears two-key keys (the status bar says it waits for the
+   second; Escape or any other key ends the wait). Nibbles' editor leaves Ctrl+K chords to the window.
+
 ## Proposed order
 
 1. The headless harness with `--screenshot` and `--hover`, and a test for each fault already found by hand.

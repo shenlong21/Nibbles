@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Nibbles.Editor.Colouring;
 using Passenger.Editor;
 using Passenger.Text;
@@ -72,6 +73,9 @@ public static class CodeEditors
         {
             keys.Set(action, [], []);
         }
+        // F3 with Ctrl or Shift is the window's Find Word at Caret, so Select Next Occurrence keeps its other key only.
+        keys.Set(EditorActions.SelectNextOccurrence,
+            keys.ShortcutsFor(EditorActions.SelectNextOccurrence).Where(shortcut => shortcut.First.Key != Key.F3), []);
         return keys;
     }
 

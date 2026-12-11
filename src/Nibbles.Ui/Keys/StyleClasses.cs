@@ -43,6 +43,7 @@ public static class StyleClasses
     public const string Rows = "rows";
     public const string Search = "search";
     public const string Small = "small";
+    public const string Split = "split";
     public const string Status = "status";
     public const string Strip = "strip";
 

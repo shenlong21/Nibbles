@@ -169,6 +169,10 @@ internal sealed class GitPanel : PanelView
 
     internal void Chose() => ChoicesChanged?.Invoke();
 
+    /// <summary>Commits then pushes where the Changes tab can commit; where it cannot (no message, nothing ticked) puts the keys
+    /// in the message.</summary>
+    internal void CommitAndPush() => changes.CommitAndPush();
+
     /// <summary>Throws away what is not staged in these files, once the person agrees, told what cannot be taken back.</summary>
     internal async void Discard(IReadOnlyList<GitChange> files)
     {

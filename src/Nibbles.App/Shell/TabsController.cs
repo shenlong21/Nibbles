@@ -308,10 +308,14 @@ internal sealed class TabsController
         }
     }
 
-    /// <summary>Closes every file and diff but this one, or those after it; terminals stay, as for <see cref="CloseAll"/>.</summary>
-    public void CloseOthers(ITab keep, bool onlyAfter = false)
+    /// <summary>Closes every file and diff but this one, or only those after it (<paramref name="onlyAfter"/>) or before it
+    /// (<paramref name="onlyBefore"/>); terminals and pinned tabs stay, as for <see cref="CloseAll"/>, and an unsaved tab asks
+    /// as <see cref="Close"/> does.</summary>
+    public void CloseOthers(ITab keep, bool onlyAfter = false, bool onlyBefore = false)
     {
-        foreach (ITab tab in tabs.Skip(onlyAfter ? tabs.IndexOf(keep) + 1 : 0).Where(tab => tab != keep && tab is not TerminalTab && !tab.Pinned).ToList())
+        int at = tabs.IndexOf(keep);
+        IEnumerable<ITab> range = onlyAfter ? tabs.Skip(at + 1) : onlyBefore ? tabs.Take(at) : tabs;
+        foreach (ITab tab in range.Where(tab => tab != keep && tab is not TerminalTab && !tab.Pinned).ToList())
         {
             Close(tab);
         }

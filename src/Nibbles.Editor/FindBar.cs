@@ -9,8 +9,10 @@ using Passenger.Text;
 
 namespace Nibbles.Editor;
 
-/// <summary>A search's three options as the window names them, each with its keys.</summary>
-public sealed record FindOptions(OptionToggles.Option MatchCase, OptionToggles.Option Words, OptionToggles.Option Regex);
+/// <summary>A search's options as the window names them, each with its keys. Without <paramref name="InSelection"/> the bar
+/// has no such toggle.</summary>
+public sealed record FindOptions(OptionToggles.Option MatchCase, OptionToggles.Option Words, OptionToggles.Option Regex,
+    OptionToggles.Option? InSelection = null);
 
 /// <summary>Find and replace in one editor, in a bar at its top right: every match lit, Enter and Shift+Enter from one to the
 /// next, Escape to leave.</summary>
@@ -22,9 +24,16 @@ public sealed class FindBar : Border
     private readonly TextBox replace = new() { PlaceholderText = "Replace", Width = Sizes.FindField };
     private readonly TextBlock count = new() { Classes = { StyleClasses.Muted, StyleClasses.Small }, VerticalAlignment = VerticalAlignment.Center };
     private readonly ToggleButton matchCase, words, regex;
+    private readonly ToggleButton? inSelection;
     private readonly StackPanel replacing;
     private SearchResult found = SearchResult.None;
     private int current = -1;
+
+    // The selection the bar was opened with, which a search in the selection keeps to; it moves with the edits.
+    private AnchoredRange? scope;
+
+    // Set while the bar's fields are filled in by a command, so that no search runs, and nothing is lit, until it says.
+    private bool quiet;
 
     public FindBar(CodeEditor editor, FindOptions options)
     {
@@ -41,21 +50,30 @@ public sealed class FindBar : Border
         matchCase = OptionToggles.Of(options.MatchCase);
         words = OptionToggles.Of(options.Words);
         regex = OptionToggles.Of(options.Regex);
+        inSelection = options.InSelection is { } within ? OptionToggles.Of(within) : null;
         count.MinWidth = Sizes.FindCount;
-        StackPanel finding = Row(find, matchCase, words, regex, count,
+        StackPanel finding = Row(find, matchCase, words, regex);
+        if (inSelection is not null)
+        {
+            finding.Children.Add(inSelection);
+        }
+        finding.Children.AddRange(
+        [
+            count,
             ToolButtons.Of(IconKeys.ArrowUp, "Previous match", () => Step(-1), "Shift+Enter"),
             ToolButtons.Of(IconKeys.ArrowDown, "Next match", () => Step(1), "Enter"),
-            ToolButtons.Of(IconKeys.Close, "Close", Close, "Escape"));
+            ToolButtons.Of(IconKeys.Close, "Close", Close, "Escape"),
+        ]);
         Button one = Buttons.Of("Replace", ReplaceCurrent);
         Button all = Buttons.Of("Replace all", ReplaceAll);
         one.Focusable = all.Focusable = false;
         replacing = Row(replace, one, all);
         Child = new StackPanel { Spacing = Gaps.Tight, Children = { finding, replacing } };
 
-        find.TextChanged += (_, _) => Search(fromCaret: true);
-        foreach (ToggleButton toggle in new[] { matchCase, words, regex })
+        find.TextChanged += (_, _) => Searched();
+        foreach (ToggleButton toggle in new[] { matchCase, words, regex, inSelection }.OfType<ToggleButton>())
         {
-            toggle.IsCheckedChanged += (_, _) => Search(fromCaret: true);
+            toggle.IsCheckedChanged += (_, _) => Searched();
         }
         editor.Document.Changed += (_, _) =>
         {
@@ -72,6 +90,10 @@ public sealed class FindBar : Border
     /// <summary>Shows the bar, looking for <paramref name="text"/> if there is some.</summary>
     public void Open(bool withReplace, string? text)
     {
+        if (!IsVisible)
+        {
+            KeepSelection();
+        }
         IsVisible = true;
         replacing.IsVisible = withReplace && !editor.IsReadOnly;
         if (!string.IsNullOrEmpty(text))
@@ -86,8 +108,73 @@ public sealed class FindBar : Border
     public void Close()
     {
         IsVisible = false;
+        scope?.Remove();
+        scope = null;
         editor.SetHighlights([], -1);
         editor.Focus();
+    }
+
+    /// <summary>Turns In Selection over, keeping the search to the selection the bar was opened with (or, with none kept,
+    /// the one there is now).</summary>
+    public void ToggleInSelection()
+    {
+        if (inSelection is null)
+        {
+            return;
+        }
+        if (inSelection.IsChecked != true && scope is null)
+        {
+            KeepSelection();
+        }
+        inSelection.IsChecked = inSelection.IsChecked != true;
+    }
+
+    /// <summary>Makes the word the find's text, as a whole word, and chooses its next (or previous) match, the bar left as it
+    /// is (shut it stays shut) and nothing lit.</summary>
+    public void FindWord(string word, bool forward)
+    {
+        quiet = true;
+        try
+        {
+            find.Text = word;
+            words.IsChecked = true;
+        }
+        finally
+        {
+            quiet = false;
+        }
+        found = Matches();
+        if (found.Matches.Count == 0)
+        {
+            current = -1;
+            return;
+        }
+        int caret = editor.Selections.Primary.Start;
+        // From the start of the word the caret is in, so that the match it is on is passed over.
+        int from = found.Matches.Where(match => match.Start <= caret && caret <= match.End).Select(match => match.Start).DefaultIfEmpty(caret).First();
+        current = forward
+            ? found.Matches.ToList().FindIndex(match => match.Start > from)
+            : found.Matches.ToList().FindLastIndex(match => match.Start < from);
+        current = current >= 0 ? current : forward ? 0 : found.Matches.Count - 1;
+        editor.Select(found.Matches[current]);
+        if (IsVisible)
+        {
+            Show();
+        }
+    }
+
+    private void KeepSelection()
+    {
+        scope?.Remove();
+        scope = editor.Selections.Primary.IsEmpty ? null : editor.Document.MarkAt(editor.Selections.Primary.Range);
+    }
+
+    private void Searched()
+    {
+        if (!quiet)
+        {
+            Search(fromCaret: true);
+        }
     }
 
     private static StackPanel Row(params Control[] children)
@@ -99,11 +186,20 @@ public sealed class FindBar : Border
 
     private SearchQuery Query => new(find.Text ?? string.Empty, matchCase.IsChecked == true, words.IsChecked == true, regex.IsChecked == true);
 
+    /// <summary>The matches of the find now, those inside the kept selection only while In Selection is on.</summary>
+    private SearchResult Matches()
+    {
+        if (find.Text is not { Length: > 0 })
+        {
+            return SearchResult.None;
+        }
+        SearchResult all = Passenger.Text.TextSearch.FindAll(editor.Document.Snapshot, Query, Passenger.Text.TextSearch.AtOnce);
+        return inSelection?.IsChecked == true && scope is not null ? all.Within(scope.Range) : all;
+    }
+
     private void Search(bool fromCaret)
     {
-        found = find.Text is { Length: > 0 }
-            ? Passenger.Text.TextSearch.FindAll(editor.Document.Snapshot, Query, Passenger.Text.TextSearch.AtOnce)
-            : SearchResult.None;
+        found = Matches();
         int caret = editor.Selections.Primary.Start;
         current = found.Matches.Count == 0 ? -1 : Math.Max(0, found.Matches.ToList().FindIndex(match => match.Start >= caret));
         if (fromCaret && current >= 0)
@@ -177,6 +273,10 @@ public sealed class FindBar : Border
     private void OnKey(object? sender, KeyEventArgs e)
     {
         if (OptionToggles.Hear(e, (options.MatchCase, matchCase), (options.Words, words), (options.Regex, regex)))
+        {
+            return;
+        }
+        if (options.InSelection is { } within && inSelection is not null && OptionToggles.Hear(e, (within, inSelection)))
         {
             return;
         }

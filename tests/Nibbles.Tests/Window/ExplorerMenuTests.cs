@@ -51,6 +51,68 @@ public sealed class ExplorerMenuTests
     });
 
     [Fact]
+    public Task Ctrl_click_chooses_several_rows_and_Compare_Files_opens_one_diff_tab_of_the_two() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\ntwo\n");
+        File.WriteAllText(rig.PathOf("b.txt"), "one\n2\n");
+        File.WriteAllText(rig.PathOf("c.txt"), "other\n");
+        ((Nibbles.App.SourceControl.ISourceControlHost)rig.Window).Refresh();
+        await Headless.Until(() => Row(rig, "b.txt") is { Bounds.Height: > 0 } && Row(rig, "c.txt") is { Bounds.Height: > 0 }, "the files in the tree");
+        TreeView tree = rig.Find<TreeView>()!;
+        tree.SelectedItem = Row(rig, "a.txt")!.DataContext;
+
+        Point at = rig.Of(Row(rig, "b.txt")!.GetVisualDescendants().OfType<TextBlock>().First()).Center;
+        rig.Window.MouseMove(at);
+        rig.Window.MouseDown(at, MouseButton.Left, RawInputModifiers.Control);
+        rig.Window.MouseUp(at, MouseButton.Left, RawInputModifiers.Control);
+        await Headless.Pass(TimeSpan.FromMilliseconds(50));
+        Assert.Equal(2, tree.SelectedItems.Count);
+        // Only a click with Ctrl held chooses more: nothing was opened by it.
+        Assert.DoesNotContain(((Nibbles.App.SourceControl.ISourceControlHost)rig.Window).OpenTabs, tab => tab.Title.StartsWith("b.txt", StringComparison.Ordinal));
+        rig.Shot("explorer-two-chosen");
+
+        rig.Window.MouseDown(at, MouseButton.Right);
+        rig.Window.MouseUp(at, MouseButton.Right);
+        await Headless.Until(() => Item(rig, "Compare Files") is not null, "the menu of two rows");
+        Assert.Equal(2, tree.SelectedItems.Count);
+        Item(rig, "Compare Files")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+
+        await Headless.Until(() => Diffs(rig).Count == 1, "the diff tab");
+        Nibbles.App.SourceControl.DiffTab diff = Diffs(rig)[0];
+        Assert.Equal("a.txt ↔ b.txt", diff.Title);
+        Assert.False(diff.CanEdit);
+        rig.Shot("compare-files");
+    });
+
+    [Fact]
+    public Task With_one_file_chosen_Compare_With_asks_for_the_second_from_the_file_list() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        File.WriteAllText(rig.PathOf("b.txt"), "two\n");
+        ((Nibbles.App.SourceControl.ISourceControlHost)rig.Window).Refresh();
+        await Headless.Until(() => Row(rig, "b.txt") is { Bounds.Height: > 0 }, "the files in the tree");
+        await Choose(rig, "a.txt");
+
+        Point at = rig.Of(Row(rig, "a.txt")!.GetVisualDescendants().OfType<TextBlock>().First()).Center;
+        rig.Window.MouseMove(at);
+        rig.Window.MouseDown(at, MouseButton.Right);
+        rig.Window.MouseUp(at, MouseButton.Right);
+        await Headless.Until(() => Item(rig, "Compare With…") is not null, "the menu of one row");
+        Assert.Null(Item(rig, "Compare Files"));
+        Item(rig, "Compare With…")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+
+        await Headless.Until(() => rig.Window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsEffectivelyVisible && text.Text == "Compare a.txt With"), "the file list");
+        await rig.Type("b.txt");
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        await rig.Press(PhysicalKey.Enter);
+
+        await Headless.Until(() => Diffs(rig).Count == 1, "the diff tab");
+        Assert.Equal("a.txt ↔ b.txt", Diffs(rig)[0].Title);
+    });
+
+    private static List<Nibbles.App.SourceControl.DiffTab> Diffs(Rig rig) => [.. ((Nibbles.App.SourceControl.ISourceControlHost)rig.Window).OpenTabs.OfType<Nibbles.App.SourceControl.DiffTab>()];
+
+    [Fact]
     public Task Every_panel_can_be_put_away_and_brought_back() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "a\n");
@@ -83,7 +145,7 @@ public sealed class ExplorerMenuTests
     }
 
     private static TreeViewItem? Row(Rig rig, string name) => rig.Window.GetVisualDescendants().OfType<TreeViewItem>()
-        .FirstOrDefault(row => row.IsEffectivelyVisible && row.GetVisualDescendants().OfType<TextBlock>().First().Text == name);
+        .FirstOrDefault(row => row.IsEffectivelyVisible && row.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault()?.Text == name);
 
     private static MenuItem? Item(Rig rig, string name) => rig.Window.GetVisualDescendants().OfType<MenuItem>()
         .SingleOrDefault(item => item.IsEffectivelyVisible && AutomationProperties.GetName(item) == name);

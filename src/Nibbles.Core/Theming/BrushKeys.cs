@@ -31,6 +31,8 @@ public static class BrushKeys
     public const string EditorSearchMatch = "EditorSearchMatchBrush";
     public const string EditorSelection = "EditorSelectionBrush";
     public const string EditorText = "EditorTextBrush";
+    public const string EditorUsageRead = "EditorUsageReadBrush";
+    public const string EditorUsageWrite = "EditorUsageWriteBrush";
     public const string Field = "FieldBrush";
     public const string FieldBorder = "FieldBorderBrush";
     public const string FileFolder = "File.folder";

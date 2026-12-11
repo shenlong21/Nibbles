@@ -4,6 +4,8 @@ using Nibbles.Core.Lsp;
 using Nibbles.Editor.LanguageServers;
 using Nibbles.Core.Files;
 using Nibbles.Core.Text;
+using Passenger.Editor;
+using Passenger.Text;
 
 namespace Nibbles.Editor;
 
@@ -124,6 +126,19 @@ public sealed partial class EditorTab
             return MarkdownHeadings.Of(Editor.Text);
         }
         return language is null ? [] : await language.SymbolsAsync(CancellationToken.None);
+    }
+
+    /// <summary>The places the server says the symbol at the caret is used in this file, each read or written; none where there
+    /// is no server or it says nothing.</summary>
+    public async Task<IReadOnlyList<UsageHighlight>> HighlightsAsync()
+    {
+        if (language is null)
+        {
+            return [];
+        }
+        IReadOnlyList<LspHighlight> found = await language.HighlightsAsync(Editor.CaretOffset, CancellationToken.None);
+        return [.. found.Select(highlight => new UsageHighlight(
+            TextRange.FromBounds(language.OffsetAt(highlight.Range.Start), language.OffsetAt(highlight.Range.End)), highlight.Write))];
     }
 
     /// <summary>The server's edits for renaming the symbol at the caret, by file.</summary>

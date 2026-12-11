@@ -21,6 +21,8 @@ public static class PassengerTheme
         (TokenKeys.Editor_Caret, BrushKeys.Caret),
         (TokenKeys.Editor_SearchMatch, BrushKeys.EditorSearchMatch),
         (TokenKeys.Editor_SearchCurrent, BrushKeys.EditorSearchCurrent),
+        (TokenKeys.Editor_UsageRead, BrushKeys.EditorUsageRead),
+        (TokenKeys.Editor_UsageWrite, BrushKeys.EditorUsageWrite),
         (TokenKeys.Editor_MatchedBrace, BrushKeys.EditorBrace),
         (TokenKeys.Editor_Error, BrushKeys.DiagnosticError),
         (TokenKeys.Editor_Warning, BrushKeys.DiagnosticWarning),

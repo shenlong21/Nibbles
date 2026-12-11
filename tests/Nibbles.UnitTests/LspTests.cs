@@ -97,6 +97,38 @@ public class LspTests
     }
 
     [Fact]
+    public void Highlights_say_which_uses_write_and_come_in_the_texts_order()
+    {
+        JsonNode? answer = JsonNode.Parse("""
+            [{"range":{"start":{"line":4,"character":2},"end":{"line":4,"character":5}},"kind":3},
+             {"range":{"start":{"line":1,"character":8},"end":{"line":1,"character":11}},"kind":2},
+             {"range":{"start":{"line":1,"character":0},"end":{"line":1,"character":3}}},
+             {"kind":2}]
+            """);
+
+        IReadOnlyList<LspHighlight> found = LspText.ReadHighlights(answer);
+
+        Assert.Equal([(1, 0, false), (1, 8, false), (4, 2, true)], found.Select(use => (use.Range.Start.Line, use.Range.Start.Character, use.Write)));
+        Assert.Empty(LspText.ReadHighlights(null));
+    }
+
+    [Fact]
+    public void Folding_ranges_keep_their_kinds_and_leave_out_a_single_line()
+    {
+        JsonNode? answer = JsonNode.Parse("""
+            [{"startLine":10,"endLine":14},
+             {"startLine":2,"endLine":6,"kind":"comment"},
+             {"startLine":3,"endLine":3,"kind":"region"},
+             {"startLine":0,"endLine":1,"kind":"imports"}]
+            """);
+
+        Assert.Equal(
+            [new LspFoldingRange(0, 1, "imports"), new LspFoldingRange(2, 6, LspFoldingRange.CommentKind), new LspFoldingRange(10, 14, null)],
+            LspText.ReadFoldingRanges(answer));
+        Assert.Empty(LspText.ReadFoldingRanges(null));
+    }
+
+    [Fact]
     public void A_rename_gives_its_edits_by_file()
     {
         string a = Path.Combine(Path.GetTempPath(), "a.sh");
@@ -170,6 +202,72 @@ public class LspTests
         await Respond(fromServer.Writer.AsStream(), 2, """{"jsonrpc":"2.0","id":2,"error":{"code":-32601,"message":"nope"}}""");
         LspException error = await Assert.ThrowsAsync<LspException>(() => failing.WaitAsync(TimeSpan.FromSeconds(5)));
         Assert.Equal(-32601, error.Code);
+    }
+
+    [Fact]
+    public async Task Highlights_and_folding_ranges_are_asked_of_the_server_by_place_and_read()
+    {
+        Pipe toServer = new();
+        Pipe fromServer = new();
+        Stream requests = toServer.Reader.AsStream();
+        using LspSession session = new(new LspConnection(fromServer.Reader.AsStream(), toServer.Writer.AsStream()));
+        string path = Path.Combine(Path.GetTempPath(), "fake.ps1");
+
+        Task<IReadOnlyList<LspHighlight>> highlights = session.HighlightsAsync(path, new LspPosition(2, 4), CancellationToken.None);
+        JsonNode first = await ReadRequest(requests);
+        Assert.Equal("textDocument/documentHighlight", first["method"]!.GetValue<string>());
+        Assert.Equal(2, first["params"]!["position"]!["line"]!.GetValue<int>());
+        Assert.Equal(4, first["params"]!["position"]!["character"]!.GetValue<int>());
+        await Respond(fromServer.Writer.AsStream(), 1, """
+            {"jsonrpc":"2.0","id":1,"result":[{"range":{"start":{"line":2,"character":4},"end":{"line":2,"character":8}},"kind":3},
+            {"range":{"start":{"line":0,"character":1},"end":{"line":0,"character":5}},"kind":2}]}
+            """.ReplaceLineEndings(" "));
+        Assert.Equal([(0, 1, false), (2, 4, true)],
+            (await highlights.WaitAsync(TimeSpan.FromSeconds(5))).Select(use => (use.Range.Start.Line, use.Range.Start.Character, use.Write)));
+
+        Task<IReadOnlyList<LspFoldingRange>> folds = session.FoldingRangesAsync(path, CancellationToken.None);
+        JsonNode second = await ReadRequest(requests);
+        Assert.Equal("textDocument/foldingRange", second["method"]!.GetValue<string>());
+        Assert.Equal(LspText.ToUri(path), second["params"]!["textDocument"]!["uri"]!.GetValue<string>());
+        await Respond(fromServer.Writer.AsStream(), 2, """{"jsonrpc":"2.0","id":2,"result":[{"startLine":1,"endLine":4,"kind":"comment"},{"startLine":3,"endLine":3}]}""");
+        Assert.Equal([new LspFoldingRange(1, 4, LspFoldingRange.CommentKind)], await folds.WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
+    [Fact]
+    public async Task A_silent_server_gives_no_highlights_once_the_time_is_up_and_a_late_one_is_not_waited_for()
+    {
+        Pipe toServer = new();
+        Pipe fromServer = new();
+        // The server reads and never answers.
+        Task drained = toServer.Reader.AsStream().CopyToAsync(Stream.Null);
+        using LspSession session = new(new LspConnection(fromServer.Reader.AsStream(), toServer.Writer.AsStream()));
+        string path = Path.Combine(Path.GetTempPath(), "fake.ps1");
+
+        IReadOnlyList<LspHighlight> found = await session.HighlightsWithinAsync(
+            path, new LspPosition(0, 0), TimeSpan.FromMilliseconds(100), CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Empty(found);
+
+        // A caller that gives up itself is still told so.
+        using CancellationTokenSource gaveUp = new();
+        await gaveUp.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => session.HighlightsWithinAsync(
+            path, new LspPosition(0, 0), TimeSpan.FromSeconds(30), gaveUp.Token));
+    }
+
+    /// <summary>Reads the one message a client has sent over a wire.</summary>
+    private static async Task<JsonNode> ReadRequest(Stream wire)
+    {
+        StringBuilder header = new();
+        byte[] one = new byte[1];
+        while (!header.ToString().EndsWith("\r\n\r\n", StringComparison.Ordinal))
+        {
+            Assert.Equal(1, await wire.ReadAsync(one).AsTask().WaitAsync(TimeSpan.FromSeconds(5)));
+            header.Append((char)one[0]);
+        }
+        int length = int.Parse(header.ToString().Split("\r\n")[0]["Content-Length:".Length..].Trim(), System.Globalization.CultureInfo.InvariantCulture);
+        byte[] body = new byte[length];
+        await wire.ReadExactlyAsync(body).AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+        return JsonNode.Parse(body)!;
     }
 
     private static async Task Respond(Stream wire, int id, string json)

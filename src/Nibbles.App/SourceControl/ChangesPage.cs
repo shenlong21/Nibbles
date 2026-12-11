@@ -37,8 +37,7 @@ internal sealed class ChangesPage : DockPanel
         PlaceholderText = "Message (Ctrl+Enter to commit)",
     };
 
-    private readonly Button commit;
-    private readonly Button commitPush;
+    private readonly SplitButton commit;
 
     /// <summary>The ticks a person has set, by path; a file not here is ticked unless it is new.</summary>
     private readonly Dictionary<string, bool> ticks = new(StringComparer.Ordinal);
@@ -57,8 +56,7 @@ internal sealed class ChangesPage : DockPanel
     {
         this.panel = panel;
         Tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Children = { refresh, rollback, diff, group } };
-        commit = Buttons.Primary("Commit", () => Commit(push: false));
-        commitPush = Buttons.Of("Commit and Push", () => Commit(push: true));
+        commit = Buttons.PrimarySplit("Commit", () => Commit(push: false), ("Commit", () => Commit(push: false)), ("Commit and Push", () => Commit(push: true)));
 
         DockPanel.SetDock(history, Dock.Right);
         StackPanel options = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Wide, Children = { amend, signOff } };
@@ -74,7 +72,7 @@ internal sealed class ChangesPage : DockPanel
                 {
                     new DockPanel { Children = { history, options } },
                     message,
-                    new WrapPanel { ItemSpacing = Gaps.Small, LineSpacing = Gaps.Small, Children = { commit, commitPush } },
+                    new WrapPanel { ItemSpacing = Gaps.Small, LineSpacing = Gaps.Small, Children = { commit } },
                 },
             },
         };
@@ -165,7 +163,7 @@ internal sealed class ChangesPage : DockPanel
         refresh.IsEnabled = !panel.Busy;
         rollback.IsEnabled = !panel.Busy && Discardable() is { Count: > 0 } files && files.All(Git.CanDiscard);
         diff.IsEnabled = Front?.File is not null;
-        commit.IsEnabled = commitPush.IsEnabled = CanCommit();
+        commit.IsEnabled = CanCommit();
     }
 
     private bool CanCommit() => !panel.Busy && panel.Status is { } status && !string.IsNullOrWhiteSpace(message.Text)
@@ -385,6 +383,20 @@ internal sealed class ChangesPage : DockPanel
         if (last.Count > 0 && amend.IsChecked == true && string.IsNullOrWhiteSpace(message.Text))
         {
             message.Text = filled = last[0];
+        }
+    }
+
+    /// <summary>The Commit and Push command: commits and pushes where <see cref="CanCommit"/> holds; else the message box is
+    /// focused, for what is missing.</summary>
+    internal void CommitAndPush()
+    {
+        if (CanCommit())
+        {
+            Commit(push: true);
+        }
+        else
+        {
+            message.Focus();
         }
     }
 

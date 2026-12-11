@@ -37,17 +37,23 @@ internal sealed partial class MainWindow
         };
     }
 
-    private void ShowEditorMenu(CodeEditor editor, bool atPointer)
+    /// <summary>The editor's right-click menu, made but not shown.</summary>
+    internal ContextMenu EditorMenu()
     {
         Actions a = actions;
-        ContextMenu menu = Made(
-            a.Cut, a.Copy, a.Paste, a.SelectAll,
+        return Made(
+            a.Cut, a.Copy, a.Paste, a.PasteAsPlainText, a.SelectAll,
             null,
             a.GoToDefinition, a.FindUsages, a.GoToSymbol, a.RenameSymbol, a.FormatDocument,
             null,
-            a.FoldAll, a.UnfoldAll,
+            FoldingMenu(),
             null,
             a.RunScript);
+    }
+
+    private void ShowEditorMenu(CodeEditor editor, bool atPointer)
+    {
+        ContextMenu menu = EditorMenu();
         if (!atPointer)
         {
             Point caret = editor.PointOf(editor.Selections.Primary.Caret);
@@ -66,8 +72,14 @@ internal sealed partial class MainWindow
         }
         e.Handled = true;
         tabBar.Selected = tab;
+        TabMenu(tab).Open((Control)e.Source!);
+    }
+
+    /// <summary>A tab's right-click menu, made but not shown.</summary>
+    internal ContextMenu TabMenu(ITab tab)
+    {
         Actions a = actions;
-        ContextMenu menu = tab is TerminalTab terminalTab
+        return tab is TerminalTab terminalTab
             ? new ContextMenu
             {
                 Items =
@@ -79,21 +91,25 @@ internal sealed partial class MainWindow
             : Made(
                 a.PinTab,
                 null,
-                a.CloseTab, a.CloseOthers, a.CloseToRight, a.CloseAll,
+                a.CloseTab, a.CloseOthers, a.CloseToLeft, a.CloseToRight, a.CloseAll,
                 null,
                 a.CopyPath, a.ShowInFileManager, a.TerminalHere,
                 null,
                 a.ReopenClosed);
-        menu.Open((Control)e.Source!);
     }
 
-    /// <summary>A menu of commands, a separator where one is null.</summary>
-    private static ContextMenu Made(params AppAction?[] entries)
+    /// <summary>A menu of commands, a separator where one is null; a submenu already made stands as it is.</summary>
+    private static ContextMenu Made(params object?[] entries)
     {
         ContextMenu menu = new();
-        foreach (AppAction? action in entries)
+        foreach (object? entry in entries)
         {
-            menu.Items.Add(action is null ? new Separator() : Entry(action));
+            menu.Items.Add(entry switch
+            {
+                AppAction action => Entry(action),
+                Control made => made,
+                _ => new Separator(),
+            });
         }
         return menu;
     }

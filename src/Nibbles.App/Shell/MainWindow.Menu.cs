@@ -16,7 +16,7 @@ internal sealed partial class MainWindow
         MenuButton.Click += (_, _) => BuildMenu().ShowAt(MenuButton);
     }
 
-    private MenuFlyout BuildMenu()
+    internal MenuFlyout BuildMenu()
     {
         Actions a = actions;
         MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
@@ -29,12 +29,14 @@ internal sealed partial class MainWindow
         menu.Items.Add(Sub("Edit",
             Entry(a.Undo), Entry(a.Redo),
             null,
-            Entry(a.Cut), Entry(a.Copy), Entry(a.Paste), Entry(a.SelectAll),
+            Entry(a.Cut), Entry(a.Copy), Entry(a.Paste), Entry(a.PasteAsPlainText), Entry(a.SelectAll),
             null,
-            Entry(a.Find), Entry(a.Replace), Entry(a.FindInFiles), Entry(a.ReplaceInFiles),
+            Entry(a.Find), Entry(a.Replace), Entry(a.FindInSelection), Entry(a.FindWordAtCaret), Entry(a.FindWordAtCaretBack), Entry(a.FindInFiles), Entry(a.ReplaceInFiles),
             null,
             Sub("Lines",
                 Entry(a.MoveLineUp), Entry(a.MoveLineDown), Entry(a.DuplicateLine), Entry(a.DeleteLine), Entry(a.JoinLines),
+                null,
+                Entry(a.NewLineBelow), Entry(a.NewLineAbove), Entry(a.DeleteToLineEnd), Entry(a.DeleteToLineStart),
                 null,
                 Entry(a.ToggleCase)),
             Sub("Selection",
@@ -49,9 +51,11 @@ internal sealed partial class MainWindow
             null,
             Entry(a.CommandPalette), Entry(a.MarkdownPreview)));
         menu.Items.Add(Sub("Navigate",
-            Entry(a.Back), Entry(a.Forward), null,
+            Entry(a.Back), Entry(a.Forward), Entry(a.LastEdit), null,
             Entry(a.GoToSymbol), Entry(a.FindUsages),
             Entry(a.GoToFile), Entry(a.GoToLine), Entry(a.MatchBracket),
+            null,
+            Entry(a.NextUsage), Entry(a.PreviousUsage), Entry(a.MethodDown), Entry(a.MethodUp),
             null,
             Entry(a.NextProblem), Entry(a.PreviousProblem),
             null,
@@ -59,7 +63,7 @@ internal sealed partial class MainWindow
         menu.Items.Add(Sub("Code",
             Entry(a.QuickInfo), Entry(a.Complete), Entry(a.GoToDefinition), Entry(a.RenameSymbol), Entry(a.FormatDocument),
             null,
-            Entry(a.FoldAll), Entry(a.UnfoldAll),
+            FoldingMenu(),
             null,
             Entry(a.LineComment), Entry(a.BlockComment)));
         menu.Items.Add(Sub("Run", Entry(a.RunScript)));
@@ -68,7 +72,7 @@ internal sealed partial class MainWindow
             null,
             Entry(a.NewConnection)));
         menu.Items.Add(Sub("Git",
-            Entry(a.Commit), Entry(a.Fetch), Entry(a.Pull), Entry(a.Push),
+            Entry(a.Commit), Entry(a.CommitAndPush), Entry(a.Fetch), Entry(a.Pull), Entry(a.Push),
             null,
             Entry(a.StashAll), Entry(a.PopStash),
             Entry(a.DiscardChange), Entry(a.FileHistory),
@@ -82,6 +86,20 @@ internal sealed partial class MainWindow
             .. OpenTabItems()]));
         menu.Items.Add(Sub("Help", Entry(a.CheckForUpdates), Entry(a.ReleaseNotes), Entry(a.ReportProblem), null, Entry(a.About)));
         return menu;
+    }
+
+    /// <summary>The folding commands, in the Code menu and the editor's own.</summary>
+    private MenuItem FoldingMenu()
+    {
+        Actions a = actions;
+        return Sub("Folding",
+            Entry(a.FoldAll), Entry(a.UnfoldAll),
+            null,
+            Entry(a.FoldRecursively), Entry(a.UnfoldRecursively),
+            null,
+            Entry(a.FoldLevel1), Entry(a.FoldLevel2), Entry(a.FoldLevel3), Entry(a.FoldLevel4), Entry(a.FoldLevel5),
+            null,
+            Entry(a.FoldToDefinitions), Entry(a.FoldDocComments));
     }
 
     private MenuItem RecentFoldersMenu()
@@ -152,19 +170,5 @@ internal sealed partial class MainWindow
         {
             StatusBar.Said = $"Could not open a window: {failed.Message}";
         }
-    }
-
-    private async void GoToLine()
-    {
-        if (Active is not { } tab)
-        {
-            return;
-        }
-        string? typed = await Dialogs.AskAsync(this, $"Go to line[:column] (1–{tab.Editor.Document.Snapshot.LineCount})", string.Empty);
-        if (Nibbles.Core.Text.LinePlace.Of(typed) is var (line, column))
-        {
-            navigation.Jump(() => tab.Go(line, column, 0));
-        }
-        tab.Focus();
     }
 }

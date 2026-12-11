@@ -1,3 +1,4 @@
+using Nibbles.App.History;
 using Nibbles.App.Preferences;
 using System.Globalization;
 using Nibbles.Core.History;
@@ -73,6 +74,9 @@ internal sealed class SourceControlController
     public GitStatus? Status { get; private set; }
 
     public IReadOnlyList<GitStash> Stashes { get; private set; } = [];
+
+    /// <summary>Whether a read of the repository (its status, then the open diffs and marks) is under way.</summary>
+    public bool Reading => reading;
 
     /// <summary>Each changed file's status letter by its full path, which the explorer marks its files by.</summary>
     public Dictionary<string, char> Decorations { get; } = new(Paths.Comparer);
@@ -372,7 +376,7 @@ internal sealed class SourceControlController
 
     private async Task ReadDiffsAndMarksAsync()
     {
-        foreach (DiffTab tab in host.OpenTabs.OfType<DiffTab>().Where(tab => tab.Version is null).ToList())
+        foreach (DiffTab tab in host.OpenTabs.OfType<DiffTab>().Where(tab => tab.Version is null && tab.Compared is null).ToList())
         {
             await ReadDiffAsync(tab);
         }
@@ -439,6 +443,39 @@ internal sealed class SourceControlController
             ?? Opened(new DiffTab(path, commit.Change, staged: false, host.Look, commit: commit));
         host.Show(tab);
         await ReadDiffAsync(tab);
+    }
+
+    /// <summary>Compares two files in a diff tab, the first as it was and the second as it is now. A file open in an editor is
+    /// taken as the editor holds it, edits not yet saved included. A file that cannot be read as text is said so in the
+    /// status bar.</summary>
+    public void CompareFiles(string left, string right)
+    {
+        string before, after;
+        try
+        {
+            before = TextOf(left);
+            after = TextOf(right);
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            host.Say($"Cannot compare: {failed.Message}");
+            return;
+        }
+        DiffTab tab = host.OpenTabs.OfType<DiffTab>().FirstOrDefault(open => open.Compared is { } was && Paths.Same(was, left) && Paths.Same(open.Path, right))
+            ?? Opened(new DiffTab(left, right, host.Look));
+        host.Show(tab);
+        tab.Show(VersionDiff.Of(before, after), "The two files are the same.");
+    }
+
+    private string TextOf(string path) => host.OpenTabs.OfType<EditorTab>().FirstOrDefault(tab => !tab.IsUntitled && Paths.Same(tab.Path, path))?.Editor.Text
+        ?? TextFile.Load(path).Text;
+
+    /// <summary>Commits what the Changes tab would, then pushes, for the Commit and Push command; where it cannot commit yet
+    /// (no message, nothing ticked) the Git view is shown with the keys in the message instead.</summary>
+    public void CommitAndPush()
+    {
+        host.ShowGitView();
+        panel.CommitAndPush();
     }
 
     /// <summary>Shows the panel's choices as the settings hold them now, whoever changed them.</summary>

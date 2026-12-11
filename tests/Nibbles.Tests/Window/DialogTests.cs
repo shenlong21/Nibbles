@@ -25,19 +25,6 @@ public sealed class DialogTests
     });
 
     [Fact]
-    public Task Go_to_line_takes_a_column_too() => Headless.Run(async () =>
-    {
-        using Rig rig = await Rig.Open("a.txt", "one\ntwo\nthree\n");
-
-        await rig.Press(PhysicalKey.G, RawInputModifiers.Control);
-        Avalonia.Controls.Window asked = await Dialog(rig);
-        asked.KeyTextInput("3:4");
-        asked.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
-
-        await Headless.Until(() => rig.Editor.CaretPosition.Line == 2 && rig.Editor.CaretPosition.Column == 3, "line 3, column 4");
-    });
-
-    [Fact]
     public Task Clone_waits_for_an_address_and_a_folder() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "a\n");

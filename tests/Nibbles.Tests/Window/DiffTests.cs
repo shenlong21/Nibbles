@@ -70,5 +70,29 @@ public sealed class DiffTests
         window.Close();
     });
 
+    [Fact]
+    public Task Two_files_compared_show_both_sides_and_cannot_be_edited() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.ps1", "$a = 1\n$b = 3\n$c = 4\n");
+        File.WriteAllText(rig.PathOf("b.ps1"), "$a = 1\n$b = 2\n$c = 4\n");
+        DiffTab tab = new(rig.PathOf("b.ps1"), rig.PathOf("a.ps1"), Look(1.4));
+        Avalonia.Controls.Window window = new() { Width = 520, Height = 220, Content = tab.View };
+        window.Show();
+        tab.Show(Nibbles.App.History.VersionDiff.Of(File.ReadAllText(rig.PathOf("b.ps1")), File.ReadAllText(rig.PathOf("a.ps1"))), "The two files are the same.");
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        Rig.Shot(window, "compare-diff");
+        CodeEditor editor = (CodeEditor)((Avalonia.Controls.Panel)tab.View).Children[^1];
+
+        Assert.Equal("b.ps1 ↔ a.ps1", tab.Title);
+        Assert.False(tab.CanEdit);
+        Assert.True(editor.IsReadOnly);
+        // Both sides are in the text: the removed line of the first file and the added one of the second.
+        Assert.Equal("$a = 1\n$b = 2\n$b = 3\n$c = 4", editor.Text);
+        string before = File.ReadAllText(rig.PathOf("a.ps1"));
+        tab.Save();
+        Assert.Equal(before, File.ReadAllText(rig.PathOf("a.ps1")));
+        window.Close();
+    });
+
     private static EditorLook Look(double spacing) => new(13, spacing, false, true, true, false);
 }

@@ -16,6 +16,8 @@ public sealed class PlaceHistory
 
     private readonly List<(Place Place, bool Switched)> behind = [];
     private readonly List<Place> ahead = [];
+    private readonly List<Place> edits = [];
+    private int editCursor;
 
     public bool CanGoBack => behind.Count > 0;
 
@@ -69,6 +71,46 @@ public sealed class PlaceHistory
                 {
                     Put(here, switched: false);
                 }
+                return target;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The text was changed at a place. Changes close together are one place; a new change starts
+    /// <see cref="LastEdit"/> again from the latest.</summary>
+    public void Edited(Place place)
+    {
+        if (edits.Count > 0 && Near(edits[^1], place))
+        {
+            edits[^1] = place;
+        }
+        else
+        {
+            edits.Add(place);
+            if (edits.Count > Limit)
+            {
+                edits.RemoveAt(0);
+            }
+        }
+        editCursor = edits.Count;
+    }
+
+    /// <summary>Where the text was last changed, then the change before it at each call, until another change is made. A
+    /// place whose file is gone is forgotten, and one where the caret already is passed over. Null with none left.</summary>
+    public Place? LastEdit(Place? here, Func<string, bool> exists)
+    {
+        while (editCursor > 0)
+        {
+            editCursor--;
+            Place target = edits[editCursor];
+            if (!exists(target.File))
+            {
+                edits.RemoveAt(editCursor);
+                continue;
+            }
+            if (!Near(target, here))
+            {
                 return target;
             }
         }

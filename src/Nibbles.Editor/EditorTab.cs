@@ -169,12 +169,18 @@ public sealed partial class EditorTab : ITab
         {
             return;
         }
+        Bar(options).Open(replace, Selection is { } text && !text.Contains('\n') ? text : null);
+    }
+
+    /// <summary>The find bar, made in the editor's layer the first time it is wanted.</summary>
+    private FindBar Bar(FindOptions options)
+    {
         if (findBar is null)
         {
             findBar = new FindBar(Editor, options);
             host.Children.Add(findBar);
         }
-        findBar.Open(replace, Selection is { } text && !text.Contains('\n') ? text : null);
+        return findBar;
     }
 
     /// <summary>Puts the caret on a match, selected, in the middle of the view.</summary>

@@ -206,6 +206,9 @@ public static class ThemeBuilder
         b[BrushKeys.EditorSearchMatch] = editor.Mix(Hue("yellow"), dark ? 0.22 : 0.3).Legible([editorText], Words, !dark);
         b[BrushKeys.EditorSearchCurrent] = editor.Mix(Hue("orange"), dark ? 0.4 : 0.45).Legible([editorText], Words, !dark);
         b[BrushKeys.EditorBrace] = editor.Mix(accent, dark ? 0.3 : 0.25).Legible([editorText], Words, !dark);
+        // The uses of the symbol at the caret (Next Usage): a read in the accent's family, a write in red's.
+        b[BrushKeys.EditorUsageRead] = editor.Mix(Hue("blue"), dark ? 0.3 : 0.25).Legible([editorText], Words, !dark);
+        b[BrushKeys.EditorUsageWrite] = editor.Mix(Hue("red"), dark ? 0.3 : 0.25).Legible([editorText], Words, !dark);
         b[BrushKeys.Caret] = glance.Legible(codeGrounds, Marks, dark);
         b[BrushKeys.SyntaxLink] = link;
         b[BrushKeys.EditorLinkUnderline] = Hue("blue");

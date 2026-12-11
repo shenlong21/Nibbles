@@ -21,6 +21,7 @@ internal sealed class PopupLayer : Panel
 
     private IInputElement? had;
     private Action? gaveUp;
+    private int showings;
 
     public PopupLayer()
     {
@@ -37,13 +38,19 @@ internal sealed class PopupLayer : Panel
         };
         SizeChanged += (_, _) => Fit();
         // Gone once the keys have left the popup altogether, not as they move between its parts.
-        host.LostFocus += (_, _) => Dispatcher.UIThread.Post(() =>
+        // A popup shown after the keys left (a command picked from the palette closes it, then opens its own) is not the one
+        // that lost them, so a check queued before it was shown leaves it be.
+        host.LostFocus += (_, _) =>
         {
-            if (IsVisible && !host.IsKeyboardFocusWithin)
+            int stamp = showings;
+            Dispatcher.UIThread.Post(() =>
             {
-                Close();
-            }
-        });
+                if (stamp == showings && IsVisible && !host.IsKeyboardFocusWithin)
+                {
+                    Close();
+                }
+            });
+        };
     }
 
     /// <summary>Raised as a popup goes, closed or put aside for another.</summary>
@@ -62,6 +69,7 @@ internal sealed class PopupLayer : Panel
     /// under the caret, say) and kept inside the layer; no place centres it under the window's top.</summary>
     public void Show(PopupBox popup, Point? at)
     {
+        showings++;
         if (gaveUp is not null && host.Content is PopupBox before)
         {
             before.GaveUp -= gaveUp;

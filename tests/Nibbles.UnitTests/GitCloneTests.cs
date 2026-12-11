@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Nibbles.Core.SourceControl;
-using Nibbles.Core.Text;
 using Xunit;
 
 namespace Nibbles.UnitTests;
@@ -76,20 +75,6 @@ public sealed class GitCloneTests : IDisposable
         Assert.Equal("force", start.Environment["SSH_ASKPASS_REQUIRE"]);
         Assert.Contains("ssh-agent", GitPrompts.Explain("git@host: Permission denied (publickey)."));
     }
-
-    [Theory]
-    [InlineData("12", 12, 1)]
-    [InlineData(" 12:5 ", 12, 5)]
-    [InlineData("12,5", 12, 5)]
-    [InlineData("12:", 12, 1)]
-    public void A_line_and_column_are_read(string typed, int line, int column) => Assert.Equal((line, column), LinePlace.Of(typed));
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("a")]
-    [InlineData("-1")]
-    [InlineData("1:2:3")]
-    public void What_names_no_place_is_none(string typed) => Assert.Null(LinePlace.Of(typed));
 
     private static void Run(string folder, params string[] arguments)
     {

@@ -20,7 +20,13 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
   History; new settings for the editor (font, spacing, ligatures, line numbers, wheel zoom), the terminal (shell, font,
   size, cursor, copy on selection), start, closing and one-click open. Later: indentation where nothing says, a keymap
   page.
-- **Next:** the feature list's short list (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
+- **The editor's commands, tabs, Git and moving around (the short list, 1 to 3):** done
+  ([ledger](features/2026-12-11-editor-commands.md)): fold levels, fold recursively, to definitions and doc comments; plain
+  paste, new line above and below, delete to line end and start; Close to the Left, one split Commit button, Compare Files
+  of two Explorer rows; Go to Line as a popup taking `:column`; Last Edit Location, next and previous usage, method up and
+  down, Find in Selection, the word at the caret; two-key keys (Open Folder is now Ctrl+K Ctrl+O). Left: the palette can
+  run the wrong command when Enter follows the letters at once (older than this; a fix of its own).
+- **Next:** the short list's items 4 to 7 (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
 
 ## Next, in order
 
@@ -69,6 +75,7 @@ The owner's order (2026-12-10): the release, then the differences from Passenger
 
 ## Done (with a ledger)
 
+- 2026-12-11 [The editor's commands, tabs, Git and moving around](features/2026-12-11-editor-commands.md)
 - 2026-12-10 [Passenger's window parts: rows, the Explorer following, scrollbars, tool window options](features/2026-12-10-passenger-window-parts.md)
 - 2026-12-09 [Untitled files](features/2026-12-09-untitled-files.md)
 - 2026-12-09 Paste crash fix and crash log (before ledgers: commits 7544afc, ab0797d)
