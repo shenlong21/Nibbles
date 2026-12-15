@@ -145,6 +145,8 @@ public partial class ThemeTests
         {
             Assert.True(t.Solid(key).Contrast(editor) >= 4.5, $"{name}: {key} on the editor");
         }
+        // A bookmark's ribbon is a mark, not words: the marks' ratio on the gutter.
+        Assert.True(t.Solid(BrushKeys.Bookmark).Contrast(editor) >= (name == "High Contrast" ? 4.5 : 3), $"{name} {(dark ? "dark" : "light")}: a bookmark on the gutter");
         Assert.True(t.Solid("EditorTextBrush").Contrast(t.Solid("EditorSelectionBrush")) >= 4.5, $"{name}: text on a selection");
         Assert.True(t.Solid("EditorTextBrush").Contrast(t.Solid("LineBrush")) >= 4.5, $"{name}: text on the current line");
     }

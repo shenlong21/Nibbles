@@ -10,7 +10,8 @@ public static class BrushKeys
     public const string AccentText = "AccentTextBrush";
     public const string Badge = "BadgeBrush";
     public const string BadgeText = "BadgeTextBrush";
-    public const string BorderLine = "BorderLineBrush";
+    public const string Bookmark = "BookmarkBrush";
+    public const string BorderLine ="BorderLineBrush";
     public const string Button = "ButtonBrush";
     public const string ButtonHover = "ButtonHoverBrush";
     public const string ButtonPressed = "ButtonPressedBrush";

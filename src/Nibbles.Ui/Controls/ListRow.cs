@@ -27,9 +27,10 @@ public static class ListRow
 
     /// <summary>What a row of a side window's list shows (the list has the rows class): an icon, a name, a detail set back
     /// after it, at the end a mark (a status letter), and before the mark the row's buttons, which show under the pointer
-    /// and on the chosen row. It stands at <see cref="ContentStart"/> of its level.</summary>
+    /// and on the chosen row. A detail that is code (<paramref name="detailIsCode"/>) is in the code's typeface, muted, cut at
+    /// its end. It stands at <see cref="ContentStart"/> of its level.</summary>
     public static DockPanel Content(Geometry? glyph, IBrush? tint, string name, string? detail = null, int level = 0,
-        Control? mark = null, bool detailIsPath = false, params Button[] actions)
+        Control? mark = null, bool detailIsPath = false, bool detailIsCode = false, params Button[] actions)
     {
         DockPanel row = new()
         {
@@ -55,7 +56,7 @@ public static class ListRow
         {
             icon.Foreground = tint;
         }
-        Say(row, icon, name, detail, detailIsPath);
+        Say(row, icon, name, detail, detailIsPath, detailIsCode);
         return row;
     }
 
@@ -73,7 +74,7 @@ public static class ListRow
         return row;
     }
 
-    private static void Say(DockPanel row, Control lead, string name, string? detail, bool detailIsPath)
+    private static void Say(DockPanel row, Control lead, string name, string? detail, bool detailIsPath, bool detailIsCode = false)
     {
         DockPanel.SetDock(lead, Dock.Left);
         row.Children.Add(lead);
@@ -85,7 +86,7 @@ public static class ListRow
         row.Children.Add(new TextBlock
         {
             Text = detail,
-            Classes = { StyleClasses.Muted, StyleClasses.Caption },
+            Classes = { StyleClasses.Muted, detailIsCode ? StyleClasses.Code : StyleClasses.Caption },
             Margin = new Thickness(Gaps.Normal, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = detailIsPath ? TextTrimming.PrefixCharacterEllipsis : TextTrimming.CharacterEllipsis,

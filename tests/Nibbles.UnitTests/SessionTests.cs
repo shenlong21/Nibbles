@@ -1,6 +1,7 @@
 using Xunit;
 using Nibbles.Core.Files;
 using Nibbles.Core.State;
+using Nibbles.Core.Text;
 using Nibbles.Core.Theming;
 
 namespace Nibbles.UnitTests;
@@ -55,6 +56,25 @@ public sealed class SessionTests : IDisposable
         File.WriteAllText(old, "{\"Layout\":{\"Width\":900,\"SideShown\":true}}");
 
         Assert.Null(Session.Load(old).Layout.Moved);
+    }
+
+    [Fact]
+    public void BookmarksComeBackWithTheFolderAndAnOlderSessionHasNone()
+    {
+        string one = Rooted("work", "one"), file = Path.Combine(one, "a.md");
+        Session session = new();
+        session.Remember(one, new FolderState([], null, [new KeptBookmark(file, 4), new KeptBookmark(file, 9, 3)]));
+        session.Remember(Rooted("work", "two"), new FolderState([], null));
+        session.Save(File_);
+
+        Session back = Session.Load(File_);
+
+        Assert.Equal([new KeptBookmark(file, 4), new KeptBookmark(file, 9, 3)], back.For(one)!.Bookmarks);
+        Assert.Null(back.For(Rooted("work", "two"))!.Bookmarks);
+
+        string old = Path.Combine(folder, "old.json");
+        File.WriteAllText(old, "{\"Folders\":{\"K\":{\"Tabs\":[],\"Active\":null}}}");
+        Assert.Null(Session.Load(old).Folders["K"].Bookmarks);
     }
 
     [Fact]

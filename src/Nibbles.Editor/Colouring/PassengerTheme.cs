@@ -35,6 +35,7 @@ public static class PassengerTheme
         (TokenKeys.Editor_PopupBorder, BrushKeys.PopupBorder),
         (TokenKeys.Diff_Added, BrushKeys.DiffAdded),
         (TokenKeys.Diff_Deleted, BrushKeys.DiffRemoved),
+        (TokenKeys.Editor_Bookmark, BrushKeys.Bookmark),
         (TokenKeys.Vcs_Added, BrushKeys.GitAdded),
         (TokenKeys.Vcs_Modified, BrushKeys.GitModified),
         (TokenKeys.Vcs_Deleted, BrushKeys.GitDeleted),

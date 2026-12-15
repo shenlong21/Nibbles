@@ -238,6 +238,7 @@ public static class ThemeBuilder
         b[BrushKeys.GitModified] = Hue("blue").Legible([editor], Marks, dark);
         b[BrushKeys.GitDeleted] = muted.Mix(panel, 0.15).Legible([editor], Marks, dark);
         b[BrushKeys.GitConflict] = Hue("red").Legible([editor], Marks, dark);
+        b[BrushKeys.Bookmark] = Hue("yellow").Legible([editor], Marks, dark);
         foreach (string name in new[] { "red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink" })
         {
             b[$"File.{name}"] = Hue(name).Legible([panel], Marks, dark);

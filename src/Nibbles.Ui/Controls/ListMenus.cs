@@ -11,11 +11,17 @@ namespace Nibbles.Ui;
 public static class ListMenus
 {
     /// <summary>An item, greyed while it cannot run; with <paramref name="keys"/>, those keys shown at its end. The keys are
-    /// shown only: the window or the list hears them itself.</summary>
-    public static MenuItem Item(string header, Action run, string? keys = null, bool enabled = true)
+    /// shown only: the window or the list hears them itself. A greyed item says <paramref name="why"/> in its tip, shown while it
+    /// is greyed.</summary>
+    public static MenuItem Item(string header, Action run, string? keys = null, bool enabled = true, string? why = null)
     {
         MenuItem item = new() { Header = Words(header, keys), IsEnabled = enabled };
         AutomationProperties.SetName(item, header);
+        if (!enabled && why is not null)
+        {
+            Tips.Text(item, why);
+            ToolTip.SetShowOnDisabled(item, true);
+        }
         item.Click += (_, _) => run();
         return item;
     }
