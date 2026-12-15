@@ -57,6 +57,22 @@ public sealed class PanelTests
     });
 
     [Fact]
+    public Task The_stripe_parts_its_upper_and_lower_windows_with_a_rule() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        Stripe stripe = rig.Find<Stripe>()!;
+        Button lower = rig.Window.Tools.ButtonOf(ToolWindowIds.Bookmarks)!;
+        Border rule = stripe.GetVisualDescendants().OfType<Border>().Single(border => border.Height == Hairlines.Width && border.IsEffectivelyVisible);
+        Button upper = stripe.GetVisualDescendants().OfType<Button>().Where(button => rig.Of(button).Bottom <= rig.Of(rule).Top).MaxBy(button => rig.Of(button).Bottom)!;
+
+        // The rule is as wide as a button's icon, a wide step from the last upper button and from the first lower one.
+        Assert.Equal(Sizes.StripeRule, rule.Bounds.Width);
+        Assert.Equal(rig.Of(upper).Bottom + Gaps.Wide, rig.Of(rule).Top);
+        Assert.Equal(rig.Of(rule).Bottom + Gaps.Wide, rig.Of(lower).Top);
+        Assert.NotNull(rule.Background);
+    });
+
+    [Fact]
     public Task The_stripe_stands_clear_of_the_title_bar_and_marks_the_open_window() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "a\n");

@@ -55,8 +55,36 @@ internal sealed partial class MainWindow : IExplorerHost
 
     void IExplorerHost.Ignore(string path) => scm.Ignore(path);
 
+    /// <summary>Answers for the person where a dialog would ask for a name; a test gives another way to answer.</summary>
+    internal Func<string, string, Task<string?>>? NameAsker { get; set; }
+
+    /// <summary>Answers whether to delete; a test gives another way to answer.</summary>
+    internal Func<string, Task<bool>>? DeleteAnswer { get; set; }
+
+    /// <summary>Takes a file away; a test puts it nowhere near the Recycle Bin.</summary>
+    internal Action<string>? Remover { get; set; }
+
+    async Task<string?> IExplorerHost.AskNameAsync(string title, string current) =>
+        NameAsker is { } answer ? await answer(title, current) : await Dialogs.AskAsync(this, title, current);
+
+    void IExplorerHost.Remove(string path)
+    {
+        if (Remover is { } own)
+        {
+            own(path);
+        }
+        else
+        {
+            Trash.Remove(path);
+        }
+    }
+
     async Task<bool> IExplorerHost.ConfirmDeleteAsync(string name)
     {
+        if (DeleteAnswer is { } answer)
+        {
+            return await answer(name);
+        }
         if (!Trash.Keeps)
         {
             return await Dialogs.ConfirmAsync(this, "Delete", $"Delete {name}? It cannot be taken back.", "Delete");

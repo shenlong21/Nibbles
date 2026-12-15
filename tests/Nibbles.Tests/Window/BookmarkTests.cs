@@ -14,6 +14,7 @@ using Nibbles.App.Bookmarks;
 using Nibbles.App.Docking;
 using Nibbles.App.Explorer;
 using Nibbles.App.Shell;
+using Nibbles.Core.Files;
 using Nibbles.Core.Text;
 using Nibbles.Core.Theming;
 using Nibbles.Ui;
@@ -172,8 +173,7 @@ public sealed class BookmarkTests
 
         // A jump, which Back returns from.
         await rig.Press(PhysicalKey.ArrowLeft, RawInputModifiers.Alt);
-        await Headless.Pass(TimeSpan.FromMilliseconds(500));
-        Assert.Equal(("beta", 10), Here(rig));
+        await Headless.Until(() => Here(rig) == ("beta", 10), "Back to where the jump left from");
     });
 
     [Fact]
@@ -247,8 +247,11 @@ public sealed class BookmarkTests
         // Ctrl+0 is the zoom's, not a bookmark's.
         await GoToLine(rig, 1);
         await rig.Press(PhysicalKey.Digit0, Ctrl);
-        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        // Keys are handled in the order they come: once a later one has run, Ctrl+0 has had its turn.
+        await Chord(rig, PhysicalKey.K);
+        await Headless.Until(() => Marks(rig).Any(mark => mark.Line == 1), "a later key to have run");
         Assert.Equal(1, rig.Editor.CaretPosition.Line);
+        Assert.Null(Marks(rig).Single(mark => mark.Line == 1).Digit);
     });
 
     [Fact]
@@ -426,7 +429,14 @@ public sealed class BookmarkTests
         await Headless.Pass(TimeSpan.FromMilliseconds(200));
         rig.Shot("bookmarks-window-narrow");
 
-        // As it narrows the code gives way before the name and its line.
+        // As it narrows the code gives way before the place: the place (File.cs:5) stays whole, never cut to an ellipsis.
+        Assert.All(Items(rig), row =>
+        {
+            TextBlock place = row.GetVisualDescendants().OfType<TextBlock>().First(text => text.Classes.Contains(StyleClasses.Strong));
+            Size wanted = new(double.PositiveInfinity, double.PositiveInfinity);
+            place.Measure(wanted);
+            Assert.True(place.Bounds.Width >= place.DesiredSize.Width - 0.5, $"the place \"{place.Text}\" is cut");
+        });
         Assert.All(Items(rig), row => Assert.True(rig.Of(row.GetVisualDescendants().OfType<TextBlock>().First(text => text.Classes.Contains(StyleClasses.Muted))).Right <= rig.Of(row).Right));
     });
 
@@ -510,7 +520,7 @@ public sealed class BookmarkTests
     });
 
     [Fact]
-    public Task Rename_in_explorer_carries() => Headless.Run(async () =>
+    public Task Cut_and_paste_in_explorer_carries() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", Ten);
         Directory.CreateDirectory(rig.PathOf("sub"));
@@ -518,7 +528,7 @@ public sealed class BookmarkTests
         await GoToLine(rig, 4);
         await rig.Press(PhysicalKey.Digit2, CtrlShift);
 
-        // A move is a rename into another folder: the same code carries both.
+        // Cut and paste is the Explorer's move into another folder.
         await ChooseRow(rig, "a.txt");
         await rig.Press(PhysicalKey.X, Ctrl);
         await ChooseRow(rig, "sub");
@@ -529,20 +539,6 @@ public sealed class BookmarkTests
         Assert.Equal([(moved, 4, 2)], Marks(rig).Select(mark => (mark.Path, mark.Line, mark.Digit ?? -1)));
         // Its editor was opened again, showing them.
         await Headless.Until(() => Active(rig) == moved && rig.Editor.Decorations.Bookmarks.Count == 1, "the editor open again with its bookmark");
-    });
-
-    [Fact]
-    public Task Drag_move_carries() => Headless.Run(async () =>
-    {
-        // Dropping a row on a folder is the same move as cut and paste, through the Explorer's one Move.
-        using Rig rig = await Rig.Open("a.txt", Ten);
-        Directory.CreateDirectory(rig.PathOf("sub"));
-        await Headless.Until(() => Row(rig, "sub") is { Bounds.Height: > 0 }, "the tree");
-        await GoToLine(rig, 2);
-        await Chord(rig, PhysicalKey.K);
-        ((IExplorerHost)rig.Window).Moved(rig.PathOf("a.txt"), rig.PathOf(Path.Combine("sub", "a.txt")));
-
-        Assert.Equal([rig.PathOf(Path.Combine("sub", "a.txt"))], Marks(rig).Select(mark => mark.Path));
     });
 
     [Fact]
@@ -575,7 +571,25 @@ public sealed class BookmarkTests
     });
 
     [Fact]
-    public Task Delete_drops() => Headless.Run(async () =>
+    public Task Rename_in_explorer_carries() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", Ten);
+        await Headless.Until(() => Row(rig, "a.txt") is { Bounds.Height: > 0 }, "the tree");
+        await GoToLine(rig, 4);
+        await rig.Press(PhysicalKey.Digit2, CtrlShift);
+
+        // The Explorer's own Rename (F2), answered with a new name.
+        rig.Window.NameAsker = (_, _) => Task.FromResult<string?>("b.txt");
+        await ChooseRow(rig, "a.txt");
+        await rig.Press(PhysicalKey.F2);
+
+        string renamed = rig.PathOf("b.txt");
+        await Headless.Until(() => File.Exists(renamed) && !File.Exists(rig.PathOf("a.txt")), "the file to be renamed");
+        Assert.Equal([(renamed, 4, 2)], Marks(rig).Select(mark => (mark.Path, mark.Line, mark.Digit ?? -1)));
+    });
+
+    [Fact]
+    public Task Delete_in_explorer_drops() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", Ten);
         File.WriteAllText(rig.PathOf("b.txt"), "one\ntwo\n");
@@ -584,11 +598,38 @@ public sealed class BookmarkTests
         await Headless.Until(() => Active(rig) == rig.PathOf("b.txt"), "b.txt in front");
         await Chord(rig, PhysicalKey.K);
         Assert.Equal(2, Marks(rig).Count);
+        await Headless.Until(() => Row(rig, "a.txt") is { Bounds.Height: > 0 }, "the tree");
 
-        // What the Explorer tells the window once a file is deleted.
-        ((IExplorerHost)rig.Window).Removed(rig.PathOf("a.txt"));
+        // The Explorer's own Delete, confirmed, with the file really taken away but not to the Recycle Bin.
+        string? asked = null;
+        rig.Window.DeleteAnswer = name =>
+        {
+            asked = name;
+            return Task.FromResult(true);
+        };
+        rig.Window.Remover = File.Delete;
+        await ChooseRow(rig, "a.txt");
+        await rig.Press(PhysicalKey.Delete);
 
+        await Headless.Until(() => asked is not null, "the confirmation to be asked");
+        await Headless.Until(() => !File.Exists(rig.PathOf("a.txt")), "the file to be deleted");
+        Assert.Equal("a.txt", asked);
         Assert.Equal([rig.PathOf("b.txt")], Marks(rig).Select(mark => mark.Path));
+    });
+
+    [Fact]
+    public Task Delete_declined_keeps_the_bookmarks() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", Ten);
+        await Chord(rig, PhysicalKey.K);
+        await Headless.Until(() => Row(rig, "a.txt") is { Bounds.Height: > 0 }, "the tree");
+        rig.Window.DeleteAnswer = _ => Task.FromResult(false);
+        await ChooseRow(rig, "a.txt");
+        await rig.Press(PhysicalKey.Delete);
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+
+        Assert.True(File.Exists(rig.PathOf("a.txt")));
+        Assert.Single(Marks(rig));
     });
 
     [Fact]
@@ -683,7 +724,7 @@ public sealed class BookmarkTests
     {
         rig.Window.FolderPicker = () => Task.FromResult<string?>(folder);
         Commands(rig).First(action => action.Name == "Open Folder…").Run();
-        await Headless.Pass(TimeSpan.FromMilliseconds(300));
+        await Headless.Until(() => Paths.Same(((ITabsHost)rig.Window).Folder, folder), "the folder to open");
     }
 
     private static MenuItem? MenuItemOf(IEnumerable<object?> items, string name)
@@ -715,7 +756,7 @@ public sealed class BookmarkTests
         tree.SelectedItem = Row(rig, name)!.DataContext;
         await Headless.Pass(TimeSpan.FromMilliseconds(20));
         Row(rig, name)!.Focus();
-        await Headless.Pass(TimeSpan.FromMilliseconds(20));
+        await Headless.Until(() => Row(rig, name)!.IsKeyboardFocusWithin && ReferenceEquals(tree.SelectedItem, Row(rig, name)!.DataContext), $"{name} to be selected and focused");
     }
 
     /// <summary>How many pixels of the bookmark brush the gutter's strip has on a line (from zero) of the editor in front.</summary>

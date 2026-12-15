@@ -127,7 +127,12 @@ internal sealed class ToolHost
     /// <summary>Whether a place is in one of the sides.</summary>
     public static bool IsSide(ToolSpot spot) => SideSpots.Contains(spot);
 
-    private static bool IsBottomSpot(ToolSpot spot) => !IsSide(spot);
+    private static StripeGroup GroupOf(ToolSpot spot) => spot switch
+    {
+        ToolSpot.LeftTop or ToolSpot.RightTop => StripeGroup.Upper,
+        ToolSpot.LeftBottom or ToolSpot.RightBottom => StripeGroup.Lower,
+        _ => StripeGroup.Foot,
+    };
 
     private ToolPane PaneOf(ToolSpot spot) => spot switch
     {
@@ -223,7 +228,7 @@ internal sealed class ToolHost
         foreach (ToolWindow window in windows.OrderBy(window => spots[window] is ToolSpot.LeftBottom or ToolSpot.RightBottom))
         {
             bool atRight = spots[window] is ToolSpot.RightTop or ToolSpot.RightBottom or ToolSpot.BottomRight;
-            (atRight ? right : left).Stripe.Add(window, IsBottomSpot(spots[window]), () => Toggle(window.Id), named,
+            (atRight ? right : left).Stripe.Add(window, GroupOf(spots[window]), () => Toggle(window.Id), named,
                 at => ShowOptions(window, at, atPointer: true));
         }
         right.Stripe.IsVisible = !right.Stripe.Empty;

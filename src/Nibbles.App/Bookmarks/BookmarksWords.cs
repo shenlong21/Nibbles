@@ -36,9 +36,6 @@ internal static class BookmarksWords
     /// <summary>Why Go to Bookmark N cannot run.</summary>
     public static string NoNumbered(int digit) => $"no bookmark {digit}";
 
-    /// <summary>What the status bar says when a command's keys are pressed where it cannot run.</summary>
-    public static string Cannot(string command, string why) => $"{command}: {why}";
-
     /// <summary>A row's title: its digit (two spaces after it) if it has one, the file's name and the line, and the folder that
     /// tells it from a file of the same name.</summary>
     public static string Row(int? digit, string name, int line, string? apart)

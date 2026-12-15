@@ -31,7 +31,7 @@ internal sealed partial class MainWindow
             if ((!inShell || action.OverShell) && action.Matches(e))
             {
                 e.Handled = true;
-                action.Run();
+                RunByKeys(action);
                 return true;
             }
         }
@@ -67,8 +67,23 @@ internal sealed partial class MainWindow
         waiting = null;
         StatusBar.Said = waitingSaid;
         e.Handled = true;
-        started.FirstOrDefault(action => action.Follows(e))?.Run();
+        if (started.FirstOrDefault(action => action.Follows(e)) is { } follows)
+        {
+            RunByKeys(follows);
+        }
         return true;
+    }
+
+    /// <summary>Runs a command its keys were pressed for. Its keys run it whether or not the menu would grey it, except one that
+    /// says why it cannot (<see cref="AppAction.Why"/>): where it cannot run, the status bar says why.</summary>
+    private void RunByKeys(AppAction action)
+    {
+        if (action.Why is not null && !action.Can())
+        {
+            StatusBar.Said = ShellWords.CannotRun(action.Name, action.Why);
+            return;
+        }
+        action.Run();
     }
 
     /// <summary>A command's item in the menu: its keys at its end, greyed while it cannot run, ticked while it is on.</summary>
@@ -374,13 +389,13 @@ internal sealed partial class MainWindow
         public AppAction FindWindow { get; } = Showing(w, ToolWindowIds.Find);
 
         // Bookmarks: the numbered ones (digit 0 has no keys, as Ctrl+0 is Reset Zoom) are in the palette only.
-        public AppAction ToggleBookmark { get; } = Marking(w, BookmarksWords.Toggle, Shortcuts.ToggleBookmark, w.bookmarks.Toggle,
+        public AppAction ToggleBookmark { get; } = Marking(BookmarksWords.Toggle, Shortcuts.ToggleBookmark, w.bookmarks.Toggle,
             () => w.bookmarks.CanToggle, BookmarksWords.NeedsSavedFile);
 
-        public AppAction NextBookmark { get; } = Marking(w, BookmarksWords.Next, Shortcuts.NextBookmark, () => w.bookmarks.Step(1),
+        public AppAction NextBookmark { get; } = Marking(BookmarksWords.Next, Shortcuts.NextBookmark, () => w.bookmarks.Step(1),
             () => w.bookmarks.Any, BookmarksWords.NoBookmarks);
 
-        public AppAction PreviousBookmark { get; } = Marking(w, BookmarksWords.Previous, Shortcuts.PreviousBookmark, () => w.bookmarks.Step(-1),
+        public AppAction PreviousBookmark { get; } = Marking(BookmarksWords.Previous, Shortcuts.PreviousBookmark, () => w.bookmarks.Step(-1),
             () => w.bookmarks.Any, BookmarksWords.NoBookmarks);
 
         public AppAction ShowBookmarks { get; } = Showing(w, ToolWindowIds.Bookmarks, BookmarksWords.Show);
@@ -400,9 +415,9 @@ internal sealed partial class MainWindow
         /// <summary>Toggle Bookmark 0 to 9 and Go to Bookmark 0 to 9.</summary>
         public IReadOnlyList<AppAction> NumberedBookmarks { get; } = [.. Enumerable.Range(0, 10).SelectMany(digit => new[]
         {
-            Marking(w, BookmarksWords.ToggleNumbered(digit), ToggleNumberedKeys[digit], () => w.bookmarks.ToggleNumbered(digit),
+            Marking(BookmarksWords.ToggleNumbered(digit), ToggleNumberedKeys[digit], () => w.bookmarks.ToggleNumbered(digit),
                 () => w.bookmarks.CanToggle, BookmarksWords.NeedsSavedFile, paletteOnly: true),
-            Marking(w, BookmarksWords.GoToNumbered(digit), GoToNumberedKeys[digit], () => w.bookmarks.GoToNumbered(digit),
+            Marking(BookmarksWords.GoToNumbered(digit), GoToNumberedKeys[digit], () => w.bookmarks.GoToNumbered(digit),
                 () => w.bookmarks.Has(digit), BookmarksWords.NoNumbered(digit), paletteOnly: true),
         })];
 
@@ -567,25 +582,10 @@ internal sealed partial class MainWindow
             return new AppAction(name ?? window.Title, window.Keys, () => w.tools.Show(id)) { Palette = $"Show {window.Title}", OverShell = true };
         }
 
-        /// <summary>A command that can run only where <paramref name="can"/> holds; its keys run it anyway, and where it cannot
-        /// they say why in the status bar. The menu greys it with the reason as its tip, and the palette leaves it out.</summary>
-        private static AppAction Marking(MainWindow w, string name, string? keys, Action run, Func<bool> can, string why, bool paletteOnly = false) =>
-            new(name, keys, () =>
-            {
-                if (can())
-                {
-                    run();
-                }
-                else
-                {
-                    w.StatusBar.Said = BookmarksWords.Cannot(name, why);
-                }
-            })
-            {
-                Can = can,
-                Why = why,
-                PaletteOnly = paletteOnly,
-            };
+        /// <summary>A command that can run only where <paramref name="can"/> holds, and says <paramref name="why"/> where it cannot:
+        /// as a greyed menu item's tip, and in the status bar when its keys are pressed.</summary>
+        private static AppAction Marking(string name, string? keys, Action run, Func<bool> can, string why, bool paletteOnly = false) =>
+            new(name, keys, run) { Can = can, Why = why, PaletteOnly = paletteOnly };
 
         /// <summary>Every command, the palette's order.</summary>
         public IReadOnlyList<AppAction> All => all ??=
