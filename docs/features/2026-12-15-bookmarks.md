@@ -1,6 +1,6 @@
 # Bookmarks (the short list, 4)
 
-status: approved
+status: building
 branch: feature/bookmarks
 
 ## Asks
@@ -14,6 +14,7 @@ The owner's words, as said, dated. Only ever added to.
 - A2 (2026-12-15) On the questions: keys "Passenger's VS Code keys (Recommended)"; numbered "1–9 on keys, 0 in palette
   (Recommended)"; window "Left side, under Explorer (Recommended)"; untitled "Not offered (Recommended)".
 - A3 (2026-12-15) On the requirement: "Approve".
+- A4 (2026-12-15) On the design's D1 (a file deleted outside Nibbles): "Yes, keep them".
 
 ## What was compared
 
@@ -221,11 +222,37 @@ removes "bookmarks" from the Themes section's "Left out")
 **Open points**
 - D1 A file deleted outside Nibbles (another program, a branch switch) while the folder is open. Recommendation: keep
   its bookmarks until the folder is next opened and drop them then if the file is still gone. Going to one in the
-  meantime drops it and says so. This keeps them through a branch switch that brings the file back.
+  meantime drops it and says so. This keeps them through a branch switch that brings the file back. — answer: as
+  recommended (A4)
 
 ## Plan
 
-(main session: file-level steps, one group a worker, no file in two groups)
+Two groups, built one after the other (B stands on A). No file is in both.
+
+**Group A: the shared parts** (Core, Editor, Ui; unit tests)
+1. Core `Text/LineMarks.cs` (`LineMark`, `LineMarks<T>`), `Text/BookmarkList.cs` (`Bookmark`, `KeptBookmark`,
+   `BookmarkList`).
+2. Core `Files/Paths.cs`: `Within`, `Moved`. Core `Files/NamesApart.cs`.
+3. Core `State/Session.cs`: `FolderState.Bookmarks`.
+4. Core `Theming/BrushKeys.cs`, `Theming/ThemeBuilder.cs` (and `PassengerTheme`'s map to `TokenKeys.Editor_Bookmark`):
+   `BrushKeys.Bookmark`.
+5. `Nibbles.Editor/LineAnchors.cs`, `Nibbles.Editor/BookmarkColumn.cs`, `Nibbles.Editor/EditorTab.cs`
+   (`ShowBookmarks`, the column set in the gutter).
+6. Ui `IconKeys` + `Icons.axaml` (`Bookmark`); `ListRow.Content`'s code detail; `ListMenus.Item`'s `why`.
+7. Unit tests: `tests/Nibbles.UnitTests/BookmarkListTests.cs`, `NamesApartTests.cs`, and the new cases in the
+   existing `PathsTests` and `SessionTests`; `ThemeTests` for the brush.
+
+**Group B: the feature** (App; window tests; docs)
+1. `Docking/ToolWindow.cs`, `Docking/ToolHost.cs`: `Spot`.
+2. `Shell/ITabsHost.cs`, `Shell/TabsController.cs`: `Closed(EditorTab)`.
+3. `Explorer/ExplorerController.cs` (and its host interface): `Moved`, `Removed`; `TabsUnder` takes `Paths.Within`.
+4. `Bookmarks/BookmarksController.cs`, `IBookmarksHost.cs`, `BookmarksView.cs`, `BookmarksWords.cs`;
+   `Shell/MainWindow.Bookmarks.cs`.
+5. `Shell/MainWindow.ToolWindows.cs`, `Shell/MainWindow.Actions.cs` (`Entry` passing `Why`), `Ui/Shortcuts.cs`,
+   `Shell/MainWindow.Menu.cs`, `Shell/MainWindow.Session.cs` (keep and load).
+6. `tests/Nibbles.Tests/Window/BookmarkTests.cs`, `PanelTests` (the window), gutter-width tests and pictures that move.
+7. `docs/passenger-decisions.md` (the six differences; "bookmarks" out of "Left out"); `docs/STATUS.md`'s "Known to be
+   wrong" gets the two windows writing `session.json` over each other.
 
 ## Review
 
