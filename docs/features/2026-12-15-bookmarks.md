@@ -1,6 +1,6 @@
 # Bookmarks (the short list, 4)
 
-status: refining
+status: approved
 branch: feature/bookmarks
 
 ## Asks
@@ -13,6 +13,7 @@ The owner's words, as said, dated. Only ever added to.
   file's icon, `File.cs:5` and the line's code as far as the width allows".
 - A2 (2026-12-15) On the questions: keys "Passenger's VS Code keys (Recommended)"; numbered "1–9 on keys, 0 in palette
   (Recommended)"; window "Left side, under Explorer (Recommended)"; untitled "Not offered (Recommended)".
+- A3 (2026-12-15) On the requirement: "Approve".
 
 ## What was compared
 
@@ -42,7 +43,7 @@ fold to a level; Ctrl+K Ctrl+O, Ctrl+K Ctrl+Q. Ctrl+1 to 9, Ctrl+Shift+0 to 9 an
 
 ## Requirement
 
-Approved by the owner: not yet
+Approved by the owner: 2026-12-15 (A3)
 
 - [ ] R1 Toggle Bookmark sets a bookmark on the caret's line, or removes the one there, from the menu, the palette and
   its key. In an untitled file it is greyed, saying it needs a saved file. (A1, A2)
