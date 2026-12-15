@@ -84,7 +84,144 @@ Approved by the owner: 2026-12-15 (A3)
 
 ## Design
 
-(architect)
+Every R item can be met as written; no ask is missing from the Requirement. One point is left to the owner (D1, at the end).
+
+**How it works, as seen.** Ctrl+K Ctrl+K on a saved file's line puts a ribbon left of its number (a digit in its place
+for a numbered one), and the same mark on the error stripe; again, it goes. The marks ride their lines as text is
+typed above. Ctrl+K Ctrl+N and Ctrl+K Ctrl+P step through every bookmark of the folder, opening files, and Back returns
+from each step. Ctrl+Shift+1 to 9 set a digit and Ctrl+1 to 9 go to it; 0 is in the palette only. The Bookmarks window
+(Ctrl+K Ctrl+W, Navigate > Bookmarks > Show Bookmarks) stands at the left, bottom: rows in the order set, the file's icon,
+`3  name.txt:12` (`name.txt:12 (src)` where two files share a name), then the line's code, muted and cut first.
+
+**Shared parts, made or extended first**
+- Core `Text/` (beside `PlaceHistory`; no Avalonia, no Passenger text):
+  - `LineMarks<T> where T : LineMark`. Marks on files' lines in the order made, as Passenger's `AnchoredMarks`, without
+    the anchors: `In(path)`, `Carried(path, (mark, line)…)` (lines an edit carried them to; two on one line become one,
+    `Keeps(a, b)` choosing), `Move(from, to)` for a file or a folder, `Drop(path)` for a file or a folder, `Changed(path)`.
+    The next kind of line mark (a pinned value, a breakpoint) is another `T`.
+  - `Bookmark : LineMark` (with `Digit`) and `BookmarkList : LineMarks<Bookmark>`: `Toggle`, `ToggleNumbered` (taking the
+    digit from the line that had it; on its own line, removing it), `Numbered(digit)`, `Next(path, line, step)` in
+    `Paths.Comparer` and line order, wrapping round, `Keeps` the numbered one, `Kept` and `Restore(kept, exists)`. The
+    App's folder is `Bookmarks/`, so no Core type is named `Bookmarks`.
+- Core `Files/`: `Paths.Within(path, folder)` and `Paths.Moved(path, from, to)` (`ExplorerController.TabsUnder` does
+  this by hand today and takes them up), and `NamesApart.Of(paths, folder)`: the shortest folder that tells two files of
+  one name apart. Editor tabs that share a name can take it later.
+- Core `State/Session.cs`: `FolderState` gains `IReadOnlyList<KeptBookmark>? Bookmarks` (path, line, digit), null in
+  an older session. Bookmarks are kept where the folder's tabs are, and written at the same moments.
+- `Nibbles.Editor`:
+  - `LineAnchors<T>`. Passenger's `AnchoredLine` for many lines of one open `TextDocument`: an anchor at each line's
+    start, put back to the start after an edit; `Set((key, line)…)`, `Follow()` gives the keys whose lines moved.
+    It knows nothing of bookmarks.
+  - `BookmarkColumn`. Passenger's, beside `ChangeColumn`: a fixed strip left of the `Gutter`
+    (`SetGutterColumns([bookmarks, gutter], [Changes])`) that draws a ribbon, or the digit with `frame.Label`, from
+    `Editor.Decorations.BookmarksByLine` and `BookmarkMnemonics`, with `BrushKeys.Bookmark`. It passes every press. Its
+    drawn sizes are marked `// design-rule: drawn`.
+  - `EditorTab.ShowBookmarks(lines, digits)` sets the decorations, which the stripe already draws.
+- Core `Theming`: `BrushKeys.Bookmark`, made in `ThemeBuilder` (a hue legible on the gutter, as `Run`), and mapped to
+  `TokenKeys.Editor_Bookmark` in `PassengerTheme` for the stripe. Ui: `IconKeys.Bookmark` with its glyph in
+  `Icons.axaml` (Passenger's).
+- Ui `ListRow.Content`: its detail can be code (the `code` class, muted, cut at its end), as `detailIsPath` is for a
+  path. The row is then the shared row (rule 5 of `side-panels.md`) and needs no new row kind.
+- Ui `ListMenus.Item` takes a `why`: a greyed item's tip (`Tips.Text`, shown while disabled). `MainWindow.Entry` passes
+  `AppAction.Why`, so every greyed command in a menu says why, not only these.
+- App `Docking/ToolWindow`: `Spot` (a `ToolSpot`, the window's home when no theme or move says otherwise), which
+  `ToolHost.SpotOf` reads before `Place`'s default. Bookmarks is the first window whose home is `LeftBottom`.
+- App `Shell/ITabsHost.Closed(EditorTab)`, called from `TabsController.Remove` and `Clear`: what watches a tab can let
+  it go. Bookmarks is its first user.
+
+**The feature**: folder `src/Nibbles.App/Bookmarks/`, namespace `Nibbles.App.Bookmarks`.
+- `BookmarksController(IBookmarksHost, BookmarksView)` owns the folder's `BookmarkList`. `Watch(tab)` (from
+  `ITabsHost.Opened`, saved files only) makes a `LineAnchors<Bookmark>` over its document; on `Document.Changed`, it
+  calls `Carried`. `Unwatch(tab)` is called from `Closed`. On the list's `Changed(path)` it anchors again, calls
+  `ShowBookmarks` on that path's tabs and refreshes the view. It also does `Toggle`, `ToggleNumbered(d)`, `Step(±1)`,
+  `GoTo(d)`, `Load(kept)` and `Kept`, and `Moved(from, to)` and `Removed(path)`. A bookmark whose file is gone when it
+  is gone to is dropped, and the status bar says so.
+- `IBookmarksHost` (implemented in `Shell/MainWindow.Bookmarks.cs`): `ActiveEditor`, `OpenEditors`, `Folder`,
+  `GoTo(Place)` (done as `navigation.Jump`, so Back returns), `Say(text)`.
+- `BookmarksView : PanelView`: a `rows` list, each row `ListRow.Content` (the `FileLook` icon; the digit, two spaces
+  and `name:line`, with `NamesApart` where needed; the code as detail; the whole path as tip). `ListKeys` does Enter and
+  double-click to go, and Delete to remove; `ListMenus` gives Go to and Remove Bookmark. An `EmptyState` says
+  "Bookmarks you set show here" and offers Toggle Bookmark. A line's code comes from the open tab's text, else is read
+  from the file once and kept until the file changes. A file `LargeText` would not show whole gets no code.
+- `BookmarksWords.cs`: every word (titles, the reasons, the empty state's line, the status bar's).
+- Declared once in `MainWindow.ToolWindows.cs`: `ToolWindow(ToolWindowIds.Bookmarks = "bookmarks", "Bookmarks",
+  IconKeys.Bookmark, ToolPlace.Side) { Spot = LeftBottom, Keys = Shortcuts.ShowBookmarks }`. A theme's layout naming
+  `bookmarks` (Passenger's name) now places it.
+- `MainWindow.Actions.cs`: `ToggleBookmark` (`Can`: a saved file in front; `Why`: needs a saved file), `NextBookmark`
+  and `PreviousBookmark` (`Can`: any; `Why`: no bookmarks), `ShowBookmarks` ("Show Bookmarks"), and twenty
+  numbered ones, `PaletteOnly`: Toggle Bookmark 0–9 and Go to Bookmark 0–9 (`Why`: no bookmark N). Keys always run
+  them, as every command's do. One that cannot run says its `Why` in the status bar.
+- `Shortcuts.cs`: `ToggleBookmark` "Ctrl+K Ctrl+K", `NextBookmark` "Ctrl+K Ctrl+N", `PreviousBookmark` "Ctrl+K Ctrl+P",
+  `ShowBookmarks` "Ctrl+K Ctrl+W", and `ToggleBookmark1`…`9` "Ctrl+Shift+N", `GoToBookmark1`…`9` "Ctrl+N". These are
+  constants, not an array: `EditorKeyTests` reads each field's constant. Digit 0 has no keys.
+- `MainWindow.Menu.cs`: Navigate gets a `Bookmarks` submenu (Toggle, Next, Previous, a separator, then Show Bookmarks),
+  after Last Edit Location.
+- Kept per folder: `RememberSession` writes `bookmarks.Kept` into `FolderState`. `Restore` (whether or not tabs come
+  back) and `OpenFolderAt` call `Load` for the folder, which first clears the last folder's bookmarks and drops those whose
+  file is gone. Lines past a file's end are put on its last line as it opens.
+- Rename, move and delete: `ExplorerController` raises `Moved(from, to)` after the disk move and before it opens the
+  tabs again, and `Removed(path)` after `Trash.Remove`. The window passes both to the controller. Nothing else in Nibbles
+  moves or deletes a user's file.
+
+**R item → proof** (window tests in `tests/Nibbles.Tests/Window/BookmarkTests.cs`, unit tests in
+`tests/Nibbles.UnitTests/BookmarkListTests.cs` unless named)
+- R1: `Toggle_sets_and_removes_from_keys_menu_and_palette`; `Toggle_is_greyed_in_an_untitled_file_saying_why` (the
+  menu item disabled with its tip, the palette leaving it out, the key saying it in the status bar). Unit:
+  `Toggle_adds_then_removes`.
+- R2: `Gutter_shows_a_ribbon_and_a_digit` (the decorations, and the column's strip drawing the bookmark brush at that
+  line), with `Rig.Shot("bookmarks-gutter")` set beside a picture of Passenger's gutter. `ThemeTests` holds
+  `BrushKeys.Bookmark` in every palette.
+- R3: `Bookmark_rides_its_line_as_lines_are_typed_pasted_and_deleted_above`;
+  `Two_brought_onto_one_line_become_one_keeping_the_numbered`. Unit: `Carried_merges_keeping_the_numbered`.
+- R4: `Next_and_previous_go_through_files_in_order_and_wrap` (opens the file; Back returns);
+  `Next_is_greyed_with_none_saying_why`. Unit: `Next_orders_by_path_then_line_and_wraps`, `Next_from_no_file`.
+- R5: `Ctrl_Shift_digit_toggles_and_takes_the_digit`, `Ctrl_digit_goes_to_it`, `Ctrl_0_stays_zoom_reset`,
+  `Bookmark_0_from_the_palette`, `Go_to_a_digit_with_none_is_greyed_saying_why`. Unit: `ToggleNumbered_*` (takes,
+  removes on its line, numbers a plain one).
+- R6: `Window_stands_left_bottom_under_the_explorer_stripe`; `Rows_in_order_set_with_icon_place_and_code`;
+  `Same_names_are_told_apart_by_folder`; `Enter_and_double_click_go`; `Delete_and_the_menu_remove`;
+  `Empty_offers_toggle`. Two pictures, wide and narrow, show the code giving way first (`Rig.Shot("bookmarks-window")`,
+  beside Passenger's). `PanelTests` adds the window (row height, icon alignment). Unit (`NamesApartTests`).
+- R7: `Kept_per_folder_and_back_on_carried_lines` (A, then B, then A again); `Rename_in_explorer_carries`,
+  `Drag_move_carries`, `Folder_rename_carries`, `Delete_drops`. Unit: `Move_file_and_folder`,
+  `Drop_file_and_folder`, `Restore_drops_missing_and_keeps_a_taken_digit`, `PathsTests` (`Within`, `Moved`, case as
+  the system has it), `SessionTests` (a session with bookmarks round-trips; an older one reads none).
+- R8: `Navigate_bookmarks_submenu_holds_four_with_their_keys`; `Ctrl_K_chords_run_them`.
+- R9: the above, and `dotnet test Nibbles.slnx`. Rule tests that take the feature without change: `MenuRulesTests`
+  (numbered ones palette-only, no shared keys), `EditorKeyTests` (the editor holds none of the new keys),
+  `KeyRulesTests` (`IconKeys.Bookmark`, `BrushKeys.Bookmark`, no literals), `DesignRulesTests` (the column's drawn
+  constants, the row by the shared style), `ToolWindowRulesTests`, `LayeringTests` (the Core part takes no Avalonia or
+  Passenger text). No new rule test is needed: each fault of a kind that could come again (a key the editor holds, a
+  command in no menu, a literal key) already has its rule.
+
+**Where Nibbles goes another way than Passenger** (the worker writes these in `docs/passenger-decisions.md`, and
+removes "bookmarks" from the Themes section's "Left out")
+- The store is split. Its logic is in Core and the anchors are in `Nibbles.Editor`, because Core may not take Passenger's
+  `TextDocument`. Passenger keeps both in the App.
+- Bookmarks are kept in `session.json`'s `FolderState`, not a `bookmarks.json` per folder. Nibbles has no per-folder
+  state folder, and the tabs are kept there.
+- Two files of one name are told apart by a folder, not a project. Nibbles has no projects.
+- Ctrl+Shift+5 has keys, because nothing here takes it. Digit 0 has none, because of Zoom Reset. There is no Alt+2 or
+  Ctrl+` for the window, and no plain-K second key (`AppAction` holds one chord).
+- A closed file's row shows its code, read from disk. Passenger's shows none.
+- A file deleted in Nibbles loses its bookmarks, and so does one gone when its folder opens.
+
+**Risks**
+- The bookmark strip is always there, as Passenger's, so the code stands a strip further right in every editor. Pictures
+  and tests that measure the gutter's width or the text's left edge (`EditorTests`, `PanelTests`, shots) are expected to
+  change and are checked again.
+- `Session` keeps the last 30 folders. A folder left longer ago loses its bookmarks with its tabs.
+- Two windows each write the whole `session.json`. That is already so for tabs. A window can write a folder's stale state
+  over the other's, and losing bookmarks that way costs more than losing tabs. This is not fixed here; it is a fault for
+  STATUS.
+- Ctrl+Shift+digit is read by `Key.D1` to `D9`. On a layout whose digits need Shift (AZERTY), these keys may not arrive
+  as written. The palette always reaches them. This is noted, not tested.
+- Undo does not bring back bookmarks merged by an edit, as in Passenger.
+
+**Open points**
+- D1 A file deleted outside Nibbles (another program, a branch switch) while the folder is open. Recommendation: keep
+  its bookmarks until the folder is next opened and drop them then if the file is still gone. Going to one in the
+  meantime drops it and says so. This keeps them through a branch switch that brings the file back.
 
 ## Plan
 
