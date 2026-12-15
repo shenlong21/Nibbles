@@ -11,6 +11,8 @@ The owner's words, as said, dated. Only ever added to.
   lists them: "Bookmarks: toggle, numbered 0–9, next and previous, a window listing them" (Finding your way), "Bookmarks"
   (Panels), "4. Bookmarks." (the short list), and from Passenger since 10 December: "Bookmarks window: a row is the
   file's icon, `File.cs:5` and the line's code as far as the width allows".
+- A2 (2026-12-15) On the questions: keys "Passenger's VS Code keys (Recommended)"; numbered "1–9 on keys, 0 in palette
+  (Recommended)"; window "Left side, under Explorer (Recommended)"; untitled "Not offered (Recommended)".
 
 ## What was compared
 
@@ -43,7 +45,7 @@ fold to a level; Ctrl+K Ctrl+O, Ctrl+K Ctrl+Q. Ctrl+1 to 9, Ctrl+Shift+0 to 9 an
 Approved by the owner: not yet
 
 - [ ] R1 Toggle Bookmark sets a bookmark on the caret's line, or removes the one there, from the menu, the palette and
-  its key. (A1)
+  its key. In an untitled file it is greyed, saying it needs a saved file. (A1, A2)
 - [ ] R2 A bookmarked line shows a mark in the gutter left of the line numbers, drawn from the theme's brushes; a
   numbered one shows its digit. (A1)
 - [ ] R3 A bookmark moves with its line as text is typed, pasted or deleted above it; two brought onto one line become
@@ -52,8 +54,10 @@ Approved by the owner: not yet
   file, and wrap round past the last; with none they are greyed and say why. (A1)
 - [ ] R5 Toggle Bookmark 0 to 9 set that digit's bookmark on the caret's line (taking the digit from the line that had
   it), or remove it on its own line; Go to Bookmark 0 to 9 open its file at its line, greyed and saying why when that
-  digit has none. (A1)
-- [ ] R6 A Bookmarks tool window, declared once in `MainWindow.ToolWindows.cs` and built as `docs/side-panels.md` says:
+  digit has none. Keys for 1 to 9: Ctrl+Shift+digit toggles, Ctrl+digit goes; 0 from the palette only, Ctrl+0 staying
+  Zoom Reset. (A1, A2)
+- [ ] R6 A Bookmarks side window at the left, under the Explorer's stripe (A2), declared once in
+  `MainWindow.ToolWindows.cs` and built as `docs/side-panels.md` says:
   one row a bookmark in the order set, each the file's icon, `name:line` (a numbered one's digit before it, a folder told
   apart where two files share a name), then the line's code, muted and cut first as it narrows. Enter or a double-click
   goes there; Delete and the row's menu remove it. Empty, an `EmptyState` saying what shows there, offering Toggle
@@ -61,20 +65,21 @@ Approved by the owner: not yet
 - [ ] R7 Bookmarks are kept per folder and come back when the folder is opened again, on the lines they were carried
   to; a file renamed or moved in Nibbles keeps its bookmarks; a file deleted loses them. (A1)
 - [ ] R8 A Bookmarks submenu in the Navigate menu holds Toggle, Next, Previous and Show Bookmarks; each
-  command is one `AppAction`, its keys named once in `Shortcuts.cs`. (A1)
+  command is one `AppAction`, its keys named once in `Shortcuts.cs`: Ctrl+K Ctrl+K toggle, Ctrl+K Ctrl+N next, Ctrl+K
+  Ctrl+P previous, Ctrl+K Ctrl+W the window. (A1, A2)
 - [ ] R9 A window test per item above, a picture of the gutter and of the window beside Passenger's, and the rule tests
   passing. (A1)
 
 ## Questions
 
 - Q1 Keys — recommendation: Passenger's VS Code keymap: Ctrl+K Ctrl+K toggle, Ctrl+K Ctrl+N and Ctrl+K Ctrl+P next and
-  previous, Ctrl+K Ctrl+W the window — answer:
+  previous, Ctrl+K Ctrl+W the window — answer: as recommended (A2)
 - Q2 Numbered bookmarks' keys, as Ctrl+0 is Zoom Reset here — recommendation: Ctrl+Shift+digit toggles and Ctrl+digit
-  goes, for 1 to 9; digit 0 only from the palette, so Ctrl+0 stays Zoom Reset — answer:
+  goes, for 1 to 9; digit 0 only from the palette, so Ctrl+0 stays Zoom Reset — answer: as recommended (A2)
 - Q3 Where the Bookmarks window stands — recommendation: a side window at the left, under the Explorer's stripe, as
-  Passenger's (LeftBottom) — answer:
+  Passenger's (LeftBottom) — answer: as recommended (A2)
 - Q4 A bookmark in an untitled file — recommendation: not offered (greyed, saying it needs a saved file), as Passenger
-  needs a file's path; an untitled file has no place to come back to after it closes — answer:
+  needs a file's path; an untitled file has no place to come back to after it closes — answer: as recommended (A2)
 
 ## Design
 
