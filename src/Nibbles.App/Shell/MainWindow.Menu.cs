@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Nibbles.App.Bookmarks;
 using Nibbles.App.Preferences;
 using static Nibbles.Ui.ListMenus;
 
@@ -51,7 +52,9 @@ internal sealed partial class MainWindow
             null,
             Entry(a.CommandPalette), Entry(a.MarkdownPreview)));
         menu.Items.Add(Sub("Navigate",
-            Entry(a.Back), Entry(a.Forward), Entry(a.LastEdit), null,
+            Entry(a.Back), Entry(a.Forward), Entry(a.LastEdit),
+            Sub(BookmarksWords.Title, Entry(a.ToggleBookmark), Entry(a.NextBookmark), Entry(a.PreviousBookmark), null, Entry(a.ShowBookmarks)),
+            null,
             Entry(a.GoToSymbol), Entry(a.FindUsages),
             Entry(a.GoToFile), Entry(a.GoToLine), Entry(a.MatchBracket),
             null,

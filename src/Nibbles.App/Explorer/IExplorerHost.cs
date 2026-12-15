@@ -38,6 +38,13 @@ internal interface IExplorerHost
     /// <summary>Closes an editor tab without asking: its file has moved or gone.</summary>
     void CloseEditor(EditorTab tab);
 
+    /// <summary>A file or folder was moved or renamed on the disk (before its editors are opened again), so what is kept
+    /// by its path can follow it.</summary>
+    void Moved(string from, string to);
+
+    /// <summary>A file or folder was deleted by the Explorer, so what is kept by its path lets it go.</summary>
+    void Removed(string path);
+
     /// <summary>Whether the editors may be left: each saved, or the person agreed to leave what could not be.</summary>
     bool CanLeave();
 

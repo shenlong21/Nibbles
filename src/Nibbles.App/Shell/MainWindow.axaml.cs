@@ -23,6 +23,7 @@ using Nibbles.App.Structure;
 using Nibbles.App.FindInFiles;
 using Nibbles.App.Navigation;
 
+using Nibbles.App.Bookmarks;
 using Nibbles.App.Explorer;
 using Nibbles.App.Problems;
 using Nibbles.Core.Files;
@@ -72,6 +73,7 @@ internal sealed partial class MainWindow : Window
         history = new HistoryController(this, historyView, settings);
         structure = new StructureController(this, structureView);
         explorer = new ExplorerController(this, explorerView);
+        bookmarks = new BookmarksController(this, bookmarksView);
         languageServers = new LanguageServersController(this, Notice);
         // A password does not outlive the window that put it on the clipboard.
         Closed += (_, _) => connections.ClearCopiedSecret();
@@ -407,9 +409,11 @@ internal sealed partial class MainWindow : Window
         }
         tabBar.Clear();
         OpenFolder(path);
+        LoadBookmarks();
+        // The folder's tabs are read before anything shown writes its (empty) state over them.
+        RestoreTabs();
         restoring = false;
         ShowActive();
-        RestoreTabs();
     }
 
     private async void OnOpenFile(object? sender, RoutedEventArgs e)

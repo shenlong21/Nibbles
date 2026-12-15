@@ -26,7 +26,7 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
   of two Explorer rows; Go to Line as a popup taking `:column`; Last Edit Location, next and previous usage, method up and
   down, Find in Selection, the word at the caret; two-key keys (Open Folder is now Ctrl+K Ctrl+O). Left: the palette can
   run the wrong command when Enter follows the letters at once (older than this; a fix of its own).
-- **Bookmarks** (the short list, 4): refining, its requirement and four questions with the owner
+- **Bookmarks** (the short list, 4): built (both groups); awaiting review
   ([ledger](features/2026-12-15-bookmarks.md)). `passenger-features.md` was refreshed against Passenger `c0791cbc3`
   (0.5.5) on 2026-12-15, with a table of what Passenger brought since 10 December.
 - **Next:** the short list's items 5 to 7 (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
@@ -67,6 +67,8 @@ The owner's order (2026-12-10): the release, then the differences from Passenger
 - A huge one-line file still takes about 560 MB.
 - Source Control writes a folder two ways on Windows (`src\deep` and `src/deep`).
 - `crash.log` keeps an exception whole: a secret in its message is not masked.
+- Two windows each write the whole `session.json`: one can write a folder's stale state over the other's and lose its bookmarks
+  (and tabs). Not fixed with Bookmarks.
 - Contrast and colour choices are not settled; Dracula has no light variant of its own.
 
 ## Later

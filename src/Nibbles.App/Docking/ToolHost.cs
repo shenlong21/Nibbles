@@ -122,7 +122,7 @@ internal sealed class ToolHost
     /// <summary>Where a window stands: the person's move, else where the theme puts it, else the left side's top or the bottom
     /// panel's left, by the kind of its view.</summary>
     private ToolSpot SpotOf(ToolWindow window) =>
-        arrangement.Spot(window.Id, theme, window.Place == ToolPlace.Side ? ToolSpot.LeftTop : ToolSpot.BottomLeft);
+        arrangement.Spot(window.Id, theme, window.Spot ?? (window.Place == ToolPlace.Side ? ToolSpot.LeftTop : ToolSpot.BottomLeft));
 
     /// <summary>Whether a place is in one of the sides.</summary>
     public static bool IsSide(ToolSpot spot) => SideSpots.Contains(spot);

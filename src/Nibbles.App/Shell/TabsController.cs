@@ -332,6 +332,10 @@ internal sealed class TabsController
         bool shown = strip.SelectedItem == tab;
         tabs.Remove(tab);
         recent.Remove(tab);
+        if (tab is EditorTab left)
+        {
+            host.Closed(left);
+        }
         if (shown && tabs.Count > 0)
         {
             strip.SelectedIndex = Math.Min(index, tabs.Count - 1);
@@ -348,6 +352,10 @@ internal sealed class TabsController
         foreach (ITab tab in tabs.ToList())
         {
             tabs.Remove(tab);
+            if (tab is EditorTab left)
+            {
+                host.Closed(left);
+            }
         }
         closed.Clear();
         recent.Clear();

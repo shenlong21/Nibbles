@@ -164,7 +164,7 @@ runs; a copy that is not installed only says a newer one is out. Different:
 - **A layout's places hold while its theme does, and the person's moves stand over every theme** (2026-12-10, as
   Passenger): a window moved with Move to stays where it was put when another theme is chosen and at the next start, until
   Reset Layout. Open windows and sizes are taken once, as the theme is chosen.
-- **Left out:** the windows Nibbles does not have (build, run, debug, tests, bookmarks), `closedWindows` (our windows
+- **Left out:** the windows Nibbles does not have (build, run, debug, tests), `closedWindows` (our windows
   have no close apart from hiding), a picture's `tint` (none of the built-in themes uses one), and Reef, which is a colour
   scheme for code and not a theme of the window.
 
@@ -232,6 +232,19 @@ Folds, lines, tabs, Git, Go to Line and moving around are Passenger's commands i
 7. **The fold kinds are asked for when a fold command runs**; Passenger's parser marks them as it reads the file.
 8. **Open Folder is Ctrl+K Ctrl+O**, VS Code's, and the window hears two-key keys (the status bar says it waits for the
    second; Escape or any other key ends the wait). Nibbles' editor leaves Ctrl+K chords to the window.
+
+## Bookmarks (2026-12-15, `docs/features/2026-12-15-bookmarks.md`)
+
+1. **The store is split.** Its logic is in Core (`LineMarks<T>`, `BookmarkList`) and the anchors that carry a line with its text
+   are in `Nibbles.Editor` (`LineAnchors<T>`), because Core may not take Passenger's `TextDocument`. Passenger keeps both in the App.
+2. **Bookmarks are kept in `session.json`'s `FolderState`**, not a `bookmarks.json` per folder: Nibbles has no per-folder state
+   folder, and the folder's tabs are kept there.
+3. **Two files of one name are told apart by a folder** (`NamesApart`), not a project: Nibbles has no projects.
+4. **Keys:** Ctrl+Shift+5 has keys, because nothing here takes it; digit 0 has none (Ctrl+0 is Reset Zoom), so it is in the
+   palette only. There is no Alt+2 or Ctrl+` for the window, and no plain-K second key (an `AppAction` holds one chord).
+5. **A closed file's row shows its code**, read from disk once and kept until the file changes; Passenger's shows none.
+6. **A file deleted in Nibbles loses its bookmarks**, and so does one gone when its folder opens; one deleted outside while the
+   folder is open keeps them until then (going to one drops it and says so in the status bar).
 
 ## Proposed order
 

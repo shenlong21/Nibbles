@@ -14,6 +14,10 @@ public sealed class KeyWordsTests
     [InlineData("Shift+Alt+F", Key.F, KeyModifiers.Shift | KeyModifiers.Alt)]
     [InlineData("Ctrl+PageDown", Key.PageDown, KeyModifiers.Control)]
     [InlineData("F12", Key.F12, KeyModifiers.None)]
+    [InlineData("Ctrl+6", Key.D6, KeyModifiers.Control)]
+    [InlineData("Ctrl+7", Key.D7, KeyModifiers.Control)]
+    [InlineData("Ctrl+8", Key.D8, KeyModifiers.Control)]
+    [InlineData("Ctrl+Shift+9", Key.D9, KeyModifiers.Control | KeyModifiers.Shift)]
     public void The_shortcuts_words_name_their_keys(string keys, Key key, KeyModifiers modifiers)
     {
         KeyGesture gesture = KeyWords.Gesture(keys);

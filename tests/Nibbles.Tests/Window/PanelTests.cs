@@ -117,6 +117,27 @@ public sealed class PanelTests
     });
 
     [Fact]
+    public Task Bookmark_rows_are_as_high_as_the_trees_and_start_where_their_icons_do() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\ntwo\n");
+        await Headless.Until(() => Rows(rig).Count == 1, "the file to be listed");
+        double start = rig.Of(Rows(rig)[0].GetVisualDescendants().OfType<PathIcon>()
+            .First(icon => icon.Bounds.Width == Sizes.Icon && icon.IsEffectivelyVisible)).X;
+
+        await rig.Press(PhysicalKey.K, RawInputModifiers.Control);
+        await rig.Press(PhysicalKey.K, RawInputModifiers.Control);
+        await rig.Press(PhysicalKey.K, RawInputModifiers.Control);
+        await rig.Press(PhysicalKey.W, RawInputModifiers.Control);
+        await Headless.Until(() => Row(rig.Find<Nibbles.App.Bookmarks.BookmarksView>()) is { Bounds.Height: > 0 }, "the bookmark to be listed");
+
+        ListBoxItem row = Row(rig.Find<Nibbles.App.Bookmarks.BookmarksView>())!;
+        Control lead = row.GetVisualDescendants().OfType<DockPanel>().First().Children.OfType<Control>().First(child => child is PathIcon or Border);
+        Assert.Equal(Sizes.Row, row.Bounds.Height);
+        Assert.Equal(start, rig.Of(lead).X);
+        Assert.Contains(StyleClasses.Rows, row.FindAncestorOfType<ListBox>()!.Classes);
+    });
+
+    [Fact]
     public Task Problems_and_the_terminal_share_one_bar() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("bad.json", "{ \n  \"a\" 1\n}\n");

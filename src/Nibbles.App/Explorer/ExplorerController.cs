@@ -354,6 +354,7 @@ internal sealed class ExplorerController
         {
             File.Move(from, to);
         }
+        host.Moved(from, to);
         string? active = host.ActiveEditor?.Path;
         foreach (EditorTab tab in moved)
         {
@@ -468,13 +469,12 @@ internal sealed class ExplorerController
                 tab.Save();
             }
             Trash.Remove(node.Path);
+            host.Removed(node.Path);
             gone.ForEach(host.CloseEditor);
         });
     }
 
-    private List<EditorTab> TabsUnder(string path) => [.. host.OpenTabs.OfType<EditorTab>().Where(tab =>
-        string.Equals(tab.Path, path, Paths.Comparison)
-        || tab.Path.StartsWith(path + Path.DirectorySeparatorChar, Paths.Comparison))];
+    private List<EditorTab> TabsUnder(string path) => [.. host.OpenTabs.OfType<EditorTab>().Where(tab => Paths.Within(tab.Path, path))];
 
     private static string NewPath(string parent, string name)
     {

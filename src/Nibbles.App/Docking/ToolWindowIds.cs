@@ -10,6 +10,7 @@ internal static class ToolWindowIds
     public const string Structure = "structure";
     public const string History = "history";
     public const string Find = "find";
+    public const string Bookmarks = "bookmarks";
     public const string Problems = "problems";
     public const string Terminal = "terminal";
 }

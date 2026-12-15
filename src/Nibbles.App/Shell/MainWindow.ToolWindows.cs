@@ -1,3 +1,4 @@
+using Nibbles.App.Bookmarks;
 using Nibbles.App.Connections;
 using Nibbles.App.Docking;
 using Nibbles.App.Explorer;
@@ -20,6 +21,7 @@ internal sealed partial class MainWindow
     private readonly StructureView structureView = new();
     private readonly HistoryView historyView = new();
     private readonly ResultsView resultsView = new();
+    private readonly BookmarksView bookmarksView = new();
     private ToolHost tools = null!;
 
     /// <summary>The window's tool windows, for the tests that look at where they stand and how they are laid.</summary>
@@ -62,6 +64,14 @@ internal sealed partial class MainWindow
         {
             View = historyView,
             Shown = () => history.Refresh(),
+        });
+        // Under the Explorer's stripe, as Passenger's (a theme's layout may say another place).
+        tools.Add(new ToolWindow(ToolWindowIds.Bookmarks, BookmarksWords.Title, IconKeys.Bookmark, ToolPlace.Side)
+        {
+            Spot = ToolSpot.LeftBottom,
+            Keys = Shortcuts.ShowBookmarks,
+            View = bookmarksView,
+            Shown = () => bookmarks.Refresh(),
         });
         tools.Add(new ToolWindow(ToolWindowIds.Find, "Find", IconKeys.Search, ToolPlace.Bottom)
         {

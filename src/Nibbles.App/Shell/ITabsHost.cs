@@ -21,6 +21,9 @@ internal interface ITabsHost
     /// <summary>A new editor has joined the tab bar: its language server is started.</summary>
     void Opened(EditorTab tab);
 
+    /// <summary>An editor has left the tab bar (closed, or the folder changed): what watches it lets it go.</summary>
+    void Closed(EditorTab tab);
+
     /// <summary>Shows the tab in front again, after the tabs changed.</summary>
     void ShowActive();
 

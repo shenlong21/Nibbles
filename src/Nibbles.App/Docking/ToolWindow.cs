@@ -27,6 +27,10 @@ internal sealed class ToolWindow(string id, string title, string icon, ToolPlace
 
     public ToolPlace Place { get; } = place;
 
+    /// <summary>Where it stands when neither the person's move nor the theme says; none is the first place of its kind
+    /// (the side's top, or the bottom panel's left).</summary>
+    public ToolSpot? Spot { get; init; }
+
     /// <summary>The keys that show it, named on its stripe button's tip.</summary>
     public string? Keys { get; init; }
 
