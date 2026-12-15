@@ -26,7 +26,10 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
   of two Explorer rows; Go to Line as a popup taking `:column`; Last Edit Location, next and previous usage, method up and
   down, Find in Selection, the word at the caret; two-key keys (Open Folder is now Ctrl+K Ctrl+O). Left: the palette can
   run the wrong command when Enter follows the letters at once (older than this; a fix of its own).
-- **Next:** the short list's items 4 to 7 (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
+- **Bookmarks** (the short list, 4): refining, its requirement and four questions with the owner
+  ([ledger](features/2026-12-15-bookmarks.md)). `passenger-features.md` was refreshed against Passenger `c0791cbc3`
+  (0.5.5) on 2026-12-15, with a table of what Passenger brought since 10 December.
+- **Next:** the short list's items 5 to 7 (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
 
 ## Next, in order
 
