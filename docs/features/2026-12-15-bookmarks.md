@@ -46,31 +46,15 @@ fold to a level; Ctrl+K Ctrl+O, Ctrl+K Ctrl+Q. Ctrl+1 to 9, Ctrl+Shift+0 to 9 an
 
 Approved by the owner: 2026-12-15 (A3)
 
-- [ ] R1 Toggle Bookmark sets a bookmark on the caret's line, or removes the one there, from the menu, the palette and
-  its key. In an untitled file it is greyed, saying it needs a saved file. (A1, A2)
-- [ ] R2 A bookmarked line shows a mark in the gutter left of the line numbers, drawn from the theme's brushes; a
-  numbered one shows its digit. (A1)
-- [ ] R3 A bookmark moves with its line as text is typed, pasted or deleted above it; two brought onto one line become
-  one, a numbered one kept. (A1)
-- [ ] R4 Next Bookmark and Previous Bookmark go through every bookmark of the folder in file and line order, opening the
-  file, and wrap round past the last; with none they are greyed and say why. (A1)
-- [ ] R5 Toggle Bookmark 0 to 9 set that digit's bookmark on the caret's line (taking the digit from the line that had
-  it), or remove it on its own line; Go to Bookmark 0 to 9 open its file at its line, greyed and saying why when that
-  digit has none. Keys for 1 to 9: Ctrl+Shift+digit toggles, Ctrl+digit goes; 0 from the palette only, Ctrl+0 staying
-  Zoom Reset. (A1, A2)
-- [ ] R6 A Bookmarks side window at the left, under the Explorer's stripe (A2), declared once in
-  `MainWindow.ToolWindows.cs` and built as `docs/side-panels.md` says:
-  one row a bookmark in the order set, each the file's icon, `name:line` (a numbered one's digit before it, a folder told
-  apart where two files share a name), then the line's code, muted and cut first as it narrows. Enter or a double-click
-  goes there; Delete and the row's menu remove it. Empty, an `EmptyState` saying what shows there, offering Toggle
-  Bookmark. (A1)
-- [ ] R7 Bookmarks are kept per folder and come back when the folder is opened again, on the lines they were carried
-  to; a file renamed or moved in Nibbles keeps its bookmarks; a file deleted loses them. (A1)
-- [ ] R8 A Bookmarks submenu in the Navigate menu holds Toggle, Next, Previous and Show Bookmarks; each
-  command is one `AppAction`, its keys named once in `Shortcuts.cs`: Ctrl+K Ctrl+K toggle, Ctrl+K Ctrl+N next, Ctrl+K
-  Ctrl+P previous, Ctrl+K Ctrl+W the window. (A1, A2)
-- [ ] R9 A window test per item above, a picture of the gutter and of the window beside Passenger's, and the rule tests
-  passing. (A1)
+- [ ] R1 Toggle Bookmark sets a bookmark on the caret's line, or removes the one there, from the menu, the palette and its key. In an untitled file it is greyed, saying it needs a saved file. (A1, A2)
+- [ ] R2 A bookmarked line shows a mark in the gutter left of the line numbers, drawn from the theme's brushes; a numbered one shows its digit. (A1)
+- [ ] R3 A bookmark moves with its line as text is typed, pasted or deleted above it; two brought onto one line become one, a numbered one kept. (A1)
+- [ ] R4 Next Bookmark and Previous Bookmark go through every bookmark of the folder in file and line order, opening the file, and wrap round past the last; with none they are greyed and say why. (A1)
+- [ ] R5 Toggle Bookmark 0 to 9 set that digit's bookmark on the caret's line (taking the digit from the line that had it), or remove it on its own line; Go to Bookmark 0 to 9 open its file at its line, greyed and saying why when that digit has none. Keys for 1 to 9: Ctrl+Shift+digit toggles, Ctrl+digit goes; 0 from the palette only, Ctrl+0 staying Zoom Reset. (A1, A2)
+- [ ] R6 A Bookmarks side window at the left, under the Explorer's stripe, declared once in `MainWindow.ToolWindows.cs` and built as `docs/side-panels.md` says: one row a bookmark in the order set, each the file's icon, `name:line` (a numbered one's digit before it, a folder told apart where two files share a name), then the line's code, muted and cut first as it narrows. Enter or a double-click goes there; Delete and the row's menu remove it. Empty, an `EmptyState` saying what shows there, offering Toggle Bookmark. (A1, A2)
+- [ ] R7 Bookmarks are kept per folder and come back when the folder is opened again, on the lines they were carried to; a file renamed or moved in Nibbles keeps its bookmarks; a file deleted loses them, and one deleted outside Nibbles keeps them until the folder next opens. (A1, A4)
+- [ ] R8 A Bookmarks submenu in the Navigate menu holds Toggle, Next, Previous and Show Bookmarks; each command is one `AppAction`, its keys named once in `Shortcuts.cs`: Ctrl+K Ctrl+K toggle, Ctrl+K Ctrl+N next, Ctrl+K Ctrl+P previous, Ctrl+K Ctrl+W the window. (A1, A2)
+- [ ] R9 A window test per item above, a picture of the gutter and of the window beside Passenger's, and the rule tests passing. (A1)
 
 ## Questions
 
