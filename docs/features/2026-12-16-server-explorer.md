@@ -20,6 +20,8 @@ The owner's words, as said, dated. Only ever added to.
   and the remote file are built from the window's existing parts and look, nothing of their own.
 - A6 (2026-12-16) On D1–D3: "yes, accept all." On saving: "For the files save, use the safer save na, create a new file
   and then swap it, ?"
+- A7 (2026-12-16) On D4 (links): "if swap is dangerous, we can keep the inplace ones too. Just that copying should not
+  currupt the file. For SSH.NET let go with it as it is widely used".
 
 ## Requirement
 
@@ -37,7 +39,8 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
   area titled with the connection's name; the page lists the folder it starts in (Q6). Opening it again for the same
   connection brings its page to the front (Q7). (A1)
 - [ ] R2 The page lists each entry as `ls -la` shows it: permissions, owner, group, size, modified, name, with hidden
-  files, folders first and then by name; a link shows `name -> target`; `..` is not a row (going up is R4). (A1)
+  files, folders first and then by name; a link shows `name -> folder` or `name -> file` (SSH.NET cannot read its
+  target; amended by D4, owner, 2026-12-16); `..` is not a row (going up is R4). (A1, A7)
 - [ ] R3 The path is a breadcrumb over the list (`PathCrumbs`): a click on a part lists that folder; a click on the
   breadcrumb's empty end (or Ctrl+L) lets a path be typed, and Enter lists it. (A1)
 - [ ] R4 Double-click or Enter on a folder (or a link to one) lists it; Backspace or Alt+Up lists the folder above; a
@@ -82,10 +85,17 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
   (a listing, a refused folder, disconnected) looked at beside the Explorer and the reference. (A1, A2, A3)
 - [ ] R16 A save writes a new file beside the real one (`.name.nibbles-<random>.tmp`, in the same folder), gives it the
   original's mode, checks its size, and swaps it over the original in one step (OpenSSH's `posix-rename`), so a drop
-  mid-save never leaves the file cut short. A link is saved at its target, so the link stays. Where the swap would change
+  mid-save never leaves the file cut short. A link is written in place, which follows it and keeps it a link (amended
+  by D4, owner, 2026-12-16: SSH.NET cannot read a link's target). Where the swap would change
   the file (it is owned by another user), or cannot be done (the folder may not be written, the server has no
   `posix-rename`), the file is written in place as R7 says (Q13). A temporary file is removed when the save fails. (A6;
   approved by the owner, 2026-12-16: "Yes, approve R16")
+- [ ] R17 No save corrupts the file, swapped or in place. The bytes written keep the file's encoding, byte order mark
+  and line endings as read, so an unchanged line is written back byte for byte. After every save the file is read back
+  through the same session and compared with what was meant; a difference says so plainly and keeps the edits. Before a
+  save in place, the original is copied to a backup (Q14), removed only once the read-back matches; a save that fails or
+  drops names the backup, and after Reconnect the page offers to restore it. An in-place write never empties the file
+  first: it writes over it, then sets its length. (A7; not yet approved)
 - [ ] R15 The page, its rows, its bar and its states are made only of the window's existing parts and tokens (`docs/look.md`:
   `PathCrumbs`, `rows` with `ListRow.Content`, `ToolButtons`, `EmptyState`, `WorkingRing`, `StatusBar.Add`, `Tips`), and
   the editor's tab, menus and keys as a local file's; a part that is missing is made in `src/Nibbles.Ui` first, for any
@@ -126,6 +136,10 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
   `posix-rename`) — recommendation: write in place, as before, and say so in the save's message ("Saved in place: /etc
   may not be written"), rather than refusing the save or asking each time. Hard links cannot be seen over SFTP: a file
   with a second hard link is split from it by the swap. — answer: as recommended (owner, 2026-12-16)
+- Q14 (R17) Where the backup of a save in place goes — recommendation: beside the file (`.name.nibbles-<random>.bak`,
+  the original's mode) where the folder can be written; otherwise in the user's own home on the server
+  (`~/.cache/nibbles/backups/`, the folder 0700 and the file 0600, so only the user can read a copy of a file from
+  `/etc`). Not only in memory: a backup in memory is lost if the window closes before Reconnect. — answer:
 
 ## Design
 
@@ -503,6 +517,8 @@ writes; unit tests in `tests/Nibbles.UnitTests/` as named)
     and has no posix-rename option shown in its API, so R16's swap would need checking again.
   - Recommendation: (a), because the save stays safe either way and the library the owner chose stays. (b) is the way
     if seeing targets matters more.
+  - Answer: (a), SSH.NET kept; R2 and R16 amended (owner, 2026-12-16, A7). The owner added R17: no save may corrupt the
+    file; the architect designs it once approved.
 
 ## Plan
 
