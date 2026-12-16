@@ -30,47 +30,27 @@ Approved by the owner: 2026-12-16 ("rest you do", A7)
 
 ### What a visitor sees first
 
-- [ ] R1 (A2) The README opens with one line on what Nibbles is and for whom, then a picture of the window at work (a
-  PowerShell script, the terminal, a built-in theme), above the install section.
-- [ ] R2 (A2) Three to five more pictures further down, each beside the feature it shows (the editor with a problem's card,
-  Git, the Server Explorer, the Markdown preview, the themes).
-- [x] R3 (A2) The pictures are made by a test from a demo folder of made-up scripts (no private names, paths or servers),
-  headless as `Rig.Shot` takes them, so the same command makes them again for each release; they are kept in
-  `docs/images` at a fixed size, small enough for GitHub to show quickly. — evidence: `ReadmePictures` (all eight tests, each
-  through `Private.Check`) run by `./scripts/pictures.ps1`; the seven PNGs are 94 to 359 KB, `social.png` 1280x640, the rest
-  1280x800; every picture looked at. The size-rule test is `ReadmeRulesTests`'s (group D).
-- [ ] R4 (A2) A short "Why Nibbles" section: native and quick to start, made for scripts and servers rather than projects,
-  nothing installed or sent without asking.
+- [x] R1 (A2) The README opens with one line on what Nibbles is and for whom, then a picture of the window at work (a PowerShell script, the terminal, a built-in theme), above the install section. — evidence: ReadmeRulesTests.The_first_picture_comes_before_the_install; `hero.png` (ReadmePictures.The_window_at_work) looked at by the main session
+- [x] R2 (A2) Three to five more pictures further down, each beside the feature it shows (the editor with a problem's card, Git, the Server Explorer, the Markdown preview, the themes). — evidence: five, in README.md's "What it does", each under its feature; ReadmeRulesTests.Every_picture_linked_is_there_and_every_picture_there_is_linked; each looked at by the main session
+- [x] R3 (A2) The pictures are made by a test from a demo folder of made-up scripts (no private names, paths or servers), headless as `Rig.Shot` takes them, so the same command makes them again; they are kept in `docs/images` at a fixed size, small enough for GitHub to show quickly. — evidence: `ReadmePictures` (all eight tests, each through `Private.Check`) run twice by `./scripts/pictures.ps1` with the same files; ReadmeRulesTests.Pictures_have_their_fixed_size_and_stay_small (94 to 359 KB); ReadmeRulesTests.The_demo_names_nothing_real
+- [x] R4 (A2) A short "Why Nibbles" section: native and quick to start, made for scripts and servers rather than projects, nothing installed or sent without asking. — evidence: README.md, "Why Nibbles" (three points); read against A2
 - [ ] R5 (A2, A4) Numbers measured on one machine, with the method written beside them: start to a usable window, memory with
   one script open, and the download's size, for Nibbles and VS Code.
-- [ ] R6 (A2, A4) A comparison table with VS Code and Notepad++ that says only what can be checked, yes or no, with no claim of
-  "better".
-- [x] R11 (A5) A GIF of 10 to 15 seconds near the top: a script opened, a problem shown and fixed, the script run in the
-  terminal. Its frames are drawn headless by the same test as the pictures (no screen is recorded) and put together by
-  ffmpeg, so it is made again with one command; under 3 MB. — evidence: `ReadmePictures.The_film` (asserts the holds add up
-  to 10 to 15 s) and `./scripts/pictures.ps1` (fails at 3 MB): `nibbles.gif` is 11.4 s and 225 KB; frames looked at. The
-  README's placement near the top is group D's.
+- [x] R6 (A2, A4) A comparison table with VS Code and Notepad++ that says only what can be checked, yes or no, with no claim of "better". — evidence: README.md, "Beside other editors": built in, extension, plugin or no, dated December 2026; a row on saved SSH passwords dropped as it could not be checked
+- [x] R11 (A5) A GIF of 10 to 15 seconds near the top: a script opened, a problem shown and fixed, the script run in the terminal, drawn headless and put together by ffmpeg, made again with one command; under 3 MB. — evidence: ReadmePictures.The_film (its holds add up to 10 to 15 s), `./scripts/pictures.ps1` (fails at 3 MB): `nibbles.gif` 11.4 s, 225 KB, second image in README.md
 
 ### What is already there, brought up to date
 
-- [ ] R7 (A2) The feature list names what 0.1.4 has (the Server Explorer, Bookmarks, Recent Files, Paste from History) and
-  is cut to a line or two a feature; the literal `\n` in the Git line is gone.
-- [ ] R8 (A2) Building, releasing and the code's map move below the features, or to `CONTRIBUTING.md`, so the README is
-  for people who use it first.
+- [x] R7 (A2) The feature list names what 0.1.4 has (the Server Explorer, Bookmarks, Recent Files, Paste from History) and is cut to a line or two a feature; the literal `\n` in the Git line is gone. — evidence: README.md, "What it does", checked against CHANGELOG.md's 0.1.4; ReadmeRulesTests.No_escape_is_written_as_words (README and CONTRIBUTING)
+- [x] R8 (A2) Building, releasing and the code's map move below the features, or to `CONTRIBUTING.md`, so the README is for people who use it first. — evidence: ReadmeRulesTests.Building_and_releasing_are_for_contributors_not_above_the_features; the map is in CONTRIBUTING.md, "How the code is kept"
 
 ### Helping
 
-- [ ] R9 (A2, A3) `CONTRIBUTING.md`: issues are welcome, pull requests are not taken yet; how to report a fault well; and,
-  for whoever builds it, how to build and test and where the rules are (`docs/`).
-- [ ] R10 (A2, A3) Issue templates for a fault (version, system, what was done, what happened, `crash.log` if any) and for a
-  wish. No pull request template while none are taken.
-- [x] R13 (A8) The demo scripts are full enough to look real (parameters, functions, comments, a few dozen lines) and print
-  as they go (`Write-Host` with colour, a table, a summary line), so the terminal in the pictures and the GIF shows output.
-  — evidence: `ReadmePictures.The_window_at_work` waits for the script's "Done:" line in the terminal; `hero.png` and
-  `nibbles.gif` show the coloured lines, the table and the summary.
-- [ ] R14 (A9) Nothing points to GitHub Discussions; CONTRIBUTING and the issue forms send questions to issues.
-- [ ] R12 (A6) The GitHub page's words, in the ledger for the owner to paste: a description, topics, and a social preview
-  picture (`docs/images/social.png`, 1280 by 640) made by the same test.
+- [x] R9 (A2, A3) `CONTRIBUTING.md`: issues are welcome, pull requests are not taken yet; how to report a fault well; and, for whoever builds it, how to build and test and where the rules are (`docs/`). — evidence: CONTRIBUTING.md, read against A3
+- [x] R10 (A2, A3) Issue templates for a fault (version, system, what was done, what happened, `crash.log` if any) and for a wish. No pull request template while none are taken. — evidence: ReadmeRulesTests.Issue_forms_are_there_and_no_pull_request_template_while_none_are_taken
+- [x] R13 (A8) The demo scripts are full enough to look real (parameters, functions, comments, a few dozen lines) and print as they go, so the terminal in the pictures and the GIF shows output. — evidence: ReadmePictures.The_window_at_work waits for the script's "Done:" line; `hero.png` and `nibbles.gif` show the coloured lines, the table and the summary
+- [x] R14 (A9) Nothing points to GitHub Discussions; CONTRIBUTING and the issue forms send questions to issues. — evidence: ReadmeRulesTests.Issue_forms_are_there_and_no_pull_request_template_while_none_are_taken (no "discussions"); CONTRIBUTING.md: "Questions go in an issue too"
+- [x] R12 (A6) The GitHub page's words, in the ledger for the owner to paste: a description, topics, and a social preview picture (`docs/images/social.png`, 1280 by 640) made by the same test. — evidence: the words in this ledger's Design ("R12's words"); ReadmePictures.The_social_preview, 1280x640 held by ReadmeRulesTests.Pictures_have_their_fixed_size_and_stay_small
 
 ## Questions
 

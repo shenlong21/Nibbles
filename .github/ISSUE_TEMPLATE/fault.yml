@@ -1,0 +1,56 @@
+name: Something is wrong
+description: Nibbles did something it should not, or closed.
+labels: [fault]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting it. Please never paste a password, a key, or a server's name you would not want public.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Help, About.
+      placeholder: "0.1.4"
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Windows 11
+        - Windows 10
+        - Linux
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: desktop
+    attributes:
+      label: On Linux, which distribution and desktop?
+      placeholder: "Ubuntu 24.04, GNOME on Wayland"
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: Step by step, from a fresh start if you can. A small file that shows it helps more than words.
+      placeholder: |
+        1. Open a folder with a .ps1 file
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: crash
+    attributes:
+      label: crash.log
+      description: |
+        If Nibbles said something went wrong, or closed: paste the newest entry of crash.log, from %APPDATA%\Nibbles on
+        Windows or ~/.config/Nibbles on Linux. Read it first: an error message can name a file or folder of yours.
+      render: text

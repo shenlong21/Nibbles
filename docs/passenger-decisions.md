@@ -278,6 +278,15 @@ Passenger's `AtomicFile` keeps a replaced file's mode, owner, group, ACL and ext
 4. **A held file is tried again for half a second**, where Passenger renames over it with POSIX semantics, which a reader
    that shares deletion lets through. Ours waits for any reader, then fails.
 
+## The README and its pictures (2026-12-16, `docs/features/2026-12-16-readme-rework.md`)
+
+1. **The pictures are PNGs in `docs/images`, and there is a GIF.** Passenger keeps `.webp` pictures in `site/images`, made
+   by a `just` recipe from sample projects it commits. Ours come from xUnit tests (skipped unless `NIBBLES_PICTURES` is set)
+   that draw the window headless from the made-up `docs/demo` folder, PNG being what Avalonia's capture writes;
+   `scripts/pictures.ps1` makes them again, and ffmpeg makes the GIF from frames the same tests draw.
+2. **Issues only, no pull requests yet** (the owner, A3); Passenger takes pull requests.
+3. **No GitHub Discussions** for now (A9).
+
 ## Proposed order
 
 1. The headless harness with `--screenshot` and `--hover`, and a test for each fault already found by hand.
