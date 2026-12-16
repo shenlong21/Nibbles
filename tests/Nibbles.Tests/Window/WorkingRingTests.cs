@@ -1,4 +1,6 @@
+using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Nibbles.Ui;
 using Xunit;
 
@@ -24,5 +26,32 @@ public sealed class WorkingRingTests
         await Headless.Pass(TimeSpan.FromMilliseconds(300));
         Assert.Equal(stopped, Angle(ring));
         window.Close();
+    });
+
+    [Fact]
+    public Task An_empty_state_shows_the_ring_over_its_words_while_working_and_says_takes_it_away() => Headless.Run(async () =>
+    {
+        Nibbles.App.Themes.Load();
+        new Nibbles.App.Settings { Theme = "Passenger", Appearance = "Dark" }.ApplyTheme(Avalonia.Application.Current!);
+        EmptyState state = new();
+        Avalonia.Controls.Window window = new() { Content = state, Width = 300, Height = 200 };
+        window.Show();
+        try
+        {
+            state.Working("Connecting…");
+            await Headless.Pass(TimeSpan.FromMilliseconds(50));
+            WorkingRing ring = state.GetVisualDescendants().OfType<WorkingRing>().Single();
+            Assert.True(ring.IsEffectivelyVisible);
+            Assert.Contains(state.GetVisualDescendants().OfType<TextBlock>(), words => words.Text == "Connecting…" && words.IsEffectivelyVisible);
+            Rig.Shot(window, "empty-state-working");
+
+            state.Say("Nothing here");
+            await Headless.Pass(TimeSpan.FromMilliseconds(50));
+            Assert.False(ring.IsEffectivelyVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
     });
 }

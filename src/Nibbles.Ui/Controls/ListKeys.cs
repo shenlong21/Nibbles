@@ -27,6 +27,9 @@ public sealed record ListActs
     /// <summary>Delete, and Backspace: takes the chosen row out.</summary>
     public Action? Remove { get; init; }
 
+    /// <summary>Alt+Up, and Backspace where the list has no <see cref="Remove"/>: goes up a level (the folder above).</summary>
+    public Action? Up { get; init; }
+
     /// <summary>Any key, before the others: true where it was the list's.</summary>
     public Func<KeyEventArgs, bool>? Keys { get; init; }
 }
@@ -41,9 +44,13 @@ public static class ListKeys
     /// <inheritdoc cref="EditKeys"/>
     public const string RemoveKeys = "Delete";
 
+    /// <inheritdoc cref="EditKeys"/>
+    public const string UpKeys = "Alt+Up";
+
     /// <summary>Gives a list (or a tree) what its chosen row does: Enter <see cref="ListActs.Enter"/> or
-    /// <see cref="ListActs.Open"/>, F2 <see cref="ListActs.Edit"/>, Delete and Backspace <see cref="ListActs.Remove"/>, each with
-    /// no modifier held, <see cref="ListActs.Keys"/> any key first; a double click on a row <see cref="ListActs.Open"/>, a
+    /// <see cref="ListActs.Open"/>, F2 <see cref="ListActs.Edit"/>, Delete and Backspace <see cref="ListActs.Remove"/> (Backspace
+    /// goes <see cref="ListActs.Up"/> where there is no Remove), each with no modifier held, Alt+Up <see cref="ListActs.Up"/>,
+    /// <see cref="ListActs.Keys"/> any key first; a double click on a row <see cref="ListActs.Open"/>, a
     /// single one <see cref="ListActs.Click"/>. A key or a click in a field or a button inside a row stays that control's.</summary>
     public static void Act(ItemsControl list, ListActs acts)
     {
@@ -58,11 +65,17 @@ public static class ListKeys
                 e.Handled = true;
                 return;
             }
-            Action? act = e.KeyModifiers != KeyModifiers.None ? null : e.Key switch
+            Action? act = e.KeyModifiers switch
             {
-                Key.Enter => acts.Enter ?? acts.Open,
-                Key.F2 => acts.Edit,
-                Key.Delete or Key.Back => acts.Remove,
+                KeyModifiers.None => e.Key switch
+                {
+                    Key.Enter => acts.Enter ?? acts.Open,
+                    Key.F2 => acts.Edit,
+                    Key.Delete => acts.Remove,
+                    Key.Back => acts.Remove ?? acts.Up,
+                    _ => null,
+                },
+                KeyModifiers.Alt when e.Key == Key.Up => acts.Up,
                 _ => null,
             };
             if (act is not null)

@@ -86,6 +86,35 @@ public sealed class RowTests
     });
 
     [Fact]
+    public Task A_row_with_a_lead_text_shows_it_in_code_and_muted_before_the_icon() => Headless.Run(async () =>
+    {
+        Nibbles.App.Themes.Load();
+        new Nibbles.App.Settings { Theme = "Passenger", Appearance = "Dark" }.ApplyTheme(Avalonia.Application.Current!);
+        DockPanel plain = ListRow.Content(Icons.Get(IconKeys.FolderOpen), null, "plain.txt", "1 KB");
+        DockPanel led = ListRow.Content(Icons.Get(IconKeys.FolderOpen), null, "nginx.conf", "-> file", before: "-rw-r--r--  root  root   1.2K  Dec 16 10:20");
+        ListBox list = new() { Classes = { StyleClasses.Rows }, ItemsSource = new Control[] { plain, led }, Width = 520 };
+        Avalonia.Controls.Window window = new() { Content = list, Width = 560, Height = 120 };
+        window.Show();
+        try
+        {
+            await Headless.Pass(TimeSpan.FromMilliseconds(100));
+            TextBlock lead = led.Children.OfType<TextBlock>().First();
+            Assert.Equal("-rw-r--r--  root  root   1.2K  Dec 16 10:20", lead.Text);
+            Assert.Contains(StyleClasses.Code, lead.Classes);
+            Assert.Contains(StyleClasses.Muted, lead.Classes);
+            PathIcon icon = led.Children.OfType<PathIcon>().Single();
+            Assert.True(lead.TranslatePoint(default, window)!.Value.X + lead.Bounds.Width <= icon.TranslatePoint(default, window)!.Value.X);
+            // A row with none has no such text.
+            Assert.DoesNotContain(plain.Children.OfType<TextBlock>(), text => text.Classes.Contains(StyleClasses.Code));
+            Rig.Shot(window, "row-lead-text");
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
     public Task EachThemesShapeSetsTheRowCorner() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "a\n");

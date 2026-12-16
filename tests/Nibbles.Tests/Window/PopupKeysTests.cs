@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Nibbles.App.LanguageServers;
@@ -228,6 +229,54 @@ public sealed class PopupKeysTests
         await Headless.Until(() => rows.GetVisualDescendants().OfType<PathIcon>().Count() >= 2, "the file icons");
         rig.Shot("palette-icon-rows");
         full.Close();
+    });
+
+    /// <summary>A list that goes up, with a count of how many times; Backspace too where it has no removal.</summary>
+    private static async Task<(int Ups, int Removes)> UpKeys(PhysicalKey key, RawInputModifiers modifiers, bool removable)
+    {
+        int ups = 0;
+        int removes = 0;
+        ListBox list = new() { ItemsSource = new[] { "a", "b" }, SelectedIndex = 0 };
+        ListKeys.Act(list, new ListActs { Up = () => ups++, Remove = removable ? () => removes++ : null });
+        Avalonia.Controls.Window window = new() { Content = list, Width = 200, Height = 120 };
+        window.Show();
+        try
+        {
+            await Headless.Pass(TimeSpan.FromMilliseconds(50));
+            list.ContainerFromIndex(0)!.Focus();
+            await Headless.Until(() => list.IsKeyboardFocusWithin, "the list to have the keys");
+            window.KeyPressQwerty(key, modifiers);
+            window.KeyReleaseQwerty(key, modifiers);
+            await Headless.Pass(TimeSpan.FromMilliseconds(20));
+        }
+        finally
+        {
+            window.Close();
+        }
+        return (ups, removes);
+    }
+
+    [Fact]
+    public async Task Backspace_and_Alt_Up_go_up_in_a_list_with_no_removal() => await Headless.Run(async () =>
+    {
+        Assert.Equal((1, 0), await UpKeys(PhysicalKey.Backspace, RawInputModifiers.None, removable: false));
+        Assert.Equal((1, 0), await UpKeys(PhysicalKey.ArrowUp, RawInputModifiers.Alt, removable: false));
+    });
+
+    [Fact]
+    public async Task Backspace_stays_the_removal_where_the_list_has_one_and_Alt_Up_still_goes_up() => await Headless.Run(async () =>
+    {
+        Assert.Equal((0, 1), await UpKeys(PhysicalKey.Backspace, RawInputModifiers.None, removable: true));
+        Assert.Equal((1, 0), await UpKeys(PhysicalKey.ArrowUp, RawInputModifiers.Alt, removable: true));
+    });
+
+    [Fact]
+    public async Task Up_takes_no_other_modifier() => await Headless.Run(async () =>
+    {
+        Assert.Equal((0, 0), await UpKeys(PhysicalKey.ArrowUp, RawInputModifiers.Alt | RawInputModifiers.Shift, removable: false));
+        Assert.Equal((0, 0), await UpKeys(PhysicalKey.ArrowUp, RawInputModifiers.Control, removable: false));
+        Assert.Equal((0, 0), await UpKeys(PhysicalKey.Backspace, RawInputModifiers.Shift, removable: false));
+        Assert.Equal((0, 0), await UpKeys(PhysicalKey.ArrowUp, RawInputModifiers.None, removable: false));
     });
 
     [Fact]
