@@ -36,7 +36,7 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
 
 ### The page
 
-- [ ] R1 (A1) A connection's right-click menu in the Connections window has "Explore Files", which opens a page in the editor
+- [x] R1 (A1) — evidence: ServerFilesTests.A_connections_menu_has_Explore_Files_that_asks_for_its_page, Explore_files_opens_a_page_titled_with_the_connection_listing_home, Exploring_again_brings_its_page_to_the_front. A connection's right-click menu in the Connections window has "Explore Files", which opens a page in the editor
   area titled with the connection's name; the page lists the folder it starts in (Q6). Opening it again for the same
   connection brings its page to the front (Q7). (A1)
 - [ ] R2 (A1, A7) The page lists each entry as `ls -la` shows it: permissions, owner, group, size, modified, name, with hidden
@@ -46,37 +46,37 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
   breadcrumb's empty end (or Ctrl+L) lets a path be typed, and Enter lists it. (A1)
 - [ ] R4 (A1) Double-click or Enter on a folder (or a link to one) lists it; Backspace or Alt+Up lists the folder above; a
   refresh button and F5 list the folder again. Back and Forward (the window's own) move through the folders seen. (A1)
-- [ ] R5 (A1) A folder that cannot be read, or a path that does not exist, shows an `EmptyState` saying so in the server's
+- [x] R5 (A1) — evidence: ServerFilesTests.A_denied_folder_says_the_servers_words_and_keeps_the_path, A_missing_path_says_so. A folder that cannot be read, or a path that does not exist, shows an `EmptyState` saying so in the server's
   words ("Permission denied"); the breadcrumb keeps the path asked for. (A1)
 
 ### Files in Nibbles' editor
 
-- [ ] R6 (A1, A2) Double-click or Enter on a file opens it in Nibbles' editor, coloured by `Languages.Of` its name; the tab says
+- [x] R6 (A1, A2) — evidence: ServerFilesTests.A_file_opens_coloured_with_its_remote_title_and_tip, A_file_over_the_limit_is_refused_before_it_is_read, A_file_that_is_not_text_is_refused; RemoteTabTests.The_title_tip_colours_and_kind_come_from_the_remote_name. Double-click or Enter on a file opens it in Nibbles' editor, coloured by `Languages.Of` its name; the tab says
   it is remote (`nginx.conf — user@host`) and its tip gives the full remote path. A file too big or not text is refused
   as a local one is, saying why (Q8). (A1, A2)
-- [ ] R7 (A2) Saving (Ctrl+S) writes the file back to the server through the same session; it is not autosaved (Q9). A file
+- [x] R7 (A2) — evidence: ServerFilesTests.Ctrl_S_writes_through_the_same_session, Typing_never_writes_by_itself, A_file_changed_on_the_server_asks_before_overwriting, A_refused_write_says_so_and_keeps_the_edits, Closing_a_changed_remote_tab_asks; RemoteTabTests.Typing_never_writes_by_itself. Saving (Ctrl+S) writes the file back to the server through the same session; it is not autosaved (Q9). A file
   changed on the server since it was opened asks before it is overwritten; a file the user may not write says so plainly
   and keeps the edits in the tab. (A2)
-- [ ] R8 (A2, A4) A remote file's contents are never written to a local disk (no session restore, no Local History, no temp copy),
+- [x] R8 (A2, A4) — evidence: ServerFilesTests.Nothing_remote_is_written_to_disk, Remote_tabs_and_pages_are_not_restored. A remote file's contents are never written to a local disk (no session restore, no Local History, no temp copy),
   and remote pages and files are not reopened at the next start (Q10). (A2, A4)
 
 ### One login a server
 
-- [ ] R9 (A4) The page and every remote file of one connection share one SSH session: listing folders, opening and saving
+- [x] R9 (A4) — evidence: ServerFilesTests.One_login_for_a_page_ten_listings_two_files_and_a_save; RemoteSessionsTests.One_link_a_connection_however_many_hold_it; RealServerTests.One_login_for_a_page_ten_listings_two_files_and_a_save (WSL, real sshd: one Accepted publickey). The page and every remote file of one connection share one SSH session: listing folders, opening and saving
   files makes no new login. A test against a test server counts exactly one authentication over a page, ten listings, two
   opened files and a save. (A4)
-- [ ] R10 (A4) The session closes when its last page and remote file are closed; it is kept alive while open (a keep-alive
+- [x] R10 (A4) — evidence: ServerFilesTests.Closing_the_last_page_and_file_closes_the_session; RemoteSessionsTests.Release_at_nought_disposes, Keep_alive_is_thirty_seconds. The session closes when its last page and remote file are closed; it is kept alive while open (a keep-alive
   every 30 s, Q11) so an idle page is not dropped and logged into again. (A4)
-- [ ] R11 (A4) A login that fails (wrong password, key refused, host refused) is never tried again by itself: it stops and says
+- [x] R11 (A4) — evidence: ServerFilesTests.A_refused_login_is_tried_once_and_says_why, A_dropped_session_is_not_reconnected_by_itself, Reconnect_is_one_login; RemoteSessionsTests.Failed_and_dropped_never_connect_again_by_themselves; RealServerTests.A_wrong_passphrase_is_refused_and_says_why. A login that fails (wrong password, key refused, host refused) is never tried again by itself: it stops and says
   why. A session that drops is not reconnected by itself; the page and the status bar offer Reconnect, which is one login.
   (A4)
-- [ ] R12 (A4) The saved password or passphrase is used as the terminal uses it, never written to disk, a command line or a
+- [x] R12 (A4) — evidence: ServerFilesTests.An_unknown_key_is_asked_once_and_added, A_changed_key_is_refused_without_asking, The_saved_secret_is_given_once_and_never_written; KnownHostsTests; SshTests.IsPasswordPrompt_is_true_only_for_the_password_itself; RealServerTests.An_unknown_key_is_asked_once_and_remembered_and_a_changed_one_is_refused. The saved password or passphrase is used as the terminal uses it, never written to disk, a command line or a
   log; the server's host key is checked against the user's `known_hosts` as `ssh` checks it, and an unknown key is asked
   about once (Q2). (A4)
 
 ### The status bar
 
-- [ ] R13 (A3) While a remote page or file is in front, the status bar shows its session: "Connecting to user@host…" (with
+- [x] R13 (A3) — evidence: ServerFilesTests.The_status_bar_says_connecting_connected_and_disconnected; shot server-page-disconnected-dark (main session: Disconnected from user@example.test — click to reconnect, at the right of the status bar). While a remote page or file is in front, the status bar shows its session: "Connecting to user@host…" (with
   `WorkingRing`), "Connected to user@host", "Disconnected from user@host — click to reconnect"; a click on the last
   reconnects (R11). (A3)
 
@@ -84,14 +84,14 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
 
 - [ ] R14 (A1, A2, A3) A window test for the page, the remote file and the status bar against a test server, and pictures of the page
   (a listing, a refused folder, disconnected) looked at beside the Explorer and the reference. (A1, A2, A3)
-- [ ] R16 (A6, A7) A save writes a new file beside the real one (`.name.nibbles-<random>.tmp`, in the same folder), gives it the
+- [x] R16 (A6, A7) — evidence: SafeSaveTests (every case the Design names); ServerFilesTests.Saving_says_when_and_why_it_was_written_in_place, A_temporary_file_left_by_a_drop_is_removed_after_Reconnect; RealServerTests.A_save_swaps_a_new_inode_keeps_the_mode_and_leaves_the_text_whole, A_link_is_written_in_place_and_still_points_where_it_did, A_folder_made_read_only_writes_in_place_and_leaves_no_nibbles_file, A_second_hard_link_is_split_by_the_swap. A save writes a new file beside the real one (`.name.nibbles-<random>.tmp`, in the same folder), gives it the
   original's mode, checks its size, and swaps it over the original in one step (OpenSSH's `posix-rename`), so a drop
   mid-save never leaves the file cut short. A link is written in place, which follows it and keeps it a link (amended
   by D4, owner, 2026-12-16: SSH.NET cannot read a link's target). Where the swap would change
   the file (it is owned by another user), or cannot be done (the folder may not be written, the server has no
   `posix-rename`), the file is written in place as R7 says (Q13). A temporary file is removed when the save fails. (A6;
   approved by the owner, 2026-12-16: "Yes, approve R16")
-- [ ] R17 (A7, A8) No save corrupts the file, swapped or in place. The bytes written keep the file's encoding, byte order mark
+- [x] R17 (A7, A8) — evidence: TextFileTests.Read_then_Encode_gives_back_the_same_bytes; RemoteTabTests.A_remote_save_changes_only_the_edited_line, A_remote_file_of_one_long_line_opens_in_pieces_read_only; SafeSaveTests (the R17 cases); ServerFilesTests.A_failed_save_offers_Restore_after_Reconnect, A_read_back_that_differs_keeps_the_tab_dirty_and_says_so, No_backup_is_said_where_the_folder_is_not_writable; RemotePathRulesTests.Nothing_in_the_remote_library_empties_a_file_or_writes_it_whole; RealServerTests (mark and CRLF round trip swapped and in place, link in a read-only folder, shortened file). No save corrupts the file, swapped or in place. The bytes written keep the file's encoding, byte order mark
   and line endings as read, so an unchanged line is written back byte for byte. After every save the file is read back
   through the same session and compared with what was meant; a difference says so plainly and keeps the edits. Before a
   save in place, the original is copied to a backup (Q14), removed only once the read-back matches; a save that fails or
