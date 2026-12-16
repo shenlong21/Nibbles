@@ -68,9 +68,20 @@ public sealed class TextFile
     public static (TextFile File, string Text) Load(string path, Encoding? named = null)
     {
         byte[] bytes = System.IO.File.ReadAllBytes(path);
-        (Encoding encoding, string text) = named is null ? Decode(bytes) : (named, DecodeAs(bytes, named));
+        (Encoding encoding, string text) = Read(bytes, named);
         return (new TextFile(path, encoding, bytes), text);
     }
+
+    /// <summary>Reads bytes that came from anywhere (a file on a server, say) exactly as <see cref="Load"/> reads a file: in
+    /// the encoding they show, or the one named. <see cref="Encode"/> gives the same bytes back from the text.</summary>
+    /// <exception cref="InvalidDataException">The bytes are not text, or not text in the encoding named.</exception>
+    public static (Encoding Encoding, string Text) Read(byte[] bytes, Encoding? named = null) =>
+        named is null ? Decode(bytes) : (named, DecodeAs(bytes, named));
+
+    /// <summary>The bytes of a text in an encoding, its byte order mark first where it has one, as <see cref="Save"/> writes
+    /// them.</summary>
+    /// <exception cref="EncoderFallbackException">The text holds a character the encoding cannot.</exception>
+    public static byte[] Encode(string text, Encoding encoding) => [.. encoding.GetPreamble(), .. encoding.GetBytes(text)];
 
     private static string DecodeAs(byte[] bytes, Encoding encoding)
     {
@@ -93,7 +104,7 @@ public sealed class TextFile
     /// <exception cref="EncoderFallbackException">The text holds a character the file's encoding cannot.</exception>
     public SaveResult Save(string text)
     {
-        byte[] bytes = [.. Encoding.GetPreamble(), .. Encoding.GetBytes(text)];
+        byte[] bytes = Encode(text, Encoding);
         if (HasChangedOnDisk())
         {
             return SaveResult.ChangedOnDisk;

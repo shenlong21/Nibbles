@@ -25,7 +25,7 @@ public sealed partial class EditorTab
     /// <summary>Starts this file's language server, if there is one for its kind and the text is one to send.</summary>
     public void AttachLanguage(LspHub hub, string folder)
     {
-        if (language is not null || large != LargeMode.None || Editor.Document.Snapshot.Length > Limits.HighlightedText
+        if (IsRemote || language is not null || large != LargeMode.None || Editor.Document.Snapshot.Length > Limits.HighlightedText
             || LspServers.For(file.Path) is not { } kind)
         {
             return;
@@ -72,7 +72,7 @@ public sealed partial class EditorTab
     public string? ServerNotice => language switch
     {
         { State: LspState.Missing } when MissingServer is { } kind =>
-            $"{kind.Name} would add problems, hover, completion and rename to {Languages.Extension(file.Path)} files. It is not installed.",
+            $"{kind.Name} would add problems, hover, completion and rename to {Languages.Extension(Source)} files. It is not installed.",
         { State: LspState.Failed } failed => $"{failed.Kind.Name} is installed but did not start.",
         _ => null,
     };

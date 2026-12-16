@@ -24,28 +24,35 @@ public sealed partial class EditorTab : ITab
     private readonly CompletionList completions;
     private FindBar? findBar;
     private MarkdownView? preview;
-    private TextFile file;
+    private TextFile? onDisk;
+    private RemoteFile? remote;
     private bool loading;
     private string? problem;
     private LargeMode large;
     private int longestLine;
     private bool showInPieces;
 
-    private EditorTab(TextFile file, string text, double fontSize)
+    /// <summary>A file on a server: what the tab knows of it, with nothing on this disk.</summary>
+    private sealed record RemoteFile(string Name, string Key, string Title, Encoding Encoding);
+
+    private EditorTab(TextFile? local, RemoteFile? remote, string text, double fontSize)
     {
-        this.file = file;
+        onDisk = local;
+        this.remote = remote;
+        // A remote file is written back as it is read, so a line too long to lay out is never reshaped: it is only shown, in pieces.
+        showInPieces = remote is not null;
         Editor = CodeEditors.Create(fontSize);
         ReadConventions();
-        gutter = new Gutter(Editor) { Runnable = Shells.ForScript(file.Path) is not null };
+        gutter = new Gutter(Editor) { Runnable = remote is null && Shells.ForScript(file.Path) is not null };
         Changes = new ChangeColumn(Editor);
         Editor.SetGutterColumns([new BookmarkColumn(Editor), gutter], [Changes]);
         Changes.Pressed += line => ChangePressed?.Invoke(line);
         gutter.RunRequested += () => RunRequested?.Invoke(Selection);
 
         // A line too long to lay out is shown laid out in lines (JSON) or in pieces, so that the window does not freeze.
-        LargeShape shaped = LargeText.Shape(text, IsJson, AllowsComments);
+        LargeShape shaped = LargeText.Shape(text, IsJson, AllowsComments, showInPieces);
         Show(shaped);
-        LanguageName = CodeEditors.Highlight(Editor, file.Path, Limits.Highlights(shaped.Text));
+        LanguageName = CodeEditors.Highlight(Editor, Source, Limits.Highlights(shaped.Text));
         host.Children.Add(Editor);
         layer = new EditorLayer(Editor);
         Marks = new DiagnosticMarks(Editor);
@@ -62,12 +69,25 @@ public sealed partial class EditorTab : ITab
                 return;
             }
             Dirty = true;
-            autosave.Stop();
-            autosave.Start();
+            if (!IsRemote)
+            {
+                autosave.Stop();
+                autosave.Start();
+            }
         };
         Editor.LostFocus += (_, _) => Save();
         autosave.Tick += (_, _) => Save();
     }
+
+    /// <summary>The file on this disk. Only a local tab has one.</summary>
+    private TextFile file => onDisk ?? throw new InvalidOperationException("A remote tab has no file on this disk.");
+
+    /// <summary>The name a file is known by to colour, icon and language: its path, or a remote file's name.</summary>
+    private string Source => remote?.Name ?? file.Path;
+
+    /// <summary>Whether the file is on a server: nothing of it is on this disk, and it is written only when asked, by the one
+    /// who opened it.</summary>
+    public bool IsRemote => remote is not null;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -99,7 +119,7 @@ public sealed partial class EditorTab : ITab
 
     public Control View => host;
 
-    public bool IsMarkdown => Languages.Of(file.Path)?.Markdown == true;
+    public bool IsMarkdown => Languages.Of(Source)?.Markdown == true;
 
     /// <summary>Raised for a link in the preview to a file beside this one.</summary>
     public event Action<string>? FileRequested;
@@ -119,7 +139,8 @@ public sealed partial class EditorTab : ITab
                     preview.FileRequested += path => FileRequested?.Invoke(path);
                     host.Children.Add(preview);
                 }
-                preview.Show(Editor.Text, System.IO.Path.GetDirectoryName(file.Path)!, Editor.FontSize);
+                // A remote document has no folder here, so the pictures and files beside it are not looked for.
+                preview.Show(Editor.Text, remote is null ? System.IO.Path.GetDirectoryName(file.Path)! : string.Empty, Editor.FontSize);
                 preview.IsVisible = true;
             }
             else if (preview is not null)
@@ -223,9 +244,10 @@ public sealed partial class EditorTab : ITab
             ? new Passenger.Text.ChangeMark(mark.First, 0, ChangeMarkKind.Deleted)
             : new Passenger.Text.ChangeMark(mark.First - 1, mark.Count, mark.Kind == MarkKind.Added ? ChangeMarkKind.Added : ChangeMarkKind.Modified))]);
 
-    public string Path => file.Path;
+    /// <summary>The file's path; a remote file's is its <c>sftp://</c> key, never to be used as a local path.</summary>
+    public string Path => remote?.Key ?? file.Path;
 
-    public string Name => UntitledNumber is { } number ? Scratch.NameOf(number) : System.IO.Path.GetFileName(file.Path);
+    public string Name => remote?.Name ?? (UntitledNumber is { } number ? Scratch.NameOf(number) : System.IO.Path.GetFileName(file.Path));
 
     /// <summary>The number of an untitled file, which has no file of the person's yet (its text is kept in a scratch file
     /// until they choose where); null for a file.</summary>
@@ -236,13 +258,34 @@ public sealed partial class EditorTab : ITab
     /// <summary>Whether an untitled file holds anything worth asking about before it is closed.</summary>
     public bool HasText => !string.IsNullOrWhiteSpace(Editor.Text);
 
-    public string Title => Problem is null ? Name : $"{Name} ⚠";
+    public string Title
+    {
+        get
+        {
+            string title = remote?.Title ?? Name;
+            return Problem is null ? title : $"{title} ⚠";
+        }
+    }
 
-    public Geometry Glyph => FileLook.File(file.Path).Glyph;
+    public Geometry Glyph => FileLook.File(Source).Glyph;
 
-    public IBrush Tint => FileLook.File(file.Path).Tint;
+    public IBrush Tint => FileLook.File(Source).Tint;
 
-    public string EncodingName => file.EncodingName;
+    public string EncodingName => remote is null ? file.EncodingName : TextFile.NameOf(remote.Encoding);
+
+    /// <summary>The bytes the text as it stands is written as, in the encoding it was read in, byte order mark first where it
+    /// had one. Nothing is tidied: no trailing space is trimmed and no final newline is added, so a line nobody edited is
+    /// written back byte for byte.</summary>
+    /// <exception cref="EncoderFallbackException">The text holds a character the encoding cannot.</exception>
+    /// <exception cref="InvalidOperationException">What is shown is a file cut into pieces, which is never written back.</exception>
+    public byte[] Encoded()
+    {
+        if (large == LargeMode.InPieces)
+        {
+            throw new InvalidOperationException("A file shown in pieces is never written back.");
+        }
+        return TextFile.Encode(Editor.Text, remote?.Encoding ?? file.Encoding);
+    }
 
     /// <summary>The encoding the person chose to read and keep the file in, over what its bytes suggest.</summary>
     private Encoding? chosen;
@@ -251,6 +294,11 @@ public sealed partial class EditorTab : ITab
     /// cannot be, nothing is read.</summary>
     public void ReopenAs(Encoding encoding)
     {
+        if (IsRemote)
+        {
+            // Read again from the server by the one who opened it, which then gives <see cref="Replace"/> the text.
+            return;
+        }
         Save();
         if (Dirty)
         {
@@ -268,6 +316,14 @@ public sealed partial class EditorTab : ITab
             return;
         }
         chosen = encoding;
+        if (remote is not null)
+        {
+            // The next save writes in it; nothing is written now.
+            remote = remote with { Encoding = encoding };
+            Dirty = true;
+            PropertyChanged?.Invoke(this, new(nameof(EncodingName)));
+            return;
+        }
         file.Encoding = encoding;
         Dirty = true;
         Save();
@@ -356,15 +412,21 @@ public sealed partial class EditorTab : ITab
     public static EditorTab Open(string path, double fontSize)
     {
         (TextFile file, string text) = TextFile.Load(path);
-        return new EditorTab(file, text, fontSize);
+        return new EditorTab(file, null, text, fontSize);
     }
+
+    /// <summary>A file read from a server: no file on this disk, shown under <paramref name="title"/> and coloured by
+    /// <paramref name="name"/>. <paramref name="key"/> is its <c>sftp://</c> address. It is written only through
+    /// <see cref="Encoded"/> by whoever opened it: never by autosave, by losing focus or by <see cref="Save()"/>.</summary>
+    public static EditorTab OpenRemote(string name, string key, string title, string text, Encoding encoding, double fontSize) =>
+        new(null, new RemoteFile(name, key, title, encoding), text, fontSize);
 
     /// <summary>An untitled file of this workspace: a new, empty one, or one left by the last run where <paramref name="existing"/>
     /// names its scratch file.</summary>
     public static EditorTab OpenUntitled(string workspace, int number, double fontSize, string? existing = null)
     {
         (TextFile file, string text) = TextFile.Load(existing ?? Scratch.Create(workspace, number));
-        return new EditorTab(file, text, fontSize) { UntitledNumber = number };
+        return new EditorTab(file, null, text, fontSize) { UntitledNumber = number };
     }
 
     public void Save() => Save(VersionKind.Saved);
@@ -373,9 +435,9 @@ public sealed partial class EditorTab : ITab
     public void Save(VersionKind kind)
     {
         autosave.Stop();
-        if (large == LargeMode.InPieces)
+        if (IsRemote || large == LargeMode.InPieces)
         {
-            // What is shown is the file cut into pieces: it is never written back.
+            // A remote file is saved by the one who opened it. What is shown in pieces is never written back.
             return;
         }
         if (!Dirty)
@@ -412,6 +474,10 @@ public sealed partial class EditorTab : ITab
     /// <summary>Takes in a change made on disk. Edits of the user's own are never replaced without asking.</summary>
     public void CheckDisk()
     {
+        if (IsRemote)
+        {
+            return;
+        }
         try
         {
             if (!file.HasChangedOnDisk())
@@ -441,6 +507,11 @@ public sealed partial class EditorTab : ITab
     public void Reload()
     {
         autosave.Stop();
+        if (IsRemote)
+        {
+            // The server's text comes by <see cref="Replace"/>.
+            return;
+        }
         try
         {
             bool outside = file.HasChangedOnDisk();
@@ -448,7 +519,7 @@ public sealed partial class EditorTab : ITab
             {
                 Written?.Invoke(Editor.Text, VersionKind.Discarded);
             }
-            (file, string text) = TextFile.Load(file.Path, chosen);
+            (onDisk, string text) = TextFile.Load(file.Path, chosen);
             if (outside && LargeText.Shape(text, IsJson, AllowsComments, showInPieces).Mode == LargeMode.None)
             {
                 Written?.Invoke(text, VersionKind.ChangedOutside);
@@ -473,18 +544,22 @@ public sealed partial class EditorTab : ITab
     /// <summary>Writes the editor's text over whatever the file holds now.</summary>
     public void Overwrite()
     {
+        if (IsRemote)
+        {
+            return;
+        }
         try
         {
             if (File.Exists(file.Path))
             {
-                (file, string theirs) = TextFile.Load(file.Path, chosen);
+                (onDisk, string theirs) = TextFile.Load(file.Path, chosen);
                 // What the other program wrote is about to be written over.
                 Written?.Invoke(theirs, VersionKind.ChangedOutside);
             }
             else
             {
                 AtomicFile.Write(file.Path, ReadOnlySpan<byte>.Empty);
-                (file, _) = TextFile.Load(file.Path, chosen);
+                (onDisk, _) = TextFile.Load(file.Path, chosen);
             }
             Dirty = true;
             Save();
@@ -524,6 +599,37 @@ public sealed partial class EditorTab : ITab
         if (IsUntitled && !keepUntitled)
         {
             Scratch.Delete(file.Path);
+        }
+    }
+
+    /// <summary>Says the text is what the server holds now (it was just written there): nothing is left to save.</summary>
+    public void MarkSaved()
+    {
+        autosave.Stop();
+        Dirty = false;
+        Problem = null;
+    }
+
+    /// <summary>Says why the text was not saved, in the tab's title and over the editor; the edits stay.</summary>
+    public void Refuse(string why) => Problem = why;
+
+    /// <summary>Puts in what was read again from the server, in the encoding it was read in, dropping any edits.</summary>
+    public void Replace(string text, Encoding encoding)
+    {
+        autosave.Stop();
+        if (remote is not null)
+        {
+            remote = remote with { Encoding = encoding };
+            PropertyChanged?.Invoke(this, new(nameof(EncodingName)));
+        }
+        int caret = Editor.CaretOffset;
+        Show(LargeText.Shape(text, IsJson, AllowsComments, showInPieces));
+        Editor.CaretOffset = Math.Min(caret, Editor.Document.Snapshot.Length);
+        Dirty = false;
+        Problem = null;
+        if (Previewing)
+        {
+            Previewing = true;
         }
     }
 

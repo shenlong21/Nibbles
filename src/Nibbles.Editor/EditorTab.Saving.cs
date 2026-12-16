@@ -56,7 +56,7 @@ public sealed partial class EditorTab
     private IndentOptions Configured(IndentOptions found) => conventions.Indent(found) ?? found;
 
     /// <summary>Reads the .editorconfig files again: one may have changed since.</summary>
-    public void ReadConventions() => conventions = EditorConfig.For(file.Path);
+    public void ReadConventions() => conventions = remote is null ? EditorConfig.For(file.Path) : EditorConfig.None;
 
     /// <summary>Replaces a search's matches in the text, as one step to undo; how many there were.</summary>
     public int ReplaceMatches(SearchQuery query, string replacement)
