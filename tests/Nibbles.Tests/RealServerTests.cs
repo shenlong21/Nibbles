@@ -398,15 +398,17 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
     [SshdFact]
     public async Task A_save_swaps_a_new_inode_keeps_the_mode_and_leaves_the_text_whole()
     {
-        string path = Make("swap.txt", Encoding.UTF8.GetBytes("old\n"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead);
+        // 0640 with setgid: the special bit is copied too, which the library can set.
+        string path = Make("swap.txt", Encoding.UTF8.GetBytes("old\n"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.SetGroup);
         string inode = Stat("%i", path);
+        Assert.Equal("2640", Stat("%a", path));
         using IRemoteLink link = await LinkAsync();
 
         SaveOutcome outcome = await SaveAsync(link, path, Encoding.UTF8.GetBytes("new text\n"));
 
-        Assert.True(outcome.Swapped);
+        Assert.True(outcome.Swapped, $"in place because {outcome.Reason}: {outcome.Detail}");
         Assert.NotEqual(inode, Stat("%i", path));
-        Assert.Equal("640", Stat("%a", path));
+        Assert.Equal("2640", Stat("%a", path));
         Assert.Equal("new text\n", File.ReadAllText(path));
         Assert.Empty(Leftovers(work));
     }
