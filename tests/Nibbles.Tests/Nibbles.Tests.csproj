@@ -15,5 +15,8 @@
     <ProjectReference Include="../../src/Nibbles.Ui/Nibbles.Ui.csproj" />
     <ProjectReference Include="../../src/Nibbles.Editor/Nibbles.Editor.csproj" />
     <ProjectReference Include="../../src/Nibbles.App/Nibbles.App.csproj" />
+    <ProjectReference Include="../../src/Nibbles.Remote/Nibbles.Remote.csproj" />
+    <!-- The server in memory, shared with Nibbles.UnitTests. -->
+    <Compile Include="../Shared/FakeServer.cs" Link="Shared/FakeServer.cs" />
   </ItemGroup>
 </Project>

@@ -30,6 +30,10 @@ jobs:
           dotnet-version: 10.0.x
       - name: Restore
         run: dotnet restore Nibbles.slnx
+      # RealServerTests start OpenSSH's own sshd as the runner's user; they are skipped, saying so, where it is not found.
+      - name: Install an SSH server for the remote tests
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y --no-install-recommends openssh-server
       # Warnings are errors (Directory.Build.props), the code style's included.
       - name: Build
         run: dotnet build Nibbles.slnx -c Release --no-restore

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The one place SSH.NET is used: the link to a server (Core's IRemoteLink) over its SFTP client. It stands on Core and
+       nothing else of ours. -->
+  <ItemGroup>
+    <PackageReference Include="SSH.NET" />
+    <ProjectReference Include="../Nibbles.Core/Nibbles.Core.csproj" />
+  </ItemGroup>
+</Project>

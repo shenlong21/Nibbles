@@ -66,6 +66,25 @@ public static class Ssh
                 && prompt[(who.Length + 3)..].Trim().Equals("Password:", StringComparison.OrdinalIgnoreCase));
         return password ? PromptKind.SavedSecret : PromptKind.Other;
     }
+
+    /// <summary>Whether a keyboard-interactive prompt, as a server words it to the library's own login (no ssh process
+    /// marks it), is the one the saved password answers: the password itself (<c>Password:</c>, <c>user's password:</c>,
+    /// <c>(user@host) Password:</c>). A code, a new or an old password or anything else is the person's to answer, so the
+    /// saved password goes to none of them.</summary>
+    public static bool IsPasswordPrompt(string prompt)
+    {
+        string text = prompt.Trim();
+        if (text.StartsWith('(') && text.IndexOf(") ", StringComparison.Ordinal) is var close and > 0)
+        {
+            text = text[(close + 2)..].TrimStart();
+        }
+        text = text.TrimEnd(':', ' ', '\t');
+        const string Possessive = "'s password";
+        return text.Equals("Password", StringComparison.OrdinalIgnoreCase)
+            || (text.EndsWith(Possessive, StringComparison.OrdinalIgnoreCase)
+                && text.Length > Possessive.Length
+                && !text[..^Possessive.Length].Any(char.IsWhiteSpace));
+    }
 }
 
 /// <summary>
