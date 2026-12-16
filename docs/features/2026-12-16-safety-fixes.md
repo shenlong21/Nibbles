@@ -1,6 +1,6 @@
 # Safety fixes before the launch
 
-status: building
+status: review
 branch: fix/safety-first
 
 ## Asks
@@ -20,22 +20,19 @@ link names the file.
 
 ### Saving keeps the file what it was
 
-- [ ] R1 Off Windows a save keeps the file's permissions: a script stays runnable, a `600` file stays `600`. (A1)
-- [ ] R2 A save through a symbolic link writes the file it points to; the link stays a link. (A1)
-- [ ] R3 A file that another hard link also names is written in place, so every name keeps seeing the same file (Linux and
-  Windows). (A1)
-- [ ] R4 A read-only file is refused at once, with nothing written and no half-second wait. (A1)
-- [ ] R5 Local History's copies are readable by their owner alone, off Windows. (A1)
+- [x] R1 (A1) Off Windows a save keeps the file's permissions: a script stays runnable, a `600` file stays `600`. — evidence: AtomicFileTests.A_save_keeps_the_files_permissions (755, 600, 640; Linux, WSL)
+- [x] R2 (A1) A save through a symbolic link writes the file it points to; the link stays a link. — evidence: AtomicFileTests.A_save_through_a_symbolic_link_writes_the_file_it_names_and_the_link_stays (Linux, WSL; Windows makes no link without Developer Mode, so it returns early there)
+- [x] R3 (A1) A file that another hard link also names is written in place, so every name keeps seeing the same file (Linux and Windows). — evidence: AtomicFileTests.A_save_of_a_file_another_hard_link_names_is_seen_under_both_names (Windows and Linux)
+- [x] R4 (A1) A read-only file is refused at once, with nothing written and no half-second wait. — evidence: AtomicFileTests.A_read_only_file_is_refused_at_once_and_left_as_it_was (Windows and Linux); AtomicFileTests.A_file_another_program_holds_for_a_moment_is_still_written still passes
+- [x] R5 (A1) Local History's copies are readable by their owner alone, off Windows. — evidence: FileHistoryTests.Kept_copies_are_their_owners_alone (Linux, WSL)
 
 ### Opening a file never crashes
 
-- [ ] R6 A file with a byte order mark followed by bytes that are not that encoding is "not text" (`InvalidDataException`),
-  as any other unreadable file is, for opening, reloading and the diff. (A1)
+- [x] R6 (A1) A file with a byte order mark followed by bytes that are not that encoding is "not text" (`InvalidDataException`), as any other unreadable file is, for opening, reloading and the diff. — evidence: TextFileTests.AByteOrderMarkFollowedByWhatIsNotThatEncodingIsNotTextAndNeverCrashes (UTF-8, UTF-16 LE and BE, UTF-32); every caller of `TextFile.Load` already catches `InvalidDataException` (read: TabsController, EditorTab.Reload, DiffTab, Search)
 
 ### A language server's bad message
 
-- [ ] R7 A message from a language server that cannot be read (not JSON, or a field of the wrong kind) ends the connection
-  as a server that ended does: waiting requests fail at once and the server is reported as ended. (A1)
+- [x] R7 (A1) A message from a language server that cannot be read (not JSON, or a field of the wrong kind) ends the connection as a server that ended does: waiting requests fail at once and the server is reported as ended. — evidence: LspTests.A_message_that_cannot_be_read_ends_the_server_and_its_waiting_requests_at_once (not JSON; an id that is a string); `LspSession` ends a process still running and `LspHub` reports the error through `UnawaitedWork` (read, not run)
 
 ## Questions
 
