@@ -493,7 +493,6 @@ internal sealed partial class MainWindow
         {
             Can = () => w.actions.Source && !w.Active!.Editor.IsReadOnly,
             Why = PasteHistoryWords.NeedsEditableEditor,
-            Heard = false,
         };
 
         public AppAction SelectAll { get; } = new("Select All", Shortcuts.SelectAll, () => w.Active?.Editor.TryExecute(EditorActions.SelectAll)) { Can = () => w.actions.Source, Heard = false };

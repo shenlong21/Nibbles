@@ -248,6 +248,21 @@ Folds, lines, tabs, Git, Go to Line and moving around are Passenger's commands i
 7. **A command whose keys cannot run says why in the status bar** (`ShellWords.CannotRun`), for every `AppAction` with a `Why`
    (Back and Forward too); Passenger greys it only.
 
+## Recent Files and Paste from History (2026-12-16, `docs/features/2026-12-16-recent-files-paste-history.md`)
+
+1. **Delete takes a row off Recent Files**; Passenger's has no removal.
+2. **The list is kept in `session.json`'s `FolderState`**, as the tabs and bookmarks are, not in a workspace file of its own.
+3. **No "Show edited only"** (Passenger's Recently Changed Files): left for later (Q3).
+4. **A file opens as Go to File opens it**, not where its caret was left; files outside the open folder are not listed.
+5. **A file icon on each row** of Recent Files and of Go to File (the owner's choice, A2), from `Languages.Of` as the
+   Explorer's rows have it. Passenger's Recent Files has one; its Go to File here had none.
+6. **Ctrl+E** opens Recent Files; Passenger's default is Ctrl+, which is Settings here. Paste from History is
+   **Ctrl+Shift+Insert**, as Ctrl+Shift+V is the Markdown preview.
+7. **Every copy the window makes is remembered**, through the one `CopyText` (Copy Path, Copy Hash, Problems' Copy too), and
+   a rule test fails a new copy that goes round it. A saved password's copy stays out and is never remembered. The copies are
+   held in memory only.
+8. **The terminal's and the find fields' copies are not remembered**; only an editor's Copy and Cut and the window's own copies.
+
 ## Proposed order
 
 1. The headless harness with `--screenshot` and `--hover`, and a test for each fault already found by hand.
