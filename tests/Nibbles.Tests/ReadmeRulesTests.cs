@@ -110,8 +110,8 @@ public sealed partial class ReadmeRulesTests
             {
                 wrong.Add($"{name} names {home.Value}");
             }
-            foreach (Match host in HostName().Matches(text).Where(match => !match.Value.EndsWith(".example.test", StringComparison.Ordinal)
-                && !match.Value.EndsWith("example.invalid", StringComparison.Ordinal)))
+            foreach (Match host in HostName().Matches(text).Where(match => !match.Value.EndsWith(".example.test", StringComparison.OrdinalIgnoreCase)
+                && !match.Value.EndsWith("example.invalid", StringComparison.OrdinalIgnoreCase)))
             {
                 wrong.Add($"{name} names {host.Value}: a made-up host is under example.test");
             }
@@ -164,13 +164,38 @@ public sealed partial class ReadmeRulesTests
         Assert.DoesNotContain("discussions", Readme + File.ReadAllText(Path.Combine(Root, "CONTRIBUTING.md")), StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>The pictures lay the demo at <c>C:\ops-scripts</c> and clear it after: a folder of that name that a person
+    /// keeps there must never be what they clear.</summary>
+    [Fact]
+    public void A_folder_the_pictures_did_not_make_is_never_theirs_to_delete()
+    {
+        string scratch = Directory.CreateTempSubdirectory("nibbles-demo-guard").FullName;
+        try
+        {
+            string real = Directory.CreateDirectory(Path.Combine(scratch, "ops-scripts")).FullName;
+            string laid = Directory.CreateDirectory(Path.Combine(scratch, "laid", "ops-scripts")).FullName;
+            string record = Path.Combine(scratch, "demo-laid.txt");
+
+            Assert.False(Window.Demo.IsLaid(real, record), "With no record, no folder is the pictures' own");
+            File.WriteAllText(record, Window.Demo.Stamp(laid));
+            Assert.True(Window.Demo.IsLaid(laid, record));
+            Assert.False(Window.Demo.IsLaid(real, record), "A record of another folder does not make this one the pictures'");
+        }
+        finally
+        {
+            Directory.Delete(scratch, true);
+        }
+    }
+
     [GeneratedRegex(@"!\[[^\]]*\]\(docs/images/(?<file>[^)]+)\)")]
     private static partial Regex Picture();
 
     [GeneratedRegex(@"/home/[a-z0-9_-]+")]
     private static partial Regex HomeFolder();
 
-    [GeneratedRegex(@"\b[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|net|org|io|local|lan|corp|internal|test|invalid)\b")]
+    // A script's own names (servers.json, config.yaml) end as files do; a host ends as one of these. The country codes are
+    // the ones a host of a team's is most often under.
+    [GeneratedRegex(@"\b[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|net|org|io|dev|app|cloud|ai|me|co|biz|info|eu|uk|us|de|fr|nl|in|au|ca|jp|local|lan|corp|internal|home|test|invalid)\b", RegexOptions.IgnoreCase)]
     private static partial Regex HostName();
 
     [GeneratedRegex(@"```.*?```", RegexOptions.Singleline)]

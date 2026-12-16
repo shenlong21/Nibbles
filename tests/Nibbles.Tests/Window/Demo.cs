@@ -37,45 +37,67 @@ internal static class Demo
 
     private static string SystemRoot() => Path.GetPathRoot(Environment.SystemDirectory) ?? Path.DirectorySeparatorChar.ToString();
 
-    /// <summary>The tracked demo copied to <see cref="Folder"/>, after whatever an earlier run left there is taken away.</summary>
-    public static string Lay()
+    /// <summary>Where a copy is written down when it is made: its folder and the moment that folder was made, kept outside it
+    /// (a file in it would show in every picture's Explorer) in the ignored <c>artifacts</c>. Only a folder that matches both
+    /// is ever taken away; a real folder of that name is refused, never deleted.</summary>
+    private static string Record => Path.Combine(Repo.Root, "artifacts", "demo-laid.txt");
+
+    /// <summary>The tracked demo copied to <see cref="Folder"/>, after an earlier run's copy is taken away (waited for while
+    /// a watcher or a shell still holds it).</summary>
+    public static async Task<string> Lay()
     {
-        Clear();
+        await Headless.Until(TryClear, $"{Folder} to be free to clear");
         Copy(Source, Folder);
+        Directory.CreateDirectory(Path.GetDirectoryName(Record)!);
+        File.WriteAllText(Record, Stamp(Folder));
         return Folder;
     }
 
-    /// <summary>Takes the copy away, its Git folder's read-only files too.</summary>
-    public static void Clear()
+    /// <summary>Takes the copy away where nothing holds it now; a copy still held stays, written down, for the next run.</summary>
+    public static void Clear() => TryClear();
+
+    /// <summary>A folder as the record names it: its full path and the moment it was made.</summary>
+    internal static string Stamp(string folder) =>
+        $"{Path.GetFullPath(folder)}|{Directory.GetCreationTimeUtc(folder).Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+
+    /// <summary>Whether a folder is a copy the record says was made here, so it is this one's to delete.</summary>
+    internal static bool IsLaid(string folder, string record) =>
+        File.Exists(record) && Directory.Exists(folder) && File.ReadAllText(record) == Stamp(folder);
+
+    /// <summary>Whether no copy is there any more. A folder of that name the record does not name is refused.</summary>
+    private static bool TryClear()
     {
         if (!Directory.Exists(Folder))
         {
-            return;
+            return true;
         }
-        foreach (string file in Directory.EnumerateFiles(Folder, "*", SearchOption.AllDirectories))
+        if (!IsLaid(Folder, Record))
         {
-            File.SetAttributes(file, FileAttributes.Normal);
+            throw new InvalidOperationException(
+                $"{Folder} is there and was not made by the pictures: set {RootVariable} to another place, or move it.");
         }
-        for (int attempt = 0; ; attempt++)
+        try
         {
-            try
+            foreach (string file in Directory.EnumerateFiles(Folder, "*", SearchOption.AllDirectories))
             {
-                Directory.Delete(Folder, true);
-                return;
+                File.SetAttributes(file, FileAttributes.Normal);
             }
-            catch (Exception failed) when (attempt < 20 && failed is IOException or UnauthorizedAccessException)
-            {
-                // A watcher or a shell that has only just let go of it.
-                SpinWait.SpinUntil(() => false, 100);
-            }
+            Directory.Delete(Folder, true);
+            File.Delete(Record);
+            return true;
+        }
+        catch (Exception held) when (held is IOException or UnauthorizedAccessException)
+        {
+            // A watcher or a shell that has not yet let go of it: the folder may be half gone, still named by the record.
+            return false;
         }
     }
 
     /// <summary>The copy as a Git repository whose one commit is the demo as tracked, and then with changes: the restart script's
     /// limit and its message, and a setting in <c>config.yaml</c>.</summary>
-    public static string Repository()
+    public static async Task<string> Repository()
     {
-        string folder = Lay();
+        string folder = await Lay();
         Said(folder, "init", "-q", "-b", "main");
         Said(folder, "config", "core.autocrlf", "false");
         Said(folder, "config", "user.name", "Demo");
@@ -113,7 +135,7 @@ internal static class Demo
     {
         FakeServer server = new();
         DateTimeOffset Ago(int days, int hours = 0) => DateTimeOffset.Now.AddDays(-days).AddHours(-hours);
-        server.AddFile("/etc/passwd", "root:x:0:0:root:/root:/bin/bash\nadmin:x:1000:1000:Admin:/home/user:/bin/bash\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\n", uid: 0, gid: 0, modified: Ago(90));
+        server.AddFile("/etc/passwd", "root:x:0:0:root:/root:/bin/bash\nadmin:x:1000:1000:Admin:/home/admin:/bin/bash\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\n", uid: 0, gid: 0, modified: Ago(90));
         server.AddFile("/etc/group", "root:x:0:\nadmin:x:1000:\nwww-data:x:33:\nadm:x:4:admin\n", uid: 0, gid: 0, modified: Ago(90));
         server.AddFolder("/etc/nginx", 0x1ED, 0, 0);
         server.AddFile("/etc/nginx/nginx.conf", Nginx, 0x1A4, 0, 0, Ago(2, 3));
@@ -140,7 +162,7 @@ internal static class Demo
         server.AddFolder("/var/log/nginx", 0x1ED, 0, 4);
         server.AddFile("/var/log/nginx/access.log", "203.0.113.7 - - [16/Dec/2026:09:12:01 +0000] \"GET / HTTP/1.1\" 200 612\n", 0x1A0, 0, 4, Ago(0, 1));
         server.AddFile("/var/log/nginx/error.log", string.Empty, 0x1A0, 0, 4, Ago(0, 6));
-        server.AddFile("/home/user/.bashrc", "alias ll='ls -la'\n", 0x1A4, 1000, 1000, Ago(60));
+        server.AddFile("/home/admin/.bashrc", "alias ll='ls -la'\n", 0x1A4, 1000, 1000, Ago(60));
         return server;
     }
 

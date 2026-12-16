@@ -1,6 +1,6 @@
 # The README, for people who have never seen Nibbles
 
-status: review
+status: done
 branch: docs/readme-rework
 
 ## Asks
@@ -47,7 +47,8 @@ Approved by the owner: 2026-12-16 ("rest you do", A7)
 
 - [x] R9 (A2, A3) `CONTRIBUTING.md`: issues are welcome, pull requests are not taken yet; how to report a fault well; and, for whoever builds it, how to build and test and where the rules are (`docs/`). — evidence: CONTRIBUTING.md, read against A3
 - [x] R10 (A2, A3) Issue templates for a fault (version, system, what was done, what happened, `crash.log` if any) and for a wish. No pull request template while none are taken. — evidence: ReadmeRulesTests.Issue_forms_are_there_and_no_pull_request_template_while_none_are_taken
-- [x] R13 (A8) The demo scripts are full enough to look real (parameters, functions, comments, a few dozen lines) and print as they go, so the terminal in the pictures and the GIF shows output. — evidence: ReadmePictures.The_window_at_work waits for the script's "Done:" line; `hero.png` and `nibbles.gif` show the coloured lines, the table and the summary
+- [x] R13 (A8) The demo scripts are full enough to look real (parameters, functions, comments, a few dozen lines) and print as they go, so the terminal in the pictures and the GIF shows output. — evidence: ReadmePictures.The_window_at_work waits for the script's "Done:" line; `hero.png` and `nibbles.gif` show the status lines, the table and the summary (in the default colour: the Audit says why)
+- [x] R15 (A10) The pictures are made again when the look changes, not at every release, and the place that says how says so. — evidence: CONTRIBUTING.md, "The README's pictures"; the header of `scripts/pictures.ps1`
 - [x] R14 (A9) Nothing points to GitHub Discussions; CONTRIBUTING and the issue forms send questions to issues. — evidence: ReadmeRulesTests.Issue_forms_are_there_and_no_pull_request_template_while_none_are_taken (no "discussions"); CONTRIBUTING.md: "Questions go in an issue too"
 - [x] R12 (A6) The GitHub page's words, in the ledger for the owner to paste: a description, topics, and a social preview picture (`docs/images/social.png`, 1280 by 640) made by the same test. — evidence: the words in this ledger's Design ("R12's words"); ReadmePictures.The_social_preview, 1280x640 held by ReadmeRulesTests.Pictures_have_their_fixed_size_and_stay_small
 
@@ -246,8 +247,150 @@ The demo folder (R13, `docs/demo/ops-scripts/`) is written by the main session f
 
 ## Review
 
-(reviewer: verdict, each R item checked, rule tests run, findings)
+Reviewed 2026-12-17, commits `13f660f..5ef3dfb`. **Verdict: pass with findings.** Fix 1 to 4 before merge.
+
+**Gates.** `dotnet build Nibbles.slnx -c Release`: 0 warnings, 0 errors. Rule tests (`ReadmeRulesTests`, `ProcessRulesTests`,
+`DesignRulesTests`, `KeyRulesTests`, `LayeringTests`) with `ReadmePictures`, Release: 56 passed, 8 skipped (the picture tests,
+reason "set by scripts/pictures.ps1"), 0 failed. Whole suite (main session, Release): 530 unit passed; 643 passed, 24 skipped.
+The Debug build was not run.
+
+**Asks against items.** A1 is the reason for the whole change, and A7 is how the work is done; neither needs an item. A2 is
+covered by R1 to R11, A3 by R9 and R10, A4 by R5 and R6, A5 by R11, A6 by R12, A8 by R13, A9 by R14. **A10 has no R item**
+(finding 9). It is met in words only: CONTRIBUTING.md, "The README's pictures", and the header of `pictures.ps1`.
+
+**Each item.**
+- R1: holds. The first image comes before `## Install` (rule test). hero.png shows the script, the Explorer, the terminal's
+  output and the Passenger dark theme.
+- R2: holds. Five pictures, each under its feature. I looked at each: the card, Source Control with two ticked files, the
+  `/etc/nginx` listing, the runbook preview, and four themes. git.png shows little of Git: the change bar at line 11 is faint,
+  and no diff is shown.
+- R3: holds. Sizes and budget are held by the rule test (94 to 359 KB). I grepped the PNGs and the GIF: no text chunks, no
+  user name. See findings 1, 2 and 6.
+- R4: holds. The three points answer A2.
+- R5: holds, with finding 4. `measure.ps1` does what the README says: the middle of 5 runs after a warm-up, private bytes
+  over the process tree, fresh profiles, a plain text file. VS Code 1.150.0 matches the local Code.exe. The ledger's Design
+  still says "best of 5" and "working set", and was not brought up to date.
+- R6: holds as written (dated, yes/no/extension/plugin, no "better"). The design's proof, a source named for each row, was
+  not done. See findings 3 and 5.
+- R7: holds. The 0.1.4 features are listed and the `\n` is gone (rule test). Every shortcut in the README matches
+  `Shortcuts.cs`.
+- R8, R9, R10, R14: hold. The forms ask for version, system, steps, result and crash.log. There is no PR template and no
+  "discussions" (rule test). CONTRIBUTING says issues only and sends questions to issues. The crash.log path matches
+  `DataFolder`.
+- R11: The GIF exists (225 KB). `film.txt` adds up to 11.38 s, and the frames show the card, the fix and the run. I did not
+  check the GIF's real length, because ffprobe was not run.
+- R12: holds. social.png is 1280x640, and the words are in the Design. See finding 8.
+- R13: the item holds, since the scripts print as they go. **Its evidence does not.** "hero.png and nibbles.gif show the
+  coloured lines" is wrong. In hero.png and frame 13, the `Write-Status ... Yellow` and `... Green` lines are drawn in the
+  default foreground colour (finding 2).
+
+**Findings, most serious first.**
+1. `tests/Nibbles.Tests/Window/Demo.cs:41-72`: `Demo.Lay()` calls `Clear()`, which deletes `%SystemDrive%\ops-scripts` (or
+   `<NIBBLES_DEMO_ROOT>\ops-scripts`) recursively, after clearing read-only attributes. It does not check that a picture run
+   made the folder. A sysadmin's real `C:\ops-scripts` is a likely name, and one run of `pictures.ps1` would wipe it. Fix:
+   refuse a folder without a marker file written by `Lay`, and add a test for that.
+2. Terminal colours are missing from the pictures (hero.png, social.png, themes.png, the film's last frame). The demo prints
+   with `-ForegroundColor Yellow/Green` (`Get-DiskReport.ps1:52,54`), but the lines are not coloured. This is either a real
+   fault (Write-Host colours lost under ConPTY in Nibbles' terminal) or a gap of the headless terminal. Find out which; a
+   real fault gets a test.
+3. `README.md:46` and `README.md:81`: Bash, YAML and JSON servers are installed with npm and need Node.js
+   (`LspServers.cs:125`). The README and the table ("built in, server installed on asking") do not say so. Bash problems
+   also come mostly from shellcheck, which Nibbles does not install. The claim cannot be checked as written.
+4. `README.md:28-32`: the "Windows installer" row is presented as "Measured ... by `scripts/measure.ps1`", but the script
+   does not measure it. 93 MB is `package.ps1`'s Setup.exe (97,206,958 bytes, so MiB). 248 MB is the size VS Code's
+   download server gives (ledger R5). Say where each number comes from, and in which unit.
+5. `README.md:81`: Notepad++ "no" for PowerShell and Bash problems, completion and Go to Definition. A plugin (NppLspClient)
+   exists, so "plugin" is closer. No row names its source (the design's proof for R6). `README.md:90`, "The keys follow VS
+   Code's", is loose: Ctrl+Q, Ctrl+Shift+Insert and Ctrl+K Ctrl+K are not VS Code's.
+6. `tests/Nibbles.Tests/Window/Private.cs:27-44`: `Private.Check` reads TextBlocks, TextBoxes and terminals, but not the
+   editor's text (a `CodeEditor` is neither). The editor's text is covered only through `The_demo_names_nothing_real`,
+   whose host pattern (`ReadmeRulesTests.cs:170`) knows few TLDs (no `.dev`, `.me`, or country codes). The summary's claim of
+   "everything written in the window" is wider than the code.
+7. `tests/Nibbles.Tests/Window/Demo.cs:69`: `SpinWait.SpinUntil(() => false, 100)` is a fixed blocking sleep of 100 ms,
+   written so that `No_more_fixed_sleeps_in_the_tests_than_there_were` does not count it. That goes against the rule in
+   `docs/engineering-rules.md:15`. Lower: `Demo.Said` (`Demo.cs:181`) is another near copy of the test git runner
+   (`SourceControlTests.cs:422`, `ContextMenuTests.cs:364`). `ReadmePictures.cs:229` finds a command by its words
+   (`"Connections"`) instead of its `AppAction`. `Look` (`ReadmePictures.cs:41`) sets `Application.Current`'s theme variant
+   and never puts it back.
+8. `README.md:37`: "Passwords are kept by Windows or your keyring". On Linux with no keyring, Nibbles offers to keep a
+   password unencrypted in `secrets.json` (the old README said so). `README.md:123`: "Help, Report a Problem does the same".
+   It opens `/issues` (`Product.cs:21`), not the form chooser. `fault.yml:3` and `wish.yml:3` name the labels `fault` and
+   `wish`; GitHub ignores a label that does not exist, and R12's words do not tell the owner to make them.
+9. A10 ("When the look changes") has no R item.
+10. Small: `README.md:34` says "edit a server's `/etc`", which usually needs root, and the Server Explorer has no sudo. In
+    `Demo.cs:116`, admin's home is `/home/user`. `backup.sh` archives the whole folder, not only the files it counted.
+
+**Ordinary run.** `PicturesFactAttribute` sets `Skip` in its constructor, so without `NIBBLES_PICTURES` no picture test
+body runs, and nothing under `docs/images` or `C:\ops-scripts` is touched. `ReadmeRulesTests` only reads. The frames go to
+`artifacts/`, which is ignored.
+
+**Privacy.** The diff has no private name, path or email. The one account named is the public `shenlong21`, already in the
+README. The laptop's CPU and RAM are not private.
+
+**Links.** The README's links to `CONTRIBUTING.md`, `docs/STATUS.md`, `CHANGELOG.md`, `docs/images/*`, the release and
+`issues/new/choose` resolve in the tree. GitHub's rendering was not looked at.
+
+**Not checked.** VS Code's 248 MB installer and Notepad++'s plugin rows against their own sites (no network). The GIF's
+real length and its frames as ffmpeg joined them. `measure.ps1` and `pictures.ps1` were not rerun. The Linux suite.
+Whether PSES problems look the same on another machine.
 
 ## Audit
 
-(commits, what was checked, what was not)
+Commits `cfec45a` to `5ef3dfb`, then the review's fixes in the commit that sets this ledger done.
+
+**The review's findings.**
+1. Fixed. The picture run deleted `C:\ops-scripts` without asking whose it was. `Demo.Lay` now writes down the copy it
+   makes (its path and the moment its folder was made) in the ignored `artifacts/demo-laid.txt`, outside the folder so
+   that no extra file shows in the pictures' Explorer. A folder of that name the record does not name is refused with
+   words saying to set `NIBBLES_DEMO_ROOT` or move it, and is never deleted.
+   `ReadmeRulesTests.A_folder_the_pictures_did_not_make_is_never_theirs_to_delete` holds it.
+2. Looked into, not fixed: it is a fault of its own (below). Two tests now hold that a shell's colour reaches the screen:
+   `TerminalCommandTests.A_coloured_line_from_the_shell_is_coloured_on_the_screen` (typed at the prompt) and
+   `A_script_run_keeps_its_colours` (a script run with F5). Both pass. R13's evidence no longer says the pictures show
+   colours.
+3. Fixed. The README says the Bash, YAML and JSON servers come from npm and need Node.js, and that Bash's problems come
+   from ShellCheck where it is on the path.
+4. Fixed. Start and memory are said to come from `measure.ps1`, and each installer's size from its own source, in MiB.
+5. Fixed in part. Notepad++ has "plugin (NppLspClient)" for problems and completion. The keys line now says which keys
+   are JetBrains'. The rows still do not name a source each: each is a fact of the editor's own pages, unchecked here
+   because there was no network.
+6. Fixed in part. The demo's host pattern knows the common generic and country names and ignores case.
+   `Private.Check` still does not read the editor's text, which comes only from `docs/demo`, and that rule test reads it.
+7. The fixed 100 ms wait is gone: the demo's copy is cleared through `Headless.Until`. The theme the pictures set is put
+   back after each (`Tidy`). The Connections command is found by its words, as `FolderSwitchTests` and
+   `PasteHistoryTests` find theirs: the window's actions are private. `Demo.Said` stays a third copy of the git runner
+   in `SourceControlTests` and `ContextMenuTests`. One helper for the three is a refactor of other features' tests,
+   left for its own change.
+8. Fixed: the Linux password case, and "Help, Report a Problem opens the issues page". The labels `fault` and `wish`
+   are in the owner's steps below.
+9. Fixed: R15 (A10).
+10. Fixed: "a server's config files" in place of `/etc`; the made-up admin's home is `/home/admin`; `backup.sh` archives
+    only the logs it counted (run in WSL on scratch files: two old logs archived, a new log and a text file left).
+    The Design still says "best of 5" and "working set" for the measurement; `measure.ps1` and the README say what was
+    done (the middle of five; private memory).
+
+**A fault found: the terminal's colours are sometimes lost.** The picture run draws every line of the report in the
+default colour, though the script writes them in cyan, yellow and green. The same script run by a window test in a
+scratch folder kept its colours in nine runs of ten (with the Passenger theme, dark, the Explorer shown, the terminal
+resized). In one run every cell had the default colour, and in the picture run it has happened each time. Nibbles' own
+reading of colour codes is sound (the two tests above). What is left is a race between the shell's start and something
+else, perhaps the pseudo-console's first size. Whether it happens in the app outside a test is not known. It is a
+terminal fault, worth a ledger of its own, and is not fixed here.
+
+**Checked.**
+- The whole suite on Windows, Release: 530 unit tests passed; 646 window and rule tests passed, 24 skipped (16 as before and the 8 pictures, which run only through `pictures.ps1`).
+- Every picture by eye, and two of the GIF's frames (the problem's card at 4 s, the report's end at 10.5 s).
+- The hero and Git pictures made again into a scratch folder with the guard, from `C:\ops-scripts`: the folder and its record were made and both taken away after; `docs/images` was not touched.
+- The measurement: `measure.ps1`, run once with the machine otherwise idle.
+
+**Not checked.**
+- How GitHub renders the README.
+- The comparison's VS Code and Notepad++ rows against those editors' own pages.
+- The Linux suite: nothing in this change runs only off Windows.
+- The measurement on any other machine.
+
+**The owner's steps on GitHub** (R12):
+- About: the description and topics in Design, "R12's words".
+- Settings, Social preview: `docs/images/social.png`.
+- Issues, Labels: add `fault` and `wish`, which the forms name, or GitHub drops them.
+- Discussions stay off.

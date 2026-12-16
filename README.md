@@ -25,16 +25,18 @@ Download from the [latest release](https://github.com/shenlong21/Nibbles/release
   |---|---|---|
   | Start, until the window shows the folder | 1.4 s | 2.6 s |
   | Memory, 10 s later | 158 MB, in 1 process | 1,491 MB, in 11 processes |
-  | Windows installer | 93 MB | 248 MB |
+  | Windows installer | 93 MiB | 248 MiB |
 
-  Measured on one laptop (Intel Core i5-1335U, 32 GB, Windows 11) by `scripts/measure.ps1`: each opens the same text
-  file with a fresh profile and no extensions; the middle of five starts after a warm-up; memory is every process's
-  private memory, added up. Your numbers will differ; the gap is the point.
+  Start and memory were measured on one laptop (Intel Core i5-1335U, 32 GB, Windows 11) by `scripts/measure.ps1`: each
+  opens the same text file with a fresh profile and no extensions; the middle of five starts after a warm-up; memory is
+  every process's private memory, added up. The installers' sizes are the files' own: Nibbles' `Setup.exe` for 0.1.4,
+  and the size VS Code's download server gives for its 1.150 user installer. Your numbers will differ; the gap is the point.
 - **It is made for scripts and servers, not projects.** Open a folder of scripts, or one file; run it from the gutter;
-  edit a server's `/etc` over SSH; commit the change. No workspace to set up, no extensions to find first.
+  edit a server's config files over SSH; commit the change. No workspace to set up, no extensions to find first.
 - **Nothing happens behind your back.** A language server is installed only when you say yes, after it tells you what it
-  will download. Nibbles asks GitHub for new releases, sending only its name and version, and you can turn that off.
-  Passwords are kept by Windows or your keyring, never in the folder.
+  will download (the Bash, YAML and JSON servers come from npm and need Node.js). Nibbles asks GitHub for new releases,
+  sending only its name and version, and you can turn that off. Passwords are kept by Windows or your keyring; on a Linux
+  with no keyring, Nibbles asks before keeping one in a file only you can read. Never in the folder.
 
 ## What it does
 
@@ -43,7 +45,8 @@ bookmarks, Recent Files (Ctrl+E), Paste from History (Ctrl+Shift+Insert), and yo
 A one-line JSON file of millions of characters opens in lines instead of freezing.
 
 **Problems as you type.** PowerShell, Bash, YAML and JSON get problems, hover, completion, signature help, Go to Definition
-(F12), Rename (F2) and Format Document, from their language servers, which a banner offers to install. Problems are
+(F12), Rename (F2) and Format Document, from their language servers, which a banner offers to install (Bash's problems
+come from [ShellCheck](https://www.shellcheck.net), where you have it on your path). Problems are
 underlined, marked down the scrollbar, and told in a card where the pointer rests (Ctrl+Q at the caret).
 
 ![A problem underlined in a PowerShell script, and its card](docs/images/problem-card.png)
@@ -78,7 +81,7 @@ What each does out of the box, as of December 2026. "Extension" and "plugin" mea
 |---|---|---|---|
 | Built as | native (.NET, Avalonia) | Electron (a browser engine) | native (Win32) |
 | Windows / Linux / macOS | yes / yes / not yet | yes / yes / yes | yes / no / no |
-| PowerShell and Bash problems, completion, Go to Definition | built in, server installed on asking | extension | no |
+| PowerShell and Bash problems, completion, Go to Definition | built in, server installed on asking | extension | plugin (NppLspClient) |
 | Terminal | built in | built in | plugin (NppExec, a console) |
 | Git: commit, push, diffs, history | built in | built in | plugin |
 | Edit a server's files over SSH | built in (SFTP) | extension (Remote - SSH) | plugin (NppFTP) |
@@ -87,7 +90,7 @@ What each does out of the box, as of December 2026. "Extension" and "plugin" mea
 
 ## Shortcuts
 
-The keys follow VS Code's.
+Most keys are VS Code's; a few (Ctrl+Q, Ctrl+E, Ctrl+Shift+Insert) are JetBrains'.
 
 | | |
 |---|---|
@@ -120,8 +123,8 @@ Settings; Help, Check for Updates asks at once.
 
 ## Helping
 
-Found something wrong, or missing? [Open an issue](https://github.com/shenlong21/Nibbles/issues/new/choose): Help, Report a
-Problem does the same. How to report a fault well, and how to build Nibbles yourself, are in
+Found something wrong, or missing? [Open an issue](https://github.com/shenlong21/Nibbles/issues/new/choose) (Help, Report a
+Problem opens the issues page). How to report a fault well, and how to build Nibbles yourself, are in
 [CONTRIBUTING.md](CONTRIBUTING.md). What is done and what comes next is in [docs/STATUS.md](docs/STATUS.md); what is known
 to be wrong in each release, in [CHANGELOG.md](CHANGELOG.md).
 

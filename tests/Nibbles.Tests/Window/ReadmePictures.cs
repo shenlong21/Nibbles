@@ -35,8 +35,23 @@ public sealed class ReadmePictures
     private static string Picture(string name) => Path.Combine(PicturesFactAttribute.Folder!, name);
 
     /// <summary>The look every picture has: a built-in theme, in its dark or light variant.</summary>
+    /// <summary>The app's own variant before a picture's look took it, given back after.</summary>
+    private static ThemeVariant? before;
+
+    /// <summary>What every picture leaves: the demo's copy taken away and the app's variant as it was.</summary>
+    private static void Tidy()
+    {
+        Demo.Clear();
+        if (before is not null)
+        {
+            Application.Current!.RequestedThemeVariant = before;
+            before = null;
+        }
+    }
+
     private static async Task Look(Rig rig, string theme, ThemeVariant variant)
     {
+        before ??= Application.Current!.RequestedThemeVariant ?? ThemeVariant.Default;
         rig.Window.ChooseTheme(theme);
         Application.Current!.RequestedThemeVariant = variant;
         rig.Window.RequestedThemeVariant = variant;
@@ -116,7 +131,7 @@ public sealed class ReadmePictures
     {
         try
         {
-            using Rig rig = await AtWork(Demo.Lay(), Wide, High);
+            using Rig rig = await AtWork(await Demo.Lay(), Wide, High);
 
             Assert.True(Printed(rig, Done));
             Assert.NotNull(rig.Find<CodeEditor>());
@@ -124,7 +139,7 @@ public sealed class ReadmePictures
         }
         finally
         {
-            Demo.Clear();
+            Tidy();
         }
     });
 
@@ -175,7 +190,7 @@ public sealed class ReadmePictures
     {
         try
         {
-            (Rig rig, int brace) = await Broken(Demo.Lay());
+            (Rig rig, int brace) = await Broken(await Demo.Lay());
             using (rig)
             {
                 await ShowCard(rig, brace);
@@ -187,7 +202,7 @@ public sealed class ReadmePictures
         }
         finally
         {
-            Demo.Clear();
+            Tidy();
         }
     });
 
@@ -196,7 +211,7 @@ public sealed class ReadmePictures
     {
         try
         {
-            using Rig rig = Rig.On(Demo.Repository(), Wide, High);
+            using Rig rig = Rig.On(await Demo.Repository(), Wide, High);
             await Look(rig, "Passenger", ThemeVariant.Dark);
             await OpenDemoFile(rig, "Restart-StaleServices.ps1");
             await rig.Press(PhysicalKey.G, CtrlShift);
@@ -208,7 +223,7 @@ public sealed class ReadmePictures
         }
         finally
         {
-            Demo.Clear();
+            Tidy();
         }
     });
 
@@ -221,7 +236,7 @@ public sealed class ReadmePictures
         string hosts = Path.Combine(Path.GetTempPath(), $"nibbles-known-{Guid.NewGuid():N}");
         try
         {
-            string folder = Demo.Lay();
+            string folder = await Demo.Lay();
             Connection web = Demo.Connection();
             FakeServer server = Demo.Server();
             using Rig rig = Rig.On(folder, Wide, High);
@@ -256,7 +271,7 @@ public sealed class ReadmePictures
         finally
         {
             File.Delete(hosts);
-            Demo.Clear();
+            Tidy();
         }
     });
 
@@ -276,7 +291,7 @@ public sealed class ReadmePictures
     {
         try
         {
-            using Rig rig = Rig.On(Demo.Lay(), Wide, High);
+            using Rig rig = Rig.On(await Demo.Lay(), Wide, High);
             await Look(rig, "Passenger", ThemeVariant.Dark);
             await OpenDemoFile(rig, "runbook.md");
             await rig.Press(PhysicalKey.V, CtrlShift);
@@ -287,7 +302,7 @@ public sealed class ReadmePictures
         }
         finally
         {
-            Demo.Clear();
+            Tidy();
         }
     });
 
@@ -306,7 +321,7 @@ public sealed class ReadmePictures
         try
         {
             Directory.CreateDirectory(scratch);
-            using Rig rig = await AtWork(Demo.Lay(), Wide, High);
+            using Rig rig = await AtWork(await Demo.Lay(), Wide, High);
             for (int each = 0; each < Looks.Length; each++)
             {
                 await Look(rig, Looks[each].Theme, Looks[each].Variant);
@@ -332,7 +347,7 @@ public sealed class ReadmePictures
         }
         finally
         {
-            Demo.Clear();
+            Tidy();
         }
     });
 
@@ -341,14 +356,14 @@ public sealed class ReadmePictures
     {
         try
         {
-            using Rig rig = await AtWork(Demo.Lay(), Wide, Social, 0);
+            using Rig rig = await AtWork(await Demo.Lay(), Wide, Social, 0);
 
             Assert.True(Printed(rig, Done));
             await Take(rig, "social.png");
         }
         finally
         {
-            Demo.Clear();
+            Tidy();
         }
     });
 
@@ -360,7 +375,7 @@ public sealed class ReadmePictures
     {
         try
         {
-            string folder = Demo.Lay();
+            string folder = await Demo.Lay();
             string script = Path.Combine(folder, "Get-DiskReport.ps1");
             File.WriteAllText(script, Demo.Replaced(File.ReadAllText(script), Closed, Open));
             using Rig rig = Rig.On(folder, Wide, High);
@@ -420,7 +435,7 @@ public sealed class ReadmePictures
         }
         finally
         {
-            Demo.Clear();
+            Tidy();
         }
     });
 
