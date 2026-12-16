@@ -7,8 +7,13 @@ namespace Nibbles.Core.State;
 
 public sealed record OpenTab(string Path, int Caret, bool Preview = false, bool Pinned = false);
 
-/// <summary>What was open in a folder, and its bookmarks (null in a session written before there were any).</summary>
-public sealed record FolderState(IReadOnlyList<OpenTab> Tabs, string? Active, IReadOnlyList<KeptBookmark>? Bookmarks = null);
+/// <summary>What was open in a folder, its bookmarks and the files opened lately, the latest first (each null in a session
+/// written before there were any).</summary>
+public sealed record FolderState(
+    IReadOnlyList<OpenTab> Tabs,
+    string? Active,
+    IReadOnlyList<KeptBookmark>? Bookmarks = null,
+    IReadOnlyList<string>? Recent = null);
 
 public sealed record WindowLayout(
     double Width = 1200,

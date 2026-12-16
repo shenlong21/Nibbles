@@ -78,6 +78,25 @@ public sealed class SessionTests : IDisposable
     }
 
     [Fact]
+    public void RecentFilesComeBackWithTheFolderAndAnOlderSessionHasNone()
+    {
+        string one = Rooted("work", "one"), a = Path.Combine(one, "a.md"), b = Path.Combine(one, "b.md");
+        Session session = new();
+        session.Remember(one, new FolderState([], null, null, [a, b]));
+        session.Remember(Rooted("work", "two"), new FolderState([], null));
+        session.Save(File_);
+
+        Session back = Session.Load(File_);
+
+        Assert.Equal([a, b], back.For(one)!.Recent);
+        Assert.Null(back.For(Rooted("work", "two"))!.Recent);
+
+        string old = Path.Combine(folder, "old-recent.json");
+        File.WriteAllText(old, "{\"Folders\":{\"K\":{\"Tabs\":[],\"Active\":null,\"Bookmarks\":[]}}}");
+        Assert.Null(Session.Load(old).Folders["K"].Recent);
+    }
+
+    [Fact]
     public void OnlyTheMostRecentFoldersAreKept()
     {
         Session session = new();
