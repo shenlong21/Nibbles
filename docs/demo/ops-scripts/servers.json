@@ -1,0 +1,37 @@
+{
+  "updated": "2026-12-01",
+  "servers": [
+    {
+      "name": "web01.example.test",
+      "role": "web",
+      "disks": [
+        { "mount": "/", "sizeGB": 40, "freeGB": 21.4 },
+        { "mount": "/var/log", "sizeGB": 20, "freeGB": 2.1 }
+      ]
+    },
+    {
+      "name": "web02.example.test",
+      "role": "web",
+      "disks": [
+        { "mount": "/", "sizeGB": 40, "freeGB": 18.9 },
+        { "mount": "/var/log", "sizeGB": 20, "freeGB": 11.6 }
+      ]
+    },
+    {
+      "name": "db01.example.test",
+      "role": "database",
+      "disks": [
+        { "mount": "/", "sizeGB": 60, "freeGB": 33.0 },
+        { "mount": "/var/lib/postgresql", "sizeGB": 500, "freeGB": 61.5 }
+      ]
+    },
+    {
+      "name": "files01.example.test",
+      "role": "file share",
+      "disks": [
+        { "mount": "C:", "sizeGB": 120, "freeGB": 44.2 },
+        { "mount": "D:", "sizeGB": 2000, "freeGB": 812.0 }
+      ]
+    }
+  ]
+}
