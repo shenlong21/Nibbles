@@ -1,0 +1,19 @@
+# Made-up settings for Nibbles' pictures.
+environment: staging
+notify:
+  channel: ops-alerts
+  quietHours: "22:00-07:00"
+
+services:
+  - name: nginx
+    host: web01.example.test
+    uptimeDays: 41
+  - name: nginx
+    host: web02.example.test
+    uptimeDays: 12
+  - name: postgresql
+    host: db01.example.test
+    uptimeDays: 93
+  - name: smb
+    host: files01.example.test
+    uptimeDays: 7

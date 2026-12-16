@@ -13,9 +13,19 @@ internal static class Headless
 {
     private static readonly Lazy<HeadlessUnitTestSession> Session = new(() => HeadlessUnitTestSession.StartNew(typeof(Entry)));
 
+    /// <summary>The variable by which a person asks programs for no colour (no-color.org), which PowerShell and most others
+    /// honour.</summary>
+    internal const string NoColour = "NO_COLOR";
+
+    /// <summary>Keeps the run's files to a folder of its own, and the shells its terminals start to their colours: a terminal
+    /// hands its environment on to its shell, as every terminal does, so a runner that set NO_COLOR for its own captured
+    /// output (an agent's PowerShell does) would have every script in every test and picture print without colour.</summary>
     [ModuleInitializer]
-    internal static void KeepToItsOwnFolder() =>
+    internal static void KeepToItsOwnFolder()
+    {
         Environment.SetEnvironmentVariable(DataFolder.Variable, Directory.CreateTempSubdirectory("nibbles-window-").FullName);
+        Environment.SetEnvironmentVariable(NoColour, null);
+    }
 
     public static Task Run(Func<Task> test) => Session.Value.Dispatch(async () =>
     {

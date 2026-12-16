@@ -1,0 +1,22 @@
+name: I wish it did
+description: Something Nibbles does not do yet, or a question.
+labels: [wish]
+body:
+  - type: textarea
+    id: doing
+    attributes:
+      label: What you were doing when you missed it
+      description: The work, not the feature. "I keep a list of servers in a YAML file and open each one's logs" says more than "a log viewer".
+    validations:
+      required: true
+  - type: textarea
+    id: wish
+    attributes:
+      label: What you would like
+    validations:
+      required: true
+  - type: textarea
+    id: elsewhere
+    attributes:
+      label: Somewhere else that does it well
+      description: Another editor or tool, if you know one.

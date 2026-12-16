@@ -5,9 +5,46 @@ using Xunit;
 
 namespace Nibbles.Tests.Window;
 
-/// <summary>A real shell marks its commands: which ran, which failed, and stepping between them.</summary>
+/// <summary>A real shell marks its commands (which ran, which failed, and stepping between them) and its colours reach the screen.</summary>
 public sealed class TerminalCommandTests
 {
+    /// <summary>A script's coloured line is coloured: the shell's colour reaches the screen's cells.</summary>
+    [Fact]
+    public Task A_coloured_line_from_the_shell_is_coloured_on_the_screen() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        await rig.Press(PhysicalKey.Backquote, RawInputModifiers.Control);
+        await Headless.Until(() => rig.Find<TerminalView>() is { Bounds.Height: > 0 }, "the terminal to show");
+        TerminalView view = rig.Find<TerminalView>()!;
+        TerminalScreen screen = view.Session!.Screen;
+        await Headless.Until(() => screen.Command is not null, "the first prompt to be marked");
+
+        view.Session.Write(OperatingSystem.IsWindows()
+            ? "Write-Host ('qz' + 'yellow') -ForegroundColor Yellow\r"
+            : "printf '\\033[33m%s\\033[0m\\n' qzyellow\r");
+        TerminalLine? Said() => screen.Lines.Concat(screen.Scrollback).FirstOrDefault(line => line.Text().StartsWith("qzyellow", StringComparison.Ordinal));
+        await Headless.Until(() => Said() is not null, "the coloured line to be printed");
+
+        Assert.NotEqual(CellStyle.Default, Said()!.Cells[0].Style.Fore);
+    });
+
+    /// <summary>A script run with F5 keeps its colours, as the same line typed at the prompt does.</summary>
+    [Fact]
+    public Task A_script_run_keeps_its_colours() => Headless.Run(async () =>
+    {
+        bool windows = OperatingSystem.IsWindows();
+        using Rig rig = await Rig.Open(windows ? "colours.ps1" : "colours.sh", windows
+            ? "Write-Host ('qz' + 'green') -ForegroundColor Green\n"
+            : "printf '\\033[32m%s\\033[0m\\n' qzgreen\n");
+        await rig.Press(PhysicalKey.F5);
+        await Headless.Until(() => rig.Find<TerminalView>()?.Session is not null, "the script's terminal to start");
+        TerminalScreen screen = rig.Find<TerminalView>()!.Session!.Screen;
+        TerminalLine? Said() => screen.Lines.Concat(screen.Scrollback).FirstOrDefault(line => line.Text().StartsWith("qzgreen", StringComparison.Ordinal));
+        await Headless.Until(() => Said() is not null, "the coloured line to be printed");
+
+        Assert.NotEqual(CellStyle.Default, Said()!.Cells[0].Style.Fore);
+    });
+
     [Fact]
     public Task The_default_shell_says_which_command_failed_and_the_view_steps_back_to_it() => Headless.Run(async () =>
     {
