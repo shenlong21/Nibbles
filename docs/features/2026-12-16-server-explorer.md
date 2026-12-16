@@ -148,20 +148,29 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
 - R4's F5 is already Run Script's key. Both keep it: a key two commands share goes to the one that can run now (a small
   change to the window's key hearing, below). Alt+Up, Backspace and Ctrl+L are the editor's keys, so the page hears them
   itself; they are not window keys (`EditorKeyTests` would fail them, rightly).
+- R2's `name -> target` and R16's "a link is saved at its target" cannot be met with SSH.NET as it is. Its public API has no
+  readlink and no realpath. `ISftpClient` has neither; `SftpSession.GetCanonicalPath` and `RequestRealPath` are internal.
+  So a link's target path cannot be read. What can be had: `Get` (lstat) says it is a link, and `GetAttributes` (stat,
+  following it) says whether it leads to a folder and gives its target's mode and owner. `ChangeDirectory` canonicalises a
+  folder, after which `WorkingDirectory` is its real path. The design below therefore shows a link as `name ->` with what
+  it leads to ("folder" or "file") in place of the path. It saves a link in place, which follows the link and keeps it,
+  rather than at its target (D4).
 - No ask is missing from the Requirement. Passenger has no SSH or remote files, so nothing goes in `passenger-decisions.md`.
 
 **How it works, as seen.** In Connections, a right click on a server shows "Explore Files" over Edit and Delete. It opens a
 tab in the editor area with the server icon, titled with the connection's name. While it logs in, the page says
 "Connecting to user@host…" beside a turning ring, and so does the status bar. Then the page lists the home folder: a bar
 along the top holds the breadcrumb (`/` › `home` › `user`) and a refresh button. Under it, one row per entry in the code
-font: `drwxr-xr-x  root  root   4096 Dec 16 10:20`, then the icon and the name (a link: `name -> target`). Hidden files are
+font: `drwxr-xr-x  root  root   4096 Dec 16 10:20`, then the icon and the name (a link: `name -> folder` or `-> file`,
+D4). Hidden files are
 listed, folders come first, then the rest by name. A double click or Enter on a folder lists it, and a click on a crumb
 lists that folder. A click on the breadcrumb's empty end, or Ctrl+L, turns it into a field holding the path: Enter lists
 what was typed (`~` is the home folder), Escape puts the crumbs back. Backspace or Alt+Up goes up, F5 lists again, and Alt+Left
 and Alt+Right (and the title bar's arrows) go back and forward through the folders seen. A folder that cannot be read says
 the server's words in the middle ("Permission denied"), with the path asked for still in the crumbs. A row's menu has
 Open and Copy Path. A double click or Enter on a file opens it in an editor tab, `nginx.conf — user@host`, coloured by its
-name, its tip `sftp://user@host/etc/nginx/nginx.conf`. Ctrl+S writes it back. Nothing is autosaved, and a changed tab marks
+name, its tip `sftp://user@host/etc/nginx/nginx.conf`. Ctrl+S writes a new file beside it and swaps it over the old one
+(R16). Where that would change the file or cannot be done, it writes in place, and the status bar says so and why. Nothing is autosaved, and a changed tab marks
 itself as a local one does. If the file changed on the server since it was opened, Save asks first; a refusal from the
 server shows over the editor in plain words and the edits stay. A dropped session says "Disconnected from user@host — click
 to reconnect" in the status bar, with a Reconnect link on the page. A click is one login. Nothing remote comes back after a
@@ -181,8 +190,8 @@ restart.
 - Core `Remote/RemotePath`: a POSIX path, in its own code: `Combine`, `Parent`, `Name`, `Parts` (for the crumbs), `Expand(typed,
   home, here)` (`~`, relative). A remote path never goes through `Path`, `Paths`, `File` or `Directory`; a rule test holds
   it (R → proof).
-- Core `Remote/RemoteEntry` (name, full path, kind: file, folder, link; mode, uid, gid, size, modified; for a link, its
-  target and whether it leads to a folder) and `Remote/RemoteListing`: `Sorted(entries)` (folders and links to folders
+- Core `Remote/RemoteEntry` (name, full path, kind: file, folder, link; mode, uid, gid, size, modified; for a link,
+  whether it leads to a folder or a file, from stat, since its target's path cannot be read, D4) and `Remote/RemoteListing`: `Sorted(entries)` (folders and links to folders
   first, then by name, case ignored for display and then ordinal), `Lines(entries, names, now)`: each row's
   `ls -la`-style text, padded per listing so the columns line up in the code font, as `ls` pads. This means
   permissions from the mode with the type letter and setuid/sticky, names from `UserNames`, size in bytes, and modified as
@@ -193,12 +202,47 @@ restart.
   key)` gives Known, Unknown, Changed (with the file and line) or Revoked. `Add` appends one plain line to the user's file
   through `AtomicFile`, keeping every line already there, and makes `~/.ssh` if it is missing. `TypesFor(host, port)`: the
   key types already known, which the link prefers, as `ssh` does, so a known server is checked against the key on file.
-- Core `Remote/IRemoteLink` (the seam: one SSH session with its SFTP channel): `ConnectAsync(RemoteLogin)` (one
-  authentication), `Home`, `ListAsync`, `StatAsync`, `ReadAsync(path, most)`, `WriteAsync`, `CanonicalAsync`, `Dropped`
-  event, `Dispose`. And `IRemoteLinks.Make(connection)`. `RemoteLogin` carries the connection, the secret (or how to ask
+- Core `Remote/IRemoteLink` (the seam: one SSH session with its SFTP channel):
+  - `ConnectAsync(RemoteLogin)` (one authentication) and `Home`.
+  - `ListAsync`, `StatAsync(path, follow)`: lstat, or stat through a link; gives kind, mode with its special bits, uid,
+    gid, size and modified.
+  - `ReadAsync(path, most)` and `WriteAsync` (in place: open the existing file, truncate and write).
+  - `CanonicalFolderAsync`: a folder's real path, through `ChangeDirectory`.
+  - For R16:
+    - `CreateNewAsync(path)`: exclusive create of an empty file; `Denied` where the folder may not be written, `Exists`
+      on a clash.
+    - `WriteNewAsync(path, bytes)`: writes the empty file just made.
+    - `SetModeAsync(path, mode)`: the whole mode, setuid, setgid and sticky included. `Unsupported` where the library
+      cannot set a bit.
+    - `SetGroupAsync(path, gid)`.
+    - `HasPosixRename`: probed once a session and kept.
+    - `SwapAsync(from, to)`: `posix-rename@openssh.com`.
+    - `DeleteAsync(path)`.
+  - The `Dropped` event and `Dispose`.
+  The factory `IRemoteLinks.Make(connection)` is unchanged. `RemoteLogin` carries the connection, the secret (or how to ask
   for one), and how to ask about an unknown key. Every failure comes back as one `RemoteFailure` exception with a kind
-  (Refused, HostUnknownDeclined, HostChanged, Unreachable, NoSftp, Dropped, Denied, NotFound, TooLarge) and the server's
-  own words.
+  (Refused, HostUnknownDeclined, HostChanged, Unreachable, NoSftp, Dropped, Denied, NotFound, Exists, Unsupported,
+  TooLarge) and the server's own words.
+- Core `Remote/SafeSave` (R16, Q13): the save's steps over an `IRemoteLink`, with no window. It gives `Swapped` or
+  `InPlace(reason, detail)`. On `path` with the bytes:
+  1. `StatAsync(path, follow: false)`. A link is saved in place (reason Link, D4): SSH.NET cannot read its target, and
+     writing through it keeps it.
+  2. `HasPosixRename` false: in place (reason NoSwap).
+  3. `CreateNewAsync` of `.name.nibbles-<random>.tmp` beside the file (12 random hex digits from
+     `RandomNumberGenerator`; `Exists` takes a new name once). `Denied`: in place (reason Folder, the folder named).
+  4. `StatAsync` of the temporary file. Its uid is our own uid: SFTP never says who we are, but a file we have just
+     made is ours. The original's uid differs: delete it, in place (reason Owner, the owner's name from `UserNames`).
+     Its gid differs: `SetGroupAsync` to the original's. Refused (we are not in that group): delete it, in place
+     (reason Group).
+  5. `SetModeAsync` to the original's mode before a byte is written, so a file kept private is never readable by others
+     even for a moment. `Unsupported` or refused: delete it, in place (reason Mode).
+  6. `WriteNewAsync`, then `StatAsync`: the size must be the bytes' length, else delete it and fail ("the server kept
+     n of m bytes").
+  7. `SwapAsync(temp, path)`: one step. Refused by the server: delete it, in place (reason Swap, the server's words).
+  - Any other failure deletes the temporary file and passes the failure on. A drop cannot delete it: the outcome names it,
+    and the controller deletes it after the next Reconnect if it is still there.
+  - Each in-place reason is checked before the original is touched; the in-place write itself is `WriteAsync`, as R7
+    says.
 - Core `Remote/RemoteSessions` (one per window) and `RemoteSession`: `Acquire(connection)` gives the connection's one
   session, counting holders (the page, each remote file), and `Release` closes it at nought (R10). `State` (Connecting,
   Connected, Disconnected with why) and `Changed`. The first `Acquire` and `ReconnectAsync` alone log in (R11): nothing
@@ -217,6 +261,20 @@ restart.
   password method then keyboard-interactive. The saved secret goes to one prompt, once: a second password prompt in the
   same login is not answered, so a wrong password is sent once, as the terminal's `AskPass` does. Other prompts (a code)
   are asked of the person. SSH.NET's logging is never set up. `NoSftp` comes from the subsystem refusal (Q12).
+  - R16 through SSH.NET's own API, as read in its source:
+    - `SwapAsync` is `RenameFile(from, to, isPosix: true)`, run on the thread pool, since `RenameFileAsync` has no posix
+      option.
+    - `RequestPosixRename` throws `NotSupportedException` before sending anything when the server did not offer
+      `posix-rename@openssh.com`. The extension list is private.
+    - So `HasPosixRename` is probed once a session: a posix rename of a name that does not exist. `NotSupportedException`
+      means false; "No such file" means true.
+    - `CreateNewAsync` is `OpenAsync(path, FileMode.CreateNew, FileAccess.Write)`.
+    - `SetModeAsync` and `SetGroupAsync` are `SetAttributes` with the attributes read from the file, changed. Whether
+      SSH.NET's `SftpFileAttributes` can set setuid, setgid and sticky is checked in its source by the worker; where it
+      cannot, the bit gives `Unsupported`.
+    - `DeleteAsync` is `DeleteFileAsync`.
+    - `CanonicalFolderAsync` is `ChangeDirectoryAsync`, then `WorkingDirectory`. Every other call takes an absolute path,
+      under the session's one-at-a-time lock, so the moved working folder changes nothing else.
 - Ui `StatusItem.Working` (a `WorkingRing` before the words while true) and `EmptyState.Working(text)` (the same in a
   panel). Any feature that waits on something can use them.
 - Ui `ListRow.Content(..., before: string?)`: a lead text in the `code` and `muted` classes before the icon, for a row whose
@@ -244,12 +302,20 @@ restart.
     - `Explore(connection)`: brings the connection's page to the front, or makes it and acquires the session.
     - `Open(entry)`: `StatAsync`, then refuse over the limit before any read; otherwise `ReadAsync`, `TextFile.Read`
       (refusing NUL), `EditorTab.OpenRemote` and the stamp (modified, size) kept. A file already open is brought forward.
-    - `SaveAsync(tab)`: `StatAsync`. If the stamp differs, it asks Overwrite, Reload from Server or Cancel. Then
-      the save as R16 says (a temporary file beside the link's target, its mode, its size checked, `posix-rename` over
-      the original; in place where Q13 says), and `MarkSaved`. (Changed from writing in place by A6; the architect
-      revisits this part with R16 once it is approved.) Denied gives
-      `Refuse("You may not write nginx.conf on user@host (Permission denied). Your edits are kept.")`, and Dropped says
-      reconnect to save; either way the tab stays dirty.
+    - `SaveAsync(tab)`: `StatAsync`. If the stamp differs, it asks Overwrite, Reload from Server or Cancel.
+      - Then `SafeSave` with `Encoded()`, then `MarkSaved`, and the new stamp is read.
+      - The status bar says "Saved nginx.conf". After an in-place write it says why, in Q13's words:
+        - "Saved in place: /etc may not be written"
+        - "Saved in place: nginx.conf is owned by root"
+        - "Saved in place: nginx.conf belongs to the group www-data"
+        - "Saved in place: its mode could not be copied"
+        - "Saved in place: nginx.conf is a link"
+        - "Saved in place: the server cannot swap files"
+        - "Saved in place: the swap was refused (<server's words>)"
+      - Denied on the in-place write gives
+        `Refuse("You may not write nginx.conf on user@host (Permission denied). Your edits are kept.")`.
+      - A drop says reconnect to save, and names a temporary file left behind ("…; .nginx.conf.nibbles-3f9a.tmp may be
+        left in /etc and is removed after Reconnect"). In either case the tab stays dirty.
     - `CloseAsync(tab)`: a changed remote tab asks Save, Don't Save or Cancel (Q9).
     - `Release` on every close. `Reconnect()`. `Back`, `Forward`, `CanGoBack`, `CanGoForward` for the page in front.
     - `Status(tab)`: the words, tip and ring for the status bar.
@@ -260,7 +326,7 @@ restart.
   - `ServerPage : ITab`: glyph `IconKeys.Server`. `Path` is the folder's `sftp://` key (the tab's tip). Its `View` is a
     `PanelView`: `AddBar` of a `ToolbarRow` (`PathCrumbs` with `Typing`, `ToolButtons.Of(IconKeys.Rerun, …)`), then a
     `rows` list of `ListRow.Content` rows (`before` = the `ls` text, icon `FileLook.Folder` or `FileLook.File(name)`,
-    name, a link's `-> target` as the detail) and an `EmptyState` over it. The empty state shows connecting (`Working`),
+    name, a link's `-> folder` or `-> file` as the detail, D4) and an `EmptyState` over it. The empty state shows connecting (`Working`),
     refused or missing folder (the server's words), disconnected (Reconnect link), no SFTP ("This server does not offer
     SFTP", link "Log in in a terminal" to Connections' Connect) and an empty folder. `ListKeys.Act` with `Open` and `Up`.
     The view hears Ctrl+L and Alt+Up by `KeyWords` from `Shortcuts`, on the tunnel. The row menu is `ListMenus`: Open,
@@ -339,6 +405,28 @@ writes; unit tests in `tests/Nibbles.UnitTests/` as named)
 - R14: the tests above; `Rig.Shot` of `server-page`, `server-page-denied`, `server-page-disconnected` and `remote-file`, in
   light and Passenger dark, looked at beside the Explorer's rows and `reference/passenger-look.png`. What was compared goes
   in the evidence.
+- R16: Unit `SafeSaveTests` against the fake, which keeps a tree of files with inode numbers, owners, groups, modes and
+  links, our own uid, and switches for each case:
+  - `Swaps_a_new_file_with_the_mode_over_the_original`: new inode, mode 0640 and setgid kept, the same text, the order
+    create, mode, write, size, swap.
+  - `The_temporary_file_is_named_beside_and_hidden`: `.name.nibbles-<12 hex>.tmp`.
+  - `A_link_is_written_in_place_and_stays_a_link`.
+  - `Another_owner_writes_in_place_and_leaves_no_temporary_file`.
+  - `Another_group_is_set_or_writes_in_place`.
+  - `A_folder_not_writable_writes_in_place`.
+  - `No_posix_rename_writes_in_place_and_makes_no_temporary_file`.
+  - `A_mode_that_cannot_be_copied_writes_in_place`.
+  - `A_short_write_fails_and_deletes_the_temporary_file`.
+  - `A_refused_swap_deletes_it_and_writes_in_place`.
+  - `A_drop_mid_save_leaves_the_original_whole_and_names_the_temporary_file`.
+  - `The_probe_is_made_once_a_session`.
+  Window (`ServerFilesTests`): `Saving_says_when_and_why_it_was_written_in_place` (each Q13 message in the status bar);
+  `A_temporary_file_left_by_a_drop_is_removed_after_Reconnect`. Against a real server (`RealServerTests`, D2): a save
+  swaps (a new inode, the mode 0640 kept, the text whole); a link is written in place and still points where it did; a
+  folder made read-only (0555) writes in place and leaves no `.nibbles-` file; and
+  `A_second_hard_link_is_split_by_the_swap` records Q13's accepted cost. Another owner, no `posix-rename` and a drop
+  mid-save are proven on the fake only. A user-run `sshd` cannot make a file of another user, and OpenSSH always offers
+  the extension.
 - R15: built from the parts named above, the new ones in `Nibbles.Ui` first. Rule tests: `DesignRulesTests`, `KeyRulesTests`
   (any new class in `StyleClasses` and styled), `MenuRulesTests` (the four actions `PaletteOnly`), `ClipboardRulesTests`
   (Copy Path through `CopyText`), `EditorKeyTests` (`OnPages`), `LayeringTests` (the new row). New rule test
@@ -350,9 +438,19 @@ writes; unit tests in `tests/Nibbles.UnitTests/` as named)
 - The window's many `Active`/`EditorTab` uses treat an editor as a local file. Each one the design names skips a remote
   tab; one missed would do local work on an `sftp://` key (on Linux such a string is a valid relative path).
   `Nothing_remote_is_written_to_disk` and the restore test catch the writes; a missed read shows only as a fault.
-- (Superseded by A6 and R16: the save swaps in a new file, keeping the mode and a link's target; it falls back to writing
-  in place only where the owner would change or the swap cannot be done, Q13.) A save written in place is not atomic: a
-  drop mid-write leaves the file cut short. The edits stay in the tab, so Ctrl+S after Reconnect writes them whole.
+- The swap (R16) keeps the text, the mode, the owner and the group, and nothing more. These are lost or split:
+  - A second hard link is split from the file: SFTP v3 shows no link count, so it cannot be seen first (Q13 accepts it).
+  - ACLs, extended attributes and an SELinux label are lost: none can be seen over SFTP.
+  - A program holding the old file open keeps reading the old text.
+- A drop between making the temporary file and the swap leaves `.name.nibbles-<random>.tmp` beside the file. The original
+  stays whole. The temporary file is removed after the next Reconnect in this window. If the window closes first, it
+  stays on the server, named in the message.
+- Writing in place (the Q13 cases and every link, D4) is not atomic: a drop mid-write leaves the file cut short. The edits
+  stay in the tab, so Ctrl+S after Reconnect writes them whole.
+- Our uid is known only from the temporary file, so "another owner" is learnt by making it, then deleting it. Where the
+  folder cannot be written, the reason given is Folder even if the owner differs too.
+- Whether SSH.NET can set setuid, setgid and sticky is not yet read in its source. If it cannot, such files are written
+  in place (reason Mode), and the save stays safe.
 - The change check is modified time (whole seconds in SFTP v3) and size: a change in the same second at the same size is
   not seen.
 - Asking about an unknown key blocks SSH.NET's thread on the person's answer. It must never be the UI thread; a deadlock
@@ -369,8 +467,9 @@ writes; unit tests in `tests/Nibbles.UnitTests/` as named)
 
 **A plan-ready breakdown** (no file in two groups)
 - A, Core and `Nibbles.Remote` (now): the Core types above, `TextFile` `Read` and `Encode`, `State/Trail.cs`, the new project
-  and `Nibbles.slnx`, `Directory.Packages.props`, `THIRD_PARTY_NOTICES.md`, `LayeringTests`, `FakeServer`, the unit tests,
-  `RealServerTests`.
+  and `Nibbles.slnx`, `Directory.Packages.props`, `THIRD_PARTY_NOTICES.md`, `LayeringTests`, `FakeServer` (with the files,
+  inodes, owners and switches R16 needs), the unit tests, `SafeSaveTests` and `RealServerTests` (R16's real cases
+  included). `Remote/SafeSave.cs` is A's; the controller in D only calls it and words its outcome.
 - B, Ui (now, alongside A): `StatusItem`, `EmptyState`, `ListRow`, `PathCrumbs`, `ListKeys`, any style class and its style,
   and their tests in `tests/Nibbles.Tests`.
 - C, Editor (now, alongside A and B): `EditorTab*.cs` and `CodeEditors` (colours by name), and a test that a remote tab never
@@ -395,6 +494,15 @@ writes; unit tests in `tests/Nibbles.UnitTests/` as named)
 - D3 A failed login in the status bar (R13 names three states). Recommendation: "Disconnected from user@host — click to
   reconnect", the reason in its tip and on the page with Try Again, rather than a fourth wording. — answer: as
   recommended (owner, 2026-12-16)
+- D4 Links: SSH.NET cannot read a link's target. Its public `SftpClient` has no readlink or realpath (both internal). So
+  R2's `name -> target` and R16's "saved at its target" cannot be met as written.
+  - (a) Keep SSH.NET. A link row shows `name -> folder` or `-> file`, from stat. A link is saved in place, which follows
+    it and keeps it, saying "Saved in place: nginx.conf is a link". R2 and R16 are amended to say so.
+  - (b) Change to `Tmds.Ssh` (MIT, by the author of the `Tmds.DBus` Nibbles already ships). It has `GetLinkTargetAsync`
+    and `GetRealPathAsync`, and runs a command on the same connection. It reverses Q1, is far less used than SSH.NET,
+    and has no posix-rename option shown in its API, so R16's swap would need checking again.
+  - Recommendation: (a), because the save stays safe either way and the library the owner chose stays. (b) is the way
+    if seeing targets matters more.
 
 ## Plan
 
