@@ -48,17 +48,25 @@ public static class AtomicFile
                     File.SetUnixFileMode(stream.SafeFileHandle, exact);
                 }
                 stream.Write(bytes);
+                if (mode is { } again && !OperatingSystem.IsWindows())
+                {
+                    // Linux clears setuid and setgid on a write: set once more, so a file keeps them as it had them.
+                    File.SetUnixFileMode(stream.SafeFileHandle, again);
+                }
                 stream.Flush(flushToDisk: true);
             }
-            if (inPlace)
+            Attempted(() =>
             {
-                // Another name sees this file: a new one swapped in under one name would leave that name on the old bytes.
-                WriteInPlace(temporary, target);
-            }
-            else
-            {
-                SwapIn(temporary, target);
-            }
+                if (inPlace)
+                {
+                    // Another name sees this file: a new one swapped in under one name would leave that name on the old bytes.
+                    WriteInPlace(temporary, target, mode);
+                }
+                else
+                {
+                    SwapIn(temporary, target);
+                }
+            });
         }
         finally
         {
@@ -84,33 +92,49 @@ public static class AtomicFile
         }
     }
 
-    /// <summary>The written copy's bytes put into the file itself, once the copy is whole on the disk.</summary>
-    private static void WriteInPlace(string temporary, string path)
+    /// <summary>The written copy's bytes put into the file itself, once the copy is whole on the disk; off Windows the file
+    /// is given its mode before the bytes (a secret's <c>0600</c>) and after them (the setuid and setgid a write clears).</summary>
+    private static void WriteInPlace(string temporary, string path, UnixFileMode? mode)
     {
         using FileStream from = new(temporary, FileMode.Open, FileAccess.Read, FileShare.Read);
         using FileStream to = new(path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+        if (mode is { } before && !OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(to.SafeFileHandle, before);
+        }
         from.CopyTo(to);
         to.SetLength(to.Position);
+        if (mode is { } after && !OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(to.SafeFileHandle, after);
+        }
         to.Flush(flushToDisk: true);
     }
 
-    /// <summary>Windows refuses the swap while another program holds the file for a moment (Git reading it, a virus scanner,
-    /// an indexer), so it is tried again for about half a second before the save is said to have failed.</summary>
+    /// <summary>Off Windows the rename takes the new file's mode, which was given it before; on Windows Replace keeps the
+    /// file's attributes and creation time.</summary>
     private static void SwapIn(string temporary, string path)
+    {
+        if (File.Exists(path))
+        {
+            File.Replace(temporary, path, null);
+        }
+        else
+        {
+            File.Move(temporary, path);
+        }
+    }
+
+    /// <summary>Windows refuses a swap, or a write in place, while another program holds the file for a moment (Git reading
+    /// it, a virus scanner, an indexer), so it is tried again for about half a second before the save is said to have
+    /// failed.</summary>
+    private static void Attempted(Action place)
     {
         for (int attempt = 1; ; attempt++)
         {
             try
             {
-                if (File.Exists(path))
-                {
-                    // Replace keeps the file's own: its attributes, its permissions, its creation time.
-                    File.Replace(temporary, path, null);
-                }
-                else
-                {
-                    File.Move(temporary, path);
-                }
+                place();
                 return;
             }
             catch (Exception held) when (held is IOException or UnauthorizedAccessException && attempt < Attempts)

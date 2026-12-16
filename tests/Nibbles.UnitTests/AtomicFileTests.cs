@@ -82,6 +82,53 @@ public sealed class AtomicFileTests : IDisposable
     }
 
     [Fact]
+    public void A_secret_another_hard_link_names_is_made_its_owners_alone_and_setuid_stays()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        string secret = Path.Combine(folder, "secret");
+        AtomicFile.Write(secret, "before");
+        File.SetUnixFileMode(secret, (UnixFileMode)0b110_100_100);
+        HardLink(Path.Combine(folder, "secret-too"), secret);
+
+        AtomicFile.Write(secret, "after"u8, ownerOnly: true);
+
+        Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(secret));
+
+        string tool = Path.Combine(folder, "tool");
+        AtomicFile.Write(tool, "before");
+        UnixFileMode setuid = UnixFileMode.SetUser | (UnixFileMode)0b111_101_101;
+        File.SetUnixFileMode(tool, setuid);
+
+        AtomicFile.Write(tool, "after");
+
+        Assert.Equal(setuid, File.GetUnixFileMode(tool));
+    }
+
+    [Fact]
+    public void A_hard_linked_file_another_program_holds_for_a_moment_is_still_written()
+    {
+        string path = Path.Combine(folder, "linked.txt");
+        AtomicFile.Write(path, "before");
+        HardLink(Path.Combine(folder, "linked-too.txt"), path);
+        // Held as a reader that lets nobody write: Windows refuses the write in place until it lets go.
+        FileStream held = new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        Thread released = new(() =>
+        {
+            Thread.Sleep(100);
+            held.Dispose();
+        });
+        released.Start();
+
+        AtomicFile.Write(path, "after");
+
+        released.Join();
+        Assert.Equal("after", File.ReadAllText(Path.Combine(folder, "linked-too.txt")));
+    }
+
+    [Fact]
     public void A_read_only_file_is_refused_at_once_and_left_as_it_was()
     {
         string path = Path.Combine(folder, "locked.txt");

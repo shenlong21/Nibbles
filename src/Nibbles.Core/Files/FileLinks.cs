@@ -67,8 +67,9 @@ public static partial class FileLinks
                 ? Math.Max(1, *(uint*)(status + 16))
                 : 1;
         }
-        catch (EntryPointNotFoundException)
+        catch (Exception unfound) when (unfound is EntryPointNotFoundException or DllNotFoundException)
         {
+            // A C library with no statx, or none by that name (musl): the save goes on as a plain replace.
             return 1;
         }
     }
