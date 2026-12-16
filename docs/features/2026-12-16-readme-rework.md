@@ -34,18 +34,22 @@ Approved by the owner: 2026-12-16 ("rest you do", A7)
   PowerShell script, the terminal, a built-in theme), above the install section.
 - [ ] R2 (A2) Three to five more pictures further down, each beside the feature it shows (the editor with a problem's card,
   Git, the Server Explorer, the Markdown preview, the themes).
-- [ ] R3 (A2) The pictures are made by a test from a demo folder of made-up scripts (no private names, paths or servers),
+- [x] R3 (A2) The pictures are made by a test from a demo folder of made-up scripts (no private names, paths or servers),
   headless as `Rig.Shot` takes them, so the same command makes them again for each release; they are kept in
-  `docs/images` at a fixed size, small enough for GitHub to show quickly.
+  `docs/images` at a fixed size, small enough for GitHub to show quickly. — evidence: `ReadmePictures` (all eight tests, each
+  through `Private.Check`) run by `./scripts/pictures.ps1`; the seven PNGs are 94 to 359 KB, `social.png` 1280x640, the rest
+  1280x800; every picture looked at. The size-rule test is `ReadmeRulesTests`'s (group D).
 - [ ] R4 (A2) A short "Why Nibbles" section: native and quick to start, made for scripts and servers rather than projects,
   nothing installed or sent without asking.
 - [ ] R5 (A2, A4) Numbers measured on one machine, with the method written beside them: start to a usable window, memory with
   one script open, and the download's size, for Nibbles and VS Code.
 - [ ] R6 (A2, A4) A comparison table with VS Code and Notepad++ that says only what can be checked, yes or no, with no claim of
   "better".
-- [ ] R11 (A5) A GIF of 10 to 15 seconds near the top: a script opened, a problem shown and fixed, the script run in the
+- [x] R11 (A5) A GIF of 10 to 15 seconds near the top: a script opened, a problem shown and fixed, the script run in the
   terminal. Its frames are drawn headless by the same test as the pictures (no screen is recorded) and put together by
-  ffmpeg, so it is made again with one command; under 3 MB.
+  ffmpeg, so it is made again with one command; under 3 MB. — evidence: `ReadmePictures.The_film` (asserts the holds add up
+  to 10 to 15 s) and `./scripts/pictures.ps1` (fails at 3 MB): `nibbles.gif` is 11.4 s and 225 KB; frames looked at. The
+  README's placement near the top is group D's.
 
 ### What is already there, brought up to date
 
@@ -60,8 +64,10 @@ Approved by the owner: 2026-12-16 ("rest you do", A7)
   for whoever builds it, how to build and test and where the rules are (`docs/`).
 - [ ] R10 (A2, A3) Issue templates for a fault (version, system, what was done, what happened, `crash.log` if any) and for a
   wish. No pull request template while none are taken.
-- [ ] R13 (A8) The demo scripts are full enough to look real (parameters, functions, comments, a few dozen lines) and print
+- [x] R13 (A8) The demo scripts are full enough to look real (parameters, functions, comments, a few dozen lines) and print
   as they go (`Write-Host` with colour, a table, a summary line), so the terminal in the pictures and the GIF shows output.
+  — evidence: `ReadmePictures.The_window_at_work` waits for the script's "Done:" line in the terminal; `hero.png` and
+  `nibbles.gif` show the coloured lines, the table and the summary.
 - [ ] R14 (A9) Nothing points to GitHub Discussions; CONTRIBUTING and the issue forms send questions to issues.
 - [ ] R12 (A6) The GitHub page's words, in the ledger for the owner to paste: a description, topics, and a social preview
   picture (`docs/images/social.png`, 1280 by 640) made by the same test.

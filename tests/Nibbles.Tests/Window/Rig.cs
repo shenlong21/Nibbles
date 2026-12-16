@@ -16,19 +16,34 @@ namespace Nibbles.Tests.Window;
 /// replaced.</summary>
 internal sealed class Rig : IDisposable
 {
-    private readonly string folder = Directory.CreateTempSubdirectory("nibbles-rig-").FullName;
+    private readonly string folder;
+    private readonly bool ownsFolder;
+    private readonly double width;
+    private readonly double height;
 
-    private Rig()
+    private Rig() : this(Directory.CreateTempSubdirectory("nibbles-rig-").FullName, true, 1100, 800)
     {
+    }
+
+    private Rig(string folder, bool ownsFolder, double width, double height)
+    {
+        this.folder = folder;
+        this.ownsFolder = ownsFolder;
+        this.width = width;
+        this.height = height;
         Themes.Load();
         Window = Show();
     }
+
+    /// <summary>A window of a given size on a folder that already exists, which the rig does not delete when it is done:
+    /// whoever made the folder takes it away.</summary>
+    public static Rig On(string folder, double width, double height) => new(folder, false, width, height);
 
     private MainWindow Show()
     {
         Settings settings = Settings.Load();
         settings.ApplyTheme(Application.Current!);
-        MainWindow window = new(settings, folder) { Width = 1100, Height = 800 };
+        MainWindow window = new(settings, folder) { Width = width, Height = height };
         window.Show();
         return window;
     }
@@ -191,9 +206,22 @@ internal sealed class Rig : IDisposable
         frame?.Save(Path.Combine(shots, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
     }
 
+    /// <summary>The window as it is drawn, written as a PNG to the path given (its folder made if need be) and not to
+    /// <c>shots</c>. A window that draws nothing is a failure here, not a missing picture.</summary>
+    public void ShotTo(string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        using Avalonia.Media.Imaging.Bitmap frame = Window.CaptureRenderedFrame() ?? throw new InvalidOperationException("The window drew nothing to take a picture of.");
+        frame.Save(path, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+    }
+
     public void Dispose()
     {
         Window.Close();
+        if (!ownsFolder)
+        {
+            return;
+        }
         try
         {
             Directory.Delete(folder, true);
