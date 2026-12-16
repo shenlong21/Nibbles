@@ -87,4 +87,26 @@ internal static class Shortcuts
     public const string FoldLevel3 = "Ctrl+K Ctrl+3";
     public const string FoldLevel4 = "Ctrl+K Ctrl+4";
     public const string FoldLevel5 = "Ctrl+K Ctrl+5";
+    public const string ToggleBookmark = "Ctrl+K Ctrl+K";
+    public const string NextBookmark = "Ctrl+K Ctrl+N";
+    public const string PreviousBookmark = "Ctrl+K Ctrl+P";
+    public const string ShowBookmarks = "Ctrl+K Ctrl+W";
+    public const string ToggleBookmark1 = "Ctrl+Shift+1";
+    public const string ToggleBookmark2 = "Ctrl+Shift+2";
+    public const string ToggleBookmark3 = "Ctrl+Shift+3";
+    public const string ToggleBookmark4 = "Ctrl+Shift+4";
+    public const string ToggleBookmark5 = "Ctrl+Shift+5";
+    public const string ToggleBookmark6 = "Ctrl+Shift+6";
+    public const string ToggleBookmark7 = "Ctrl+Shift+7";
+    public const string ToggleBookmark8 = "Ctrl+Shift+8";
+    public const string ToggleBookmark9 = "Ctrl+Shift+9";
+    public const string GoToBookmark1 = "Ctrl+1";
+    public const string GoToBookmark2 = "Ctrl+2";
+    public const string GoToBookmark3 = "Ctrl+3";
+    public const string GoToBookmark4 = "Ctrl+4";
+    public const string GoToBookmark5 = "Ctrl+5";
+    public const string GoToBookmark6 = "Ctrl+6";
+    public const string GoToBookmark7 = "Ctrl+7";
+    public const string GoToBookmark8 = "Ctrl+8";
+    public const string GoToBookmark9 = "Ctrl+9";
 }

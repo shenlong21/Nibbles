@@ -51,6 +51,7 @@ internal sealed partial class MainWindow : ITabsHost
         }
         tab.ChangePressed += line => scm.ShowChange(tab, line);
         problems.Watch(tab);
+        bookmarks.Watch(tab);
         languageServers.Attach(tab);
     }
 

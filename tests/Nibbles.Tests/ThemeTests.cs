@@ -110,6 +110,16 @@ public partial class ThemeTests
     }
 
     [Theory]
+    [MemberData(nameof(Variants))]
+    public void The_stripes_rule_shows_against_the_stripe(string name, bool dark)
+    {
+        ThemeColours t = Colours(name, dark);
+        // The stripe stands on the frame; the rule is the frame a little of the way to the text.
+        double seen = t.Solid(BrushKeys.StripeRule).Contrast(t.Solid(BrushKeys.Frame));
+        Assert.True(seen >= 1.3, $"{name} {(dark ? "dark" : "light")}: the rule against the stripe is {seen:0.00}:1");
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void High_contrast_reads_at_seven_to_one(bool dark)
@@ -145,6 +155,8 @@ public partial class ThemeTests
         {
             Assert.True(t.Solid(key).Contrast(editor) >= 4.5, $"{name}: {key} on the editor");
         }
+        // A bookmark's ribbon is a mark, not words: the marks' ratio on the gutter.
+        Assert.True(t.Solid(BrushKeys.Bookmark).Contrast(editor) >= (name == "High Contrast" ? 4.5 : 3), $"{name} {(dark ? "dark" : "light")}: a bookmark on the gutter");
         Assert.True(t.Solid("EditorTextBrush").Contrast(t.Solid("EditorSelectionBrush")) >= 4.5, $"{name}: text on a selection");
         Assert.True(t.Solid("EditorTextBrush").Contrast(t.Solid("LineBrush")) >= 4.5, $"{name}: text on the current line");
     }

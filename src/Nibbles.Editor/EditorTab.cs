@@ -38,7 +38,7 @@ public sealed partial class EditorTab : ITab
         ReadConventions();
         gutter = new Gutter(Editor) { Runnable = Shells.ForScript(file.Path) is not null };
         Changes = new ChangeColumn(Editor);
-        Editor.SetGutterColumns([gutter], [Changes]);
+        Editor.SetGutterColumns([new BookmarkColumn(Editor), gutter], [Changes]);
         Changes.Pressed += line => ChangePressed?.Invoke(line);
         gutter.RunRequested += () => RunRequested?.Invoke(Selection);
 
@@ -85,6 +85,11 @@ public sealed partial class EditorTab : ITab
 
     /// <summary>The gutter's change bars.</summary>
     public ChangeColumn Changes { get; }
+
+    /// <summary>Shows bookmarks on lines (from zero), a numbered one's digit in the gutter's strip in place of the ribbon, and
+    /// on the error stripe.</summary>
+    public void ShowBookmarks(IReadOnlyList<int> lines, IReadOnlyDictionary<int, char>? digits = null) =>
+        Editor.Decorations.SetBookmarks(lines, digits);
 
     /// <summary>What is wrong with the text, underlined, marked on the scrollbar and told on hover.</summary>
     public DiagnosticMarks Marks { get; }

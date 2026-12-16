@@ -186,7 +186,7 @@ internal sealed class ExplorerController
     public async void Create(bool folder)
     {
         string parent = TargetFolder();
-        string? name = await Dialogs.AskAsync(host.Owner, folder ? "New Folder" : "New File", string.Empty);
+        string? name = await host.AskNameAsync(folder ? "New Folder" : "New File", string.Empty);
         if (string.IsNullOrEmpty(name))
         {
             return;
@@ -354,6 +354,7 @@ internal sealed class ExplorerController
         {
             File.Move(from, to);
         }
+        host.Moved(from, to);
         string? active = host.ActiveEditor?.Path;
         foreach (EditorTab tab in moved)
         {
@@ -437,7 +438,7 @@ internal sealed class ExplorerController
         {
             return;
         }
-        string? name = await Dialogs.AskAsync(host.Owner, "Rename", node.Name);
+        string? name = await host.AskNameAsync("Rename", node.Name);
         if (string.IsNullOrEmpty(name) || name == node.Name || !host.CanLeave())
         {
             return;
@@ -467,14 +468,13 @@ internal sealed class ExplorerController
             {
                 tab.Save();
             }
-            Trash.Remove(node.Path);
+            host.Remove(node.Path);
+            host.Removed(node.Path);
             gone.ForEach(host.CloseEditor);
         });
     }
 
-    private List<EditorTab> TabsUnder(string path) => [.. host.OpenTabs.OfType<EditorTab>().Where(tab =>
-        string.Equals(tab.Path, path, Paths.Comparison)
-        || tab.Path.StartsWith(path + Path.DirectorySeparatorChar, Paths.Comparison))];
+    private List<EditorTab> TabsUnder(string path) => [.. host.OpenTabs.OfType<EditorTab>().Where(tab => Paths.Within(tab.Path, path))];
 
     private static string NewPath(string parent, string name)
     {

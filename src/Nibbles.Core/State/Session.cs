@@ -1,13 +1,14 @@
 using System.Text.Json;
 using Nibbles.Core.Files;
+using Nibbles.Core.Text;
 using Nibbles.Core.Theming;
 
 namespace Nibbles.Core.State;
 
 public sealed record OpenTab(string Path, int Caret, bool Preview = false, bool Pinned = false);
 
-/// <summary>What was open in a folder.</summary>
-public sealed record FolderState(IReadOnlyList<OpenTab> Tabs, string? Active);
+/// <summary>What was open in a folder, and its bookmarks (null in a session written before there were any).</summary>
+public sealed record FolderState(IReadOnlyList<OpenTab> Tabs, string? Active, IReadOnlyList<KeptBookmark>? Bookmarks = null);
 
 public sealed record WindowLayout(
     double Width = 1200,

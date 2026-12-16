@@ -8,6 +8,7 @@ public static class IconKeys
     public const string ArrowDown = "Icon.ArrowDown";
     public const string ArrowUp = "Icon.ArrowUp";
     public const string Back = "Icon.Back";
+    public const string Bookmark = "Icon.Bookmark";
     public const string Branch = "Icon.Branch";
     public const string Check = "Icon.Check";
     public const string ChevronDown = "Icon.ChevronDown";

@@ -38,6 +38,13 @@ internal interface IExplorerHost
     /// <summary>Closes an editor tab without asking: its file has moved or gone.</summary>
     void CloseEditor(EditorTab tab);
 
+    /// <summary>A file or folder was moved or renamed on the disk (before its editors are opened again), so what is kept
+    /// by its path can follow it.</summary>
+    void Moved(string from, string to);
+
+    /// <summary>A file or folder was deleted by the Explorer, so what is kept by its path lets it go.</summary>
+    void Removed(string path);
+
     /// <summary>Whether the editors may be left: each saved, or the person agreed to leave what could not be.</summary>
     bool CanLeave();
 
@@ -60,6 +67,13 @@ internal interface IExplorerHost
     bool CanIgnore(string path);
 
     void Ignore(string path);
+
+    /// <summary>Asks for a name (a new file's, a file's new one) in a dialog, <paramref name="current"/> in it to begin with;
+    /// null where the person gives up.</summary>
+    Task<string?> AskNameAsync(string title, string current);
+
+    /// <summary>Takes a file or folder away: to the Recycle Bin where there is one.</summary>
+    void Remove(string path);
 
     /// <summary>Asks before deleting, unless the person has said not to and it can be taken back.</summary>
     Task<bool> ConfirmDeleteAsync(string name);

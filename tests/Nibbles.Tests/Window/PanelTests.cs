@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
+using Nibbles.App;
 using Nibbles.App.Docking;
 using Nibbles.App.Problems;
 using Nibbles.App.Terminals;
@@ -55,6 +56,44 @@ public sealed class PanelTests
         await rig.Click(Header(rig, IconKeys.Minimize));
         Assert.Null(rig.Find<PanelView>());
     });
+
+    [Theory]
+    [InlineData("Dark")]
+    [InlineData("Light")]
+    public Task The_stripe_parts_its_upper_and_lower_windows_with_a_rule(string appearance) => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        try
+        {
+            new Settings { Theme = "Passenger", Appearance = appearance }.ApplyTheme(Application.Current!);
+            await Headless.Pass(TimeSpan.FromMilliseconds(150));
+            RuleParts(rig);
+            rig.Shot("stripe-rule-" + appearance.ToLowerInvariant());
+        }
+        finally
+        {
+            new Settings().ApplyTheme(Application.Current!);
+        }
+    });
+
+    private static void RuleParts(Rig rig)
+    {
+        Stripe stripe = rig.Find<Stripe>()!;
+        Button lower = rig.Window.Tools.ButtonOf(ToolWindowIds.Bookmarks)!;
+        Border rule = stripe.GetVisualDescendants().OfType<Border>().Single(border => border.Height == Hairlines.Width && border.IsEffectivelyVisible);
+        Button upper = stripe.GetVisualDescendants().OfType<Button>().Where(button => rig.Of(button).Bottom <= rig.Of(rule).Top).MaxBy(button => rig.Of(button).Bottom)!;
+
+        // The rule is as wide as a button's icon, a wide step from the last upper button and from the first lower one.
+        Assert.Equal(Sizes.StripeRule, rule.Bounds.Width);
+        Assert.Equal(rig.Of(upper).Bottom + Gaps.Wide, rig.Of(rule).Top);
+        Assert.Equal(rig.Of(rule).Bottom + Gaps.Wide, rig.Of(lower).Top);
+
+        // It is drawn: its pixels differ from the stripe's own ground beside it.
+        int y = (int)rig.Of(rule).Center.Y;
+        uint ground = Pixel(rig, (int)rig.Of(stripe).Left + 1, y);
+        uint drawn = Pixel(rig, (int)rig.Of(rule).Center.X, y);
+        Assert.NotEqual(ground, drawn);
+    }
 
     [Fact]
     public Task The_stripe_stands_clear_of_the_title_bar_and_marks_the_open_window() => Headless.Run(async () =>
@@ -114,6 +153,27 @@ public sealed class PanelTests
             Assert.Equal(Sizes.Row, row.Bounds.Height);
             Assert.Equal(start, rig.Of(lead).X);
         }
+    });
+
+    [Fact]
+    public Task Bookmark_rows_are_as_high_as_the_trees_and_start_where_their_icons_do() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\ntwo\n");
+        await Headless.Until(() => Rows(rig).Count == 1, "the file to be listed");
+        double start = rig.Of(Rows(rig)[0].GetVisualDescendants().OfType<PathIcon>()
+            .First(icon => icon.Bounds.Width == Sizes.Icon && icon.IsEffectivelyVisible)).X;
+
+        await rig.Press(PhysicalKey.K, RawInputModifiers.Control);
+        await rig.Press(PhysicalKey.K, RawInputModifiers.Control);
+        await rig.Press(PhysicalKey.K, RawInputModifiers.Control);
+        await rig.Press(PhysicalKey.W, RawInputModifiers.Control);
+        await Headless.Until(() => Row(rig.Find<Nibbles.App.Bookmarks.BookmarksView>()) is { Bounds.Height: > 0 }, "the bookmark to be listed");
+
+        ListBoxItem row = Row(rig.Find<Nibbles.App.Bookmarks.BookmarksView>())!;
+        Control lead = row.GetVisualDescendants().OfType<DockPanel>().First().Children.OfType<Control>().First(child => child is PathIcon or Border);
+        Assert.Equal(Sizes.Row, row.Bounds.Height);
+        Assert.Equal(start, rig.Of(lead).X);
+        Assert.Contains(StyleClasses.Rows, row.FindAncestorOfType<ListBox>()!.Classes);
     });
 
     [Fact]

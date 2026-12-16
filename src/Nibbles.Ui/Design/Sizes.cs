@@ -73,6 +73,9 @@ public static class Sizes
     /// <summary>A button of the stripe.</summary>
     public const double StripeButton = 30;
 
+    /// <summary>The rule between a stripe's upper and lower groups of windows: its width.</summary>
+    public const double StripeRule = 22;
+
     /// <summary>The window's title bar and a dialog's.</summary>
     public const double TitleBar = 40;
 

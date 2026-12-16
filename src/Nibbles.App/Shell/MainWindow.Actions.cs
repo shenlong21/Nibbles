@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Nibbles.App.Bookmarks;
 using Nibbles.App.Docking;
 using Nibbles.App.Terminals;
 using Nibbles.Editor.LanguageServers;
@@ -30,7 +31,7 @@ internal sealed partial class MainWindow
             if ((!inShell || action.OverShell) && action.Matches(e))
             {
                 e.Handled = true;
-                action.Run();
+                RunByKeys(action);
                 return true;
             }
         }
@@ -66,14 +67,29 @@ internal sealed partial class MainWindow
         waiting = null;
         StatusBar.Said = waitingSaid;
         e.Handled = true;
-        started.FirstOrDefault(action => action.Follows(e))?.Run();
+        if (started.FirstOrDefault(action => action.Follows(e)) is { } follows)
+        {
+            RunByKeys(follows);
+        }
         return true;
+    }
+
+    /// <summary>Runs a command its keys were pressed for. Its keys run it whether or not the menu would grey it, except one that
+    /// says why it cannot (<see cref="AppAction.Why"/>): where it cannot run, the status bar says why.</summary>
+    private void RunByKeys(AppAction action)
+    {
+        if (action.Why is not null && !action.Can())
+        {
+            StatusBar.Said = ShellWords.CannotRun(action.Name, action.Why);
+            return;
+        }
+        action.Run();
     }
 
     /// <summary>A command's item in the menu: its keys at its end, greyed while it cannot run, ticked while it is on.</summary>
     private static MenuItem Entry(AppAction action) => action.On is { } on
         ? ListMenus.Toggle(action.Name, on(), action.Run, action.Keys)
-        : ListMenus.Item(action.Name, action.Run, action.Keys, action.Can());
+        : ListMenus.Item(action.Name, action.Run, action.Keys, action.Can(), action.Why);
 
     /// <summary>Every command, in the order the palette lists them: those of the file shown first.</summary>
     private sealed class Actions(MainWindow w)
@@ -372,6 +388,39 @@ internal sealed partial class MainWindow
         { Can = () => w.actions.Repository, Palette = "Git: File History" };
         public AppAction FindWindow { get; } = Showing(w, ToolWindowIds.Find);
 
+        // Bookmarks: the numbered ones (digit 0 has no keys, as Ctrl+0 is Reset Zoom) are in the palette only.
+        public AppAction ToggleBookmark { get; } = Marking(BookmarksWords.Toggle, Shortcuts.ToggleBookmark, w.bookmarks.Toggle,
+            () => w.bookmarks.CanToggle, BookmarksWords.NeedsSavedFile);
+
+        public AppAction NextBookmark { get; } = Marking(BookmarksWords.Next, Shortcuts.NextBookmark, () => w.bookmarks.Step(1),
+            () => w.bookmarks.Any, BookmarksWords.NoBookmarks);
+
+        public AppAction PreviousBookmark { get; } = Marking(BookmarksWords.Previous, Shortcuts.PreviousBookmark, () => w.bookmarks.Step(-1),
+            () => w.bookmarks.Any, BookmarksWords.NoBookmarks);
+
+        public AppAction ShowBookmarks { get; } = Showing(w, ToolWindowIds.Bookmarks, BookmarksWords.Show);
+
+        private static readonly string?[] ToggleNumberedKeys =
+        [
+            null, Shortcuts.ToggleBookmark1, Shortcuts.ToggleBookmark2, Shortcuts.ToggleBookmark3, Shortcuts.ToggleBookmark4, Shortcuts.ToggleBookmark5,
+            Shortcuts.ToggleBookmark6, Shortcuts.ToggleBookmark7, Shortcuts.ToggleBookmark8, Shortcuts.ToggleBookmark9,
+        ];
+
+        private static readonly string?[] GoToNumberedKeys =
+        [
+            null, Shortcuts.GoToBookmark1, Shortcuts.GoToBookmark2, Shortcuts.GoToBookmark3, Shortcuts.GoToBookmark4, Shortcuts.GoToBookmark5,
+            Shortcuts.GoToBookmark6, Shortcuts.GoToBookmark7, Shortcuts.GoToBookmark8, Shortcuts.GoToBookmark9,
+        ];
+
+        /// <summary>Toggle Bookmark 0 to 9 and Go to Bookmark 0 to 9.</summary>
+        public IReadOnlyList<AppAction> NumberedBookmarks { get; } = [.. Enumerable.Range(0, 10).SelectMany(digit => new[]
+        {
+            Marking(BookmarksWords.ToggleNumbered(digit), ToggleNumberedKeys[digit], () => w.bookmarks.ToggleNumbered(digit),
+                () => w.bookmarks.CanToggle, BookmarksWords.NeedsSavedFile, paletteOnly: true),
+            Marking(BookmarksWords.GoToNumbered(digit), GoToNumberedKeys[digit], () => w.bookmarks.GoToNumbered(digit),
+                () => w.bookmarks.Has(digit), BookmarksWords.NoNumbered(digit), paletteOnly: true),
+        })];
+
         public AppAction Settings { get; } = new("Settings…", Shortcuts.Settings, () => w.ShowSettings()) { OverShell = true };
 
         public AppAction GoToLine { get; } = new("Go to Line…", Shortcuts.GoToLine, w.ShowGoToLine) { Can = () => w.actions.File };
@@ -527,11 +576,16 @@ internal sealed partial class MainWindow
         }
 
         /// <summary>The command that brings a tool window into view: named and keyed as the window is.</summary>
-        private static AppAction Showing(MainWindow w, string id)
+        private static AppAction Showing(MainWindow w, string id, string? name = null)
         {
             ToolWindow window = w.tools[id];
-            return new AppAction(window.Title, window.Keys, () => w.tools.Show(id)) { Palette = $"Show {window.Title}", OverShell = true };
+            return new AppAction(name ?? window.Title, window.Keys, () => w.tools.Show(id)) { Palette = $"Show {window.Title}", OverShell = true };
         }
+
+        /// <summary>A command that can run only where <paramref name="can"/> holds, and says <paramref name="why"/> where it cannot:
+        /// as a greyed menu item's tip, and in the status bar when its keys are pressed.</summary>
+        private static AppAction Marking(string name, string? keys, Action run, Func<bool> can, string why, bool paletteOnly = false) =>
+            new(name, keys, run) { Can = can, Why = why, PaletteOnly = paletteOnly };
 
         /// <summary>Every command, the palette's order.</summary>
         public IReadOnlyList<AppAction> All => all ??=
@@ -541,6 +595,7 @@ internal sealed partial class MainWindow
             CopyPath, ShowInFileManager, TerminalHere,
             SidePanel, MaximisePanel, HideAllPanels, ResetLayout, Terminal, Problems, NewTerminal, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,
             Commit, CommitAndPush, Fetch, Pull, Push, StashAll, PopStash, DiscardChange, FileHistory, NewBranch, Branches,
+            ToggleBookmark, NextBookmark, PreviousBookmark, ShowBookmarks, .. NumberedBookmarks,
             Undo, Redo, Cut, Copy, Paste, SelectAll, Find, Replace, WordWrap, CommandPalette, NextTab, PreviousTab,
             QuickInfo, Complete, FoldAll, UnfoldAll, NewConnection,
             MoveLineUp, MoveLineDown, DuplicateLine, DeleteLine, JoinLines, ToggleCase, LineComment, BlockComment,

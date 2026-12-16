@@ -158,6 +158,8 @@ public static class ThemeBuilder
 
         Colour stripe = Solid("stripe", frame.Mix(accent, dark ? 0.28 : 0.2));
         b[BrushKeys.StripeSelected] = stripe;
+        // The rule parting a stripe's windows, as Passenger's StripeSeparator: the frame a little of the way to the text.
+        b[BrushKeys.StripeRule] = Solid("stripeRule", frame.Mix(text, 0.22));
         b[BrushKeys.StripeSelectedIcon] = Solid("stripeIcon", text.Mix(accent, 0.55).Legible([stripe, row], Marks, dark));
         Colour tab = palette.FlatTabs || !dark ? editor : panel.Mix(accent, 0.14);
         b[BrushKeys.TabActive] = tab;
@@ -238,6 +240,7 @@ public static class ThemeBuilder
         b[BrushKeys.GitModified] = Hue("blue").Legible([editor], Marks, dark);
         b[BrushKeys.GitDeleted] = muted.Mix(panel, 0.15).Legible([editor], Marks, dark);
         b[BrushKeys.GitConflict] = Hue("red").Legible([editor], Marks, dark);
+        b[BrushKeys.Bookmark] = Hue("yellow").Legible([editor], Marks, dark);
         foreach (string name in new[] { "red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink" })
         {
             b[$"File.{name}"] = Hue(name).Legible([panel], Marks, dark);
