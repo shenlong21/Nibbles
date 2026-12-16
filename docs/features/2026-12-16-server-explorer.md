@@ -173,6 +173,12 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
   folder, after which `WorkingDirectory` is its real path. The design below therefore shows a link as `name ->` with what
   it leads to ("folder" or "file") in place of the path. It saves a link in place, which follows the link and keeps it,
   rather than at its target (D4).
+- R17 "an unchanged line is written back byte for byte" rules out two things a local save does:
+  - The settings' tidying on save: trim trailing whitespace and add a final newline. It touches lines the person never
+    edited, so a remote save does neither, and the earlier `Encoded()` that tidied is withdrawn (D5).
+  - `LargeText`'s formatted mode, which shows a one-line file laid out in lines and saves it so ("Editing and saving keep
+    this layout"). A remote file of such a line opens in pieces, read only, as a local one does past that size; it is
+    never written back.
 - No ask is missing from the Requirement. Passenger has no SSH or remote files, so nothing goes in `passenger-decisions.md`.
 
 **How it works, as seen.** In Connections, a right click on a server shows "Explore Files" over Edit and Delete. It opens a
@@ -224,7 +230,10 @@ restart.
   - `ConnectAsync(RemoteLogin)` (one authentication) and `Home`.
   - `ListAsync`, `StatAsync(path, follow)`: lstat, or stat through a link; gives kind, mode with its special bits, uid,
     gid, size and modified.
-  - `ReadAsync(path, most)` and `WriteAsync` (in place: open the existing file, truncate and write).
+  - `ReadAsync(path, most)`, also used for every read-back (R17).
+  - `WriteOverAsync(path, bytes)` (R17, in place, and never emptied first): open the existing file for writing without
+    truncating it, write from offset 0, then set its length to the bytes' length. It replaces the earlier `WriteAsync`,
+    which truncated.
   - `CanonicalFolderAsync`: a folder's real path, through `ChangeDirectory`.
   - For R16:
     - `CreateNewAsync(path)`: exclusive create of an empty file; `Denied` where the folder may not be written, `Exists`
@@ -255,12 +264,39 @@ restart.
   5. `SetModeAsync` to the original's mode before a byte is written, so a file kept private is never readable by others
      even for a moment. `Unsupported` or refused: delete it, in place (reason Mode).
   6. `WriteNewAsync`, then `StatAsync`: the size must be the bytes' length, else delete it and fail ("the server kept
-     n of m bytes").
+     n of m bytes"). Then the temporary file is read back (R17). If it differs, delete it and fail with Mismatch; the
+     original is untouched, so a bad copy is never swapped in.
   7. `SwapAsync(temp, path)`: one step. Refused by the server: delete it, in place (reason Swap, the server's words).
+  8. Read `path` back (R17). If it differs, it fails with Mismatch: "nginx.conf on the server does not hold what was saved
+     (it differs from byte n)". The tab stays dirty. A difference here can only be another writer, since the copy
+     matched before the swap.
   - Any other failure deletes the temporary file and passes the failure on. A drop cannot delete it: the outcome names it,
     and the controller deletes it after the next Reconnect if it is still there.
-  - Each in-place reason is checked before the original is touched; the in-place write itself is `WriteAsync`, as R7
-    says.
+  - Each in-place reason is checked before the original is touched.
+  - **In place** (R17, Q14). For a link, `path` is the link and every read and write goes through it (SFTP's open follows
+    a link):
+    1. A backup beside the file: `.name.nibbles-<random>.bak` in the folder that holds `path` (for a link, beside the
+       link, as Q14 says "beside the file").
+       - It is made by `CreateNewAsync`, exclusive; `Exists` takes a new name once.
+       - `SetModeAsync` gives it the original's mode, read by `StatAsync(path, follow: true)` (a link's target's mode)
+         before a byte goes in.
+       - It holds the file's text as it is now: `ReadAsync(path)`, which for a link is the target's text, never the link.
+         That read is after the change check, so it is what the save is about to replace.
+       - `WriteNewAsync`, then the backup is read back and compared. A backup that differs is deleted, and the save
+         stops, saying so, before the file is touched.
+       - Where `CreateNewAsync` is denied (the folder may not be written), there is no backup and the save goes on. The
+         outcome carries NoBackup, and the message says "no backup: /etc may not be written".
+    2. `WriteOverAsync(path, bytes)`: never emptied first.
+    3. Read `path` back. It matches: delete the backup, done. It differs: keep the backup and fail with Mismatch, naming
+       the backup.
+    - A failure or drop after step 1 keeps the backup and names it in the outcome (`Backup(folder, name)`); the
+      controller keeps it until it is restored or let go.
+  - **Restore(path, backup)**: reads the backup and writes it back by `WriteOverAsync`, never emptied first and with no
+    second backup (the backup is the safe copy). Then `path` is read back and compared with the backup's bytes. The
+    backup is deleted only on a match; otherwise it stays and is named.
+  - **Compared how:** byte for byte, the whole file. Both sides are in memory and at most `RemoteLimits.LargestFile`
+    (10 MB, D1). A hash would add nothing, and it would hide where they differ, which the message gives as the first
+    byte that differs.
 - Core `Remote/RemoteSessions` (one per window) and `RemoteSession`: `Acquire(connection)` gives the connection's one
   session, counting holders (the page, each remote file), and `Release` closes it at nought (R10). `State` (Connecting,
   Connected, Disconnected with why) and `Changed`. The first `Acquire` and `ReconnectAsync` alone log in (R11): nothing
@@ -269,7 +305,19 @@ restart.
 - Core `Remote/RemoteLimits.LargestFile` (D1) and `Ssh.IsPasswordPrompt(prompt)` beside `Ssh.Classify`: which
   keyboard-interactive prompt the saved password answers.
 - Core `Text/TextFile`: `Read(bytes, named)` and `Encode(text, encoding)` made public from `Load`/`Save`'s own code, so a
-  remote file is decoded and encoded exactly as a local one (encoding marks, NUL refusal, Windows-1252 fallback).
+  remote file is decoded and encoded exactly as a local one (encoding marks, NUL refusal, Windows-1252 fallback). Why an
+  unchanged line comes back byte for byte (R17):
+  - `Read` keeps the encoding it found, the byte order mark included: `UTF8Encoding(true)` and `UnicodeEncoding` with a
+    mark, or none. `Encode` writes `Encoding.GetPreamble()`, so the mark is there exactly when it was read with one.
+  - The text keeps its line breaks as they were, since nothing converts them on reading. `EditorTab` puts the text in
+    with `Document.Rewrite`, and the document's `LineEnding` is only the one new lines take, so CRLF, LF, CR and mixed
+    endings all stay. Only Convert Line Endings, the person's own choice, changes them.
+  - Every decoder and encoder throws on a character it cannot take (`ExceptionFallback`). A text that cannot be written
+    in its own encoding is refused before anything is sent, never written with `?`.
+  - Windows-1252 maps every byte to one character and back; the worker checks its five unassigned bytes in the test.
+  Test: `TextFileTests.Read_then_Encode_gives_back_the_same_bytes`, a `[Theory]` over UTF-8 with and without a mark,
+  UTF-16 LE and BE, UTF-32 LE, Windows-1252 with all 256 bytes, LF, CRLF, CR, mixed endings, no final newline, and a
+  UTF-8 file with a bad sequence (read as 1252).
 - Core `State/Trail<T>`: back and forward through what was seen (`Visit`, `Back`, `Forward`, `CanGoBack`, `CanGoForward`),
   generic as `MostRecent<T>` is; the page's folders are one.
 - `Nibbles.Remote`: `SshNetLinks : IRemoteLinks` and `SshNetLink : IRemoteLink` over SSH.NET's `SftpClient`, with
@@ -287,9 +335,17 @@ restart.
     - So `HasPosixRename` is probed once a session: a posix rename of a name that does not exist. `NotSupportedException`
       means false; "No such file" means true.
     - `CreateNewAsync` is `OpenAsync(path, FileMode.CreateNew, FileAccess.Write)`.
-    - `SetModeAsync` and `SetGroupAsync` are `SetAttributes` with the attributes read from the file, changed. Whether
-      SSH.NET's `SftpFileAttributes` can set setuid, setgid and sticky is checked in its source by the worker; where it
-      cannot, the bit gives `Unsupported`.
+    - `SetModeAsync` and `SetGroupAsync` are `SetAttributes` with the attributes read from the file, changed.
+      `SftpFileAttributes.GetBytes` sends only the fields changed since it was read (`IsSizeChanged`,
+      `IsPermissionsChanged`, and so on), so a mode change sends no owner. `SetPermissions(short)` takes four digits,
+      and `IsUIDBitSet`, `IsGroupIDBitSet` and `IsStickyBitSet` have setters, so setuid, setgid and sticky are copied
+      too. `Unsupported` then stays only for a server that refuses one.
+    - `WriteOverAsync` is `OpenAsync(path, FileMode.Open, FileAccess.Write)`, which in SSH.NET's flag mapping adds no
+      truncate (`FileMode.Open: break`). Then a write from position 0, then `SftpFileStream.SetLength(bytes.Length)`. That
+      is an FSTAT, then an FSETSTAT carrying only the size, since only `Size` changed, so no chown is sent that a file of
+      another owner would refuse. It is not `Create` or `Truncate`, which do truncate, nor `WriteAllBytes`.
+      `RemotePathRulesTests` also fails `FileMode.Create`, `FileMode.Truncate`, `WriteAllBytes`, `WriteAllText` and
+      `UploadFile` anywhere in `src/Nibbles.Remote/`.
     - `DeleteAsync` is `DeleteFileAsync`.
     - `CanonicalFolderAsync` is `ChangeDirectoryAsync`, then `WorkingDirectory`. Every other call takes an absolute path,
       under the session's one-at-a-time lock, so the moved working folder changes nothing else.
@@ -307,7 +363,8 @@ restart.
   refused). Colours, icon and Markdown come from the name. There is no autosave and no save on losing focus; `Save`,
   `CheckDisk`, `Reload` and `Overwrite` do nothing, and `Written` is never raised (Local History hears it). There is no
   `.editorconfig` lookup, no Run gutter, and a Markdown preview has no folder (its pictures beside it are not loaded).
-  `Encoded()` tidies as a save does (the settings' trim and final newline) and gives the bytes. `MarkSaved()`,
+  `Encoded()` gives `TextFile.Encode` of the text as it stands, untidied (R17, D5). A line too long opens in pieces, read
+  only, never formatted (R17). `MarkSaved()`,
   `Refuse(why)` and `Replace(text, encoding)` (read again from the server) complete it. A local `EditorTab` is
   unchanged.
 - App `Shell/MainWindow.Actions.cs` `HearAction`: of the commands a key matches, the first that can run takes it; where none
@@ -334,6 +391,18 @@ restart.
         `Refuse("You may not write nginx.conf on user@host (Permission denied). Your edits are kept.")`.
       - A drop says reconnect to save, and names a temporary file left behind ("…; .nginx.conf.nibbles-3f9a.tmp may be
         left in /etc and is removed after Reconnect"). In either case the tab stays dirty.
+      - R17's words:
+        - Where there was no backup, the in-place message adds it: "Saved in place, no backup: /etc may not be written".
+        - A read-back that differs gives `Refuse("nginx.conf on the server does not hold what was saved (it differs from
+          byte 1,204). Your edits are kept; the file before the save is in /etc/.nginx.conf.nibbles-3f9a.bak.")`.
+        - A failed or dropped save in place names the backup the same way.
+      - The controller keeps each backup left behind, per session, with its file, until it is restored or let go.
+      - After Reconnect, the page shows a `Banner` over its list: "A save of nginx.conf did not finish. The file before
+        it is in /etc/.nginx.conf.nibbles-3f9a.bak." It offers Restore (`SafeSave.Restore`, then a reload of the open
+        tab if it is unchanged), Keep the Backup (the banner goes and the file stays on the server) and Delete Backup.
+        The tab's own banner (`ShowProblem`) offers Restore too.
+      - The backups and temporary files left behind are kept in memory only (R8). If the window closes first, they stay
+        on the server, as the message said.
     - `CloseAsync(tab)`: a changed remote tab asks Save, Don't Save or Cancel (Q9).
     - `Release` on every close. `Reconnect()`. `Back`, `Forward`, `CanGoBack`, `CanGoForward` for the page in front.
     - `Status(tab)`: the words, tip and ring for the status bar.
@@ -445,6 +514,38 @@ writes; unit tests in `tests/Nibbles.UnitTests/` as named)
   `A_second_hard_link_is_split_by_the_swap` records Q13's accepted cost. Another owner, no `posix-rename` and a drop
   mid-save are proven on the fake only. A user-run `sshd` cannot make a file of another user, and OpenSSH always offers
   the extension.
+- R17:
+  - Unit `TextFileTests.Read_then_Encode_gives_back_the_same_bytes` (above).
+  - Editor test (group C) `A_remote_save_changes_only_the_edited_line`: a CRLF file with a mark and trailing spaces, one
+    line edited, with Trim on Save on; `Encoded()` differs from what was read in that line alone. With it,
+    `A_remote_file_of_one_long_line_opens_in_pieces_read_only`.
+  - Unit `SafeSaveTests`, against `FakeServer`'s new switches: `ReadBackDiffers(path)` (one read returns other bytes),
+    `DropMidWrite(afterBytes)` (the link drops partway through a write), and a length history of every file (each
+    length it had, in order):
+    - `Every_save_is_read_back_swapped_or_in_place`.
+    - `A_copy_that_reads_back_wrong_is_never_swapped_in`.
+    - `A_file_that_reads_back_wrong_after_the_swap_says_so`.
+    - `In_place_makes_the_backup_first_exclusively_with_the_mode`.
+    - `The_backup_is_removed_only_after_the_read_back_matches`.
+    - `A_read_back_that_differs_keeps_the_backup_and_names_it`.
+    - `In_place_never_empties_the_file`: the length history never goes under the shorter of the old and new lengths
+      before the end, and no open asks to truncate.
+    - `A_drop_mid_write_keeps_the_backup_and_names_it`.
+    - `No_backup_where_the_folder_is_not_writable_and_it_says_so`.
+    - `A_links_backup_is_beside_the_link_and_holds_its_targets_text`.
+    - `Restore_writes_the_backup_back_reads_it_back_then_deletes_it`.
+    - `A_restore_that_reads_back_wrong_keeps_the_backup`.
+  - Window (`ServerFilesTests`): `A_failed_save_offers_Restore_after_Reconnect` (the page's banner and the tab's; Restore
+    puts the old text back on the fake and the tab reloads); `A_read_back_that_differs_keeps_the_tab_dirty_and_says_so`;
+    `No_backup_is_said_where_the_folder_is_not_writable`.
+  - Rule: `RemotePathRulesTests` fails a truncating open or a whole-file write in `src/Nibbles.Remote/`.
+  - Against a real server (`RealServerTests`, D2):
+    - A UTF-8 file with a mark and CRLF endings, one line edited, is the same bytes but that line after a swapped save
+      and after an in-place one.
+    - In place, through a link and in a folder made read-only, the bytes are right, the link stays a link, and no
+      `.nibbles-` file is left.
+    - `SetLength` shortens a file that got shorter, and only the size is sent: the file's owner and times are untouched
+      but for the write's.
 - R15: built from the parts named above, the new ones in `Nibbles.Ui` first. Rule tests: `DesignRulesTests`, `KeyRulesTests`
   (any new class in `StyleClasses` and styled), `MenuRulesTests` (the four actions `PaletteOnly`), `ClipboardRulesTests`
   (Copy Path through `CopyText`), `EditorKeyTests` (`OnPages`), `LayeringTests` (the new row). New rule test
@@ -463,12 +564,23 @@ writes; unit tests in `tests/Nibbles.UnitTests/` as named)
 - A drop between making the temporary file and the swap leaves `.name.nibbles-<random>.tmp` beside the file. The original
   stays whole. The temporary file is removed after the next Reconnect in this window. If the window closes first, it
   stays on the server, named in the message.
-- Writing in place (the Q13 cases and every link, D4) is not atomic: a drop mid-write leaves the file cut short. The edits
-  stay in the tab, so Ctrl+S after Reconnect writes them whole.
+- Writing in place (the Q13 cases and every link, D4) is not atomic. A drop mid-write leaves the new text's start over the
+  old text's end, never an empty file. The backup holds the file as it was and is offered to restore, and the edits stay
+  in the tab, so Ctrl+S after Reconnect writes them whole.
+- Where the folder may not be written there is no backup (Q14). A drop mid-write there leaves the file mixed with nothing
+  to restore from, beyond the edits still in the tab. The message says "no backup" before that risk is taken, not after.
+- A backup is ours, in our group, with the original's mode. A copy of `/etc/x` (0640 `root:www-data`) is then readable by
+  our own group in place of www-data. It lives only until the read-back matches, unless a save fails.
+- The read-back proves what the server gives back through the same session, not what reached its disk (an NFS mount or a
+  server's cache could differ). A writer between our write and our read-back shows as a mismatch, which is said, not
+  hidden.
+- A backup or temporary file left on the server when the window closes before Reconnect stays there; its name was in the
+  message. Nothing on the next start remembers it (R8).
+- D5 (no tidying on a remote save) means Trim on Save does nothing for remote files.
 - Our uid is known only from the temporary file, so "another owner" is learnt by making it, then deleting it. Where the
   folder cannot be written, the reason given is Folder even if the owner differs too.
-- Whether SSH.NET can set setuid, setgid and sticky is not yet read in its source. If it cannot, such files are written
-  in place (reason Mode), and the save stays safe.
+- SSH.NET can set setuid, setgid and sticky (read in its source). A server that refuses one leads to an in-place save
+  (reason Mode), and the save stays safe.
 - The change check is modified time (whole seconds in SFTP v3) and size: a change in the same second at the same size is
   not seen.
 - Asking about an unknown key blocks SSH.NET's thread on the person's answer. It must never be the UI thread; a deadlock
@@ -486,12 +598,16 @@ writes; unit tests in `tests/Nibbles.UnitTests/` as named)
 **A plan-ready breakdown** (no file in two groups)
 - A, Core and `Nibbles.Remote` (now): the Core types above, `TextFile` `Read` and `Encode`, `State/Trail.cs`, the new project
   and `Nibbles.slnx`, `Directory.Packages.props`, `THIRD_PARTY_NOTICES.md`, `LayeringTests`, `FakeServer` (with the files,
-  inodes, owners and switches R16 needs), the unit tests, `SafeSaveTests` and `RealServerTests` (R16's real cases
-  included). `Remote/SafeSave.cs` is A's; the controller in D only calls it and words its outcome.
+  inodes, owners and switches R16 and R17 need: `ReadBackDiffers`, `DropMidWrite`, the length history), the unit tests,
+  `TextFileTests`' round trip, `SafeSaveTests` and `RealServerTests` (R16's and R17's real cases included).
+  `Remote/SafeSave.cs`, with the backup, the read-back and `Restore`, is A's. The controller in D only calls it, words
+  its outcome and offers Restore. The `RemotePathRulesTests` truncation rule is D's, with the rest of that test.
 - B, Ui (now, alongside A): `StatusItem`, `EmptyState`, `ListRow`, `PathCrumbs`, `ListKeys`, any style class and its style,
   and their tests in `tests/Nibbles.Tests`.
-- C, Editor (now, alongside A and B): `EditorTab*.cs` and `CodeEditors` (colours by name), and a test that a remote tab never
-  writes by itself and `Encoded` tidies. It takes text and encoding, so it needs nothing of A.
+- C, Editor (now, alongside A and B): `EditorTab*.cs` and `CodeEditors` (colours by name), and the tests that a remote tab
+  never writes by itself, that `Encoded` changes only the edited line, and that a remote file of one long line opens in
+  pieces. `TextFile.Encode` is A's, so C's `Encoded` calls a stand-in of the same shape until A lands, or C starts after
+  A's `TextFile` change, which is the one file between them. It takes text and encoding, so it needs nothing of A.
 - D, the App (after A, B and C):
   - New: `ServerFiles/`, `Shell/MainWindow.ServerFiles.cs`, `ServerFilesTests`, `RemotePathRulesTests`.
   - Changed: `Connections/*`, `Shell/MainWindow.*.cs` and `TabsController`, `Ui/Shortcuts.cs`, `EditorKeyTests`, the App's
@@ -522,7 +638,10 @@ writes; unit tests in `tests/Nibbles.UnitTests/` as named)
   - Recommendation: (a), because the save stays safe either way and the library the owner chose stays. (b) is the way
     if seeing targets matters more.
   - Answer: (a), SSH.NET kept; R2 and R16 amended (owner, 2026-12-16, A7). The owner added R17: no save may corrupt the
-    file; the architect designs it once approved.
+    file. It is designed above.
+- D5 Tidying on save for remote files (R17). Trim trailing whitespace and the final newline, from the settings, change
+  lines that were never edited, which R17 forbids. Recommendation: a remote save does neither. The bytes written are the
+  text as it stands, and an `.editorconfig` is not read anyway. The settings' tip says they apply to local files only.
 
 ## Plan
 
