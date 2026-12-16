@@ -18,6 +18,8 @@ The owner's words, as said, dated. Only ever added to.
   system. So we need to think of it too first."
 - A5 (2026-12-16) "we now have a good UI and UX and we are going to follow that same while developing further": the page
   and the remote file are built from the window's existing parts and look, nothing of their own.
+- A6 (2026-12-16) On D1–D3: "yes, accept all." On saving: "For the files save, use the safer save na, create a new file
+  and then swap it, ?"
 
 ## Requirement
 
@@ -78,6 +80,12 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
 
 - [ ] R14 A window test for the page, the remote file and the status bar against a test server, and pictures of the page
   (a listing, a refused folder, disconnected) looked at beside the Explorer and the reference. (A1, A2, A3)
+- [ ] R16 A save writes a new file beside the real one (`.name.nibbles-<random>.tmp`, in the same folder), gives it the
+  original's mode, checks its size, and swaps it over the original in one step (OpenSSH's `posix-rename`), so a drop
+  mid-save never leaves the file cut short. A link is saved at its target, so the link stays. Where the swap would change
+  the file (it is owned by another user), or cannot be done (the folder may not be written, the server has no
+  `posix-rename`), the file is written in place as R7 says (Q13). A temporary file is removed when the save fails. (A6;
+  not yet approved)
 - [ ] R15 The page, its rows, its bar and its states are made only of the window's existing parts and tokens (`docs/look.md`:
   `PathCrumbs`, `rows` with `ListRow.Content`, `ToolButtons`, `EmptyState`, `WorkingRing`, `StatusBar.Add`, `Tips`), and
   the editor's tab, menus and keys as a local file's; a part that is missing is made in `src/Nibbles.Ui` first, for any
@@ -114,6 +122,10 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
   own. — answer: as recommended (owner, 2026-12-16)
 - Q12 Devices with neither SFTP nor a shell (routers, switches) — recommendation: the page says "This server does not offer
   SFTP" and the terminal is the way in; nothing is guessed from `ls`. — answer: as recommended (owner, 2026-12-16)
+- Q13 (R16) When the swap cannot keep the file as it was (another user owns it; the folder may not be written; no
+  `posix-rename`) — recommendation: write in place, as before, and say so in the save's message ("Saved in place: /etc
+  may not be written"), rather than refusing the save or asking each time. Hard links cannot be seen over SFTP: a file
+  with a second hard link is split from it by the swap. — answer:
 
 ## Design
 
@@ -233,7 +245,9 @@ restart.
     - `Open(entry)`: `StatAsync`, then refuse over the limit before any read; otherwise `ReadAsync`, `TextFile.Read`
       (refusing NUL), `EditorTab.OpenRemote` and the stamp (modified, size) kept. A file already open is brought forward.
     - `SaveAsync(tab)`: `StatAsync`. If the stamp differs, it asks Overwrite, Reload from Server or Cancel. Then
-      `WriteAsync(Encoded())` writes in place (owner, mode and links kept), and `MarkSaved`. Denied gives
+      the save as R16 says (a temporary file beside the link's target, its mode, its size checked, `posix-rename` over
+      the original; in place where Q13 says), and `MarkSaved`. (Changed from writing in place by A6; the architect
+      revisits this part with R16 once it is approved.) Denied gives
       `Refuse("You may not write nginx.conf on user@host (Permission denied). Your edits are kept.")`, and Dropped says
       reconnect to save; either way the tab stays dirty.
     - `CloseAsync(tab)`: a changed remote tab asks Save, Don't Save or Cancel (Q9).
@@ -336,9 +350,9 @@ writes; unit tests in `tests/Nibbles.UnitTests/` as named)
 - The window's many `Active`/`EditorTab` uses treat an editor as a local file. Each one the design names skips a remote
   tab; one missed would do local work on an `sftp://` key (on Linux such a string is a valid relative path).
   `Nothing_remote_is_written_to_disk` and the restore test catch the writes; a missed read shows only as a fault.
-- Writing in place is not atomic: a drop mid-write leaves the file cut short on the server. It is chosen because writing
-  a temporary file and renaming over the original would lose the owner, the mode, hard links and a link's target (sites-enabled files are
-  links). The edits stay in the tab, so Ctrl+S after Reconnect writes them whole.
+- (Superseded by A6 and R16: the save swaps in a new file, keeping the mode and a link's target; it falls back to writing
+  in place only where the owner would change or the swap cannot be done, Q13.) A save written in place is not atomic: a
+  drop mid-write leaves the file cut short. The edits stay in the tab, so Ctrl+S after Reconnect writes them whole.
 - The change check is modified time (whole seconds in SFTP v3) and size: a change in the same second at the same size is
   not seen.
 - Asking about an unknown key blocks SSH.NET's thread on the person's answer. It must never be the UI thread; a deadlock
@@ -371,14 +385,16 @@ writes; unit tests in `tests/Nibbles.UnitTests/` as named)
 - D1 A limit for remote files (R6 cannot be met as written: a local file has none). Recommendation: 10 MB
   (`RemoteLimits.LargestFile`), checked from the SFTP size before reading. Words: "nginx.log is 48 MB; files over 10 MB
   are not opened from a server. The terminal can page through it." Find in Files passes over files above 5 MB on the same
-  reasoning.
+  reasoning. — answer: as recommended (owner, 2026-12-16)
 - D2 The real-server test. Recommendation: start OpenSSH's own `sshd` as the user on a free port (no root, a throwaway key,
   the test's own config with `internal-sftp`). It runs on Ubuntu CI and in WSL once `openssh-server` is installed there
   (a download, which needs the owner's OK). It is skipped, saying so, on Windows (Windows' OpenSSH server is not
   installed by default). The window tests stay on the in-memory server everywhere. Not a container: Docker is not on the
-  Windows CI runner or, as far as is known, the owner's machine.
+  Windows CI runner or, as far as is known, the owner's machine. — answer: as recommended, `openssh-server` may be
+  installed in WSL (owner, 2026-12-16)
 - D3 A failed login in the status bar (R13 names three states). Recommendation: "Disconnected from user@host — click to
-  reconnect", the reason in its tip and on the page with Try Again, rather than a fourth wording.
+  reconnect", the reason in its tip and on the page with Try Again, rather than a fourth wording. — answer: as
+  recommended (owner, 2026-12-16)
 
 ## Plan
 
