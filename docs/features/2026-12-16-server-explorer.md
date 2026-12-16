@@ -1,6 +1,6 @@
 # Server Explorer
 
-status: approved
+status: building
 branch: feature/server-explorer
 
 ## Asks
@@ -657,9 +657,8 @@ and ticks only the R items it proves, with evidence.
   asks a password there, the owner runs it: `wsl -d Ubuntu-24.04 -- sudo apt-get install -y openssh-server`.
 
 **A. Core and `Nibbles.Remote`** (R2's and R3's logic, R9–R12, R16, R17's save; the round trip of R17)
-1. `src/Nibbles.Core/Text/TextFile.cs`: `Read(bytes, named)` and `Encode(text, encoding)` made public from `Load`/`Save`;
-   `tests/Nibbles.UnitTests/TextFileTests.cs`: `Read_then_Encode_gives_back_the_same_bytes`. **Committed first, on its own,
-   so C can start from it.**
+1. (`TextFile` moved to C, so that C need not wait: `SafeSave` works on bytes and needs none of it. A's real-server
+   round trip builds its BOM and CRLF bytes itself.)
 2. `src/Nibbles.Core/State/Trail.cs`; `tests/Nibbles.UnitTests/TrailTests.cs`.
 3. `src/Nibbles.Core/Remote/`: `RemotePath.cs`, `RemoteEntry.cs`, `RemoteListing.cs`, `UserNames.cs`, `KnownHosts.cs`,
    `IRemoteLink.cs` (with `IRemoteLinks`, `RemoteLogin`, `RemoteFailure` and its kinds), `RemoteSessions.cs` (with
@@ -683,8 +682,10 @@ and ticks only the R items it proves, with evidence.
 - Tests: `tests/Nibbles.Tests/Window/StatusBarTests.cs`, `WorkingRingTests.cs`, `RowTests.cs`, `PopupKeysTests.cs` (the up
   key), new `PathCrumbsTests.cs`.
 
-**C. The editor's remote tab** (R6's tab, R7's no autosave, R17's untidied `Encoded` and one long line; D5) — starts
-from A's step 1.
+**C. The editor's remote tab** (R6's tab, R7's no autosave, R17's untidied `Encoded` and one long line; D5)
+- `src/Nibbles.Core/Text/TextFile.cs`: `Read(bytes, named)` and `Encode(text, encoding)` made public from `Load`/`Save`;
+  `tests/Nibbles.UnitTests/TextFileTests.cs`: `Read_then_Encode_gives_back_the_same_bytes` (R17); and
+  `src/Nibbles.Core/Text/LargeText.cs` if the one long line needs it.
 - `src/Nibbles.Editor/EditorTab.cs`, `EditorTab.Saving.cs`, `EditorTab.Language.cs`, `EditorTab.Commands.cs`,
   `EditorTab.Structure.cs` (`OpenRemote`, `IsRemote`, `Encoded`, `MarkSaved`, `Refuse`, `Replace`, and what a remote tab
   does not do), `CodeEditors.cs` (colours by name).
