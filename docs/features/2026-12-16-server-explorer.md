@@ -642,10 +642,77 @@ writes; unit tests in `tests/Nibbles.UnitTests/` as named)
 - D5 Tidying on save for remote files (R17). Trim trailing whitespace and the final newline, from the settings, change
   lines that were never edited, which R17 forbids. Recommendation: a remote save does neither. The bytes written are the
   text as it stands, and an `.editorconfig` is not read anyway. The settings' tip says they apply to local files only.
+  — answer: "Yes, skip tidying" (owner, 2026-12-16)
 
 ## Plan
 
-(main session: file-level steps, one group a worker, no file in two groups)
+Four groups, one `worker` each, from the Design's breakdown. A, B and C run at once, each in its own worktree off
+`feature/server-explorer`; the main session merges each into the branch when its tests pass. D starts on the branch once
+A, B and C are in. No file is in two groups. Each worker reads `CLAUDE.md`, `docs/engineering-rules.md`, `docs/lessons.md`
+and this ledger's Design, runs the tests it touches while working and `dotnet test Nibbles.slnx` before its last commit,
+and ticks only the R items it proves, with evidence.
+
+**0. Before the build (main session)**
+- `openssh-server` installed in WSL (Ubuntu-24.04) for `RealServerTests` (D2, the owner's OK of 2026-12-16). If `sudo`
+  asks a password there, the owner runs it: `wsl -d Ubuntu-24.04 -- sudo apt-get install -y openssh-server`.
+
+**A. Core and `Nibbles.Remote`** (R2's and R3's logic, R9–R12, R16, R17's save; the round trip of R17)
+1. `src/Nibbles.Core/Text/TextFile.cs`: `Read(bytes, named)` and `Encode(text, encoding)` made public from `Load`/`Save`;
+   `tests/Nibbles.UnitTests/TextFileTests.cs`: `Read_then_Encode_gives_back_the_same_bytes`. **Committed first, on its own,
+   so C can start from it.**
+2. `src/Nibbles.Core/State/Trail.cs`; `tests/Nibbles.UnitTests/TrailTests.cs`.
+3. `src/Nibbles.Core/Remote/`: `RemotePath.cs`, `RemoteEntry.cs`, `RemoteListing.cs`, `UserNames.cs`, `KnownHosts.cs`,
+   `IRemoteLink.cs` (with `IRemoteLinks`, `RemoteLogin`, `RemoteFailure` and its kinds), `RemoteSessions.cs` (with
+   `RemoteSession`), `RemoteLimits.cs` (with `RemoteTiming`), `SafeSave.cs` (swap, in place with backup, read-back,
+   `Restore`); `Ssh.cs` gains `IsPasswordPrompt`.
+4. `tests/Shared/FakeServer.cs` (an `IRemoteLinks`/`IRemoteLink` in memory: files, inodes, owners, groups, modes, links,
+   our uid, login and operation counts, a length history, the switches the Design names), linked into
+   `tests/Nibbles.UnitTests/Nibbles.UnitTests.csproj` and `tests/Nibbles.Tests/Nibbles.Tests.csproj`.
+5. Unit tests in `tests/Nibbles.UnitTests/`: `RemotePathTests`, `RemoteListingTests`, `UserNamesTests`, `KnownHostsTests`,
+   `RemoteSessionsTests`, `SafeSaveTests`, `SshTests` (new, `IsPasswordPrompt`).
+6. `src/Nibbles.Remote/Nibbles.Remote.csproj`, `SshNetLinks.cs`, `SshNetLink.cs`; `Nibbles.slnx`; `Directory.Packages.props`
+   (`SSH.NET` and what it brings); `THIRD_PARTY_NOTICES.md`; `tests/Nibbles.Tests/LayeringTests.cs` (the new row and the
+   `Renci.SshNet` bans); `tests/Nibbles.Tests/RealServerTests.cs` (sshd as the user, D2; R9's count, R16's and R17's
+   real cases; skipped, saying so, where `sshd` is not found); `.github/workflows/ci.yml` (Ubuntu: install
+   `openssh-server` before the tests).
+
+**B. Ui's shared parts** (R13's ring, R3's typed path, R4's up key, R2's lead text; for R15)
+- `src/Nibbles.Ui/Controls/StatusItem.cs` (`Working`), `EmptyState.cs` (`Working(text)`), `ListRow.cs` (`before`),
+  `PathCrumbs.cs` (`Typing`, `BeginTyping`), `ListKeys.cs` (`ListActs.Up`), and any new style class in `src/Nibbles.Ui/Keys/StyleClasses.cs`
+  with its style in `src/Nibbles.Ui/Styles.axaml`.
+- Tests: `tests/Nibbles.Tests/Window/StatusBarTests.cs`, `WorkingRingTests.cs`, `RowTests.cs`, `PopupKeysTests.cs` (the up
+  key), new `PathCrumbsTests.cs`.
+
+**C. The editor's remote tab** (R6's tab, R7's no autosave, R17's untidied `Encoded` and one long line; D5) — starts
+from A's step 1.
+- `src/Nibbles.Editor/EditorTab.cs`, `EditorTab.Saving.cs`, `EditorTab.Language.cs`, `EditorTab.Commands.cs`,
+  `EditorTab.Structure.cs` (`OpenRemote`, `IsRemote`, `Encoded`, `MarkSaved`, `Refuse`, `Replace`, and what a remote tab
+  does not do), `CodeEditors.cs` (colours by name).
+- Tests: new `tests/Nibbles.Tests/Window/RemoteTabTests.cs`: `Typing_never_writes_by_itself`,
+  `A_remote_save_changes_only_the_edited_line`, `A_remote_file_of_one_long_line_opens_in_pieces_read_only`, and the
+  title, tip and colours.
+
+**D. The App feature and the window** (R1–R17 in the window; after A, B and C)
+1. `src/Nibbles.App/Nibbles.App.csproj` (references `Nibbles.Remote`); `src/Nibbles.App/ServerFiles/`
+   (`ServerFilesController.cs`, `IServerFilesHost.cs`, `ServerPage.cs`, `ServerFilesWords.cs`);
+   `src/Nibbles.App/Shell/MainWindow.ServerFiles.cs`.
+2. `src/Nibbles.App/Connections/ConnectionsPanel.cs`, `ConnectionsController.cs` (Explore Files).
+3. `src/Nibbles.App/Shell/`: `MainWindow.Actions.cs` (the four actions, `HearAction`'s shared key, Back and Forward on a
+   page), `MainWindow.Status.cs` (`serverStatus`), `MainWindow.Tabs.cs`, `TabsController.cs`, `ITabsHost.cs`,
+   `MainWindow.Session.cs`, `MainWindow.Navigation.cs`, `MainWindow.RecentFiles.cs`, `MainWindow.PathBar.cs`,
+   `MainWindow.Explorer.cs`, `MainWindow.Problems.cs`, `MainWindow.Commands.cs`, `MainWindow.ContextMenus.cs`,
+   `MainWindow.History.cs`, `MainWindow.LanguageServers.cs`, `MainWindow.Connections.cs`, `MainWindow.axaml.cs`, as the
+   Design's "Remote files in the window" names (each local-only use skips a remote tab); `src/Nibbles.App/Ui/Shortcuts.cs`.
+4. `src/Nibbles.App/Preferences/SettingsWords.cs` (D5: Trim on Save and the final newline apply to local files only).
+5. Tests: new `tests/Nibbles.Tests/Window/ServerFilesTests.cs` (every window test the Design's proof names) and
+   `tests/Nibbles.Tests/RemotePathRulesTests.cs`; `EditorKeyTests.cs` (`OnPages`); `MenuRulesTests.cs` and
+   `ClipboardRulesTests.cs` where they need the new actions; the shots `server-page`, `server-page-denied`,
+   `server-page-disconnected`, `remote-file`, in light and Passenger dark.
+6. Docs: `docs/architecture.md` (the project row, `ServerFiles/`), `docs/look.md` (the page), `REQUIREMENTS.md`
+   (Connections gains the explorer).
+
+**Close (main session):** the `reviewer` over the branch; then the Audit, `docs/STATUS.md`, and the merge commands for the
+owner.
 
 ## Review
 
