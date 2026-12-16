@@ -1,6 +1,6 @@
 # Bookmarks (the short list, 4)
 
-status: building
+status: done
 branch: feature/bookmarks
 
 ## Asks
@@ -405,4 +405,39 @@ than the default light and Passenger dark, for the rule.
 
 ## Audit
 
-(commits, what was checked, what was not)
+Closed 2026-12-16 by the main session, after the second review passed with findings and they were fixed.
+
+**Commits on `feature/bookmarks`:**
+- `9f6fadf`: `passenger-features.md` refreshed against Passenger `c0791cbc3`. This answers A1's "refresh it", which has no R item of its own.
+- `ec6f2f2`, `dd4afba`, `a605a84`, `b8b3cb7`, `ac3d111`: the ledger, the approval, the design and the plan.
+- `ee08493`: group A, the shared parts.
+- `b41b847`: group B, the feature.
+- `6f80b76`: the first review's fixes.
+- `47d5741`: the second review's fixes.
+
+**Checked:**
+- `dotnet build Nibbles.slnx` gives 0 warnings.
+- `dotnet test Nibbles.slnx -c Release` passes: 354 unit and 529 window tests at `47d5741`, as the builder ran it. The second reviewer ran it twice at `6f80b76`, and it passed both times.
+- `Delete_in_explorer_drops` and `Delete_declined_keeps_the_bookmarks` passed 20 runs in a row after the fix. Each run was a fresh process, not under the full suite's load.
+- Pictures, looked at by the main session:
+  - `bookmarks-gutter`: a ribbon, and the digit in its place.
+  - `bookmarks-window-wide`: the window under the Explorer; each row is the icon, a strong place, then muted code.
+  - `stripe-rule-dark`: the rule between History and Bookmarks, visible on the dark stripe.
+
+**Faults found and fixed on the way** (older than this feature, now each held by a test):
+- `Ctrl+6` to `Ctrl+9` were read as Ctrl+Enter, which `KeyWords` lacked.
+  - Held by `KeyWordsTests.Every_gesture_of_every_shortcut_parses_to_the_key_its_words_name`.
+- A folder left and opened again in one window lost its tabs: `OpenFolderAt` wrote the session before `RestoreTabs` read it.
+  - Held by `FolderSwitchTests.A_folder_left_and_opened_again_has_its_tabs_back`.
+- A command's key that could not run said nothing; now every one says its reason in the status bar.
+  - Held by `FolderSwitchTests.Back_and_Forward_keys_say_why_where_they_cannot_run`.
+
+**Not checked:**
+- The running app by hand, apart from the pictures.
+- The Linux suite in WSL.
+- A greyed menu item's tip on hover.
+- The stripe rule in themes other than the Passenger look and the default light. `ThemeTests` holds its contrast in every palette.
+- How fast the window refreshes with many bookmarks.
+- Ctrl+Shift+digit on layouts like AZERTY.
+
+**Left open:** two windows writing `session.json` over each other can lose bookmarks, in STATUS's "Known to be wrong". The first review's text names `Delete_drops`, since removed; the second review notes it.

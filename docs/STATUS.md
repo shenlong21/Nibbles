@@ -26,8 +26,13 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
   of two Explorer rows; Go to Line as a popup taking `:column`; Last Edit Location, next and previous usage, method up and
   down, Find in Selection, the word at the caret; two-key keys (Open Folder is now Ctrl+K Ctrl+O). Left: the palette can
   run the wrong command when Enter follows the letters at once (older than this; a fix of its own).
-- **Bookmarks** (the short list, 4): built (both groups); awaiting review
-  ([ledger](features/2026-12-15-bookmarks.md)). `passenger-features.md` was refreshed against Passenger `c0791cbc3`
+- **Bookmarks** (the short list, 4): done ([ledger](features/2026-12-15-bookmarks.md)). It has Toggle, Next and Previous
+  (Ctrl+K Ctrl+K, N, P), numbered bookmarks 1 to 9 (Ctrl+Shift+digit to set, Ctrl+digit to go; 0 from the palette), a
+  ribbon in the gutter, and the Bookmarks window at the left under the Explorer (Ctrl+K Ctrl+W). Bookmarks are kept per
+  folder and carried through a rename or move.
+  - The stripe now has Passenger's rule between its groups.
+  - A key that cannot run says why.
+  - Fixed on the way: Ctrl+6 to 9 read as Ctrl+Enter; a folder opened again in one window losing its tabs. `passenger-features.md` was refreshed against Passenger `c0791cbc3`
   (0.5.5) on 2026-12-15, with a table of what Passenger brought since 10 December.
 - **Next:** the short list's items 5 to 7 (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
 
@@ -82,6 +87,7 @@ The owner's order (2026-12-10): the release, then the differences from Passenger
 
 ## Done (with a ledger)
 
+- 2026-12-16 [Bookmarks](features/2026-12-15-bookmarks.md)
 - 2026-12-11 [The editor's commands, tabs, Git and moving around](features/2026-12-11-editor-commands.md)
 - 2026-12-10 [Passenger's window parts: rows, the Explorer following, scrollbars, tool window options](features/2026-12-10-passenger-window-parts.md)
 - 2026-12-09 [Untitled files](features/2026-12-09-untitled-files.md)
