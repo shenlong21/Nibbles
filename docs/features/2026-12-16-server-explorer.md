@@ -880,11 +880,11 @@ Q1–Q14 and D1–D5 are carried into the code as answered. One exception: R12's
   `server-page-disconnected-dark` and `remote-file-dark`, which found F2 to F5.
 - The review: every ask covered; layering, `Paths`, `Languages`, tokens, key homes, one `AppAction` a command and no
   `async void` all held.
+- Checked by the owner (2026-12-16), by hand, against a real server with a password login: "All worked". This covers the
+  password login and the wrapper that forgets the password after it (F10), which no test could reach.
 
 **Not checked**
-- Nibbles run by hand against a real server: the window has only met the in-memory `FakeServer`.
-- Password and keyboard-interactive logins against a real server: a user-run `sshd` cannot check passwords. This includes
-  the wrapper that forgets the password after the login (F10).
+- Keyboard-interactive logins (a server asking more than the password) against a real server.
 - The window tests on Linux: the unit and real-server tests ran there, the window tests did not.
 - Another owner, a server without `posix-rename`, and a drop mid-save are proven on the fake only.
 - Hard links split by the swap, lost ACLs and extended attributes, and backups left when the window closes before
