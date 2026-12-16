@@ -1,6 +1,6 @@
 # Recent Files and Paste from History
 
-status: building
+status: done
 branch: feature/recent-files-paste-history
 
 ## Asks
@@ -319,4 +319,17 @@ text (the Design's risk); two windows writing the session at once.
 
 ## Audit
 
-(commits, what was checked, what was not)
+Closed 2026-12-16 on `feature/recent-files-paste-history` (from `main` at 5d3f11a).
+
+- Commits: 82c96cf, 7febf1f (ledger, design, plan); f610a34 (group A, Core's lists); df5e907 (group B, the shared
+  popup and the editor's copy event); d5e3550, 42bdb67, 2f1f9f4 (ledger form, R9, the review and A5); 366b695, 26deda6
+  (group C, the two features and their tests); f2e79ee (the review's fixes: F1, F4–F7, R12).
+- Checked: `dotnet test Nibbles.slnx -c Release` at f2e79ee by the main session, 386 unit and 572 window and rule tests
+  passing, no warnings. Every R item ticked with its tests. The shots `recent-files*` and `paste-history*` looked at (dark
+  and light), and compared beside Passenger's own two popups taken from the owner's Passenger (R9). The review's F2
+  (the ledger's form) fixed in 42bdb67; F3 put to the owner (A5) and built (R12).
+- Not checked: Linux (the WSL suite was not run; on Linux the password copy is noted without `PrivateClipboard`); the
+  running app by hand; very large copies (kept whole, at most 100); two windows writing `session.json` at once (a known
+  fault in STATUS); Copy Hash has no window test of its own (held by `ClipboardRulesTests`); a terminal copy is held as
+  not whole lines.
+- Left for later: Recently Changed Files ("Show edited only", Q3); the placeholders' words differ from Passenger's.

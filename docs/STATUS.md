@@ -34,7 +34,13 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
   - A key that cannot run says why.
   - Fixed on the way: Ctrl+6 to 9 read as Ctrl+Enter; a folder opened again in one window losing its tabs. `passenger-features.md` was refreshed against Passenger `c0791cbc3`
   (0.5.5) on 2026-12-15, with a table of what Passenger brought since 10 December.
-- **Next:** the short list's items 5 to 7 (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
+- **Recent Files and Paste from History** (the short list, 5): done
+  ([ledger](features/2026-12-16-recent-files-paste-history.md)). Recent Files (Ctrl+E) lists the folder's files lately
+  in front, open and closed, kept with the folder across a restart and carried through a rename or move; Delete takes a
+  row off. Paste from History (Ctrl+Shift+Insert) offers the window's last 100 copies (editors, the terminal, Copy Path,
+  Problems' Copy, Copy Hash), never saved and never the password Connections copies. Go to File's rows now have file
+  icons too. Later: Recently Changed Files.
+- **Next:** the short list's items 6 and 7 (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
 
 ## Next, in order
 
@@ -87,6 +93,7 @@ The owner's order (2026-12-10): the release, then the differences from Passenger
 
 ## Done (with a ledger)
 
+- 2026-12-16 [Recent Files and Paste from History](features/2026-12-16-recent-files-paste-history.md)
 - 2026-12-16 [Bookmarks](features/2026-12-15-bookmarks.md)
 - 2026-12-11 [The editor's commands, tabs, Git and moving around](features/2026-12-11-editor-commands.md)
 - 2026-12-10 [Passenger's window parts: rows, the Explorer following, scrollbars, tool window options](features/2026-12-10-passenger-window-parts.md)
