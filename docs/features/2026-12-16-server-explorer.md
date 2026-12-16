@@ -36,68 +36,68 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
 
 ### The page
 
-- [ ] R1 A connection's right-click menu in the Connections window has "Explore Files", which opens a page in the editor
+- [ ] R1 (A1) A connection's right-click menu in the Connections window has "Explore Files", which opens a page in the editor
   area titled with the connection's name; the page lists the folder it starts in (Q6). Opening it again for the same
   connection brings its page to the front (Q7). (A1)
-- [ ] R2 The page lists each entry as `ls -la` shows it: permissions, owner, group, size, modified, name, with hidden
+- [ ] R2 (A1, A7) The page lists each entry as `ls -la` shows it: permissions, owner, group, size, modified, name, with hidden
   files, folders first and then by name; a link shows `name -> folder` or `name -> file` (SSH.NET cannot read its
   target; amended by D4, owner, 2026-12-16); `..` is not a row (going up is R4). (A1, A7)
-- [ ] R3 The path is a breadcrumb over the list (`PathCrumbs`): a click on a part lists that folder; a click on the
+- [ ] R3 (A1) The path is a breadcrumb over the list (`PathCrumbs`): a click on a part lists that folder; a click on the
   breadcrumb's empty end (or Ctrl+L) lets a path be typed, and Enter lists it. (A1)
-- [ ] R4 Double-click or Enter on a folder (or a link to one) lists it; Backspace or Alt+Up lists the folder above; a
+- [ ] R4 (A1) Double-click or Enter on a folder (or a link to one) lists it; Backspace or Alt+Up lists the folder above; a
   refresh button and F5 list the folder again. Back and Forward (the window's own) move through the folders seen. (A1)
-- [ ] R5 A folder that cannot be read, or a path that does not exist, shows an `EmptyState` saying so in the server's
+- [ ] R5 (A1) A folder that cannot be read, or a path that does not exist, shows an `EmptyState` saying so in the server's
   words ("Permission denied"); the breadcrumb keeps the path asked for. (A1)
 
 ### Files in Nibbles' editor
 
-- [ ] R6 Double-click or Enter on a file opens it in Nibbles' editor, coloured by `Languages.Of` its name; the tab says
+- [ ] R6 (A1, A2) Double-click or Enter on a file opens it in Nibbles' editor, coloured by `Languages.Of` its name; the tab says
   it is remote (`nginx.conf — user@host`) and its tip gives the full remote path. A file too big or not text is refused
   as a local one is, saying why (Q8). (A1, A2)
-- [ ] R7 Saving (Ctrl+S) writes the file back to the server through the same session; it is not autosaved (Q9). A file
+- [ ] R7 (A2) Saving (Ctrl+S) writes the file back to the server through the same session; it is not autosaved (Q9). A file
   changed on the server since it was opened asks before it is overwritten; a file the user may not write says so plainly
   and keeps the edits in the tab. (A2)
-- [ ] R8 A remote file's contents are never written to a local disk (no session restore, no Local History, no temp copy),
+- [ ] R8 (A2, A4) A remote file's contents are never written to a local disk (no session restore, no Local History, no temp copy),
   and remote pages and files are not reopened at the next start (Q10). (A2, A4)
 
 ### One login a server
 
-- [ ] R9 The page and every remote file of one connection share one SSH session: listing folders, opening and saving
+- [ ] R9 (A4) The page and every remote file of one connection share one SSH session: listing folders, opening and saving
   files makes no new login. A test against a test server counts exactly one authentication over a page, ten listings, two
   opened files and a save. (A4)
-- [ ] R10 The session closes when its last page and remote file are closed; it is kept alive while open (a keep-alive
+- [ ] R10 (A4) The session closes when its last page and remote file are closed; it is kept alive while open (a keep-alive
   every 30 s, Q11) so an idle page is not dropped and logged into again. (A4)
-- [ ] R11 A login that fails (wrong password, key refused, host refused) is never tried again by itself: it stops and says
+- [ ] R11 (A4) A login that fails (wrong password, key refused, host refused) is never tried again by itself: it stops and says
   why. A session that drops is not reconnected by itself; the page and the status bar offer Reconnect, which is one login.
   (A4)
-- [ ] R12 The saved password or passphrase is used as the terminal uses it, never written to disk, a command line or a
+- [ ] R12 (A4) The saved password or passphrase is used as the terminal uses it, never written to disk, a command line or a
   log; the server's host key is checked against the user's `known_hosts` as `ssh` checks it, and an unknown key is asked
   about once (Q2). (A4)
 
 ### The status bar
 
-- [ ] R13 While a remote page or file is in front, the status bar shows its session: "Connecting to user@host…" (with
+- [ ] R13 (A3) While a remote page or file is in front, the status bar shows its session: "Connecting to user@host…" (with
   `WorkingRing`), "Connected to user@host", "Disconnected from user@host — click to reconnect"; a click on the last
   reconnects (R11). (A3)
 
 ### Proof
 
-- [ ] R14 A window test for the page, the remote file and the status bar against a test server, and pictures of the page
+- [ ] R14 (A1, A2, A3) A window test for the page, the remote file and the status bar against a test server, and pictures of the page
   (a listing, a refused folder, disconnected) looked at beside the Explorer and the reference. (A1, A2, A3)
-- [ ] R16 A save writes a new file beside the real one (`.name.nibbles-<random>.tmp`, in the same folder), gives it the
+- [ ] R16 (A6, A7) A save writes a new file beside the real one (`.name.nibbles-<random>.tmp`, in the same folder), gives it the
   original's mode, checks its size, and swaps it over the original in one step (OpenSSH's `posix-rename`), so a drop
   mid-save never leaves the file cut short. A link is written in place, which follows it and keeps it a link (amended
   by D4, owner, 2026-12-16: SSH.NET cannot read a link's target). Where the swap would change
   the file (it is owned by another user), or cannot be done (the folder may not be written, the server has no
   `posix-rename`), the file is written in place as R7 says (Q13). A temporary file is removed when the save fails. (A6;
   approved by the owner, 2026-12-16: "Yes, approve R16")
-- [ ] R17 No save corrupts the file, swapped or in place. The bytes written keep the file's encoding, byte order mark
+- [ ] R17 (A7, A8) No save corrupts the file, swapped or in place. The bytes written keep the file's encoding, byte order mark
   and line endings as read, so an unchanged line is written back byte for byte. After every save the file is read back
   through the same session and compared with what was meant; a difference says so plainly and keeps the edits. Before a
   save in place, the original is copied to a backup (Q14), removed only once the read-back matches; a save that fails or
   drops names the backup, and after Reconnect the page offers to restore it. An in-place write never empties the file
   first: it writes over it, then sets its length. (A7, A8; approved by the owner, 2026-12-16: "approve r17")
-- [ ] R15 The page, its rows, its bar and its states are made only of the window's existing parts and tokens (`docs/look.md`:
+- [ ] R15 (A5) The page, its rows, its bar and its states are made only of the window's existing parts and tokens (`docs/look.md`:
   `PathCrumbs`, `rows` with `ListRow.Content`, `ToolButtons`, `EmptyState`, `WorkingRing`, `StatusBar.Add`, `Tips`), and
   the editor's tab, menus and keys as a local file's; a part that is missing is made in `src/Nibbles.Ui` first, for any
   view to use. (A5)
