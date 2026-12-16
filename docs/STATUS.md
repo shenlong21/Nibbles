@@ -76,9 +76,9 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
   Found on the way: a run's colours in the terminal were lost in the pictures, fixed below.
 - **The terminal's colours lost in a test run:** fixed ([ledger](features/2026-12-17-terminal-colours.md)). Not a race: a
   runner that sets `NO_COLOR` (an agent's PowerShell) passed it through the terminal to PowerShell, which then wrote no
-  colour. The window tests take it away; the app is unchanged and still hands a person's own `NO_COLOR` on. The hero,
-  social and themes pictures were made again with colour. Left: the server explorer's picture fails (its fake server's home
-  is not the demo's), so `pictures.ps1` stops before the GIF, which still has no colour.
+  colour. The window tests take it away; the app is unchanged and still hands a person's own `NO_COLOR` on. The README
+  pictures and the GIF were made again with colour, after the server explorer's picture was fixed (its fake server's home
+  had been left empty).
 - **Next:** the short list's items 6 and 7 (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
 
 ## Next, in order

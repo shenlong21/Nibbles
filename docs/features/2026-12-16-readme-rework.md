@@ -377,6 +377,9 @@ reading of colour codes is sound (the two tests above). What is left is a race b
 else, perhaps the pseudo-console's first size. Whether it happens in the app outside a test is not known. It is a
 terminal fault, worth a ledger of its own, and is not fixed here.
 (2026-12-17: not a race. The runner's `NO_COLOR` reached PowerShell; fixed in `2026-12-17-terminal-colours.md`.)
+(2026-12-17: the last commit here broke `ReadmePictures.The_server_explorer`: the demo server's `.bashrc` moved to
+`/home/admin`, which is not `FakeServer.Home`, so the home folder the page lists first was empty. Fixed in the same ledger;
+the pictures and the GIF were made again, with colour.)
 
 **Checked.**
 - The whole suite on Windows, Release: 530 unit tests passed; 646 window and rule tests passed, 24 skipped (16 as before and the 8 pictures, which run only through `pictures.ps1`).

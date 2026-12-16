@@ -9,6 +9,9 @@ branch: fix/terminal-colours
   in the default colour (`Get-DiskReport.ps1`'s `Write-Host -ForegroundColor` lines, every time in the picture run, about one
   window-test run in ten). Find why and fix it; a test fails before the fix and passes after; the README pictures show colour
   when made again by `scripts/pictures.ps1`.
+- A2 (2026-12-17) From the session that opened this one: "Please fix the Server Explorer break on your branch, then remake the
+  GIF." The demo's `.bashrc` back in the fake server's home, `/home/admin` kept in `/etc/passwd`, no other test's use of
+  `FakeServer` changed.
 
 ## Requirement
 
@@ -20,6 +23,9 @@ A fix: no refinement (`docs/features/README.md`, "A fix").
   `Headless.cs`, both pass after
 - [x] R3 The README pictures show colour when made again by `scripts/pictures.ps1`. (A1) — evidence: the run from a shell with
   `NO_COLOR=1`, `docs/images/hero.png` and the film's last frames (Audit)
+- [x] R4 The server explorer's picture and the GIF are made again, with colour. (A2) — evidence:
+  `ReadmePictures.The_server_explorer` passes; `./scripts/pictures.ps1` made all seven pictures and
+  `nibbles.gif` (229 KB); the GIF's last frame shows the report's cyan, yellow and green (Audit)
 
 ## Questions
 
@@ -68,10 +74,15 @@ One file, `tests/Nibbles.Tests/Window/Headless.cs`; a lesson in `docs/lessons.md
 - The whole suite on Windows, `-c Release`, from Bash: 530 unit tests passed; 646 window and rule tests passed, 24 skipped
   (as before: 16, and the 8 pictures, which run only through `pictures.ps1`).
 
+- The server explorer (A2): `ReadmePictures.The_server_explorer` failed before this change too ("Waited 20 s for the page
+  to list the home folder"). The README rework's last commit had moved the demo server's `.bashrc` to `/home/admin`, but
+  `FakeServer.Home` is `/home/user` and cannot be set, so the home folder the page lists first was empty. `Demo.Server()` now
+  puts `.bashrc` in `server.Home`; `/etc/passwd` still says `/home/admin`. The test passes. `./scripts/pictures.ps1`, from the
+  agent's PowerShell (`NO_COLOR=1`), made all seven pictures and `nibbles.gif` (229 KB). Looked at by eye:
+  `server-explorer.png` (`/etc/nginx` listed, "Connected to admin@web01.example.test"); the GIF at 4 s (the problem's card)
+  and its last frame (the report in cyan, yellow and green).
+- The whole suite again after A2, Windows, `-c Release`: the same, 530 passed; 646 passed, 24 skipped.
+
 **Not checked.**
-- The GIF: `pictures.ps1` stops before ffmpeg, because `ReadmePictures.The_server_explorer` fails on its own: the README
-  rework's last commit moved the demo server's files to `/home/admin`, but `FakeServer.Home` is `/home/user`, so the page waits
-  for a home folder with nothing in it. It failed the same way before this change. It needs a fix of its own; `nibbles.gif`
-  still has no colour until then.
 - Linux: the change is the same there, and the colour tests' `printf` there ignores `NO_COLOR` anyway.
 - Q1, the owner's call on whether the app should drop `NO_COLOR`.
