@@ -79,16 +79,25 @@ public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
             {
                 versions.Add(version);
             }
-            Directory.CreateDirectory(folder);
+            // A copy of a file is as private as the file may be (a key, a password file): its owner's alone, off Windows.
+            if (OperatingSystem.IsWindows())
+            {
+                Directory.CreateDirectory(folder);
+            }
+            else
+            {
+                Directory.CreateDirectory(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
             string blob = BlobOf(folder, hash);
             if (!File.Exists(blob))
             {
-                AtomicFile.Write(blob, Squeeze(bytes));
+                AtomicFile.Write(blob, Squeeze(bytes), ownerOnly: true);
             }
             // The newest stays however old it is.
             DateTimeOffset oldest = time.AddDays(-Days);
             versions = [.. versions.Where((each, i) => i == versions.Count - 1 || each.Time >= oldest).TakeLast(Most)];
-            AtomicFile.Write(Path.Combine(folder, ListName), JsonSerializer.Serialize(new Kept(Path.GetFullPath(path), versions)));
+            AtomicFile.Write(Path.Combine(folder, ListName),
+                Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new Kept(Path.GetFullPath(path), versions))), ownerOnly: true);
             HashSet<string> held = [.. versions.Select(each => BlobOf(folder, each.Hash))];
             foreach (string stale in Directory.EnumerateFiles(folder, "*.gz").Where(file => !held.Contains(file)).ToList())
             {

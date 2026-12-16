@@ -164,6 +164,16 @@ public sealed class TextFileTests : IDisposable
     public void ABinaryFileIsRefused() =>
         Assert.Throws<InvalidDataException>(() => TextFile.Load(Make([1, 0, 2])));
 
+    /// <summary>Every caller (opening, reloading, the diff) catches <see cref="InvalidDataException"/>; anything else thrown
+    /// here closed the window.</summary>
+    [Theory]
+    [InlineData(new byte[] { 0xEF, 0xBB, 0xBF, 0x61, 0xFF, 0x62 })]
+    [InlineData(new byte[] { 0xFF, 0xFE, 0x00, 0xD8, 0x61, 0x00 })]
+    [InlineData(new byte[] { 0xFE, 0xFF, 0xD8, 0x00, 0x00, 0x61 })]
+    [InlineData(new byte[] { 0xFF, 0xFE, 0x00, 0x00, 0x00, 0x00, 0x11, 0x00 })]
+    public void AByteOrderMarkFollowedByWhatIsNotThatEncodingIsNotTextAndNeverCrashes(byte[] bytes) =>
+        Assert.Throws<InvalidDataException>(() => TextFile.Load(Make(bytes)));
+
     [Theory]
     [InlineData("a\r\nb\r\n", "CRLF")]
     [InlineData("a\nb\n", "LF")]

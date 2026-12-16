@@ -27,6 +27,27 @@ public sealed class FileHistoryTests : IDisposable
     private void Pass(double seconds) => now = now.AddSeconds(seconds);
 
     [Fact]
+    public void Kept_copies_are_their_owners_alone()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        History().Keep(file, "a secret", VersionKind.Opened);
+
+        string kept = Path.Combine(root, "kept");
+        UnixFileMode owner = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        foreach (string copy in Directory.EnumerateFiles(kept, "*", SearchOption.AllDirectories))
+        {
+            Assert.True(owner == File.GetUnixFileMode(copy), $"{copy} is {File.GetUnixFileMode(copy)}: another user could read a copy of the file");
+        }
+        foreach (string inside in Directory.EnumerateDirectories(kept, "*", SearchOption.AllDirectories))
+        {
+            Assert.Equal(owner | UnixFileMode.UserExecute, File.GetUnixFileMode(inside));
+        }
+    }
+
+    [Fact]
     public void Saves_close_together_are_one_version_and_what_was_there_before_them_stays()
     {
         FileHistory history = History();

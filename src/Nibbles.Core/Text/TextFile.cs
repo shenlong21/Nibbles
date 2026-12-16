@@ -128,7 +128,8 @@ public sealed class TextFile
             byte[] mark = encoding.GetPreamble();
             if (bytes.AsSpan().StartsWith(mark))
             {
-                return (encoding, encoding.GetString(bytes, mark.Length, bytes.Length - mark.Length));
+                // A mark followed by what is not that encoding is no text this can read, as any other unreadable file.
+                return (encoding, DecodeAs(bytes, encoding));
             }
         }
         if (Array.IndexOf(bytes, (byte)0) >= 0)

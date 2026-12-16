@@ -1,6 +1,7 @@
 using Nibbles.Core.Files;
 using System.ComponentModel;
 using Nibbles.Core.Lsp;
+using Passenger.Core;
 
 namespace Nibbles.Editor.LanguageServers;
 
@@ -63,7 +64,7 @@ public sealed class LspHub : IDisposable
                 Remove(key);
                 return null;
             }
-            session.Ended += () => Remove(key);
+            session.Ended += () => OnEnded(session, key);
             session.MessageAsked = (message, actions) => Asked?.Invoke(message, actions) ?? Task.FromResult<string?>(null);
             return session;
         }
@@ -73,6 +74,17 @@ public sealed class LspHub : IDisposable
             Remove(key);
             return null;
         }
+    }
+
+    /// <summary>A server that ended is forgotten, so the next file of its kind starts another; one ended by a message that
+    /// could not be read is reported as an error nothing expected (the crash log, the status bar).</summary>
+    private void OnEnded(LspSession session, string key)
+    {
+        if (session.Failure is { } failure)
+        {
+            UnawaitedWork.Observe(Task.FromException(failure));
+        }
+        Remove(key);
     }
 
     private void Remove(string key)
