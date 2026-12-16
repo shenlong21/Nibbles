@@ -7,7 +7,7 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
 
 ## Now
 
-- **0.1.3** is tagged (2026-12-11); the owner publishes it through the Release workflow. 0.1.2 was tagged 2026-12-10.
+- **0.1.4** is being made (2026-12-16): the Server Explorer, Bookmarks, Recent Files and Paste from History. 0.1.3 was tagged 2026-12-11.
 - **The differences from Passenger, the window's parts:** done, the first five of `passenger-diff.md`'s "What to do first"
   ([ledger](features/2026-12-10-passenger-window-parts.md)).
 - **The popups, the title bar and the status bar:** done ([ledger](features/2026-12-10-passenger-popups-bars.md)): every
@@ -49,6 +49,19 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
     itself, and the status bar shows the connection.
   - Nothing remote is written to the local disk or restored.
   - Checked by hand against a real server with a password login (the owner, 2026-12-16).
+  - **Next for it, in the order recommended (2026-12-16; the owner's pick still to come):**
+    1. Changing files on the server (Q5's "later"): new file and folder, rename, delete (asked first), upload and
+       download (dragging between the Explorer and the page), and Copy Path. Nothing is overwritten without asking.
+    2. Saving files that need sudo (most of `/etc`): write a copy we own, then swap it in through `sudo`, the password
+       asked once. A command run on the server, not only SFTP, so it needs its own care.
+    3. The terminal on the same login (Q3): a Connections terminal and the page share one SSH session, so a server is
+       exactly one login (A4).
+    4. The audit's leftovers: focus after Escape in the typed path; the crumbs of a remote file's path bar opening what
+       is beside them; times in the server's zone rather than the viewer's.
+    5. More ways to connect (Q4): jump hosts, ssh-agent and Pageant, `~/.ssh/config`.
+    6. Links in an SSH terminal: Ctrl+click a server path to open it through the Server Explorer (with the terminal
+       links, `feature/terminal-links`, whose ledger waits for the owner's answers).
+    - Not yet tried: a login that asks more than the password (a one-time code); the window tests on Linux.
 - **Next:** the short list's items 6 and 7 (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
 
 ## Next, in order
