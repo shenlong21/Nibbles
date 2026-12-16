@@ -717,7 +717,134 @@ owner.
 
 ## Review
 
-(reviewer: verdict, each R item checked, rule tests run, findings)
+Reviewer, 2026-12-16, over `103ea8e..7f70867`.
+
+**Verdict: pass with findings.** Nothing found breaks a ticked item's owner ask, but R4 has a fault (F1), and R2, R3, R14
+and R15 cannot be ticked yet. No ticked item is unticked.
+
+**Gates.**
+- `dotnet build Nibbles.slnx -c Release`: 0 warnings, 0 errors.
+- `dotnet test Nibbles.slnx -c Release`:
+  - UnitTests: 515 passed.
+  - Nibbles.Tests: 627 passed, 15 skipped. The skipped ones are the RealServerTests, which have no sshd on Windows.
+- `RealServerTests` in WSL Ubuntu-24.04 (a fresh clone of the branch, `~/.dotnet10/dotnet`, `/usr/sbin/sshd`): 15 passed,
+  0 skipped.
+
+**Asks against items.** Every ask is covered:
+- A1: R1–R6.
+- A2: R6–R8.
+- A3: R13.
+- A4: R9–R12.
+- A5: R15.
+- A6: R16.
+- A7: R2's and R16's D4 amendment, and R17.
+- A8: R17 and Q14 (beside the file only).
+
+Q1–Q14 and D1–D5 are carried into the code as answered. One exception: R12's "held only for it" is weaker in the code
+(F10).
+
+**The ticked items.** Their tests were read; each asserts what its item says, with these gaps:
+- R17's window wiring of Restore is not exercised (F9).
+- R11's "listing and saving after a drop" is not exercised (F9).
+- R12's Reconnect check is loose (F9).
+- R8's scan leaves out the temp folder (F9).
+
+**What the open items still need.**
+- R2: a test that shows names from `/etc/passwd` and `/etc/group`, and asserts the owner, group, size and date columns of a
+  row (F4). The current row test checks only the permission strings and `-> folder`.
+- R3: a page test of a click on the crumbs' empty end, and of `~`, a relative path and Escape (F6). Today only a crumb
+  click and Ctrl+L with an absolute path are tested on the page; the empty end is tested only on a bare `PathCrumbs`.
+- R4: F1 fixed, with a test. That test presses Backspace or Alt+Up after a refused folder, with no click.
+- R14: the shots exist in light and dark, but F2 and F3 show in them. They need fixing, then a comparison beside the
+  Explorer and the reference, written as the evidence.
+- R15: F2, F7's literals, then the evidence.
+
+**Findings** (most serious first)
+
+- **F1 (medium, R4).** After a folder that cannot be read or a missing path, nothing has keyboard focus.
+  - `ServerPage.ShowNote` (`src/Nibbles.App/ServerFiles/ServerPage.cs:127`) clears the list, which held the focus, and
+    focuses nothing. `ShowFolder` (line 100) does refocus.
+  - The page's keys are heard on the view (`OnKey`, tunnel) and by `ListKeys` on the list. So Backspace, Alt+Up and Ctrl+L
+    do nothing until a click; F5 still works, being the window's. This is worker D's report, and it is confirmed.
+  - The shots test goes up by `FolderUp.Run()` (`ServerFilesTests.cs:768`), not by the key, so no test sees it.
+- **F2 (medium, R15/A5, `docs/look.md` "Breadcrumbs").** The band between the tab bar and the page's crumbs is the window's
+  own path bar, left empty.
+  - The path bar is `MainWindow.axaml:87–91`, a fixed `Size.Breadcrumb` row filled by
+    `pathBar.Show(ShownPath)` (`MainWindow.axaml.cs:255`). `ShownPath` is null for a page and for a remote file.
+  - So a page shows two breadcrumb rows, one of them empty, and a remote file shows an empty row where a local file
+    shows its path.
+  - The Explorer and a local file have one. The page's crumbs (and a remote file's path) belong in the window's path bar,
+    or the bar folds away while it has nothing.
+- **F3 (low–medium, Design "the path bar shows nothing").** The status bar's left text shows the `sftp://` key for a page
+  or a remote file (`Where`, `MainWindow.axaml.cs:173`).
+  - It is set only on a tab switch (`ShowDocument`). After a navigation it is stale: `server-page-denied-dark.png` says
+    `/home/user` while the crumbs say `/home/user/locked`. This is worker D's report, and it is confirmed.
+  - Either show nothing, as the Design says, or refresh it on the page's `Path` change.
+- **F4 (low, R2 evidence).** Owner and group show as numbers only because `FakeServer` has no `/etc/passwd` or
+  `/etc/group`. The wiring is there:
+  - `ListAsync` calls `NamesAsync`, which is `RemoteSession.NamesAsync`.
+  - That reads both files through the session (`RemoteSessions.cs:284`).
+  - A file that is missing or refused gives numbers, as `ls -n` would.
+
+  No window test and no real-server test shows a name, so R2's names are unproven. It is not a code fault.
+- **F5 (low).** The year in `Dec 16  2026` is the fake's fixed timestamp, not a fault in the six-month rule.
+  - Every fake node is modified `2026-12-16 10:20 UTC` (`FakeServer.cs:360`), and that is in the future until 10:20 UTC.
+  - Beyond the one-hour skew, `RemoteListing.Modified` writes the year, as `ls` does for a future time. A shot taken at
+    09:35 UTC shows `Dec 16 10:20`.
+  - Two side points:
+    - The shots change with the time of day they are taken.
+    - The time is written in UTC (`SshNetLink.cs:256` gives an offset of zero, and `Modified` formats `modified.Hour`),
+      where `ls` shows the server's local time. SFTP cannot tell the server's zone; showing the viewer's local time
+      would be nearer `ls` than UTC is.
+- **F6 (low, R3).** The empty-end click and the typed path's `~`, relative path and Escape are not tested on the page.
+  The Design named them in `Ctrl_L_and_the_empty_end_take_a_typed_path`.
+  - The mechanism holds: `ToolbarRow` arranges the crumbs over the whole room left of the refresh button, and
+    `PathCrumbs` takes a press on its transparent ground.
+  - It is not proven in the page.
+- **F7 (low, words' home).** Unused members in `src/Nibbles.App/ServerFiles/ServerFilesWords.cs`: `OpenPage` (:31),
+  `NotText` (:43), `PageTip` (:71) and `SecretTitle` (:149). `Megabytes` (:82) is used only inside `TooLarge`, and could
+  be private.
+  - Link details `"-> folder"` and `"-> file"` are written in place in `ServerPage.cs:154`, not in `ServerFilesWords`.
+- **F8 (low, rule).** `HearAction` (`MainWindow.Actions.cs:30`) gives any shared key to the first matching command that
+  can run. It does not read `SharesKeys`.
+  - Only `MenuRulesTests.No_two_commands_share_keys_or_a_name` keeps that to the F5 pair. That rule groups by the exact
+    `Keys` string, so `AlsoKeys` and two spellings of one gesture are not compared.
+  - No command was found today that could take another's key: the only heard pair is Run Script and Refresh Folder.
+    Their `Can`s do not overlap: a page in front, or a local script in front.
+  - With neither able to run, Run Script takes the key and says why, as before.
+  - Either `HearAction` should fall through only among `SharesKeys` commands, or the rule should compare parsed gestures,
+    `AlsoKeys` included.
+- **F9 (low, evidence of ticked items).**
+  - `A_failed_save_offers_Restore_after_Reconnect` (`ServerFilesTests.cs:823`) never presses Restore. It does not check
+    the page's banner, that the server's text is put back, or that the tab reloads; it checks only that `Choices`
+    contains Restore. Restore itself is proven in `SafeSaveTests`.
+  - `A_dropped_session_is_not_reconnected_by_itself` (:638) does not list or save after the drop.
+  - `An_unknown_key_is_asked_once_and_added` (:670) does not wait for the Reconnect to finish. Its
+    `Assert.Contains(page.Folder, "/home/user")` has its arguments reversed.
+  - `Nothing_remote_is_written_to_disk` (:522) leaves out the temp folder the Design names.
+  - `Remote_tabs_and_pages_are_not_restored` (:557) does not count logins after the reopen.
+- **F10 (low, R12 "held only for it").** `SshNetLink` keeps the `RemoteLogin`, with the secret, for the link's life
+  (`SshNetLink.cs:21`, `:33`), and SSH.NET's password method keeps it too.
+  - It is in memory only: nothing is written to disk or a log (SSH.NET's logging is never set up).
+  - The Design says the secret is held only for the login. Keep only the host-key check after the connect.
+
+**Rules, otherwise checked and holding.**
+- Layering: `Nibbles.Remote` stands on Core only. Core, Ui and Editor take no `Renci.SshNet`.
+- Paths and files: no `Path`, `File` or `Directory` in remote code (`RemotePathRulesTests`). Colours come from
+  `Languages.Of` by name.
+- No literal sizes or colours in the diff's code. Keys come from `Shortcuts`, icons from `IconKeys`, and the only class,
+  `Rows`, from `StyleClasses`.
+- Commands: one `AppAction` each (`RefreshFolder`, `FolderUp`, `TypePath`, `Reconnect`).
+- Shape: the feature's folder, its controller, and the `IServerFilesHost` interface.
+- No `async void` added. The blocking `GetResult()` calls in `SshNetLink` run on the thread pool, as designed.
+- Nothing private in the diff.
+
+**Not checked.**
+- The app run by hand against a real server through the window: only the fake and the adapter's own real-server tests
+  were run.
+- Password and keyboard-interactive logins against a real server.
+- Linux window tests.
+- The shots beside `reference/passenger-look.png`.
 
 ## Audit
 
