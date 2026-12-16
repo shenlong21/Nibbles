@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.1.4 (2026-12-16)
+
+For Windows and Linux (x64). The same downloads as 0.1.3; an installed 0.1.3 offers this one by itself.
+
+### New since 0.1.3
+
+- **Server Explorer.** Right-click a connection and choose Explore Files.
+  - A page in the editor lists the server's folders as `ls -la` does: permissions, owner, group, size, date and name,
+    hidden files too, folders first.
+  - Move around with the breadcrumb (click a part, or Ctrl+L to type a path, `~` included), double-click or Enter,
+    Backspace or Alt+Up, F5 to list again, and Back and Forward.
+  - Files open in the editor. Ctrl+S writes a checked copy beside the file and swaps it in, so a dropped connection never
+    leaves a file cut short. Where that would change the file (another owner, a folder you may not write, a link), the
+    file is written in place with a backup beside it. Every save is read back, and the file keeps its encoding, byte
+    order mark and line endings. A file changed on the server since you opened it asks before it is overwritten.
+  - One SSH login per server, shared by the page and its files. Nothing retries or reconnects by itself. The status bar
+    says Connecting, Connected or Disconnected, and a click reconnects. Servers are checked against your `known_hosts`.
+  - Nothing from the server is written to your disk or reopened at the next start. Files over 10 MB are not opened.
+- **Bookmarks:** Toggle, Next and Previous (Ctrl+K Ctrl+K, N, P), numbered bookmarks 1 to 9 (Ctrl+Shift+digit to set,
+  Ctrl+digit to go), a ribbon in the gutter, and the Bookmarks window (Ctrl+K Ctrl+W). Kept per folder and carried
+  through a rename or move.
+- **Recent Files (Ctrl+E):** the folder's files lately in front, open and closed, kept across a restart; Delete takes a
+  row off. Go to File's rows have file icons.
+- **Paste from History (Ctrl+Shift+Insert):** the window's last 100 copies, from editors, the terminal, Copy Path and
+  more. Never saved, and never the password Connections copies.
+
+### Fixed
+
+- Ctrl+6 to Ctrl+9 were read as Ctrl+Enter.
+- A folder opened again in the same window lost its tabs.
+
+### Known to be wrong
+
+- The palette can run the wrong command when Enter follows the letters at once: it picks before it filters.
+- The Server Explorer: after Escape in a typed path, the page has no keyboard focus until a click; file times show in
+  your time zone, not the server's.
+
 ## 0.1.3 (2026-12-11)
 
 For Windows and Linux (x64). The same downloads as 0.1.2; an installed 0.1.2 offers this one by itself.
