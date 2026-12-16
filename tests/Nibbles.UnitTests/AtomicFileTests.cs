@@ -108,27 +108,6 @@ public sealed class AtomicFileTests : IDisposable
     }
 
     [Fact]
-    public void A_hard_linked_file_another_program_holds_for_a_moment_is_still_written()
-    {
-        string path = Path.Combine(folder, "linked.txt");
-        AtomicFile.Write(path, "before");
-        HardLink(Path.Combine(folder, "linked-too.txt"), path);
-        // Held as a reader that lets nobody write: Windows refuses the write in place until it lets go.
-        FileStream held = new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        Thread released = new(() =>
-        {
-            Thread.Sleep(100);
-            held.Dispose();
-        });
-        released.Start();
-
-        AtomicFile.Write(path, "after");
-
-        released.Join();
-        Assert.Equal("after", File.ReadAllText(Path.Combine(folder, "linked-too.txt")));
-    }
-
-    [Fact]
     public void A_read_only_file_is_refused_at_once_and_left_as_it_was()
     {
         string path = Path.Combine(folder, "locked.txt");
@@ -170,11 +149,20 @@ public sealed class AtomicFileTests : IDisposable
         Assert.Equal(0, made.ExitCode);
     }
 
-    [Fact]
-    public void A_file_another_program_holds_for_a_moment_is_still_written()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_file_another_program_holds_for_a_moment_is_still_written(bool hardLinked)
     {
         string path = Path.Combine(folder, "a.txt");
         AtomicFile.Write(path, "before");
+        string seen = path;
+        if (hardLinked)
+        {
+            // Written in place, which a reader that lets nobody write holds up as it holds up a swap.
+            seen = Path.Combine(folder, "a-too.txt");
+            HardLink(seen, path);
+        }
         // Held as a reader that lets nobody remove the file holds it: Windows refuses to swap a new one in.
         FileStream held = new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         // A thread of its own: one from the pool may come too late while every other test is running.
@@ -188,7 +176,7 @@ public sealed class AtomicFileTests : IDisposable
         AtomicFile.Write(path, "after");
 
         released.Join();
-        Assert.Equal("after", File.ReadAllText(path));
-        Assert.Single(Directory.GetFiles(folder));
+        Assert.Equal("after", File.ReadAllText(seen));
+        Assert.Equal(hardLinked ? 2 : 1, Directory.GetFiles(folder).Length);
     }
 }
