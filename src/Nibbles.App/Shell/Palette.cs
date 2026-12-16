@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Media;
@@ -13,6 +14,18 @@ internal sealed record Choice(string Name, string Note, Action Pick)
 
     /// <summary>Whether it is found only by typing, so that a long list does not bury the rest.</summary>
     public bool Hidden { get; init; }
+
+    /// <summary>What Delete on the row does besides taking it out of the box (a file off the recent list), null where it stays.</summary>
+    public Action? Remove { get; init; }
+
+    /// <summary>Whether the name is code, shown in the code's typeface (a copied text).</summary>
+    public bool Code { get; init; }
+
+    /// <summary>The text typing narrows by, where it is not the name (a copy's whole text, of which the name is a line).</summary>
+    public string? Matched { get; init; }
+
+    /// <summary>The icon and colour drawn before the name (<see cref="FileLook.File"/> for a file), null for none.</summary>
+    public (Geometry Glyph, IBrush Tint)? Icon { get; init; }
 }
 
 /// <summary>The box that Go to File, the command palette and the title bar's drop-downs are: a field that narrows a list, a
@@ -25,6 +38,8 @@ internal sealed class Palette : PopupBox
     private readonly ListBox list = new() { MaxHeight = Sizes.ListMost, Background = Brushes.Transparent, Classes = { StyleClasses.Rows } };
     private readonly PopupLayer layer;
     private IReadOnlyList<Choice> choices = [];
+    private readonly EmptyState nothing = new() { IsVisible = false };
+    private string? emptyWords;
     private bool matchNote;
     private bool picked;
     private string filtered = string.Empty;
@@ -32,7 +47,7 @@ internal sealed class Palette : PopupBox
     public Palette(PopupLayer layer) : base(string.Empty, PopupFrame.Wide)
     {
         this.layer = layer;
-        Body = new StackPanel { Spacing = Gaps.Tight, Margin = Insets.Small, Children = { typed, list } };
+        Body = new StackPanel { Spacing = Gaps.Tight, Margin = Insets.Small, Children = { typed, list, nothing } };
 
         list.ItemTemplate = new FuncDataTemplate<Choice>((choice, _) =>
         {
@@ -46,7 +61,17 @@ internal sealed class Palette : PopupBox
             note.Text = choice.Note;
             note.MaxWidth = Sizes.RowDetail;
             row.Children.Add(note);
-            row.Children.Add(new TextBlock { Text = choice.Name, TextTrimming = TextTrimming.CharacterEllipsis });
+            if (choice.Icon is { } icon)
+            {
+                PathIcon glyph = new() { Data = icon.Glyph, Foreground = icon.Tint, Margin = new Thickness(0, 0, Gaps.Tight, 0), [DockPanel.DockProperty] = Dock.Left };
+                row.Children.Add(glyph);
+            }
+            TextBlock name = new() { Text = choice.Name, TextTrimming = TextTrimming.CharacterEllipsis };
+            if (choice.Code)
+            {
+                name.Classes.Add(StyleClasses.Code);
+            }
+            row.Children.Add(name);
             return choice.Apart && string.IsNullOrWhiteSpace(typed.Text)
                 ? new StackPanel { Children = { new Separator(), row } }
                 : row;
@@ -61,8 +86,8 @@ internal sealed class Palette : PopupBox
                 Filter();
             }
         };
-        ListKeys.Search(typed, list, PickChosen);
-        ListKeys.Act(list, new ListActs { Enter = PickChosen, Click = PickChosen });
+        ListKeys.Search(typed, list, PickChosen, RemoveChosen);
+        ListKeys.Act(list, new ListActs { Enter = PickChosen, Click = PickChosen, Remove = RemoveChosen });
         layer.Closed += popup =>
         {
             if (popup == this)
@@ -76,8 +101,11 @@ internal sealed class Palette : PopupBox
     /// <summary>Raised as the box goes away, picked or not.</summary>
     public event Action<bool>? Closed;
 
-    public void Open(string title, string placeholder, IReadOnlyList<Choice> from, bool searchNote, Control? under = null)
+    /// <summary>Opens the box with <paramref name="from"/> to choose from; <paramref name="empty"/> is what it says while there
+    /// is nothing at all to choose from (narrowing to none says nothing).</summary>
+    public void Open(string title, string placeholder, IReadOnlyList<Choice> from, bool searchNote, Control? under = null, string? empty = null)
     {
+        emptyWords = empty;
         Title.Text = title;
         Width = under is null ? PopupFrame.Wide : PopupFrame.Narrow;
         choices = from;
@@ -119,6 +147,24 @@ internal sealed class Palette : PopupBox
         }
     }
 
+    /// <summary>Takes the chosen row out of the box, runs what its choice does besides, and chooses the next row in its place.</summary>
+    private void RemoveChosen()
+    {
+        if (list.SelectedItem is not Choice { Remove: { } remove } choice)
+        {
+            return;
+        }
+        int at = list.SelectedIndex;
+        choices = [.. choices.Where(other => !ReferenceEquals(other, choice))];
+        remove();
+        Filter();
+        if (list.ItemCount > 0)
+        {
+            list.SelectedIndex = Math.Min(at, list.ItemCount - 1);
+            list.ScrollIntoView(list.SelectedIndex);
+        }
+    }
+
     public void PickChosen()
     {
         if (list.SelectedItem is Choice choice)
@@ -142,13 +188,20 @@ internal sealed class Palette : PopupBox
         List<Choice> shown = text.Length == 0
             ? [.. choices.Where(choice => !choice.Hidden).Take(Most)]
             : [.. choices
-                .Select(choice => (choice, score: Search.Score(matchNote ? $"{choice.Note}/{choice.Name}" : choice.Name, text)))
+                .Select(choice => (choice, score: Search.Score(choice.Matched ?? (matchNote ? $"{choice.Note}/{choice.Name}" : choice.Name), text)))
                 .Where(pair => pair.score is not null)
                 .OrderByDescending(pair => pair.score)
                 .Take(Most)
                 .Select(pair => pair.choice)];
         list.ItemsSource = shown;
         list.SelectedIndex = shown.Count > 0 ? 0 : -1;
+        bool none = emptyWords is not null && choices.Count == 0;
+        if (none)
+        {
+            nothing.Say(emptyWords!);
+        }
+        nothing.IsVisible = none;
+        list.IsVisible = !none;
     }
 
     protected override void Choose() => PickChosen();

@@ -25,6 +25,7 @@ public static class CodeEditors
             Markup = default,
         };
         editor.Bind(CodeEditor.FontFamilyProperty, editor.GetResourceObservable(ResourceKeys.CodeFont));
+        EditorCopy.Watch(editor);
         return editor;
     }
 
