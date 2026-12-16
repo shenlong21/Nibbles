@@ -22,6 +22,7 @@ The owner's words, as said, dated. Only ever added to.
   and then swap it, ?"
 - A7 (2026-12-16) On D4 (links): "if swap is dangerous, we can keep the inplace ones too. Just that copying should not
   currupt the file. For SSH.NET let go with it as it is widely used".
+- A8 (2026-12-16) On Q14 (the backup's place) and R17: "keep that on the place besides the file. and approve r17".
 
 ## Requirement
 
@@ -95,7 +96,7 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
   through the same session and compared with what was meant; a difference says so plainly and keeps the edits. Before a
   save in place, the original is copied to a backup (Q14), removed only once the read-back matches; a save that fails or
   drops names the backup, and after Reconnect the page offers to restore it. An in-place write never empties the file
-  first: it writes over it, then sets its length. (A7; not yet approved)
+  first: it writes over it, then sets its length. (A7, A8; approved by the owner, 2026-12-16: "approve r17")
 - [ ] R15 The page, its rows, its bar and its states are made only of the window's existing parts and tokens (`docs/look.md`:
   `PathCrumbs`, `rows` with `ListRow.Content`, `ToolButtons`, `EmptyState`, `WorkingRing`, `StatusBar.Add`, `Tips`), and
   the editor's tab, menus and keys as a local file's; a part that is missing is made in `src/Nibbles.Ui` first, for any
@@ -139,7 +140,10 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
 - Q14 (R17) Where the backup of a save in place goes — recommendation: beside the file (`.name.nibbles-<random>.bak`,
   the original's mode) where the folder can be written; otherwise in the user's own home on the server
   (`~/.cache/nibbles/backups/`, the folder 0700 and the file 0600, so only the user can read a copy of a file from
-  `/etc`). Not only in memory: a backup in memory is lost if the window closes before Reconnect. — answer:
+  `/etc`). Not only in memory: a backup in memory is lost if the window closes before Reconnect. — answer: beside the
+  file only, never in the home folder (owner, 2026-12-16, A8). Read from that: where the folder may not be written, no
+  backup can be made, so the save goes on in place (never emptied first, read back after) and its message says "no
+  backup: /etc may not be written".
 
 ## Design
 
