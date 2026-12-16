@@ -29,30 +29,30 @@ pastes it and goes on the clipboard. The copies are not saved.
 
 ### Recent Files
 
-- [ ] R1 A Recent Files command (one `AppAction`: the menu, the palette and `Ctrl+E`) opens a popup on the shared popup
+- [ ] R1 (A1) A Recent Files command (one `AppAction`: the menu, the palette and `Ctrl+E`) opens a popup on the shared popup
   frame listing the folder's files opened lately, the latest first, open and closed alike, the one in front left out. (A1)
 - [ ] R2 Typing narrows the list by the file's name, as Go to File does; an empty list says why ("No recent files"). (A1)
-- [ ] R3 The list is kept per folder across a restart, at most 25 files; a file gone from the disk is left out; a file
+- [ ] R3 (A1) The list is kept per folder across a restart, at most 25 files; a file gone from the disk is left out; a file
   renamed or moved in Nibbles keeps its place under its new path (as bookmarks are carried). (A1)
 - [ ] R4 The file chosen opens as Go to File opens it, in the window's editor. (A1)
 - [ ] R5 Delete on a row takes that file off the list. (A1)
 
 ### Paste from History
 
-- [ ] R6 Each copy and cut in an editor, and each Copy Path and Copy Relative Path, is remembered for the window, newest first, each text once, at most 100, with
+- [ ] R6 (A1) Each copy and cut in an editor, and each Copy Path and Copy Relative Path, is remembered for the window, newest first, each text once, at most 100, with
   whether it was whole lines; nothing is written to disk. (A1)
-- [ ] R7 A Paste from History command (one `AppAction`: the menu, the palette and `Ctrl+Shift+Insert`) opens a popup on the shared frame: each copy as its first line in
+- [ ] R7 (A1) A Paste from History command (one `AppAction`: the menu, the palette and `Ctrl+Shift+Insert`) opens a popup on the shared frame: each copy as its first line in
   the code font, the clipboard's own text first where another program put it there, narrowed as words are typed; an
   empty list says "Nothing copied yet". (A1)
-- [ ] R8 The copy chosen is pasted at the editor's carets as Paste pastes it (a whole-line copy pastes as lines), and
+- [ ] R8 (A1) The copy chosen is pasted at the editor's carets as Paste pastes it (a whole-line copy pastes as lines), and
   goes on the clipboard. (A1)
 
 ### Both
 
 - [ ] R9 A window test for each popup, and pictures of both looked at beside Passenger's own two popups. (A1, A4)
-- [ ] R10 Each row of Recent Files and of Go to File shows the file's icon, from `Languages.Of`, as the Explorer's rows
+- [ ] R10 (A2) Each row of Recent Files and of Go to File shows the file's icon, from `Languages.Of`, as the Explorer's rows
   do. (A2; approved by the owner's answer, 2026-12-16)
-- [ ] R11 Every copy the window makes (Copy Hash, Problems' Copy and any other), but the password copy, is remembered as
+- [ ] R11 (A3) Every copy the window makes (Copy Hash, Problems' Copy and any other), but the password copy, is remembered as
   R6's are. (A3; approved by the owner's answer, 2026-12-16)
 
 ## Questions
