@@ -117,7 +117,268 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
 
 ## Design
 
-(architect)
+**Read this first: what cannot be met as written, or is taken another way**
+- R6 / Q8 "a file too big ... refused as a local one is": a local file has no size limit. `TextFile.Load` reads any size and
+  `LargeText` shows a huge one formatted or in pieces; only "not text" (a NUL byte) is refused. So there is no limit to match.
+  Reading a 2 GB log over SFTP into memory must not happen, so the design gives remote files a limit of their own, checked
+  from the SFTP size before anything is read (D1). "Not text" can only be known from the bytes: they are read into memory
+  (never to disk) and refused with a local file's words ("This is not a text file.").
+- R2 "owner, group" as names: SFTP (version 3, all OpenSSH offers) gives only the numbers, and SSH.NET drops the server's
+  own `ls -l` line (`SftpNameResponse` skips the longname). The page reads the server's `/etc/passwd` and `/etc/group`
+  once a session through the same SFTP channel (no shell, no new login) and shows names where they are found, else the
+  number, as `ls -n` would. A user from a directory service (LDAP, AD) shows as a number. SFTP has no link count either;
+  R2 does not ask for it.
+- R14 "a window test ... against a test server": the window tests run headless on Windows and Linux, where a real SSH server
+  cannot be counted on. They run against an in-memory test server at the seam the design puts over SSH.NET (below), which
+  counts every login. R9's count is also proven against a real OpenSSH `sshd` where one can be started (D2).
+- R13 names three states; a failed login is a fourth. The design shows it as "Disconnected from user@host — click to
+  reconnect" with the reason in the tip and on the page (D3).
+- R4's F5 is already Run Script's key. Both keep it: a key two commands share goes to the one that can run now (a small
+  change to the window's key hearing, below). Alt+Up, Backspace and Ctrl+L are the editor's keys, so the page hears them
+  itself; they are not window keys (`EditorKeyTests` would fail them, rightly).
+- No ask is missing from the Requirement. Passenger has no SSH or remote files, so nothing goes in `passenger-decisions.md`.
+
+**How it works, as seen.** In Connections, a right click on a server shows "Explore Files" over Edit and Delete. It opens a
+tab in the editor area with the server icon, titled with the connection's name. While it logs in, the page says
+"Connecting to user@host…" beside a turning ring, and so does the status bar. Then the page lists the home folder: a bar
+along the top holds the breadcrumb (`/` › `home` › `user`) and a refresh button. Under it, one row per entry in the code
+font: `drwxr-xr-x  root  root   4096 Dec 16 10:20`, then the icon and the name (a link: `name -> target`). Hidden files are
+listed, folders come first, then the rest by name. A double click or Enter on a folder lists it, and a click on a crumb
+lists that folder. A click on the breadcrumb's empty end, or Ctrl+L, turns it into a field holding the path: Enter lists
+what was typed (`~` is the home folder), Escape puts the crumbs back. Backspace or Alt+Up goes up, F5 lists again, and Alt+Left
+and Alt+Right (and the title bar's arrows) go back and forward through the folders seen. A folder that cannot be read says
+the server's words in the middle ("Permission denied"), with the path asked for still in the crumbs. A row's menu has
+Open and Copy Path. A double click or Enter on a file opens it in an editor tab, `nginx.conf — user@host`, coloured by its
+name, its tip `sftp://user@host/etc/nginx/nginx.conf`. Ctrl+S writes it back. Nothing is autosaved, and a changed tab marks
+itself as a local one does. If the file changed on the server since it was opened, Save asks first; a refusal from the
+server shows over the editor in plain words and the edits stay. A dropped session says "Disconnected from user@host — click
+to reconnect" in the status bar, with a Reconnect link on the page. A click is one login. Nothing remote comes back after a
+restart.
+
+**Projects and packages**
+- `SSH.NET` (MIT, 2026.0.1, net8.0 target, about 420 M downloads) with its `BouncyCastle.Cryptography` (MIT) and
+  `Microsoft.Extensions.Logging.Abstractions` (MIT): versions in `Directory.Packages.props`, all three in
+  `THIRD_PARTY_NOTICES.md`.
+- A new library **`src/Nibbles.Remote`**: only it takes SSH.NET. It stands on Core and nothing else of ours; the App stands on
+  it. Core keeps the logic and the seam (testable with no network, in `tests/Nibbles.UnitTests`, which stands on Core alone),
+  and the adapter is the one place SSH.NET's types live. `LayeringTests` gains its row: `Nibbles.Remote` forbids `Avalonia`,
+  `Passenger`, `Nibbles.Ui`, `Nibbles.Editor`, `Nibbles.Terminal`, `Nibbles.App`. Core, Ui and Editor forbid `Renci.SshNet`
+  and `Nibbles.Remote`. `docs/architecture.md`'s Projects table gains the row.
+
+**Shared parts, made or extended first**
+- Core `Remote/RemotePath`: a POSIX path, in its own code: `Combine`, `Parent`, `Name`, `Parts` (for the crumbs), `Expand(typed,
+  home, here)` (`~`, relative). A remote path never goes through `Path`, `Paths`, `File` or `Directory`; a rule test holds
+  it (R → proof).
+- Core `Remote/RemoteEntry` (name, full path, kind: file, folder, link; mode, uid, gid, size, modified; for a link, its
+  target and whether it leads to a folder) and `Remote/RemoteListing`: `Sorted(entries)` (folders and links to folders
+  first, then by name, case ignored for display and then ordinal), `Lines(entries, names, now)`: each row's
+  `ls -la`-style text, padded per listing so the columns line up in the code font, as `ls` pads. This means
+  permissions from the mode with the type letter and setuid/sticky, names from `UserNames`, size in bytes, and modified as
+  `ls` writes it (`Dec 16 10:20` within six months, `Dec 16  2025` before). `Remote/UserNames`: reads passwd and group text.
+- Core `Remote/KnownHosts`: reads `~/.ssh/known_hosts` (and `known_hosts2`), and the system's (`/etc/ssh/ssh_known_hosts`,
+  Windows' `%ProgramData%\ssh\ssh_known_hosts`) read only, as OpenSSH does. It reads plain names, `[host]:port`, hashed
+  `|1|salt|hash` (HMAC-SHA1), `*` `?` and `!` patterns, `@revoked`, and skips `@cert-authority`. `Check(host, port, type,
+  key)` gives Known, Unknown, Changed (with the file and line) or Revoked. `Add` appends one plain line to the user's file
+  through `AtomicFile`, keeping every line already there, and makes `~/.ssh` if it is missing. `TypesFor(host, port)`: the
+  key types already known, which the link prefers, as `ssh` does, so a known server is checked against the key on file.
+- Core `Remote/IRemoteLink` (the seam: one SSH session with its SFTP channel): `ConnectAsync(RemoteLogin)` (one
+  authentication), `Home`, `ListAsync`, `StatAsync`, `ReadAsync(path, most)`, `WriteAsync`, `CanonicalAsync`, `Dropped`
+  event, `Dispose`. And `IRemoteLinks.Make(connection)`. `RemoteLogin` carries the connection, the secret (or how to ask
+  for one), and how to ask about an unknown key. Every failure comes back as one `RemoteFailure` exception with a kind
+  (Refused, HostUnknownDeclined, HostChanged, Unreachable, NoSftp, Dropped, Denied, NotFound, TooLarge) and the server's
+  own words.
+- Core `Remote/RemoteSessions` (one per window) and `RemoteSession`: `Acquire(connection)` gives the connection's one
+  session, counting holders (the page, each remote file), and `Release` closes it at nought (R10). `State` (Connecting,
+  Connected, Disconnected with why) and `Changed`. The first `Acquire` and `ReconnectAsync` alone log in (R11): nothing
+  retries, and an operation on a dropped session throws Dropped at once. Operations run one at a time (a `SemaphoreSlim`),
+  and SFTP requests are not interleaved. The keep-alive is `RemoteTiming.KeepAlive` (30 s), given to the link.
+- Core `Remote/RemoteLimits.LargestFile` (D1) and `Ssh.IsPasswordPrompt(prompt)` beside `Ssh.Classify`: which
+  keyboard-interactive prompt the saved password answers.
+- Core `Text/TextFile`: `Read(bytes, named)` and `Encode(text, encoding)` made public from `Load`/`Save`'s own code, so a
+  remote file is decoded and encoded exactly as a local one (encoding marks, NUL refusal, Windows-1252 fallback).
+- Core `State/Trail<T>`: back and forward through what was seen (`Visit`, `Back`, `Forward`, `CanGoBack`, `CanGoForward`),
+  generic as `MostRecent<T>` is; the page's folders are one.
+- `Nibbles.Remote`: `SshNetLinks : IRemoteLinks` and `SshNetLink : IRemoteLink` over SSH.NET's `SftpClient`, with
+  `KeepAliveInterval`, `HostKeyReceived` checked by `KnownHosts` (an unknown key is asked through `RemoteLogin`, waited for
+  on SSH.NET's thread, never the UI's; the connect is started on the thread pool), `ErrorOccurred` raising `Dropped`, and
+  the auth methods by connection: a key file (`PrivateKeyFile`, its passphrase saved or asked before connecting), or the
+  password method then keyboard-interactive. The saved secret goes to one prompt, once: a second password prompt in the
+  same login is not answered, so a wrong password is sent once, as the terminal's `AskPass` does. Other prompts (a code)
+  are asked of the person. SSH.NET's logging is never set up. `NoSftp` comes from the subsystem refusal (Q12).
+- Ui `StatusItem.Working` (a `WorkingRing` before the words while true) and `EmptyState.Working(text)` (the same in a
+  panel). Any feature that waits on something can use them.
+- Ui `ListRow.Content(..., before: string?)`: a lead text in the `code` and `muted` classes before the icon, for a row whose
+  facts come first (here the `ls` columns).
+- Ui `PathCrumbs.Typing(current, go)`: a click on its empty end, or `BeginTyping()`, puts a `SearchBox` in its place holding
+  `current()`. Enter runs `go(text)`, and Escape or leaving the field gives the crumbs back. Any breadcrumb can take a typed
+  path.
+- Ui `ListActs.Up`: Backspace (where the list has no `Remove`) and Alt+Up, no other modifier: the level above. `ListKeys`
+  names its keys as it names `EditKeys`.
+- Editor `EditorTab.OpenRemote(name, key, title, text, encoding, fontSize)`: an editor tab with no file on disk. `IsRemote`
+  is true. `Path` is the `sftp://` key (never a local path), and `Title` is `nginx.conf — user@host` (with ` ⚠` while
+  refused). Colours, icon and Markdown come from the name. There is no autosave and no save on losing focus; `Save`,
+  `CheckDisk`, `Reload` and `Overwrite` do nothing, and `Written` is never raised (Local History hears it). There is no
+  `.editorconfig` lookup, no Run gutter, and a Markdown preview has no folder (its pictures beside it are not loaded).
+  `Encoded()` tidies as a save does (the settings' trim and final newline) and gives the bytes. `MarkSaved()`,
+  `Refuse(why)` and `Replace(text, encoding)` (read again from the server) complete it. A local `EditorTab` is
+  unchanged.
+- App `Shell/MainWindow.Actions.cs` `HearAction`: of the commands a key matches, the first that can run takes it; where none
+  can, the first does, as today. F5 is then Run Script in a script and Refresh on a page.
+
+**The feature**
+- `src/Nibbles.App/ServerFiles/` (`Nibbles.App.ServerFiles`):
+  - `ServerFilesController(IServerFilesHost)` owns the window's `RemoteSessions` (made from `IRemoteLinks`; the App gives
+    `SshNetLinks`, a test its fake), the open pages (one per connection, Q7) and remote tabs. Its parts:
+    - `Explore(connection)`: brings the connection's page to the front, or makes it and acquires the session.
+    - `Open(entry)`: `StatAsync`, then refuse over the limit before any read; otherwise `ReadAsync`, `TextFile.Read`
+      (refusing NUL), `EditorTab.OpenRemote` and the stamp (modified, size) kept. A file already open is brought forward.
+    - `SaveAsync(tab)`: `StatAsync`. If the stamp differs, it asks Overwrite, Reload from Server or Cancel. Then
+      `WriteAsync(Encoded())` writes in place (owner, mode and links kept), and `MarkSaved`. Denied gives
+      `Refuse("You may not write nginx.conf on user@host (Permission denied). Your edits are kept.")`, and Dropped says
+      reconnect to save; either way the tab stays dirty.
+    - `CloseAsync(tab)`: a changed remote tab asks Save, Don't Save or Cancel (Q9).
+    - `Release` on every close. `Reconnect()`. `Back`, `Forward`, `CanGoBack`, `CanGoForward` for the page in front.
+    - `Status(tab)`: the words, tip and ring for the status bar.
+    Login: the saved secret from `Secrets.RevealAsync` (read again at each login, held only for it), else asked once
+    (`Dialogs.AskSecretAsync`). An unknown key asks once, with ssh's words and the SHA256 fingerprint ("Trust and connect",
+    as Connect asks), and on yes `KnownHosts.Add`. A changed key is refused with ssh's own warning and the file and line.
+    Nothing is asked then.
+  - `ServerPage : ITab`: glyph `IconKeys.Server`. `Path` is the folder's `sftp://` key (the tab's tip). Its `View` is a
+    `PanelView`: `AddBar` of a `ToolbarRow` (`PathCrumbs` with `Typing`, `ToolButtons.Of(IconKeys.Rerun, …)`), then a
+    `rows` list of `ListRow.Content` rows (`before` = the `ls` text, icon `FileLook.Folder` or `FileLook.File(name)`,
+    name, a link's `-> target` as the detail) and an `EmptyState` over it. The empty state shows connecting (`Working`),
+    refused or missing folder (the server's words), disconnected (Reconnect link), no SFTP ("This server does not offer
+    SFTP", link "Log in in a terminal" to Connections' Connect) and an empty folder. `ListKeys.Act` with `Open` and `Up`.
+    The view hears Ctrl+L and Alt+Up by `KeyWords` from `Shortcuts`, on the tunnel. The row menu is `ListMenus`: Open,
+    Copy Path (the POSIX path, through the window's `CopyText`, so Paste from History has it). The folders seen are a
+    `Trail<string>`.
+  - `ServerFilesWords.cs`: every word: the menu item, page states, status words, dialogs, refusals, the limit's words.
+  - `IServerFilesHost` (`Shell/MainWindow.ServerFiles.cs`): `Owner`, `FontSize`, `Show(ITab)`, `Configure(EditorTab)` (the
+    editor's own hooks only), `CopyText`, `Connect(connection)` (Connections' login in a terminal), `Say`, `ShowStatus()`.
+- Connections: `ConnectionsPanel`'s menu gains "Explore Files" first (`ListMenus.Item`, `ExploreRequested`).
+  `ConnectionsController` takes `ServerFilesController` (as it takes Terminals) and passes the connection on.
+- `Ui/Shortcuts.cs`: `RefreshFolder = "F5"`, `FolderUp = "Alt+Up"`, `TypePath = "Ctrl+L"` (Backspace is `ListKeys`').
+  `MainWindow.Actions.cs`: `RefreshFolder` (`Can`: a page in front), `FolderUp` and `TypePath` (`Heard = false`: the page
+  hears them), `Reconnect` (`Can`: the remote session in front is disconnected), each with `Why`. All are `PaletteOnly`:
+  the page has its own buttons and keys. `Back` and `Forward` go to the page's trail while a page is in front, else the
+  places, as do the mouse's side buttons. `EditorKeyTests` gains an `OnPages` list (heard only on a page, where no
+  editor is) for `FolderUp` and `TypePath`.
+- `MainWindow.Status.cs`: `serverStatus = StatusBar.Add(…, click: Reconnect)`. It is shown while a page or remote file is
+  in front (`Working` while connecting) and its click only reconnects when disconnected.
+
+**Remote files in the window.** A remote tab is an `EditorTab`, so it keeps the editor's keys, menu, find and replace, Go to
+Line, the caret, line ending, encoding (Reopen as reads again from the server; Save as changes the next save), indentation
+and language items, Structure and Paste from History. The window's local-file work skips it by `IsRemote`, in one place
+each:
+- `ITabsHost.Opened` is not called for it, so it gets no Local History, change marks, problems, bookmarks or language server.
+- `navigation.Watch` and `Shown` skip it, so it never enters the place history.
+- Recent files, closed tabs (Reopen Closed), session (`RememberSession`), the path bar (shows nothing), Explorer's follow
+  and `CheckDisk` on activation all skip it.
+- Run Script: `Shells.ForScript` is never asked.
+- `SaveActive`, Save All, `TabsController.Close`, Close All and Others, and `CanLeave` go to the controller for remote tabs.
+  Leaving the folder or the window with a changed remote tab asks, as an untitled file does.
+- `ShowProblem` shows a remote refusal with the controller's actions (Save Again, Reload from Server), not Reload from
+  Disk.
+- The tab menu's Copy Path copies the remote path. Show in File Manager and Open Terminal Here are greyed, saying why.
+`ServerPage` closes through `TabsController.Close` (released through the host). Pages and remote tabs belong to the window
+and close with its folder.
+
+**R item → proof** (window tests in `tests/Nibbles.Tests/Window/ServerFilesTests.cs` against the in-memory server
+`FakeServer`, one class compiled into both test projects as a linked source file, counting logins, listings, reads and
+writes; unit tests in `tests/Nibbles.UnitTests/` as named)
+- R1: `Explore_files_opens_a_page_titled_with_the_connection_listing_home`; `Exploring_again_brings_its_page_to_the_front`
+  (one page, one login).
+- R2: `Rows_read_as_ls_la_folders_first_hidden_shown_links_with_targets` (the row's texts and order; `..` absent). Unit
+  `RemoteListingTests` (sort, permissions with setuid/sticky/type letters, padding, the two date forms), `UserNamesTests`
+  (names, a number where none).
+- R3: `A_crumb_lists_its_folder`; `Ctrl_L_and_the_empty_end_take_a_typed_path` (`~`, relative, Escape). Unit
+  `RemotePathTests`.
+- R4: `Enter_and_double_click_list_a_folder_and_a_link_to_one`; `Backspace_and_Alt_Up_go_up`;
+  `F5_and_the_refresh_button_list_again` (a listing counted); `F5_still_runs_a_script` (the shared key);
+  `Back_and_Forward_move_through_the_folders_seen` (keys and the title bar's buttons). Unit `TrailTests`.
+- R5: `A_denied_folder_says_the_servers_words_and_keeps_the_path`; `A_missing_path_says_so`. Shot `server-page-denied`.
+- R6: `A_file_opens_coloured_with_its_remote_title_and_tip`; `A_file_over_the_limit_is_refused_before_it_is_read` (no read
+  counted); `A_file_that_is_not_text_is_refused`.
+- R7: `Ctrl_S_writes_through_the_same_session`; `Typing_never_writes_by_itself` (past `Timing.Autosave` and a lost focus, no
+  write); `A_file_changed_on_the_server_asks_before_overwriting` (Cancel keeps it; Overwrite writes);
+  `A_refused_write_says_so_and_keeps_the_edits`; `Closing_a_changed_remote_tab_asks`. Unit `TextFileTests` (Read and Encode
+  as Load and Save).
+- R8: `Nothing_remote_is_written_to_disk` (a marker text opened, edited and saved; then no file under `NIBBLES_HOME`, the
+  test's folder or the temp folder changed since the start holds it); `Remote_tabs_and_pages_are_not_restored` (a new
+  window from the saved session makes no login, and `session.json`, Local History and Recent Files hold no `sftp://`).
+- R9: `One_login_for_a_page_ten_listings_two_files_and_a_save` (`FakeServer` counts one). Unit
+  `RemoteSessionsTests.One_link_a_connection_however_many_hold_it`. Against a real server: `RealServerTests` in
+  `tests/Nibbles.Tests` (D2). It starts OpenSSH's `sshd` as the user on a free port with a throwaway host key and an
+  authorised key with a passphrase, runs the same steps through `SshNetLink`, and counts `Accepted publickey` in sshd's
+  verbose log: exactly one. It is skipped, saying so, where `sshd` is not found.
+- R10: `Closing_the_last_page_and_file_closes_the_session` (the page closed with a file open keeps it). Unit
+  `Release_at_nought_disposes`, `Keep_alive_is_thirty_seconds` (given to the link).
+- R11: `A_refused_login_is_tried_once_and_says_why` (refresh after it makes no login, Try Again makes one);
+  `A_dropped_session_is_not_reconnected_by_itself` (listing and saving after it say so, no login); `Reconnect_is_one_login`
+  (the page link, the status bar and the palette). Unit `Failed_and_dropped_never_connect_again_by_themselves`.
+- R12: Unit `KnownHostsTests` (plain, hashed, `[host]:port`, patterns and negation, revoked, cert-authority skipped, changed
+  with its line, `Add` keeps the file and appends one line), `SshTests.IsPasswordPrompt`. Window:
+  `An_unknown_key_is_asked_once_and_added` (Reconnect then asks nothing); `A_changed_key_is_refused_without_asking`;
+  `The_saved_secret_is_given_once_and_never_written` (the fake sees it once; no file holds it).
+- R13: `The_status_bar_says_connecting_connected_and_disconnected` (the ring shown while connecting; the click reconnects;
+  hidden with a local file in front).
+- R14: the tests above; `Rig.Shot` of `server-page`, `server-page-denied`, `server-page-disconnected` and `remote-file`, in
+  light and Passenger dark, looked at beside the Explorer's rows and `reference/passenger-look.png`. What was compared goes
+  in the evidence.
+- R15: built from the parts named above, the new ones in `Nibbles.Ui` first. Rule tests: `DesignRulesTests`, `KeyRulesTests`
+  (any new class in `StyleClasses` and styled), `MenuRulesTests` (the four actions `PaletteOnly`), `ClipboardRulesTests`
+  (Copy Path through `CopyText`), `EditorKeyTests` (`OnPages`), `LayeringTests` (the new row). New rule test
+  `RemotePathRulesTests`: no `Path.`, `Paths.`, `File.` or `Directory.` in `src/Nibbles.App/ServerFiles/`, Core's
+  `Remote/Remote*.cs` and `src/Nibbles.Remote/`. `KnownHosts.cs`, which reads local files, is the one exception named,
+  and the rule fails an exception that is no longer needed.
+
+**Risks**
+- The window's many `Active`/`EditorTab` uses treat an editor as a local file. Each one the design names skips a remote
+  tab; one missed would do local work on an `sftp://` key (on Linux such a string is a valid relative path).
+  `Nothing_remote_is_written_to_disk` and the restore test catch the writes; a missed read shows only as a fault.
+- Writing in place is not atomic: a drop mid-write leaves the file cut short on the server. It is chosen because writing
+  a temporary file and renaming over the original would lose the owner, the mode, hard links and a link's target (sites-enabled files are
+  links). The edits stay in the tab, so Ctrl+S after Reconnect writes them whole.
+- The change check is modified time (whole seconds in SFTP v3) and size: a change in the same second at the same size is
+  not seen.
+- Asking about an unknown key blocks SSH.NET's thread on the person's answer. It must never be the UI thread; a deadlock
+  shows only if a later SSH.NET raises the event on the caller's thread.
+- Password and keyboard-interactive logins cannot be proven against a real `sshd` run as a user (it needs root to check a
+  password). They are proven only at the seam, and "a wrong password is sent once" across the two methods only by the
+  adapter's own code and review.
+- Keys SSH.NET cannot read (FIDO `sk-` keys) are refused with its words, while the terminal can still use them; ssh-agent
+  and `~/.ssh/config` are not used (Q4).
+- The page's `PanelView` stands in the editor area, not a dock. Tests that find "the" `PanelView` may need the type they
+  mean, and the page's ground may differ from a side window's. The pictures tell.
+- Two windows on one server are two logins (one session per window), as is the terminal (Q3).
+- Editing a connection while its page is open takes effect at the next login; deleting it leaves the page until closed.
+
+**A plan-ready breakdown** (no file in two groups)
+- A, Core and `Nibbles.Remote` (now): the Core types above, `TextFile` `Read` and `Encode`, `State/Trail.cs`, the new project
+  and `Nibbles.slnx`, `Directory.Packages.props`, `THIRD_PARTY_NOTICES.md`, `LayeringTests`, `FakeServer`, the unit tests,
+  `RealServerTests`.
+- B, Ui (now, alongside A): `StatusItem`, `EmptyState`, `ListRow`, `PathCrumbs`, `ListKeys`, any style class and its style,
+  and their tests in `tests/Nibbles.Tests`.
+- C, Editor (now, alongside A and B): `EditorTab*.cs` and `CodeEditors` (colours by name), and a test that a remote tab never
+  writes by itself and `Encoded` tidies. It takes text and encoding, so it needs nothing of A.
+- D, the App (after A, B and C):
+  - New: `ServerFiles/`, `Shell/MainWindow.ServerFiles.cs`, `ServerFilesTests`, `RemotePathRulesTests`.
+  - Changed: `Connections/*`, `Shell/MainWindow.*.cs` and `TabsController`, `Ui/Shortcuts.cs`, `EditorKeyTests`, the App's
+    project reference, `docs/architecture.md`, `docs/look.md`, and `REQUIREMENTS.md`'s Connections line.
+  - The shots. Large; if split, the page and controller go first and the window's remote-tab skips second.
+
+**Open points**
+- D1 A limit for remote files (R6 cannot be met as written: a local file has none). Recommendation: 10 MB
+  (`RemoteLimits.LargestFile`), checked from the SFTP size before reading. Words: "nginx.log is 48 MB; files over 10 MB
+  are not opened from a server. The terminal can page through it." Find in Files passes over files above 5 MB on the same
+  reasoning.
+- D2 The real-server test. Recommendation: start OpenSSH's own `sshd` as the user on a free port (no root, a throwaway key,
+  the test's own config with `internal-sftp`). It runs on Ubuntu CI and in WSL once `openssh-server` is installed there
+  (a download, which needs the owner's OK). It is skipped, saying so, on Windows (Windows' OpenSSH server is not
+  installed by default). The window tests stay on the in-memory server everywhere. Not a container: Docker is not on the
+  Windows CI runner or, as far as is known, the owner's machine.
+- D3 A failed login in the status bar (R13 names three states). Recommendation: "Disconnected from user@host — click to
+  reconnect", the reason in its tip and on the page with Try Again, rather than a fourth wording.
 
 ## Plan
 
