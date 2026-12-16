@@ -110,6 +110,16 @@ public partial class ThemeTests
     }
 
     [Theory]
+    [MemberData(nameof(Variants))]
+    public void The_stripes_rule_shows_against_the_stripe(string name, bool dark)
+    {
+        ThemeColours t = Colours(name, dark);
+        // The stripe stands on the frame; the rule is the frame a little of the way to the text.
+        double seen = t.Solid(BrushKeys.StripeRule).Contrast(t.Solid(BrushKeys.Frame));
+        Assert.True(seen >= 1.3, $"{name} {(dark ? "dark" : "light")}: the rule against the stripe is {seen:0.00}:1");
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void High_contrast_reads_at_seven_to_one(bool dark)

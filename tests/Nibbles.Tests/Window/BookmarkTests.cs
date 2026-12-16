@@ -598,7 +598,8 @@ public sealed class BookmarkTests
         await Headless.Until(() => Active(rig) == rig.PathOf("b.txt"), "b.txt in front");
         await Chord(rig, PhysicalKey.K);
         Assert.Equal(2, Marks(rig).Count);
-        await Headless.Until(() => Row(rig, "a.txt") is { Bounds.Height: > 0 }, "the tree");
+        // The folder's watcher has read b.txt too before the tree is chosen from.
+        await Headless.Until(() => Row(rig, "a.txt") is { Bounds.Height: > 0 } && Row(rig, "b.txt") is { Bounds.Height: > 0 }, "the tree with both files");
 
         // The Explorer's own Delete, confirmed, with the file really taken away but not to the Recycle Bin.
         string? asked = null;
@@ -623,10 +624,15 @@ public sealed class BookmarkTests
         using Rig rig = await Rig.Open("a.txt", Ten);
         await Chord(rig, PhysicalKey.K);
         await Headless.Until(() => Row(rig, "a.txt") is { Bounds.Height: > 0 }, "the tree");
-        rig.Window.DeleteAnswer = _ => Task.FromResult(false);
+        bool asked = false;
+        rig.Window.DeleteAnswer = _ =>
+        {
+            asked = true;
+            return Task.FromResult(false);
+        };
         await ChooseRow(rig, "a.txt");
         await rig.Press(PhysicalKey.Delete);
-        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        await Headless.Until(() => asked, "the confirmation to be asked");
 
         Assert.True(File.Exists(rig.PathOf("a.txt")));
         Assert.Single(Marks(rig));
@@ -753,10 +759,24 @@ public sealed class BookmarkTests
     private static async Task ChooseRow(Rig rig, string name)
     {
         TreeView tree = rig.Find<TreeView>()!;
-        tree.SelectedItem = Row(rig, name)!.DataContext;
-        await Headless.Pass(TimeSpan.FromMilliseconds(20));
-        Row(rig, name)!.Focus();
-        await Headless.Until(() => Row(rig, name)!.IsKeyboardFocusWithin && ReferenceEquals(tree.SelectedItem, Row(rig, name)!.DataContext), $"{name} to be selected and focused");
+        // A refresh of the tree (the folder's watcher) clears and fills it again, so the row is chosen and focused again as often
+        // as it takes until both hold.
+        await Headless.Until(() =>
+        {
+            if (Row(rig, name) is not { } row)
+            {
+                return false;
+            }
+            if (!ReferenceEquals(tree.SelectedItem, row.DataContext))
+            {
+                tree.SelectedItem = row.DataContext;
+            }
+            if (!row.IsKeyboardFocusWithin)
+            {
+                row.Focus();
+            }
+            return row.IsKeyboardFocusWithin && ReferenceEquals(tree.SelectedItem, row.DataContext);
+        }, $"{name} to be selected and focused");
     }
 
     /// <summary>How many pixels of the bookmark brush the gutter's strip has on a line (from zero) of the editor in front.</summary>

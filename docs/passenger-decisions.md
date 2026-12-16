@@ -245,10 +245,7 @@ Folds, lines, tabs, Git, Go to Line and moving around are Passenger's commands i
 5. **A closed file's row shows its code**, read from disk once and kept until the file changes; Passenger's shows none.
 6. **A file deleted in Nibbles loses its bookmarks**, and so does one gone when its folder opens; one deleted outside while the
    folder is open keeps them until then (going to one drops it and says so in the status bar).
-7. **The row's place is strong and its code a wide step after it**, as Passenger's BookmarksView row does; `ListRow.Content` with
-   `detailIsCode` makes both, so any row of a place and its code is alike. The stripe has Passenger's rule between its upper and
-   lower groups of windows (`StripeGroup`); a window in a side's lower place (the Bookmarks) stands under it.
-8. **A command whose keys cannot run says why in the status bar** (`ShellWords.CannotRun`), for every `AppAction` with a `Why`
+7. **A command whose keys cannot run says why in the status bar** (`ShellWords.CannotRun`), for every `AppAction` with a `Why`
    (Back and Forward too); Passenger greys it only.
 
 ## Proposed order

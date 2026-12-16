@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
+using Nibbles.App;
 using Nibbles.App.Docking;
 using Nibbles.App.Problems;
 using Nibbles.App.Terminals;
@@ -56,10 +57,27 @@ public sealed class PanelTests
         Assert.Null(rig.Find<PanelView>());
     });
 
-    [Fact]
-    public Task The_stripe_parts_its_upper_and_lower_windows_with_a_rule() => Headless.Run(async () =>
+    [Theory]
+    [InlineData("Dark")]
+    [InlineData("Light")]
+    public Task The_stripe_parts_its_upper_and_lower_windows_with_a_rule(string appearance) => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "a\n");
+        try
+        {
+            new Settings { Theme = "Passenger", Appearance = appearance }.ApplyTheme(Application.Current!);
+            await Headless.Pass(TimeSpan.FromMilliseconds(150));
+            RuleParts(rig);
+            rig.Shot("stripe-rule-" + appearance.ToLowerInvariant());
+        }
+        finally
+        {
+            new Settings().ApplyTheme(Application.Current!);
+        }
+    });
+
+    private static void RuleParts(Rig rig)
+    {
         Stripe stripe = rig.Find<Stripe>()!;
         Button lower = rig.Window.Tools.ButtonOf(ToolWindowIds.Bookmarks)!;
         Border rule = stripe.GetVisualDescendants().OfType<Border>().Single(border => border.Height == Hairlines.Width && border.IsEffectivelyVisible);
@@ -69,8 +87,13 @@ public sealed class PanelTests
         Assert.Equal(Sizes.StripeRule, rule.Bounds.Width);
         Assert.Equal(rig.Of(upper).Bottom + Gaps.Wide, rig.Of(rule).Top);
         Assert.Equal(rig.Of(rule).Bottom + Gaps.Wide, rig.Of(lower).Top);
-        Assert.NotNull(rule.Background);
-    });
+
+        // It is drawn: its pixels differ from the stripe's own ground beside it.
+        int y = (int)rig.Of(rule).Center.Y;
+        uint ground = Pixel(rig, (int)rig.Of(stripe).Left + 1, y);
+        uint drawn = Pixel(rig, (int)rig.Of(rule).Center.X, y);
+        Assert.NotEqual(ground, drawn);
+    }
 
     [Fact]
     public Task The_stripe_stands_clear_of_the_title_bar_and_marks_the_open_window() => Headless.Run(async () =>

@@ -158,6 +158,8 @@ public static class ThemeBuilder
 
         Colour stripe = Solid("stripe", frame.Mix(accent, dark ? 0.28 : 0.2));
         b[BrushKeys.StripeSelected] = stripe;
+        // The rule parting a stripe's windows, as Passenger's StripeSeparator: the frame a little of the way to the text.
+        b[BrushKeys.StripeRule] = Solid("stripeRule", frame.Mix(text, 0.22));
         b[BrushKeys.StripeSelectedIcon] = Solid("stripeIcon", text.Mix(accent, 0.55).Legible([stripe, row], Marks, dark));
         Colour tab = palette.FlatTabs || !dark ? editor : panel.Mix(accent, 0.14);
         b[BrushKeys.TabActive] = tab;

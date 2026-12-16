@@ -27,7 +27,7 @@ internal sealed class Stripe : Border
     {
         Width = Sizes.StripeBar;
         this[!BackgroundProperty] = this.GetResourceObservable(BrushKeys.Frame).ToBinding();
-        rule[!BackgroundProperty] = rule.GetResourceObservable(BrushKeys.BorderLine).ToBinding();
+        rule[!BackgroundProperty] = rule.GetResourceObservable(BrushKeys.StripeRule).ToBinding();
         StackPanel side = new() { Children = { upper, rule, lower } };
         Child = new Panel { Margin = Insets.StripeBar, Children = { side, bottom } };
     }

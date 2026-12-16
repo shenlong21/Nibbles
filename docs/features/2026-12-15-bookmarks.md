@@ -52,9 +52,9 @@ Approved by the owner: 2026-12-15 (A3)
 - [x] R4 Next Bookmark and Previous Bookmark go through every bookmark of the folder in file and line order, opening the file, and wrap round past the last; with none they are greyed and say why. (A1) — evidence: BookmarkTests.Next_and_previous_go_through_files_in_order_and_wrap, BookmarkTests.Next_is_greyed_with_none_saying_why, BookmarkListTests.Next_orders_by_path_then_line_and_wraps
 - [x] R5 Toggle Bookmark 0 to 9 set that digit's bookmark on the caret's line (taking the digit from the line that had it), or remove it on its own line; Go to Bookmark 0 to 9 open its file at its line, greyed and saying why when that digit has none. Keys for 1 to 9: Ctrl+Shift+digit toggles, Ctrl+digit goes; 0 from the palette only, Ctrl+0 staying Zoom Reset. (A1, A2) — evidence: BookmarkTests.Ctrl_Shift_digit_toggles_and_takes_the_digit, Ctrl_digit_goes_to_it, Ctrl_0_stays_zoom_reset_and_bookmark_0_is_from_the_palette, Go_to_a_digit_with_none_is_greyed_saying_why, KeyWordsTests.The_shortcuts_words_name_their_keys (digits 6 to 9), BookmarkListTests.ToggleNumbered_*
 - [x] R6 A Bookmarks side window at the left, under the Explorer's stripe, declared once in `MainWindow.ToolWindows.cs` and built as `docs/side-panels.md` says: one row a bookmark in the order set, each the file's icon, `name:line` (a numbered one's digit before it, a folder told apart where two files share a name), then the line's code, muted and cut first as it narrows. Enter or a double-click goes there; Delete and the row's menu remove it. Empty, an `EmptyState` saying what shows there, offering Toggle Bookmark. (A1, A2) — evidence: BookmarkTests.Window_stands_left_bottom_under_the_explorer_stripe, Rows_in_order_set_with_icon_place_and_code, Same_names_are_told_apart_by_folder, Enter_and_double_click_go, Delete_and_the_menu_remove, Empty_offers_toggle, Window_pictures_wide_and_narrow (pictures bookmarks-window-wide, bookmarks-window-narrow), PanelTests.Bookmark_rows_are_as_high_as_the_trees_and_start_where_their_icons_do, NamesApartTests
-- [x] R7 Bookmarks are kept per folder and come back when the folder is opened again, on the lines they were carried to; a file renamed or moved in Nibbles keeps its bookmarks; a file deleted loses them, and one deleted outside Nibbles keeps them until the folder next opens. (A1, A4) — evidence: BookmarkTests.Kept_per_folder_and_back_on_carried_lines, A_file_deleted_outside_keeps_its_bookmarks_until_the_folder_opens_again_or_it_is_gone_to, Cut_and_paste_in_explorer_carries (the Explorer's one Move), Rename_in_explorer_carries (F2 through the Explorer's own Rename, its name prompt answered by the NameAsker seam), Folder_rename_carries, Delete_in_explorer_drops (Delete through the Explorer, its confirmation and the removal answered by the DeleteAnswer and Remover seams), Delete_declined_keeps_the_bookmarks, Delete_drops (the window's hand-off), BookmarkListTests.Move_file_and_folder, Drop_file_and_folder, Restore_drops_missing_and_keeps_a_taken_digit, SessionTests.BookmarksComeBackWithTheFolderAndAnOlderSessionHasNone, FolderSwitchTests.A_folder_left_and_opened_again_has_its_tabs_back (A, B, A). Nibbles has no drag and drop of files, so there is no drag test
+- [x] R7 Bookmarks are kept per folder and come back when the folder is opened again, on the lines they were carried to; a file renamed or moved in Nibbles keeps its bookmarks; a file deleted loses them, and one deleted outside Nibbles keeps them until the folder next opens. (A1, A4) — evidence: BookmarkTests.Kept_per_folder_and_back_on_carried_lines, A_file_deleted_outside_keeps_its_bookmarks_until_the_folder_opens_again_or_it_is_gone_to, Cut_and_paste_in_explorer_carries (the Explorer's one Move), Rename_in_explorer_carries (F2 through the Explorer's own Rename, its name prompt answered by the NameAsker seam), Folder_rename_carries, Delete_in_explorer_drops (Delete through the Explorer, its confirmation and the removal answered by the DeleteAnswer and Remover seams), Delete_declined_keeps_the_bookmarks, BookmarkListTests.Move_file_and_folder, Drop_file_and_folder, Restore_drops_missing_and_keeps_a_taken_digit, SessionTests.BookmarksComeBackWithTheFolderAndAnOlderSessionHasNone, FolderSwitchTests.A_folder_left_and_opened_again_has_its_tabs_back (A, B, A). Nibbles has no drag and drop of files, so there is no drag test
 - [x] R8 A Bookmarks submenu in the Navigate menu holds Toggle, Next, Previous and Show Bookmarks; each command is one `AppAction`, its keys named once in `Shortcuts.cs`: Ctrl+K Ctrl+K toggle, Ctrl+K Ctrl+N next, Ctrl+K Ctrl+P previous, Ctrl+K Ctrl+W the window. (A1, A2) — evidence: BookmarkTests.Navigate_bookmarks_submenu_holds_four_with_their_keys, BookmarkTests.Ctrl_K_chords_run_them
-- [x] R9 A window test per item above, a picture of the gutter and of the window beside Passenger's, and the rule tests passing. (A1) — evidence: every item above has its window test and Group A's unit tests; the rule tests pass (KeyWordsTests.Every_gesture_of_every_shortcut_parses_to_the_key_its_words_name holds every Shortcuts key against the parser). Compared with Passenger: its BookmarksView and BookmarkColumn (a row is the file's icon, the digit, the place File.cs:5 in the strong weight, then the code a wide step after it, muted; the gutter a ribbon with the digit in bold) and its Docking/Stripe.cs lines 46-61 (a 1 px rule, 22 px wide, a wide step each side, between the stripe's upper and lower groups of windows), and reference/passenger-look.png for the stripe and side panels. Pictures looked at: bookmarks-gutter (ribbon on line 3, digit 3 bold on line 6, ticks in the strip), bookmarks-window-wide and bookmarks-window-narrow (the Bookmarks window under the Explorer, a rule in the stripe before its button; the place stays whole as the code is cut); PanelTests.The_stripe_parts_its_upper_and_lower_windows_with_a_rule and Bookmark_rows_are_as_high_as_the_trees_and_start_where_their_icons_do; Window_pictures_wide_and_narrow checks the place is not cut. dotnet test Nibbles.slnx -c Release passes at the end; build 0 warnings
+- [x] R9 A window test per item above, a picture of the gutter and of the window beside Passenger's, and the rule tests passing. (A1) — evidence: every item above has its window test and Group A's unit tests; the rule tests pass (KeyWordsTests.Every_gesture_of_every_shortcut_parses_to_the_key_its_words_name holds every Shortcuts key against the parser). Compared with Passenger: its BookmarksView and BookmarkColumn (a row is the file's icon, the digit, the place File.cs:5 in the strong weight, then the code a wide step after it, muted; the gutter a ribbon with the digit in bold) and its Docking/Stripe.cs lines 46-61 (a 1 px rule, 22 px wide, a wide step each side, between the stripe's upper and lower groups of windows), and reference/passenger-look.png for the stripe and side panels. Pictures looked at: bookmarks-gutter (ribbon on line 3, digit 3 bold on line 6, ticks in the strip), bookmarks-window-wide and bookmarks-window-narrow (the Bookmarks window under the Explorer, a rule in the stripe before its button; the place stays whole as the code is cut); PanelTests.The_stripe_parts_its_upper_and_lower_windows_with_a_rule (Dark and Light: the rule's pixels differ from the stripe's; pictures stripe-rule-dark and stripe-rule-light looked at; its own StripeRuleBrush, the frame mixed 0.22 toward the text as Passenger's StripeSeparator, held by ThemeTests.The_stripes_rule_shows_against_the_stripe in every palette) and Bookmark_rows_are_as_high_as_the_trees_and_start_where_their_icons_do; Window_pictures_wide_and_narrow checks the place is not cut. dotnet test Nibbles.slnx -c Release passes at the end; build 0 warnings
 
 ## Questions
 
@@ -167,8 +167,8 @@ from each step. Ctrl+Shift+1 to 9 set a digit and Ctrl+1 to 9 go to it; 0 is in 
   `Same_names_are_told_apart_by_folder`; `Enter_and_double_click_go`; `Delete_and_the_menu_remove`;
   `Empty_offers_toggle`. Two pictures, wide and narrow, show the code giving way first (`Rig.Shot("bookmarks-window")`,
   beside Passenger's). `PanelTests` adds the window (row height, icon alignment). Unit (`NamesApartTests`).
-- R7: `Kept_per_folder_and_back_on_carried_lines` (A, then B, then A again); `Rename_in_explorer_carries`,
-  `Drag_move_carries`, `Folder_rename_carries`, `Delete_drops`. Unit: `Move_file_and_folder`,
+- R7: `Kept_per_folder_and_back_on_carried_lines` (A, then B, then A again); `Cut_and_paste_in_explorer_carries`,
+  `Rename_in_explorer_carries`, `Folder_rename_carries`, `Delete_in_explorer_drops`. Unit: `Move_file_and_folder`,
   `Drop_file_and_folder`, `Restore_drops_missing_and_keeps_a_taken_digit`, `PathsTests` (`Within`, `Moved`, case as
   the system has it), `SessionTests` (a session with bookmarks round-trips; an older one reads none).
 - R8: `Navigate_bookmarks_submenu_holds_four_with_their_keys`; `Ctrl_K_chords_run_them`.
@@ -327,6 +327,81 @@ window tests pass, 0 fail.
 - The Linux suite (WSL).
 - A theme's layout naming `bookmarks`.
 - Performance of `Refresh` (it runs `NamesApart` and stats each closed file on every change) with many bookmarks.
+
+### Second review
+
+Reviewed 2026-12-16 on the fixes in 6f80b76 (`git show 6f80b76`), against the first review's findings 1–5, 7 and 8 (finding 6
+is left to the audit).
+
+**Verdict: pass with findings.** Every R item holds and R7 and R9 stay ticked. Findings 1 and 2 below should be fixed
+before the merge. One is a flaky test, reproduced here. The other is the new stripe rule, which no dark theme draws.
+
+**Gates.** `dotnet build Nibbles.slnx` (Debug) and `-c Release`: 0 warnings, 0 errors. `dotnet test Nibbles.slnx -c Release`,
+two full runs: 354 unit and 498 window tests passed, 0 failed, both times. `Delete_in_explorer_drops` was then run 18 more
+times on its own or with one other test. It failed once: "Waited 20 s for a.txt to be selected and focused."
+
+**The first review's findings, checked**
+1. Holds. `KeyWordsTests.Every_gesture_of_every_shortcut_parses_to_the_key_its_words_name` reads every `Shortcuts`
+   constant by reflection and checks each gesture's last word against `KeyWords.Gesture`. A single character the test does
+   not know counts as a fault, so a new `;` or `[` fails it.
+2. Holds, apart from finding 1 below. `Rename_in_explorer_carries` presses F2 on the tree, and `Delete_in_explorer_drops`
+   presses Delete. Both go through the Explorer's own `Rename` and `Delete` (`ExplorerController.cs:435-475`).
+   `Drag_move_carries` is gone and the cut-and-paste test is named for what it does. The seams are shaped like `FolderPicker`
+   (`MainWindow.axaml.cs:342`): `internal` nullable delegates on the window, null in production so the real dialog or
+   `Trash.Remove` runs, and seen only by `Nibbles.Tests` (`InternalsVisibleTo`). They are not a back door.
+   `IExplorerHost.AskNameAsync`/`Remove` only pass the call to the window, which is the host's job.
+3. The row holds: `ListRow.cs:84-95` makes the place strong with `Gaps.Wide` before the code, as `BookmarksView.cs:99`
+   in Passenger does, and the pictures show it. The stripe rule has the right shape: `Sizes.StripeRule` 22, a hairline,
+   `Gaps.Wide` each side, held by `PanelTests.The_stripe_parts_…`. It is not seen in dark themes (finding 2).
+4. Holds. `RunByKeys` (`MainWindow.Actions.cs:79-87`) says `ShellWords.CannotRun` for every `AppAction` with a `Why`.
+   `Marking` no longer guards; the controller's own checks (`BookmarksController.cs:78-112`) cover a run from elsewhere.
+   `FolderSwitchTests.Back_and_Forward_keys_say_why_where_they_cannot_run` holds Back and Forward.
+5. The test holds: `FolderSwitchTests.A_folder_left_and_opened_again_has_its_tabs_back` goes A, B, A. The fault is still not
+   written as a fault found and fixed (STATUS or the Audit): finding 4.
+7. Holds. The three guessed waits are now `Until`s on what is checked. The narrow picture now checks that the place is not
+   cut: it compares its laid-out width with its width measured without limit.
+8. Holds.
+
+**Pictures.** `bookmarks-gutter`, `bookmarks-window-wide` and `-narrow` (light, retaken in these runs) show the ribbon and
+the bold digit, the strong place, the code muted and cut first, and the place whole when narrow. They also show a rule
+between History and Bookmarks. It is faint: (211,218,230) on (226,231,240). `editor-stripe-passenger-dark` shows no rule at
+all: every pixel between History and Bookmarks is the stripe's ground (8,11,17). `reference/passenger-look.png` shows a
+plain rule between the upper and lower groups.
+
+**Findings, most serious first**
+1. `tests/Nibbles.Tests/Window/BookmarkTests.cs:592-618`: `Delete_in_explorer_drops` is flaky (failed once in 18 runs
+   here, and once in the builder's full run). It writes `b.txt` (`:595`) after the window has read the folder, so the
+   watcher's 300 ms refresh (`MainWindow.axaml.cs:40`, `:203`, `:221-223`) comes at a time nothing waits for. The
+   test's wait for "the tree" (`:601`) holds at once, because `a.txt`'s row was there from the start. When the refresh
+   lands inside `ChooseRow` (`:753-760`), `ExplorerNode.Refresh` clears and refills the children (`ExplorerNode.cs:102-108`).
+   That drops the row's container and its focus, so the `Until` on "selected and focused" never holds and times out at
+   20 s. The Delete path itself is not at fault: `Remove` and `Removed` run one after the other on the UI thread
+   (`ExplorerController.cs:471-472`), so the asserts after "the file to be deleted" are sound. What would make it wait for
+   the right thing: wait for `Row(rig, "b.txt")` (what the refresh makes) before choosing a row, or write `b.txt` before the
+   tree is first read. `ChooseRow` could also set the selection and focus inside its wait, so that a refresh is
+   outlasted. Any later test that writes a file and then calls `ChooseRow` on a row that was already there has the same race.
+2. `src/Nibbles.App/Docking/Stripe.cs:30`: the stripe rule is drawn in `BrushKeys.BorderLine`, which every dark theme
+   makes equal to the stripe's own ground (`ThemeBuilder.cs:41`, `divider = frame`). So the rule is invisible in every
+   dark theme, the Passenger look included. In light themes it is faint. Passenger draws it in a brush of its own,
+   `StripeSeparator` = `Mix(frame, text, 0.22)` (`Stripe.cs:54` there, `ThemePalettes.cs:107`). The rule test
+   (`PanelTests.cs:72`) checks only that `Background` is not null, so it passes while nothing shows. It needs a brush made
+   in `ThemeBuilder` (a `BrushKeys` entry held by `ThemeTests`), and a test that checks the rule's pixels stand apart from
+   the stripe's ground in a dark and a light theme.
+3. `tests/Nibbles.Tests/Window/BookmarkTests.cs:621-633`: `Delete_declined_keeps_the_bookmarks` waits a guessed
+   `Pass(100)` (`:629`) and never checks that the confirmation was asked. If Delete never reached the Explorer it would
+   still pass. It should wait for `DeleteAnswer` to have been called, as `Delete_in_explorer_drops` does.
+4. The older fault fixed by the reorder (A, B, A lost A's tabs) has its own test now. It is still not written down as a fault
+   found and fixed (STATUS or the Audit).
+5. Ledger R7 (line 55) names `Delete_drops (the window's hand-off)` as evidence, but no such test exists any more: it
+   became `Delete_in_explorer_drops`. The clause is held by the tests named beside it. Also, `passenger-decisions.md` items
+   7 and 8 are in a list of places where Nibbles goes another way. Item 7 records that Nibbles now does as Passenger does,
+   which is not a difference.
+
+**State of every R item:** R1 to R9 ticked. R7 holds, but its delete clause rests on a test that is flaky (finding 1).
+R9 holds for the pictures named, which are light. The dark look of its stripe rule does not hold (finding 2).
+
+**Not checked:** the running app by hand; the Linux suite (WSL); hovering a greyed menu item for its tip; themes other
+than the default light and Passenger dark, for the rule.
 
 ## Audit
 

@@ -71,6 +71,7 @@ public static class BrushKeys
     public const string PopupShadow = "PopupShadowBrush";
     public const string Run = "RunBrush";
     public const string Selection = "SelectionBrush";
+    public const string StripeRule = "StripeRuleBrush";
     public const string StripeSelected = "StripeSelectedBrush";
     public const string StripeSelectedIcon = "StripeSelectedIconBrush";
     public const string SyntaxLink = "Syntax.Link";
