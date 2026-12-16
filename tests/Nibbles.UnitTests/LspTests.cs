@@ -204,6 +204,28 @@ public class LspTests
         Assert.Equal(-32601, error.Code);
     }
 
+    [Theory]
+    [InlineData("{not json")]
+    [InlineData("""{"jsonrpc":"2.0","id":"one","result":null}""")]
+    public async Task A_message_that_cannot_be_read_ends_the_server_and_its_waiting_requests_at_once(string garbled)
+    {
+        Pipe toServer = new();
+        Pipe fromServer = new();
+        Task drained = toServer.Reader.AsStream().CopyToAsync(Stream.Null);
+        using LspConnection client = new(fromServer.Reader.AsStream(), toServer.Writer.AsStream());
+        TaskCompletionSource closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        client.Closed += () => closed.TrySetResult();
+        Task<JsonNode?> asked = client.RequestAsync("hover", null);
+
+        await Respond(fromServer.Writer.AsStream(), 1, garbled);
+
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(client.IsClosed, "A server whose message could not be read must be reported as ended");
+        Assert.NotNull(client.Failure);
+        await Assert.ThrowsAsync<IOException>(() => asked.WaitAsync(TimeSpan.FromSeconds(5)));
+        await Assert.ThrowsAsync<IOException>(() => client.RequestAsync("hover", null));
+    }
+
     [Fact]
     public async Task Highlights_and_folding_ranges_are_asked_of_the_server_by_place_and_read()
     {

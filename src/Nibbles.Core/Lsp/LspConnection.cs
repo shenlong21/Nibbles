@@ -36,6 +36,10 @@ public sealed class LspConnection : IDisposable
 
     public bool IsClosed { get; private set; }
 
+    /// <summary>What ended the connection where it was not the streams ending: a message from the server that could not be
+    /// read. Set before <see cref="Closed"/> is raised; null otherwise.</summary>
+    public Exception? Failure { get; private set; }
+
     /// <summary>Asks the server something and waits for its answer (null where it answers null). A server's error is thrown.</summary>
     public async Task<JsonNode?> RequestAsync(string method, JsonNode? parameters, CancellationToken cancel = default)
     {
@@ -99,6 +103,13 @@ public sealed class LspConnection : IDisposable
         catch (Exception failed) when (failed is IOException or ObjectDisposedException or OperationCanceledException)
         {
             // The streams ended.
+        }
+        catch (Exception unreadable)
+        {
+            // The reader is a boundary: a message that is not JSON, or a field of the wrong kind, leaves the stream where no
+            // next message can be trusted, so the server is let go as an ended one is, and the error is passed on in Failure.
+            // A fault of a Notified listener, run on this loop, ends here too; its stack in the crash log names it.
+            Failure = unreadable;
         }
         IsClosed = true;
         lock (pending)

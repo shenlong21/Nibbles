@@ -63,6 +63,12 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
        links, `feature/terminal-links`, whose ledger waits for the owner's answers).
     - Not yet tried: a login that asks more than the password (a one-time code). The window tests passed on Linux
       (WSL, 2026-12-16, all 651, the real-server tests among them).
+- **Safety fixes before the launch:** done ([ledger](features/2026-12-16-safety-fixes.md)), the foundations backlog's first
+  group. A save follows a symbolic link, keeps the file's permissions (setuid too) off Windows, writes a hard-linked file in
+  place, and refuses a read-only file at once; Local History's copies are owner-only; a byte order mark followed by bytes
+  not of its encoding is "not text" rather than a crash; a language server message that cannot be read ends that server
+  and goes to the crash log, rather than leaving requests waiting. Later: a replaced file's owner, group and ACLs
+  (`passenger-decisions.md`, "Saving a file"). The terminal links wait on their own feature.
 - **Next:** the short list's items 6 and 7 (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
 
 ## Next, in order

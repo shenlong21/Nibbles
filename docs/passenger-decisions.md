@@ -263,6 +263,21 @@ Folds, lines, tabs, Git, Go to Line and moving around are Passenger's commands i
    held in memory only.
 8. **The terminal's and the find fields' copies are not remembered**; only an editor's Copy and Cut and the window's own copies.
 
+## Saving a file (2026-12-16, `docs/features/2026-12-16-safety-fixes.md`)
+
+Passenger's `AtomicFile` keeps a replaced file's mode, owner, group, ACL and extended attributes, and its Windows access list.
+
+1. **Only the mode is kept.** The owner and group, POSIX ACLs, extended attributes (an SELinux label) and a Windows access
+   list are not: a file of another user's, saved through group write, becomes the saver's. Taking them needs Passenger's
+   `UnixFileMetadata` and `WindowsFileAccess` (native calls for each); worth it when Nibbles is used on shared servers'
+   files through a mount. Saving over SSH (the Server Explorer) is its own writer and is not touched.
+2. **Nibbles' own small `FileLinks`**, not Passenger's: `LayeringTests` keeps Core off Passenger's code, and only a link's end
+   and a link count are needed. macOS counts every file as one link until macOS is built.
+3. **A hard-linked file is written in place on Windows too**; Passenger does so only off Windows. Windows' `File.Replace`
+   breaks a hard link as a rename does.
+4. **A held file is tried again for half a second**, where Passenger renames over it with POSIX semantics, which a reader
+   that shares deletion lets through. Ours waits for any reader, then fails.
+
 ## Proposed order
 
 1. The headless harness with `--screenshot` and `--hover`, and a test for each fault already found by hand.

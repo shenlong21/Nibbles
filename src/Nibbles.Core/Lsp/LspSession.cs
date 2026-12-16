@@ -28,7 +28,7 @@ public sealed class LspSession : IDisposable
                 Diagnosed?.Invoke(path, parameters["diagnostics"]);
             }
         };
-        connection.Closed += () => Ended?.Invoke();
+        connection.Closed += OnClosed;
         connection.ServerRequested = async (_, parameters) =>
         {
             if (MessageAsked is not { } ask)
@@ -53,6 +53,21 @@ public sealed class LspSession : IDisposable
     public event Action? Ended;
 
     public bool IsAlive => !connection.IsClosed;
+
+    /// <summary>What ended the session where the server did not end it itself: a message of its that could not be read
+    /// (<see cref="LspConnection.Failure"/>). Set before <see cref="Ended"/> is raised; null otherwise.</summary>
+    public Exception? Failure => connection.Failure;
+
+    /// <summary>An ended connection leaves nothing to say to the server: one still running after a message that could not be
+    /// read is ended too, so it does not live on unseen.</summary>
+    private void OnClosed()
+    {
+        if (process is not null && connection.Failure is not null)
+        {
+            Kill(process);
+        }
+        Ended?.Invoke();
+    }
 
     /// <summary>Starts a server's process and speaks to it: over its standard streams, or over the named pipe it opens.
     /// Cancelling <paramref name="ends"/> ends the process there and then, whether or not it has begun to speak, so a
