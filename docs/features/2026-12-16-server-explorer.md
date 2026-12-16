@@ -85,7 +85,7 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
   mid-save never leaves the file cut short. A link is saved at its target, so the link stays. Where the swap would change
   the file (it is owned by another user), or cannot be done (the folder may not be written, the server has no
   `posix-rename`), the file is written in place as R7 says (Q13). A temporary file is removed when the save fails. (A6;
-  not yet approved)
+  approved by the owner, 2026-12-16: "Yes, approve R16")
 - [ ] R15 The page, its rows, its bar and its states are made only of the window's existing parts and tokens (`docs/look.md`:
   `PathCrumbs`, `rows` with `ListRow.Content`, `ToolButtons`, `EmptyState`, `WorkingRing`, `StatusBar.Add`, `Tips`), and
   the editor's tab, menus and keys as a local file's; a part that is missing is made in `src/Nibbles.Ui` first, for any
@@ -125,7 +125,7 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
 - Q13 (R16) When the swap cannot keep the file as it was (another user owns it; the folder may not be written; no
   `posix-rename`) — recommendation: write in place, as before, and say so in the save's message ("Saved in place: /etc
   may not be written"), rather than refusing the save or asking each time. Hard links cannot be seen over SFTP: a file
-  with a second hard link is split from it by the swap. — answer:
+  with a second hard link is split from it by the swap. — answer: as recommended (owner, 2026-12-16)
 
 ## Design
 
