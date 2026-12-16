@@ -1,6 +1,6 @@
 # Server Explorer
 
-status: refining
+status: approved
 branch: feature/server-explorer
 
 ## Asks
@@ -21,7 +21,7 @@ The owner's words, as said, dated. Only ever added to.
 
 ## Requirement
 
-Approved by the owner: not yet
+Approved by the owner: 2026-12-16 ("Yes, approve")
 
 How Passenger does it (`103ea8e`): it has no SSH, SFTP or remote files; there is nothing to follow. VS Code's Remote - SSH
 and WinSCP are the nearest; neither is copied. A different choice from Passenger is not needed, so nothing goes in
@@ -97,23 +97,23 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
   the shared session (exactly one login a server) is a feature of its own, later. — answer: as recommended (owner,
   2026-12-16)
 - Q4 Jump hosts, agents (Pageant, ssh-agent) and `~/.ssh/config` — recommendation: none, as Connections today (a saved
-  password or key file only). — answer:
+  password or key file only). — answer: as recommended (owner, 2026-12-16)
 - Q5 Changing the server (upload, download, new file or folder, rename, delete, chmod, sudo) — recommendation: later, each
   with its own care; this feature reads folders and edits files the user may already write. Copy Path of a row comes now.
-  — answer:
+  — answer: as recommended (owner, 2026-12-16)
 - Q6 The folder a page starts in — recommendation: the user's home folder on the server (the SFTP session's own start). —
-  answer:
-- Q7 More than one page a connection — recommendation: one page a connection; it moves to the folder asked for. — answer:
+  answer: as recommended (owner, 2026-12-16)
+- Q7 More than one page a connection — recommendation: one page a connection; it moves to the folder asked for. — answer: as recommended (owner, 2026-12-16)
 - Q8 Files too big or not text — recommendation: the same limits as a local file, checked from the size before anything is
-  read; nothing is opened that a local file would refuse. — answer:
+  read; nothing is opened that a local file would refuse. — answer: as recommended (owner, 2026-12-16)
 - Q9 Autosave — recommendation: off for remote files (each save is a write on the server a watcher may see); Ctrl+S saves,
   and closing a changed tab asks. — answer: as recommended (owner, 2026-12-16)
 - Q10 Restoring after a restart — recommendation: remote pages and files are not reopened, since that would log in at
   start without the user asking. — answer: as recommended (owner, 2026-12-16)
 - Q11 Keep-alive and idle — recommendation: a keep-alive every 30 s while a page or file is open; no idle timeout of our
-  own. — answer:
+  own. — answer: as recommended (owner, 2026-12-16)
 - Q12 Devices with neither SFTP nor a shell (routers, switches) — recommendation: the page says "This server does not offer
-  SFTP" and the terminal is the way in; nothing is guessed from `ls`. — answer:
+  SFTP" and the terminal is the way in; nothing is guessed from `ls`. — answer: as recommended (owner, 2026-12-16)
 
 ## Design
 
