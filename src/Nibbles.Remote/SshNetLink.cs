@@ -63,7 +63,7 @@ public sealed class SshNetLink(Connection connection) : IRemoteLink
     {
         SftpFileAttributes attributes = follow
             ? await sftp.GetAttributesAsync(path, cancel)
-            : (await sftp.GetAsync(path, cancel)).Attributes;
+            : await LinkStatAsync(sftp, path, cancel);
         return await EntryAsync(sftp, RemotePath.Name(path), path, attributes, cancel);
     });
 
@@ -256,6 +256,35 @@ public sealed class SshNetLink(Connection connection) : IRemoteLink
         DateTimeOffset modified = new(DateTime.SpecifyKind(attributes.LastWriteTimeUtc, DateTimeKind.Utc));
         return new RemoteEntry(name, path, kind, ModeOf(attributes), unchecked((uint)attributes.UserId), unchecked((uint)attributes.GroupId),
             attributes.Size, modified.ToLocalTime(), leadsToFolder);
+    }
+
+    /// <summary>A file's attributes without following a link (<c>lstat</c>). SSH.NET's <c>Get</c> follows links, and its
+    /// <c>lstat</c> is internal, but a folder's listing carries each entry's own attributes, so the file is found in the
+    /// listing of the folder that holds it. Where that folder may be entered but not listed, all that can be had is the
+    /// followed attributes.</summary>
+    private static async Task<SftpFileAttributes> LinkStatAsync(SftpClient sftp, string path, CancellationToken cancel)
+    {
+        string folder = RemotePath.Parent(path);
+        string name = RemotePath.Name(path);
+        if (path == RemotePath.Root || name == RemotePath.Root)
+        {
+            return await sftp.GetAttributesAsync(path, cancel);
+        }
+        try
+        {
+            await foreach (ISftpFile file in sftp.ListDirectoryAsync(folder, cancel))
+            {
+                if (string.Equals(file.Name, name, StringComparison.Ordinal))
+                {
+                    return file.Attributes;
+                }
+            }
+        }
+        catch (SftpPermissionDeniedException)
+        {
+            return await sftp.GetAttributesAsync(path, cancel);
+        }
+        throw new SftpPathNotFoundException($"{path}: No such file");
     }
 
     private static RemoteFailure TooLarge(string path, long most) =>

@@ -285,7 +285,7 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
         Assert.Equal("two\n", Encoding.UTF8.GetString(two));
         Assert.Equal("one, saved\n", File.ReadAllText(first));
         Assert.True(SpinWait.SpinUntil(() => sshd.Accepted > before, TimeSpan.FromSeconds(10)), "sshd's log: " + sshd.Log);
-        Assert.Equal(1, sshd.Accepted - before);
+        Assert.True(sshd.Accepted - before == 1, $"{sshd.Accepted - before} logins accepted, not 1. sshd's log: {sshd.Log}");
         Assert.StartsWith("/", page.Home, StringComparison.Ordinal);
     }
 
