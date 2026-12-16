@@ -291,6 +291,21 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
         Assert.StartsWith("/", page.Home, StringComparison.Ordinal);
     }
 
+    // ---- R12: the secret is held only for the login ----
+
+    [SshdFact]
+    public async Task The_link_holds_no_secret_once_it_is_connected_and_still_lists()
+    {
+        using IRemoteLink link = await LinkAsync();
+
+        // The link keeps the login only to check a host's key again, and that copy has no secret.
+        foreach (System.Reflection.FieldInfo field in link.GetType().GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic))
+        {
+            Assert.False(field.GetValue(link) is RemoteLogin { Secret: not null }, $"{field.Name} holds the login's secret");
+        }
+        Assert.NotEmpty(await link.ListAsync(work));
+    }
+
     // ---- the link, as SSH.NET gives it ----
 
     [SshdFact]

@@ -84,7 +84,7 @@
         </Panel>
         </Border>
 
-        <DockPanel DockPanel.Dock="Top" Height="{StaticResource Size.Breadcrumb}" Margin="{StaticResource Inset.Sides}">
+        <DockPanel x:Name="PathRow" DockPanel.Dock="Top" Height="{StaticResource Size.Breadcrumb}" Margin="{StaticResource Inset.Sides}">
           <Button x:Name="PreviewButton" DockPanel.Dock="Right" Classes="flat compact" Content="Preview"
                   IsVisible="False" Click="OnTogglePreview" />
           <ui:PathCrumbs x:Name="Breadcrumbs" />

@@ -28,8 +28,6 @@ internal static class ServerFilesWords
 
     public const string CopyPath = "Copy Path";
 
-    public const string OpenPage = "Open";
-
     public const string ReconnectLink = "Reconnect";
 
     public const string TryAgainLink = "Try Again";
@@ -40,7 +38,10 @@ internal static class ServerFilesWords
 
     public const string EmptyFolder = "This folder is empty";
 
-    public const string NotText = "This is not a text file.";
+    /// <summary>What a link row says beside its name, by what it leads to.</summary>
+    public const string LinkToFolder = "-> folder";
+
+    public const string LinkToFile = "-> file";
 
     public const string NotOnThisComputer = "needs a file on this computer";
 
@@ -68,8 +69,6 @@ internal static class ServerFilesWords
 
     public static string Tip(string address, string? why) => why is null ? $"The session with {address}" : $"{why} Click to log in again.";
 
-    public static string PageTip(string address, string folder) => $"sftp://{address}{folder}";
-
     public static string TabTitle(string name, string address) => $"{name} — {address}";
 
     /// <summary>The address a remote file or page is named by: the user and host, with the port where it is not the usual.</summary>
@@ -79,7 +78,7 @@ internal static class ServerFilesWords
     public static string TooLarge(string name, long size) =>
         $"{name} is {Megabytes(size)}; files over {Megabytes(RemoteLimits.LargestFile)} are not opened from a server. The terminal can page through it.";
 
-    public static string Megabytes(long bytes) => $"{(bytes / (1024.0 * 1024.0)).ToString("0.#", CultureInfo.InvariantCulture)} MB";
+    private static string Megabytes(long bytes) => $"{(bytes / (1024.0 * 1024.0)).ToString("0.#", CultureInfo.InvariantCulture)} MB";
 
     public static string CouldNotOpen(string name, string why) => $"Could not open {name}: {why}";
 
@@ -145,8 +144,6 @@ internal static class ServerFilesWords
 
     public static string UnknownHost(string host, string type, string fingerprint) =>
         $"The authenticity of host '{host}' can't be established. The {type} key fingerprint is {fingerprint}. Are you sure you want to continue connecting?";
-
-    public static string SecretTitle(string name) => name;
 
     public static string SaveFirst(string name) => $"Save or let go of the edits to {name} before reading it again.";
 

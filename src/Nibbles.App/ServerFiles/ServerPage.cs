@@ -15,7 +15,7 @@ namespace Nibbles.App.ServerFiles;
 /// lists, opens and logs in.</summary>
 internal sealed class ServerPage : ITab
 {
-    private readonly PanelView view = new();
+    private readonly PanelView view = new() { Focusable = true };
     private readonly PathCrumbs crumbs = new();
     private readonly ListBox list = new() { Background = Brushes.Transparent, Classes = { StyleClasses.Rows } };
     private readonly EmptyState note = new();
@@ -126,10 +126,24 @@ internal sealed class ServerPage : ITab
     /// crumbs keep the path asked for.</summary>
     public void ShowNote(string path, string words, string? link = null, Action? act = null)
     {
+        // The list holds the keys, or nothing does (a typed path's field has just gone): either way the view takes them.
+        bool focused = !crumbs.IsTyping && (view.IsKeyboardFocusWithin
+            || view.IsEffectivelyVisible && TopLevel.GetTopLevel(view)?.FocusManager?.GetFocusedElement() is null);
         SetFolder(path);
         list.Items.Clear();
         note.IsVisible = true;
         note.Say(words, link, act);
+        if (focused)
+        {
+            // The list held the keys and is empty now: the page's own view keeps them, so Backspace, Alt+Up and Ctrl+L still work.
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!crumbs.IsTyping)
+                {
+                    view.Focus();
+                }
+            });
+        }
     }
 
     /// <summary>Shows a notice over the listing with what can be done about it, or takes it away.</summary>
@@ -151,7 +165,7 @@ internal sealed class ServerPage : ITab
     private ListBoxItem Row(RemoteEntry entry, string line)
     {
         (Geometry glyph, IBrush tint) = entry.OpensAsFolder ? FileLook.Folder(false) : FileLook.File(entry.Name);
-        string? detail = entry.Kind == RemoteKind.Link ? (entry.LeadsToFolder ? "-> folder" : "-> file") : null;
+        string? detail = entry.Kind == RemoteKind.Link ? (entry.LeadsToFolder ? ServerFilesWords.LinkToFolder : ServerFilesWords.LinkToFile) : null;
         ListBoxItem item = new()
         {
             Content = ListRow.Content(glyph, tint, entry.Name, detail, before: line),
@@ -186,8 +200,10 @@ internal sealed class ServerPage : ITab
             e.Handled = true;
             TypePath();
         }
-        else if (KeyWords.Gesture(Shortcuts.FolderUp).Matches(e))
+        else if (KeyWords.Gesture(Shortcuts.FolderUp).Matches(e)
+            || e is { Key: Key.Back, KeyModifiers: KeyModifiers.None } && ReferenceEquals(e.Source, view))
         {
+            // Backspace is the list's own where a row has the focus; here the view itself has it (no listing to hold it).
             e.Handled = true;
             UpRequested?.Invoke();
         }

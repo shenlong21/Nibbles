@@ -1,9 +1,12 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Nibbles.App.Connections;
 using Nibbles.App.ServerFiles;
 using Nibbles.App.Shell;
+using Nibbles.Core.Files;
 using Nibbles.Core.Remote;
 using Nibbles.Core.State;
 using Nibbles.Editor;
@@ -76,6 +79,9 @@ public sealed class ServerFilesTests
             server.AddLink("/home/user/www", "/var/www");
             server.AddFolder("/home/user/locked", 0x1C0, 0, 0);
             server.DenyRead("/home/user/locked");
+            // The names of the numbers, as the server's own files give them.
+            server.AddFile("/etc/passwd", "root:x:0:0:root:/root:/bin/bash\nuser:x:1000:1000:User:/home/user:/bin/bash\n");
+            server.AddFile("/etc/group", "root:x:0:\nstaff:x:50:user\nuser:x:1000:\n");
             prepare?.Invoke(server);
             Connection made = connection ?? new Connection(Guid.NewGuid(), "web", "example.test", 22, "user");
             return new Setup(Rig.Empty(), server, made);
@@ -215,8 +221,42 @@ public sealed class ServerFilesTests
             item.GetVisualDescendants().OfType<TextBlock>().Select(block => block.Text))));
         Assert.Contains("-rw-r--r--", text);
         Assert.Contains("drwxr-xr-x", text);
-        Assert.Contains("-> folder", text);
+        Assert.Contains(ServerFilesWords.LinkToFolder, text);
     });
+
+    [Fact]
+    public Task A_row_shows_the_owner_and_group_names_size_and_date_of_the_file() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open(server =>
+        {
+            server.AddFile("/home/user/staff.txt", "twelve bytes", uid: 1000, gid: 50);
+            server.AddFile("/home/user/numbers.txt", "x", uid: 4242, gid: 4343);
+        });
+        ServerPage page = await set.Explore();
+
+        string notes = RowText(set, page, "notes.txt");
+        string locked = RowText(set, page, "locked");
+        string staff = RowText(set, page, "staff.txt");
+        string numbers = RowText(set, page, "numbers.txt");
+
+        int size = System.Text.Encoding.UTF8.GetByteCount($"one\ntwo {Mark}\n");
+        RemoteEntry entry = page.Entries.First(found => found.Name == "notes.txt");
+        string date = RemoteListing.Modified(entry.Modified, DateTimeOffset.Now);
+        Assert.Matches(@"^[A-Z][a-z]{2} [ \d]\d \d\d:\d\d$", date);
+        Assert.Matches($@"^-rw-r--r--\s+user\s+user\s+{size} {System.Text.RegularExpressions.Regex.Escape(date)}$", notes);
+        Assert.Matches(@"^drwx------\s+root\s+root\s+0 [A-Z][a-z]{2} [ \d]\d \d\d:\d\d$", locked);
+        Assert.Matches(@"^-rw-r--r--\s+user\s+staff\s+12 ", staff);
+        // A number with no name in the files is shown as the number, as ls -n would.
+        Assert.Matches(@"^-rw-r--r--\s+4242\s+4343\s+1 ", numbers);
+        set.Rig.Shot("server-page-names");
+    });
+
+    /// <summary>The <c>ls</c> columns the page puts before a row's name.</summary>
+    private static string RowText(Setup set, ServerPage page, string name) => set.ListOf(page).Items.OfType<ListBoxItem>()
+        .First(item => (item.Tag as RemoteEntry)?.Name == name)
+        .GetVisualDescendants().OfType<TextBlock>().Select(block => block.Text ?? string.Empty)
+        .First(text => System.Text.RegularExpressions.Regex.IsMatch(text, @"^[-dl][-rwxsStT]{9}\s"))
+        .Trim();
 
     private static ListBox ListOf(Setup set, ServerPage page) => set.ListOf(page);
 
@@ -250,6 +290,52 @@ public sealed class ServerFilesTests
         await set.Rig.Press(PhysicalKey.Enter);
         await set.WaitForFolder(page, "/var/www");
         Assert.Equal("/var/www", page.Folder);
+    });
+
+    [Fact]
+    public Task A_click_on_the_crumbs_empty_end_takes_a_typed_path_and_Escape_gives_the_crumbs_back() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open();
+        ServerPage page = await set.Explore();
+        PathCrumbs crumbs = page.View.GetVisualDescendants().OfType<PathCrumbs>().First();
+        int crumbed = crumbs.GetVisualDescendants().OfType<Button>().Count();
+        Point end = crumbs.TranslatePoint(new Point(crumbs.Bounds.Width - 10, crumbs.Bounds.Height / 2), set.Rig.Window)!.Value;
+
+        set.Rig.Window.MouseDown(end, MouseButton.Left);
+        set.Rig.Window.MouseUp(end, MouseButton.Left);
+
+        await Headless.Until(() => crumbs.IsTyping, "the typed path's field to stand in the crumbs' place");
+        TextBox field = crumbs.GetVisualDescendants().OfType<TextBox>().First();
+        Assert.Equal("/home/user", field.Text);
+        field.Text = "/var/www";
+        await Headless.Until(() => field.IsFocused, "the field to have the keys");
+
+        await set.Rig.Press(PhysicalKey.Escape);
+
+        await Headless.Until(() => !crumbs.IsTyping, "the crumbs to come back");
+        Assert.Equal(crumbed, crumbs.GetVisualDescendants().OfType<Button>().Count());
+        Assert.Equal("/home/user", page.Folder);
+    });
+
+    [Theory]
+    [InlineData("~", "/home/user")]
+    [InlineData("~/docs", "/home/user/docs")]
+    [InlineData("docs", "/home/user/docs")]
+    [InlineData("../../var/www", "/var/www")]
+    public Task A_typed_home_or_relative_path_is_read_from_the_folder_shown(string typed, string listed) => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open();
+        ServerPage page = await set.Explore();
+        set.ListOf(page).ContainerFromIndex(0)!.Focus();
+        int listings = set.Server.Listings;
+        await set.Rig.Press(PhysicalKey.L, RawInputModifiers.Control);
+        TextBox field = page.View.GetVisualDescendants().OfType<TextBox>().First(box => box.IsEffectivelyVisible);
+        field.Text = typed;
+
+        await set.Rig.Press(PhysicalKey.Enter);
+
+        await Headless.Until(() => set.Server.Listings > listings && page.Folder == listed && (page.Entries.Any() || page.Said == ServerFilesWords.EmptyFolder), $"{listed} to be listed");
+        Assert.Equal(listed, page.Folder);
     });
 
     [Fact]
@@ -361,6 +447,30 @@ public sealed class ServerFilesTests
     });
 
     [Fact]
+    public Task After_a_denied_folder_the_keys_still_go_up_and_type_a_path_with_no_click() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open();
+        ServerPage page = await set.Explore();
+        PathCrumbs crumbs = page.View.GetVisualDescendants().OfType<PathCrumbs>().First();
+
+        // Backspace, Alt+Up and Ctrl+L, each pressed where the page has just said it cannot read a folder.
+        await set.Enter(page, "locked");
+        await Headless.Until(() => page.Said is not null && page.View.IsKeyboardFocusWithin, "the page to say why and keep the keys");
+        await set.Rig.Press(PhysicalKey.Backspace);
+        await set.WaitForFolder(page, "/home/user");
+
+        await set.Enter(page, "locked");
+        await Headless.Until(() => page.Said is not null && page.View.IsKeyboardFocusWithin, "the page to say why and keep the keys");
+        await set.Rig.Press(PhysicalKey.ArrowUp, RawInputModifiers.Alt);
+        await set.WaitForFolder(page, "/home/user");
+
+        await set.Enter(page, "locked");
+        await Headless.Until(() => page.Said is not null && page.View.IsKeyboardFocusWithin, "the page to say why and keep the keys");
+        await set.Rig.Press(PhysicalKey.L, RawInputModifiers.Control);
+        await Headless.Until(() => crumbs.IsTyping, "the typed path's field");
+    });
+
+    [Fact]
     public Task A_missing_path_says_so() => Headless.Run(async () =>
     {
         using Setup set = Setup.Open();
@@ -374,6 +484,13 @@ public sealed class ServerFilesTests
         await Headless.Until(() => page.Said is not null, "the page to say why");
         Assert.Contains("No such file", page.Said);
         Assert.Equal("/nowhere/at/all", page.Folder);
+
+        // The field has gone with the typed path: the page still has the keys, so Alt+Up and Ctrl+L work with no click.
+        await Headless.Until(() => page.View.IsKeyboardFocusWithin, "the page to keep the keys");
+        await set.Rig.Press(PhysicalKey.ArrowUp, RawInputModifiers.Alt);
+        await Headless.Until(() => page.Folder == "/nowhere/at", "the folder above");
+        await set.Rig.Press(PhysicalKey.L, RawInputModifiers.Control);
+        await Headless.Until(() => page.View.GetVisualDescendants().OfType<PathCrumbs>().First().IsTyping, "the typed path's field");
     });
 
     // ---- R6 to R8: a file ----
@@ -394,6 +511,42 @@ public sealed class ServerFilesTests
         Assert.Same(tab, set.Rig.Window.FrontTab);
         Assert.False(string.IsNullOrEmpty(tab.LanguageName));
         set.Rig.Shot("remote-file");
+    });
+
+    [Fact]
+    public Task The_path_bar_folds_away_for_a_page_and_shows_a_remote_files_path_with_nothing_in_the_status_bar() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open();
+        MainWindow window = set.Rig.Window;
+        Control row = window.FindControl<Control>("PathRow")!;
+        PathCrumbs bar = window.FindControl<PathCrumbs>("Breadcrumbs")!;
+        ServerPage page = await set.Explore();
+
+        // A page has its own crumbs, so the window's bar is not an empty band over them.
+        Assert.False(row.IsVisible, "The window's path bar stands empty over the page's own crumbs.");
+        Assert.True(string.IsNullOrEmpty(window.StatusBarSaid()), $"The status bar says '{window.StatusBarSaid()}' of a page.");
+        await set.Enter(page, "docs");
+        await set.WaitForFolder(page, "/home/user/docs");
+        Assert.True(string.IsNullOrEmpty(window.StatusBarSaid()), $"The status bar says '{window.StatusBarSaid()}' after the page went on.");
+
+        await set.Rig.Press(PhysicalKey.Backspace);
+        await set.WaitForFolder(page, "/home/user");
+        await set.Open(page, "notes.txt");
+
+        Assert.True(row.IsVisible);
+        Assert.Equal(["/", "home", "user", "notes.txt"], bar.GetVisualDescendants().OfType<Button>().Select(button => (string)button.Content!));
+        Assert.True(string.IsNullOrEmpty(window.StatusBarSaid()), $"The status bar says '{window.StatusBarSaid()}' of a remote file.");
+
+        window.ShowTab(page);
+        await Headless.Until(() => !row.IsVisible, "the bar to fold away again");
+
+        // A local file's bar is its own again.
+        string local = set.Rig.PathOf("local.txt");
+        File.WriteAllText(local, "x\n");
+        window.OpenFile(local);
+        await Headless.Until(() => window.FrontTab is EditorTab { IsRemote: false }, "the local file");
+        Assert.True(row.IsVisible);
+        Assert.Contains("local.txt", bar.GetVisualDescendants().OfType<Button>().Select(button => (string)button.Content!));
     });
 
     [Fact]
@@ -521,6 +674,7 @@ public sealed class ServerFilesTests
     [Fact]
     public Task Nothing_remote_is_written_to_disk() => Headless.Run(async () =>
     {
+        DateTime start = DateTime.UtcNow.AddSeconds(-1);
         using Setup set = Setup.Open();
         ServerPage page = await set.Explore();
         EditorTab tab = await set.Open(page, "notes.txt");
@@ -531,15 +685,24 @@ public sealed class ServerFilesTests
         await Headless.Pass(TimeSpan.FromMilliseconds(300));
         await set.Rig.Reopen(keepSession: true);
 
+        // The settings folder, the test's own, and what the temp folder was given since the start (a file nobody here made is
+        // not read past the marker, which only this test's file holds).
         List<string> found = [];
-        foreach (string root in new[] { DataFolder.Root, set.Rig.PathOf(string.Empty) }.Where(Directory.Exists))
+        EnumerationOptions all = new() { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
+        foreach (string root in new[] { DataFolder.Root, set.Rig.PathOf(string.Empty), Path.GetTempPath() }.Where(Directory.Exists))
         {
-            foreach (string file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+            bool temp = Paths.Same(root, Path.GetTempPath());
+            foreach (string file in Directory.EnumerateFiles(root, "*", all))
             {
                 try
                 {
+                    FileInfo info = new(file);
+                    if (temp && (info.LastWriteTimeUtc < start || info.Length > 4_000_000))
+                    {
+                        continue;
+                    }
                     string text = File.ReadAllText(file);
-                    if (text.Contains(Mark, StringComparison.Ordinal) || text.Contains("example.test", StringComparison.Ordinal) && text.Contains("sftp://", StringComparison.Ordinal))
+                    if (text.Contains(Mark, StringComparison.Ordinal) || !temp && text.Contains("example.test", StringComparison.Ordinal) && text.Contains("sftp://", StringComparison.Ordinal))
                     {
                         found.Add(file);
                     }
@@ -548,9 +711,13 @@ public sealed class ServerFilesTests
                 {
                     // A file in use is not one of ours.
                 }
+                catch (UnauthorizedAccessException)
+                {
+                    // Nor is one that may not be read.
+                }
             }
         }
-        Assert.True(found.Count == 0, "A remote file's contents or place reached the disk: " + string.Join(", ", found));
+        Assert.True(found.Count == 0, "A remote file's contents or place reached the disk: " + string.Join(", ", found.Distinct()));
     });
 
     [Fact]
@@ -559,9 +726,17 @@ public sealed class ServerFilesTests
         using Setup set = Setup.Open();
         ServerPage page = await set.Explore();
         await set.Open(page, "notes.txt");
+        int logins = set.Server.Attempts;
+        int sessions = set.Server.Made;
 
         await set.Rig.Reopen(keepSession: true);
+        await Headless.Pass(TimeSpan.FromMilliseconds(300));
 
+        // Nothing is reopened, so nothing logs in again: the new window holds no session, and the server saw no login.
+        Assert.Equal(0, set.Work.Sessions);
+        Assert.Equal(logins, set.Server.Attempts);
+        Assert.Equal(sessions, set.Server.Made);
+        Assert.Equal(1, set.Server.Authentications);
         Assert.Empty(set.Work.Pages);
         Assert.DoesNotContain(set.Rig.Window.OpenTabs, tab => tab is ServerPage || tab is EditorTab { IsRemote: true });
         Assert.Empty(set.Rig.Window.ServerWork.Pages);
@@ -639,13 +814,29 @@ public sealed class ServerFilesTests
     {
         using Setup set = Setup.Open();
         ServerPage page = await set.Explore();
+        EditorTab tab = await set.Open(page, "notes.txt");
+        await set.Type(tab, "mine ");
 
         set.Server.Drop();
         await Headless.Until(() => set.Status.Text?.StartsWith("Disconnected", StringComparison.Ordinal) == true, "the status bar to say so");
-        await Headless.Pass(TimeSpan.FromMilliseconds(500));
 
-        Assert.Equal(1, set.Server.Attempts);
+        // Listing and saving after the drop are refused and say so: neither logs in again.
+        set.Rig.Window.ShowTab(page);
+        await Headless.Until(() => set.Rig.Window.FrontTab == page, "the page to come to the front");
+        await set.Rig.Press(PhysicalKey.F5);
+        await Headless.Until(() => page.Said is not null, "the page to say it is disconnected");
         set.Rig.Shot("server-page-disconnected");
+        set.Rig.Window.ShowTab(tab);
+        await Headless.Until(() => set.Rig.Window.FrontTab == tab, "the file to come to the front");
+        tab.Editor.Focus();
+        await set.Rig.Press(PhysicalKey.S, RawInputModifiers.Control);
+        await Headless.Until(() => tab.Problem is not null, "the refused save to be said");
+        await Headless.Pass(TimeSpan.FromMilliseconds(300));
+
+        Assert.True(tab.Dirty);
+        Assert.StartsWith("one", set.Server.Text("/home/user/notes.txt"), StringComparison.Ordinal);
+        Assert.Equal(1, set.Server.Attempts);
+        Assert.Equal(1, set.Server.Authentications);
     });
 
     [Fact]
@@ -672,12 +863,15 @@ public sealed class ServerFilesTests
         using Setup set = Setup.Open();
 
         ServerPage page = await set.Explore();
+        set.Server.Drop();
+        await Headless.Until(() => set.Status.Text?.StartsWith("Disconnected", StringComparison.Ordinal) == true, "the status bar to say so");
         set.Work.Reconnect(set.Connection);
-        await Headless.Pass(TimeSpan.FromMilliseconds(300));
+        await Headless.Until(() => set.Server.Authentications == 2, "the reconnect to log in");
+        await Headless.Until(() => set.Status.Text == ServerFilesWords.Connected("user@example.test"), "the reconnect to finish");
 
         Assert.Single(set.Asked);
         Assert.Equal(HostKeyStatus.Known, set.Hosts.Check("example.test", 22, set.Server.HostKeyType, set.Server.HostKey).Status);
-        Assert.Contains(page.Folder, "/home/user");
+        Assert.Equal("/home/user", page.Folder);
     });
 
     [Fact]
@@ -765,7 +959,9 @@ public sealed class ServerFilesTests
             await set.Enter(page, "locked");
             await Headless.Until(() => page.Said is not null, "the page to say why");
             set.Rig.Shot($"server-page-denied-{name}");
-            set.Rig.Window.Commands.First(action => action.Name == ServerFilesWords.FolderUp).Run();
+            // Up by the key, with no click: the page keeps the keys after a folder it cannot read.
+            await Headless.Until(() => page.View.IsKeyboardFocusWithin, "the page to keep the keys");
+            await set.Rig.Press(PhysicalKey.ArrowUp, RawInputModifiers.Alt);
             await set.WaitForFolder(page, "/home/user");
 
             set.Server.Drop();
@@ -833,13 +1029,27 @@ public sealed class ServerFilesTests
         Assert.NotEmpty(set.Work.LeftBehind);
 
         set.Work.Reconnect(set.Connection);
+        await Headless.Until(() => set.Work.Choices(tab).Any(choice => choice.Label == ServerFilesWords.Restore), "Restore to be offered");
+        set.Rig.Window.ShowTab(tab);
+        await Headless.Until(() => set.Rig.Window.FrontTab == tab, "the file to come to the front");
 
-        await Headless.Until(() => set.Offered.Count > 0 || BannerOffers(page, ServerFilesWords.Restore) || tab.Problem?.Contains("backup", StringComparison.OrdinalIgnoreCase) == true, "Restore to be offered");
-        Assert.Contains(ServerFilesWords.Restore, set.Work.Choices(tab).Select(choice => choice.Label));
+        // Restore is pressed in the banner over the file, and the server's file is as it was before the save.
+        Button restore = await BannerButton(set, ServerFilesWords.Restore);
+        await set.Rig.Click(restore);
+
+        await Headless.Until(() => set.Server.Text("/home/user/theirs.conf") == "a\n" && tab.Editor.Text == "a\n", "the file to be put back and read again");
+        Assert.DoesNotContain(set.Server.Names("/home/user"), name => name.Contains(".nibbles-", StringComparison.Ordinal));
+        Assert.Empty(set.Work.LeftBehind);
     });
 
-    private static bool BannerOffers(ServerPage page, string label) =>
-        page.View.GetVisualDescendants().OfType<Button>().Any(button => Equals(button.Content, label));
+    /// <summary>The button of that name in the banner over the editor, once the window shows one.</summary>
+    private static async Task<Button> BannerButton(Setup set, string label)
+    {
+        Func<Button?> find = () => set.Rig.Window.GetVisualDescendants().OfType<Banner>().Where(banner => banner.IsEffectivelyVisible)
+            .SelectMany(banner => banner.GetVisualDescendants().OfType<Button>()).FirstOrDefault(button => Equals(button.Content, label));
+        await Headless.Until(() => find() is not null, $"the {label} button");
+        return find()!;
+    }
 
     [Fact]
     public Task A_read_back_that_differs_keeps_the_tab_dirty_and_says_so() => Headless.Run(async () =>

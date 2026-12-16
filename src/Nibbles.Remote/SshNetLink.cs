@@ -18,7 +18,9 @@ public sealed class SshNetLink(Connection connection) : IRemoteLink
     private const int CopyBuffer = 81920;
 
     private SftpClient? client;
-    private RemoteLogin? login;
+    /// <summary>What checks the host's key, for the login and for any later key exchange: the login without its secret, which
+    /// is not held past the connect (a Reconnect asks for the login again).</summary>
+    private RemoteLogin? hostCheck;
     private RemoteFailure? hostRefused;
     private bool? posixRename;
     private int dropped;
@@ -30,7 +32,7 @@ public sealed class SshNetLink(Connection connection) : IRemoteLink
 
     public async Task ConnectAsync(RemoteLogin login, CancellationToken cancel = default)
     {
-        this.login = login;
+        hostCheck = login with { Secret = null };
         try
         {
             // Everything SSH.NET does here is blocking, and may wait on the person's answer: on the thread pool, never the UI's.
@@ -293,19 +295,29 @@ public sealed class SshNetLink(Connection connection) : IRemoteLink
     private void Connect(RemoteLogin asked)
     {
         Connection who = asked.Connection;
-        ConnectionInfo info = new(who.Host, who.Port, who.User, Methods(asked));
+        ConnectionInfo info = new(who.Host, who.Port, who.User, Methods(asked, out Action forget));
         PreferKnownKeys(info, asked.KnownHosts.TypesFor(who.Host, who.Port));
         SftpClient made = new(info) { KeepAliveInterval = asked.KeepAlive };
         made.HostKeyReceived += OnHostKey;
         made.ErrorOccurred += OnError;
         client = made;
-        made.Connect();
+        try
+        {
+            made.Connect();
+        }
+        finally
+        {
+            // The login is over, done or not: the library keeps its methods for the connection's life, so what they held is let
+            // go. A reconnect makes a new link that asks again.
+            forget();
+        }
         Home = made.WorkingDirectory;
     }
 
-    private AuthenticationMethod[] Methods(RemoteLogin asked)
+    private AuthenticationMethod[] Methods(RemoteLogin asked, out Action forget)
     {
         Connection who = asked.Connection;
+        forget = () => { };
         if (who.KeyFile is { } keyPath)
         {
             return [new PrivateKeyAuthenticationMethod(who.User, OpenKey(asked, keyPath))];
@@ -320,7 +332,13 @@ public sealed class SshNetLink(Connection connection) : IRemoteLink
         Answers answers = new(asked, secret);
         KeyboardInteractiveAuthenticationMethod interactive = new(who.User);
         interactive.AuthenticationPrompt += answers.OnPrompt;
-        return [new CountedPassword(who.User, secret, answers), interactive];
+        Forgetting password = new(new CountedPassword(who.User, secret, answers));
+        forget = () =>
+        {
+            answers.Forget();
+            password.Forget();
+        };
+        return [password, interactive];
     }
 
     private static PrivateKeyFile OpenKey(RemoteLogin asked, string keyPath)
@@ -368,7 +386,7 @@ public sealed class SshNetLink(Connection connection) : IRemoteLink
 
     private void OnHostKey(object? sender, HostKeyEventArgs key)
     {
-        if (login is not { } asked)
+        if (hostCheck is not { } asked)
         {
             key.CanTrust = false;
             return;
@@ -431,23 +449,53 @@ public sealed class SshNetLink(Connection connection) : IRemoteLink
     };
 
     /// <summary>The saved secret, whether it has gone to a prompt yet, and the answers to a keyboard-interactive login.</summary>
-    private sealed class Answers(RemoteLogin asked, string secret)
+    private sealed class Answers
     {
+        private RemoteLogin? login;
+        private string? saved;
         private int taken;
+
+        public Answers(RemoteLogin asked, string secret)
+        {
+            login = asked;
+            saved = secret;
+        }
 
         public bool Take() => Interlocked.Exchange(ref taken, 1) == 0;
 
+        /// <summary>Lets go of the login and its secret once the login is over.</summary>
+        public void Forget()
+        {
+            login = null;
+            saved = null;
+        }
+
         public void OnPrompt(object? sender, AuthenticationPromptEventArgs prompts)
         {
+            RemoteLogin asked = login ?? throw new RemoteFailure(RemoteFailureKind.Refused, "The login is over.");
             foreach (AuthenticationPrompt prompt in prompts.Prompts)
             {
                 // The saved password goes only to a prompt for the password, and only the first time; anything else (a code)
                 // is the person's to answer.
-                prompt.Response = Ssh.IsPasswordPrompt(prompt.Request) && Take()
-                    ? secret
+                prompt.Response = Ssh.IsPasswordPrompt(prompt.Request) && Take() && saved is { } password
+                    ? password
                     : asked.Ask(prompt.Request).GetAwaiter().GetResult() ?? string.Empty;
             }
         }
+    }
+
+    /// <summary>Holds a login method only while the login lasts: the library keeps the method, and the password it was made
+    /// with, as long as the connection.</summary>
+    private sealed class Forgetting(AuthenticationMethod inner) : AuthenticationMethod(inner.Username)
+    {
+        private AuthenticationMethod? held = inner;
+
+        public override string Name { get; } = inner.Name;
+
+        public override AuthenticationResult Authenticate(Session session) =>
+            (held ?? throw new RemoteFailure(RemoteFailureKind.Refused, "The login is over.")).Authenticate(session);
+
+        public void Forget() => held = null;
     }
 
     /// <summary>The password method, which marks the secret as sent when it tries it, so keyboard-interactive does not send

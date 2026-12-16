@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Nibbles.Core.Files;
+using Nibbles.Core.Remote;
 
 namespace Nibbles.App.PathBar;
 
@@ -21,6 +22,10 @@ internal sealed class PathBarController(PathCrumbs bar, IPathBarHost host)
 {
     /// <summary>Shows the way to <paramref name="path"/>, or nothing.</summary>
     public void Show(string? path) => bar.Show(path is null ? [] : Steps(path));
+
+    /// <summary>Shows where a file is on a server, from its root: the server's own POSIX path (<see cref="RemotePath"/>, never
+    /// this computer's <c>Path</c>). A step lists nothing: the server's folders are the page's.</summary>
+    public void ShowRemote(string remotePath) => bar.Show(RemotePath.Parts(remotePath).Select(part => new Crumb(part.Name, _ => { })).ToList());
 
     private List<Crumb> Steps(string path)
     {

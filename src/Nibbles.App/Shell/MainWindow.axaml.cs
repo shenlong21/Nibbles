@@ -168,9 +168,9 @@ internal sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>What the status bar says of the tab in front: its way from the folder, an untitled file's name, or where a
-    /// server's page or file is.</summary>
-    private string Where(ITab? tab) => tab is EditorTab { IsUntitled: true } untitled ? untitled.Name : IsServer(tab) ? tab!.Path : Crumbs(tab?.Path);
+    /// <summary>What the status bar says of the tab in front: its way from the folder, or an untitled file's name. A server's
+    /// page or file says nothing here (its path is the page's crumbs and the path bar's), so it can never be stale.</summary>
+    private string Where(ITab? tab) => tab is EditorTab { IsUntitled: true } untitled ? untitled.Name : IsServer(tab) ? string.Empty : Crumbs(tab?.Path);
 
     /// <summary>A double click on the bar's empty room opens an untitled file, as a double click on a tab or its buttons
     /// does not.</summary>
@@ -252,7 +252,16 @@ internal sealed partial class MainWindow : Window
         {
             ShowWelcome();
         }
-        pathBar.Show(ShownPath);
+        // A page has its own crumbs, so the window's bar folds away; a remote file's path is shown as it is on the server.
+        PathRow.IsVisible = tabBar.Selected is not ServerPage;
+        if (server.RemotePathOf(tabBar.Selected) is { } remote)
+        {
+            pathBar.ShowRemote(remote);
+        }
+        else
+        {
+            pathBar.Show(ShownPath);
+        }
         if (tab is not null)
         {
             // A restored tab comes to the front without being used: it does not reorder the recent files.

@@ -29,16 +29,13 @@ internal sealed partial class MainWindow
     /// runs only a command that goes over the shell (<see cref="AppAction.OverShell"/>); the rest are the shell's.</summary>
     private bool HearAction(KeyEventArgs e, bool inShell)
     {
-        // Two commands may share a key (F5: Run Script, Refresh Folder): the first of them that can run now takes it, else the first.
-        AppAction? pressed = null;
-        foreach (AppAction action in actions.All.Where(action => (!inShell || action.OverShell) && action.Matches(e)))
+        // Commands may share a key only where each says so (SharesKeys; F5: Run Script, Refresh Folder): the first of those
+        // that can run now takes it, else the first. A command that does not say so has its key to itself, whatever else matches.
+        List<AppAction> matched = [.. actions.All.Where(action => (!inShell || action.OverShell) && action.Matches(e))];
+        AppAction? pressed = matched.FirstOrDefault();
+        if (pressed is { SharesKeys: true })
         {
-            pressed ??= action;
-            if (action.Can())
-            {
-                pressed = action;
-                break;
-            }
+            pressed = matched.Where(action => action.SharesKeys).FirstOrDefault(action => action.Can()) ?? pressed;
         }
         if (pressed is not null)
         {

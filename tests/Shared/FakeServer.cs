@@ -29,6 +29,10 @@ public sealed class FakeServer : IRemoteLinks
     private int? shortWrite;
     private TaskCompletionSource<bool>? held;
 
+    /// <summary>When every file was last modified: an hour before the server was made, in the viewer's own time as the real
+    /// link gives it, so a listing and its shots do not depend on the time of day or the date.</summary>
+    private readonly DateTimeOffset touched = Minute(DateTimeOffset.Now.AddHours(-1));
+
     public FakeServer()
     {
         AddFolder("/", 0x1ED, 0, 0);
@@ -355,9 +359,11 @@ public sealed class FakeServer : IRemoteLinks
 
     // ---- the tree ----
 
+    private static DateTimeOffset Minute(DateTimeOffset time) => time - TimeSpan.FromTicks(time.Ticks % TimeSpan.TicksPerMinute);
+
     private Node New(RemoteKind kind, int mode, uint uid, uint gid, byte[] bytes)
     {
-        Node node = new() { Inode = nextInode++, Kind = kind, Mode = mode, Uid = uid, Gid = gid, Bytes = bytes, Modified = new DateTimeOffset(2026, 12, 16, 10, 20, 0, TimeSpan.Zero) };
+        Node node = new() { Inode = nextInode++, Kind = kind, Mode = mode, Uid = uid, Gid = gid, Bytes = bytes, Modified = touched };
         node.Lengths.Add(bytes.Length);
         return node;
     }

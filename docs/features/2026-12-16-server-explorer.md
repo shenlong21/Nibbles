@@ -554,6 +554,9 @@ writes; unit tests in `tests/Nibbles.UnitTests/` as named)
   and the rule fails an exception that is no longer needed.
 
 **Risks**
+- A listing shows each time in the viewer's local time, as WinSCP does: SFTP gives the modified time as a count of seconds
+  and no server time zone. `ls` on the server would show the server's local time, so the two can differ by the zone's offset
+  (the six-month rule for the time of day or the year is the same, judged on the viewer's clock).
 - The window's many `Active`/`EditorTab` uses treat an editor as a local file. Each one the design names skips a remote
   tab; one missed would do local work on an `sftp://` key (on Linux such a string is a valid relative path).
   `Nothing_remote_is_written_to_disk` and the restore test catch the writes; a missed read shows only as a fault.
