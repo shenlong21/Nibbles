@@ -35,6 +35,60 @@ public sealed class TextFileTests : IDisposable
         Assert.Equal(bytes, File.ReadAllBytes(path));
     }
 
+    private static byte[] Marked(byte[] mark, string text, Encoding encoding) => [.. mark, .. encoding.GetBytes(text)];
+
+    private static readonly Encoding Utf32Le = new UTF32Encoding(false, true, true);
+
+    public static TheoryData<string, byte[], int> RoundTrips()
+    {
+        byte[] everyByte = [.. Enumerable.Range(0, 256).Select(i => (byte)i)];
+        // A UTF-8 sequence cut short, so the file is not UTF-8 and is read as Windows-1252.
+        byte[] badUtf8 = [.. "caf"u8, 0xE9, .. " au lait\r\n"u8];
+        return new TheoryData<string, byte[], int>
+        {
+            { "UTF-8", Encoding.UTF8.GetBytes("a\nhéllo 漢\n"), 0 },
+            { "UTF-8 with a mark", Marked([0xEF, 0xBB, 0xBF], "a\r\nb\r\n", Encoding.UTF8), 0 },
+            { "UTF-16 LE", Marked([0xFF, 0xFE], "a\r\nb 漢\r\n", Encoding.Unicode), 0 },
+            { "UTF-16 BE", Marked([0xFE, 0xFF], "a\r\nb 漢\r\n", Encoding.BigEndianUnicode), 0 },
+            { "UTF-32 LE", Marked([0xFF, 0xFE, 0x00, 0x00], "a\nb 😀\n", Utf32Le), 0 },
+            { "Windows-1252, every byte", everyByte, 1252 },
+            { "LF", "a\nb\nc\n"u8.ToArray(), 0 },
+            { "CRLF", "a\r\nb\r\nc\r\n"u8.ToArray(), 0 },
+            { "CR", "a\rb\rc\r"u8.ToArray(), 0 },
+            { "mixed endings", "a\r\nb\nc\rd\r\n\ne"u8.ToArray(), 0 },
+            { "no final newline", "a\r\nb  "u8.ToArray(), 0 },
+            { "UTF-8 with a bad sequence", badUtf8, 0 },
+        };
+    }
+
+    [Theory]
+    [MemberData(nameof(RoundTrips))]
+    public void Read_then_Encode_gives_back_the_same_bytes(string what, byte[] bytes, int codePage)
+    {
+        Encoding? named = codePage == 0 ? null : TextFile.Encodings.Single(e => e.CodePage == codePage);
+
+        (Encoding encoding, string text) = TextFile.Read(bytes, named);
+
+        Assert.True(bytes.SequenceEqual(TextFile.Encode(text, encoding)), $"{what} did not come back byte for byte");
+    }
+
+    [Fact]
+    public void A_bad_UTF8_sequence_is_read_as_Windows_1252()
+    {
+        (Encoding encoding, string text) = TextFile.Read([.. "caf"u8, 0xE9]);
+
+        Assert.Equal("Windows-1252", TextFile.NameOf(encoding));
+        Assert.Equal("café", text);
+    }
+
+    [Fact]
+    public void Encode_throws_for_a_character_the_encoding_cannot_take_and_never_writes_a_question_mark()
+    {
+        Encoding western = TextFile.Encodings.Single(e => e.CodePage == 1252);
+
+        Assert.ThrowsAny<EncoderFallbackException>(() => TextFile.Encode("漢", western));
+    }
+
     [Fact]
     public void Utf16IsKept()
     {
