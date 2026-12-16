@@ -25,12 +25,13 @@ public static class ListRow
     public static double ContentStart(int level) =>
         (level * Sizes.TreeIndent) + Insets.TreeChevron.Left + Sizes.IconTiny + Insets.TreeChevron.Right + Insets.TreeIcon.Left;
 
-    /// <summary>What a row of a side window's list shows (the list has the rows class): an icon, a name, a detail set back
+    /// <summary>What a row of a side window's list shows (the list has the rows class): a lead text where the row's facts come
+    /// first (<paramref name="before"/>, in the code's typeface, muted, as <c>ls -la</c>'s columns), an icon, a name, a detail set back
     /// after it, at the end a mark (a status letter), and before the mark the row's buttons, which show under the pointer
     /// and on the chosen row. A detail that is code (<paramref name="detailIsCode"/>) is in the code's typeface, muted, cut at
     /// its end, set back a wide step, and the name before it is strong. It stands at <see cref="ContentStart"/> of its level.</summary>
     public static DockPanel Content(Geometry? glyph, IBrush? tint, string name, string? detail = null, int level = 0,
-        Control? mark = null, bool detailIsPath = false, bool detailIsCode = false, params Button[] actions)
+        Control? mark = null, bool detailIsPath = false, bool detailIsCode = false, string? before = null, params Button[] actions)
     {
         DockPanel row = new()
         {
@@ -50,6 +51,18 @@ public static class ListRow
             action.Classes.Add(StyleClasses.RowAction);
             DockPanel.SetDock(action, Dock.Right);
             row.Children.Add(action);
+        }
+        if (before is not null)
+        {
+            TextBlock lead = new()
+            {
+                Text = before,
+                Classes = { StyleClasses.Code, StyleClasses.Muted },
+                Margin = new Thickness(0, 0, Gaps.Normal, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                [DockPanel.DockProperty] = Dock.Left,
+            };
+            row.Children.Add(lead);
         }
         PathIcon icon = new() { Data = glyph!, Margin = new Thickness(0, 0, Gaps.Tight, 0) };
         if (tint is not null)
