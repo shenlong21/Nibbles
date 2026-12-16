@@ -81,6 +81,7 @@ The window does none of a feature's work. A feature that is only a view (`Welcom
 | `Terminals/` | `TerminalsController` | `ITerminalsHost` | the terminals of the bottom panel, running a script, a login's terminal |
 | `Problems/` | `ProblemsController` | `IProblemsHost` | the open files' problems (a `ProblemList` in Core), the Problems window (`ProblemsView`), the status bar's count |
 | `Connections/` | `ConnectionsController` | `IConnectionsHost` | saved servers, logging in, a password on the clipboard |
+| `ServerFiles/` | `ServerFilesController` | `IServerFilesHost` | a server's folders in a page (`ServerPage`) and its files as remote editor tabs, one SSH session a connection (`Nibbles.Remote`'s `SshNetLinks` over Core's `RemoteSessions`), the safe save, the status bar's session |
 | `FindInFiles/` | `SearchController` | `ISearchHost` | find in files |
 | `Results/` | `ResultsController` | `IResultsHost` | the Find window: kept searches and usages |
 | `Structure/` | `StructureController` | `IStructureHost` | the Structure window |

@@ -18,7 +18,7 @@ internal sealed partial class MainWindow : ISearchHost
 
     Window ISearchHost.Owner => this;
 
-    EditorTab? ISearchHost.Editor(string path) => tabBar.All.OfType<EditorTab>().FirstOrDefault(tab => Paths.Same(tab.Path, path));
+    EditorTab? ISearchHost.Editor(string path) => LocalEditors.FirstOrDefault(tab => Paths.Same(tab.Path, path));
 
     void ISearchHost.Say(string text) => StatusBar.Said = text;
 

@@ -18,6 +18,7 @@ public sealed class EmptyState : StackPanel
     };
 
     private readonly Button link = new() { Classes = { StyleClasses.Flat, StyleClasses.Link }, HorizontalAlignment = HorizontalAlignment.Center, IsVisible = false };
+    private readonly WorkingRing ring = new() { HorizontalAlignment = HorizontalAlignment.Center, IsVisible = false };
     private Action? offered;
 
     public EmptyState()
@@ -25,6 +26,7 @@ public sealed class EmptyState : StackPanel
         Spacing = Gaps.Tight;
         Margin = Insets.Group;
         VerticalAlignment = VerticalAlignment.Center;
+        Children.Add(ring);
         Children.Add(words);
         Children.Add(link);
         link.Click += (_, _) => offered?.Invoke();
@@ -33,9 +35,18 @@ public sealed class EmptyState : StackPanel
     /// <summary>Says <paramref name="text"/>, and offers <paramref name="action"/> under it, if there is one.</summary>
     public void Say(string text, string? linkText = null, Action? action = null)
     {
+        ring.IsVisible = false;
         words.Text = text;
         offered = action;
         link.Content = linkText;
         link.IsVisible = linkText is not null && action is not null;
+    }
+
+    /// <summary>Says <paramref name="text"/> ("Connecting…") with a <see cref="WorkingRing"/> turning over it, while
+    /// something is being worked on; <see cref="Say"/> takes the ring away.</summary>
+    public void Working(string text)
+    {
+        Say(text);
+        ring.IsVisible = true;
     }
 }

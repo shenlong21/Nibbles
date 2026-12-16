@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -102,6 +103,46 @@ public sealed class StatusBarTests
 
         await Headless.Until(() => Indent(rig).Text == "4 spaces", "the indentation");
         Assert.Equal("Indentation: click to change", ToolTip.GetTip(Indent(rig)));
+    });
+
+    [Fact]
+    public Task A_working_item_shows_a_ring_before_its_words_and_hides_with_none_left() => Headless.Run(async () =>
+    {
+        Nibbles.App.Themes.Load();
+        new Nibbles.App.Settings { Theme = "Passenger", Appearance = "Dark" }.ApplyTheme(Avalonia.Application.Current!);
+        StatusBar bar = new();
+        StatusItem item = bar.Add("Server session");
+        Avalonia.Controls.Window window = new() { Content = new DockPanel { Children = { bar } }, Width = 400, Height = 100 };
+        window.Show();
+        try
+        {
+            Assert.False(item.IsVisible);
+
+            item.Working = true;
+            item.Text = "Connecting to me@host…";
+            await Headless.Pass(TimeSpan.FromMilliseconds(50));
+            WorkingRing ring = item.GetVisualDescendants().OfType<WorkingRing>().Single();
+            TextBlock words = item.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == "Connecting to me@host…");
+            Assert.True(item.IsVisible);
+            Assert.True(ring.IsEffectivelyVisible);
+            Assert.True(ring.TranslatePoint(default, window)!.Value.X < words.TranslatePoint(default, window)!.Value.X);
+            Rig.Shot(window, "status-bar-working");
+
+            item.Working = false;
+            item.Text = "Connected to me@host";
+            await Headless.Pass(TimeSpan.FromMilliseconds(50));
+            Assert.False(ring.IsEffectivelyVisible);
+            Assert.True(item.IsVisible);
+
+            item.Text = null;
+            Assert.False(item.IsVisible);
+            item.Working = true;
+            Assert.True(item.IsVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
     });
 
     // The window names these two items, so that no test reads one by its place in the bar.

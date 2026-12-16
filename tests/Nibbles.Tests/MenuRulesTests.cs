@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Nibbles.App.Shell;
 using Nibbles.App.SourceControl;
 using Nibbles.Tests.Window;
+using Nibbles.Ui;
 using Xunit;
 
 namespace Nibbles.Tests;
@@ -44,12 +45,19 @@ public sealed class MenuRulesTests
     {
         using Rig rig = await Rig.Open("a.txt", "a\n");
         List<string> faults = [];
-        foreach (IGrouping<string, AppAction> same in rig.Window.Commands.Where(action => action.Keys is not null).GroupBy(action => action.Keys!))
+        // Keys are compared as the gestures they parse to, the extra keys (AlsoKeys) too, so two spellings of one gesture meet.
+        IEnumerable<(AppAction Action, string Gesture)> pressed = rig.Window.Commands
+            .Where(action => action.Heard)
+            .SelectMany(action => new[] { action.Keys, action.AlsoKeys }.OfType<string>().Select(keys => (action, Gesture: Gestures(keys))));
+        foreach (IGrouping<string, (AppAction Action, string Gesture)> same in pressed.GroupBy(each => each.Gesture))
         {
-            // A key may serve two commands that act in different places (the editor's and a popup's); the window's own may not.
-            if (same.Count(action => action.Heard) > 1)
+            // A key may serve two commands that act in different places (the editor's and a popup's: not heard by the window);
+            // the window's own may not. F5 runs a script, and lists a server's folder again: the commands that say so
+            // (SharesKeys) go to the one that can run.
+            List<AppAction> heard = [.. same.Select(each => each.Action).Distinct()];
+            if (heard.Count > 1 && !heard.All(action => action.SharesKeys))
             {
-                faults.Add($"{same.Key} runs {string.Join(" and ", same.Select(action => action.Name))}");
+                faults.Add($"{same.Key} runs {string.Join(" and ", heard.Select(action => action.Name))}");
             }
         }
         foreach (IGrouping<string, AppAction> same in rig.Window.Commands.GroupBy(action => action.Palette ?? action.Name).Where(group => group.Count() > 1))
@@ -58,6 +66,14 @@ public sealed class MenuRulesTests
         }
         Assert.True(faults.Count == 0, string.Join(Environment.NewLine, faults));
     });
+
+    /// <summary>Keys as what they press: the modifiers and key of each gesture, so "Ctrl+Add" and "Control+Add" are one.</summary>
+    private static string Gestures(string keys)
+    {
+        KeyChord chord = KeyWords.Chord(keys);
+        string first = $"{chord.First.KeyModifiers}+{chord.First.Key}";
+        return chord.Second is { } second ? $"{first} {second.KeyModifiers}+{second.Key}" : first;
+    }
 
     /// <summary>The names of the commands in a menu, its submenus' too.</summary>
     private static IEnumerable<string> Names(IEnumerable<object?> items)

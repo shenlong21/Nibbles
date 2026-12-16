@@ -9,5 +9,7 @@
     <PackageReference Include="xunit.runner.visualstudio" />
     <ProjectReference Include="../../src/Nibbles.Core/Nibbles.Core.csproj" />
     <Using Include="Nibbles.Core" />
+    <!-- The server in memory, shared with Nibbles.Tests. -->
+    <Compile Include="../Shared/FakeServer.cs" Link="Shared/FakeServer.cs" />
   </ItemGroup>
 </Project>

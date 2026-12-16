@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Security.Cryptography;
 using Avalonia.Input.Platform;
 using Avalonia.Threading;
+using Nibbles.App.ServerFiles;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Remote;
 using Nibbles.Core.State;
@@ -25,12 +26,13 @@ internal sealed class ConnectionsController
     /// <summary>Elsewhere: the secret put on the clipboard, by which it is known to be still there.</summary>
     private string? copiedText;
 
-    public ConnectionsController(IConnectionsHost host, ConnectionsPanel panel, TerminalsController terminals)
+    public ConnectionsController(IConnectionsHost host, ConnectionsPanel panel, TerminalsController terminals, ServerFilesController servers)
     {
         this.host = host;
         this.panel = panel;
         this.terminals = terminals;
         panel.ConnectRequested += Connect;
+        panel.ExploreRequested += servers.Explore;
         panel.EditRequested += Edit;
         panel.DeleteRequested += Delete;
         terminals.CopyRequested += CopySecret;

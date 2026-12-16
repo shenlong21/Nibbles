@@ -25,9 +25,9 @@ public sealed partial class EditorTab
     /// <summary>What is wrong with a JSON file's text, or null.</summary>
     public JsonProblem? JsonProblem => jsonProblem;
 
-    public bool IsJson => Languages.Of(file.Path)?.Json == true;
+    public bool IsJson => Languages.Of(Source)?.Json == true;
 
-    private bool AllowsComments => Languages.Of(file.Path)?.Comments == true;
+    private bool AllowsComments => Languages.Of(Source)?.Comments == true;
 
     /// <summary>Lays the JSON out afresh, as one step to undo; a text with something wrong is left alone.</summary>
     public void FormatJson()
@@ -66,7 +66,7 @@ public sealed partial class EditorTab
 
     private void StartStructure()
     {
-        sticky = new StickyLines(Editor, gutter, file.Path);
+        sticky = new StickyLines(Editor, gutter, Source);
         reshape.Tick += (_, _) => Reshape();
         Editor.Document.Changed += (_, _) =>
         {
@@ -200,7 +200,7 @@ public sealed partial class EditorTab
         // The text may have moved on while the server answered: what it said is read against the text as it is now.
         text = Editor.Document.Snapshot;
         List<string> lines = LinesOf(text);
-        IReadOnlyList<Fold> classified = Folds.Classify(Shape(lines), lines, symbols, comments, Languages.Of(file.Path));
+        IReadOnlyList<Fold> classified = Folds.Classify(Shape(lines), lines, symbols, comments, Languages.Of(Source));
         SetRegions(text, lines, classified);
         kindsFor = text;
     }

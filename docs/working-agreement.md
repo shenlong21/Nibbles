@@ -5,6 +5,9 @@ Standing rules from the owner. They hold in every session, whatever the task. (T
 
 ## Asking and deciding
 - **Ask when in doubt, with a recommendation** (one question, not a survey). Do not ask again what the owner has decided.
+- **The UI and UX as they are now are the standard** (the owner, 2026-12-16: "we are going to follow that same while
+  developing further"). A new feature looks and behaves as the existing parts do and is built from them (`docs/look.md`);
+  it brings no look of its own.
 - **Quality over breadth.** Finish and look at what exists before adding. Say plainly what was done and what was not checked.
 - Report in short plain words: what is done, what is not checked. End with a question only when a decision is the owner's.
 - Before building anything Passenger (https://github.com/Zaneris/passenger, MIT; the owner keeps a clone) has, read how it does

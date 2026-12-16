@@ -14,7 +14,7 @@ internal sealed partial class MainWindow : IRecentFilesHost
 
     string IRecentFilesHost.Folder => Folder;
 
-    string? IRecentFilesHost.FrontPath => Active is { IsUntitled: false } tab ? tab.Path : null;
+    string? IRecentFilesHost.FrontPath => ActiveLocal is { IsUntitled: false } tab ? tab.Path : null;
 
     void IRecentFilesHost.Open(string path) => OpenFile(path);
 

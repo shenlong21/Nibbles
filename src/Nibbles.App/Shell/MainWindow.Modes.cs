@@ -17,7 +17,11 @@ internal sealed partial class MainWindow : IModesHost
 
     void IModesHost.Say(string text) => StatusBar.Said = text;
 
-    void IModesHost.SaveAll() => tabBar.SaveAll();
+    void IModesHost.SaveAll()
+    {
+        tabBar.SaveAll();
+        server.SaveAll();
+    }
 
     void IModesHost.Close(EditorTab tab) => tabBar.Close(tab);
 

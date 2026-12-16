@@ -9,9 +9,9 @@ internal sealed partial class MainWindow : IProblemsHost
 {
     string IProblemsHost.Folder => Folder;
 
-    IEnumerable<EditorTab> IProblemsHost.OpenEditors => tabBar.All.OfType<EditorTab>();
+    IEnumerable<EditorTab> IProblemsHost.OpenEditors => LocalEditors;
 
-    EditorTab? IProblemsHost.Current => Active;
+    EditorTab? IProblemsHost.Current => ActiveLocal;
 
     void IProblemsHost.OpenAt(string path, int line, int column, int length) => JumpTo(path, line, column, length);
 

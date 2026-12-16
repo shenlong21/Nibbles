@@ -16,6 +16,7 @@ public sealed class StatusItem : Button
     private readonly string? keys;
     private TextBlock? words;
     private StackPanel? marks;
+    private WorkingRing? ring;
     private int marked;
 
     internal StatusItem(string? icon, string? keys = null)
@@ -51,6 +52,29 @@ public sealed class StatusItem : Button
         set => Tips.Set(this, value, keys);
     }
 
+    /// <summary>Whether something is being worked on: a <see cref="WorkingRing"/> turns before the words while true, and the
+    /// item shows even with no words.</summary>
+    public bool Working
+    {
+        get => ring?.IsVisible == true;
+        set
+        {
+            if (Working == value)
+            {
+                return;
+            }
+            Row();
+            if (ring is null)
+            {
+                ring = new WorkingRing { IsVisible = false };
+                StackPanel row = (StackPanel)Content!;
+                row.Children.Insert(row.Children.IndexOf(words!), ring);
+            }
+            ring.IsVisible = value;
+            Refresh();
+        }
+    }
+
     public string? Text
     {
         get => words is null ? Content as string : words.Text;
@@ -68,9 +92,12 @@ public sealed class StatusItem : Button
             }
             words!.Text = value;
             words.IsVisible = !string.IsNullOrEmpty(value);
-            IsVisible = words.IsVisible || marked > 0;
+            Refresh();
         }
     }
+
+    /// <summary>Shows the item while it has words, marks or a ring.</summary>
+    private void Refresh() => IsVisible = words!.IsVisible || marked > 0 || ring?.IsVisible == true;
 
     /// <summary>Shows <paramref name="marks"/>, each an icon in its brush with its count, before the words, in place of those
     /// shown before; none takes them away.</summary>
@@ -91,7 +118,7 @@ public sealed class StatusItem : Button
         }
         marked = marks.Count;
         this.marks.IsVisible = marked > 0;
-        IsVisible = marked > 0 || !string.IsNullOrEmpty(words!.Text);
+        Refresh();
     }
 
     /// <summary>The panel the words stand in, with the marks' panel first, made once an icon or marks need it.</summary>

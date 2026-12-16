@@ -11,7 +11,7 @@ internal sealed partial class MainWindow : IExplorerHost
 {
     Window IExplorerHost.Owner => this;
 
-    EditorTab? IExplorerHost.ActiveEditor => Active;
+    EditorTab? IExplorerHost.ActiveEditor => ActiveLocal;
 
     bool IExplorerHost.FollowsEditor
     {
@@ -27,7 +27,7 @@ internal sealed partial class MainWindow : IExplorerHost
 
     void IExplorerHost.ShowSettings(string page, Nibbles.Core.Preferences.Setting<Settings> row) => ShowSettings(page, row);
 
-    IEnumerable<ITab> IExplorerHost.OpenTabs => tabBar.All;
+    IEnumerable<ITab> IExplorerHost.OpenTabs => LocalTabs;
 
     void IExplorerHost.OpenFile(string path) => OpenFile(path);
 

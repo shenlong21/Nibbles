@@ -47,6 +47,9 @@ internal static class Shortcuts
     public const string FindUsages = "Shift+F12";
     public const string GoToSymbol = "Ctrl+Shift+O";
     public const string DiscardChange = "Ctrl+Alt+Z";
+    public const string RefreshFolder = "F5";
+    public const string FolderUp = ListKeys.UpKeys;
+    public const string TypePath = "Ctrl+L";
     public const string Back = "Alt+Left";
     public const string Forward = "Alt+Right";
     public const string RenameSymbol = "F2";

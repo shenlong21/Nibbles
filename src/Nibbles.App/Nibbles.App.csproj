@@ -35,6 +35,7 @@
     <ProjectReference Include="../Nibbles.Core/Nibbles.Core.csproj" />
     <ProjectReference Include="../Nibbles.Ui/Nibbles.Ui.csproj" />
     <ProjectReference Include="../Nibbles.Editor/Nibbles.Editor.csproj" />
+    <ProjectReference Include="../Nibbles.Remote/Nibbles.Remote.csproj" />
     <Using Include="Nibbles.Ui" />
     <Using Include="Nibbles.Core.Theming" />
     <ProjectReference Include="../Nibbles.Terminal/Nibbles.Terminal.csproj" />

@@ -118,6 +118,10 @@ place, so the look stays alike from one window to the next.
   supplied automatically and never put on a command line.
 - A Copy password button at the top right of that terminal. The clipboard is cleared after
   30 seconds and the password is kept out of clipboard history.
+- Explore Files (right-click a connection) opens a page in the editor area that lists the server's folders over SFTP.
+  A file opens in the editor as a remote tab and is saved back through the same session (a new file swapped over
+  the old one, read back, a backup before an in-place write). One login a server; nothing remote is written to this
+  computer or reopened at the next start.
 
 ## Distribution
 

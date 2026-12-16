@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Avalonia.Controls;
 using Nibbles.Editor;
+using Nibbles.App.ServerFiles;
 using Nibbles.App.SourceControl;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Files;
@@ -244,7 +245,8 @@ internal sealed class TabsController
     public bool CanLeave()
     {
         SaveAll();
-        if (Editors().FirstOrDefault(tab => tab.Dirty) is { } unsaved)
+        // A remote file is asked about by the one who holds it (ConfirmLeaveAsync), never saved here by the way.
+        if (Editors().FirstOrDefault(tab => tab.Dirty && !tab.IsRemote) is { } unsaved)
         {
             strip.SelectedItem = unsaved;
             return false;
@@ -276,10 +278,22 @@ internal sealed class TabsController
                 diff.Abandon();
                 Remove(diff);
                 return;
+            case ServerPage page:
+                Remove(page);
+                return;
             case not EditorTab:
                 return;
         }
         EditorTab tab = (EditorTab)closing!;
+        if (tab.IsRemote)
+        {
+            // A file on a server is written only when asked: a changed one asks first, and nothing of it is remembered here.
+            if (await host.Server.MayCloseAsync(tab))
+            {
+                Remove(tab);
+            }
+            return;
+        }
         if (tab.IsUntitled)
         {
             // Nothing in it, nothing to ask; anything in it is the person's to keep or let go.
@@ -332,10 +346,7 @@ internal sealed class TabsController
         bool shown = strip.SelectedItem == tab;
         tabs.Remove(tab);
         recent.Remove(tab);
-        if (tab is EditorTab left)
-        {
-            host.Closed(left);
-        }
+        Let(tab);
         if (shown && tabs.Count > 0)
         {
             strip.SelectedIndex = Math.Min(index, tabs.Count - 1);
@@ -352,13 +363,28 @@ internal sealed class TabsController
         foreach (ITab tab in tabs.ToList())
         {
             tabs.Remove(tab);
-            if (tab is EditorTab left)
-            {
-                host.Closed(left);
-            }
+            Let(tab);
         }
         closed.Clear();
         recent.Clear();
+    }
+
+    /// <summary>What watched a tab that left the bar lets it go: an editor's watchers, a remote file's and a page's hold on its
+    /// server.</summary>
+    private void Let(ITab tab)
+    {
+        switch (tab)
+        {
+            case EditorTab { IsRemote: true } remote:
+                host.Server.Closed(remote);
+                break;
+            case EditorTab local:
+                host.Closed(local);
+                break;
+            case ServerPage page:
+                host.Server.Closed(page);
+                break;
+        }
     }
 
     /// <summary>Brings forward the next tab (or the previous, with a negative step), round from the end to the start.</summary>
@@ -407,6 +433,13 @@ internal sealed class TabsController
     }
 
     private void ShowAll() => host.Drop(allTabs, "Open Tabs", "Search open tabs", [.. tabs.Select(tab => new Choice(
-        tab.Title, tab == strip.SelectedItem ? "shown" : tab is EditorTab { IsUntitled: true } ? "unsaved" : Path.GetFileName(Path.GetDirectoryName(tab.Path)) ?? string.Empty,
-        () => strip.SelectedItem = tab))]);
+        tab.Title, tab == strip.SelectedItem ? "shown" : Hint(tab), () => strip.SelectedItem = tab))]);
+
+    /// <summary>What a list of tabs says beside one: that it is unsaved, that it is on a server, or the folder it is in.</summary>
+    public static string Hint(ITab tab) => tab switch
+    {
+        EditorTab { IsUntitled: true } => "unsaved",
+        ServerPage or EditorTab { IsRemote: true } => "server",
+        _ => Path.GetFileName(Path.GetDirectoryName(tab.Path)) ?? string.Empty,
+    };
 }

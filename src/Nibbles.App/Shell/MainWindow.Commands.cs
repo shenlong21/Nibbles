@@ -1,4 +1,5 @@
 
+using Nibbles.App.ServerFiles;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Files;
 
@@ -43,8 +44,7 @@ internal sealed partial class MainWindow
         }
         else if (tabBar.Count > 1)
         {
-            commandBox.Switch([.. tabBar.Recent.Select(tab => new Choice(tab.Title,
-                tab is Nibbles.Editor.EditorTab { IsUntitled: true } ? "unsaved" : Path.GetFileName(Path.GetDirectoryName(tab.Path)) ?? string.Empty, () => tabBar.Show(tab)))], by);
+            commandBox.Switch([.. tabBar.Recent.Select(tab => new Choice(tab.Title, TabsController.Hint(tab), () => tabBar.Show(tab)))], by);
         }
     }
 
@@ -110,7 +110,8 @@ internal sealed partial class MainWindow
         {
             commands.Add(new("Terminal: Move to Editor Area", string.Empty, () => MoveToEditor(current)));
         }
-        commands.AddRange(connections.Saved().Select(server => new Choice($"Connect: {server.Name}", server.Address, () => connections.Connect(server))));
+        commands.AddRange(connections.Saved().Select(saved => new Choice($"Connect: {saved.Name}", saved.Address, () => connections.Connect(saved))));
+        commands.AddRange(connections.Saved().Select(saved => new Choice($"{ServerFilesWords.ExploreFiles}: {saved.Name}", saved.Address, () => server.Explore(saved))));
         commandBox.Open("Commands", "Type a command", commands, searchNote: false);
     }
 

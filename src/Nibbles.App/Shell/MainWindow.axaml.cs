@@ -16,6 +16,7 @@ using Nibbles.App.SourceControl;
 using Nibbles.App.Terminals;
 
 using Nibbles.App.Connections;
+using Nibbles.App.ServerFiles;
 
 using Nibbles.App.History;
 using Nibbles.App.Results;
@@ -69,7 +70,8 @@ internal sealed partial class MainWindow : Window
         pathBar = new PathBarController(Breadcrumbs, this);
         StartToolWindows();
         terminal = new TerminalsController(this, Terminals);
-        connections = new ConnectionsController(this, connectionsPanel, terminal);
+        server = new ServerFilesController(this);
+        connections = new ConnectionsController(this, connectionsPanel, terminal, server);
         search = new SearchController(this);
         results = new ResultsController(this, resultsView);
         history = new HistoryController(this, historyView, settings);
@@ -81,6 +83,8 @@ internal sealed partial class MainWindow : Window
         languageServers = new LanguageServersController(this, Notice);
         // A password does not outlive the window that put it on the clipboard.
         Closed += (_, _) => connections.ClearCopiedSecret();
+        // The sessions of the servers end with the window.
+        Closed += (_, _) => server.Shutdown();
         StartStatusBar();
         scm = new SourceControlController(this, gitPanel, BranchButton, BranchName, branchStatus, changesStatus, settings);
         problems = new ProblemsController(this, problemsView, problemsStatus);
@@ -154,14 +158,19 @@ internal sealed partial class MainWindow : Window
         {
             await tabBar.SaveUntitledAsync(tab);
         }
+        else if (tab.IsRemote)
+        {
+            await server.SaveAsync(tab);
+        }
         else
         {
             tab.Save();
         }
     }
 
-    /// <summary>What the status bar says of the tab in front: its way from the folder, or an untitled file's name.</summary>
-    private string Where(ITab? tab) => tab is EditorTab { IsUntitled: true } untitled ? untitled.Name : Crumbs(tab?.Path);
+    /// <summary>What the status bar says of the tab in front: its way from the folder, or an untitled file's name. A server's
+    /// page or file says nothing here (its path is the page's crumbs and the path bar's), so it can never be stale.</summary>
+    private string Where(ITab? tab) => tab is EditorTab { IsUntitled: true } untitled ? untitled.Name : IsServer(tab) ? string.Empty : Crumbs(tab?.Path);
 
     /// <summary>A double click on the bar's empty room opens an untitled file, as a double click on a tab or its buttons
     /// does not.</summary>
@@ -243,17 +252,31 @@ internal sealed partial class MainWindow : Window
         {
             ShowWelcome();
         }
-        pathBar.Show(ShownPath);
+        // A page has its own crumbs, so the window's bar folds away; a remote file's path is shown as it is on the server.
+        PathRow.IsVisible = tabBar.Selected is not ServerPage;
+        if (server.RemotePathOf(tabBar.Selected) is { } remote)
+        {
+            pathBar.ShowRemote(remote);
+        }
+        else
+        {
+            pathBar.Show(ShownPath);
+        }
         if (tab is not null)
         {
             // A restored tab comes to the front without being used: it does not reorder the recent files.
-            if (!restoring && !tab.IsUntitled)
+            if (!restoring && !tab.IsUntitled && !tab.IsRemote)
             {
                 recentFiles.Shown(tab.Path);
             }
             tab.Focus();
-            _ = scm.ReadMarksAsync(tab);
+            if (!tab.IsRemote)
+            {
+                _ = scm.ReadMarksAsync(tab);
+            }
         }
+        ShowServerStatus();
+        GreyArrows();
         ShowDocument();
         ShowCaret();
         modes.Show();
@@ -269,7 +292,8 @@ internal sealed partial class MainWindow : Window
     private void ShowDocument()
     {
         EditorTab? tab = Active;
-        navigation.Shown(tab);
+        // A file on a server is no place Back returns to.
+        navigation.Shown(tab is { IsRemote: false } ? tab : null);
         StatusBar.Said = Where(tabBar.Selected);
         // What the status bar says of the text is read from its start: a large file is not copied for it.
         string? text = tab?.Sample;
@@ -303,7 +327,11 @@ internal sealed partial class MainWindow : Window
     private void ShowProblem()
     {
         EditorTab? tab = Active;
-        if (tab?.Problem is not null)
+        if (tab is { IsRemote: true, Problem: not null })
+        {
+            ShowRemoteProblem(tab);
+        }
+        else if (tab?.Problem is not null)
         {
             Notice.Show(tab.Problem, BannerKind.Warning,
                 ("Reload from disk", () => OnReload(this, new RoutedEventArgs())),
@@ -404,9 +432,12 @@ internal sealed partial class MainWindow : Window
         }
     }
 
-    private void OpenFolderAt(string path)
+    private void OpenFolderAt(string path) => Passenger.Core.UnawaitedWork.Observe(OpenFolderAtAsync(path));
+
+    private async Task OpenFolderAtAsync(string path)
     {
-        if (!Directory.Exists(path) || !tabBar.CanLeave())
+        // A changed file on a server asks first; nothing changed asks nothing, and the folder is left at once.
+        if (!Directory.Exists(path) || !await server.ConfirmLeaveAsync() || !tabBar.CanLeave())
         {
             return;
         }
@@ -460,6 +491,21 @@ internal sealed partial class MainWindow : Window
             }
             else
             {
+                updates.StayedOpen();
+            }
+            return;
+        }
+        if (server.HasUnsaved)
+        {
+            // A file on a server is kept nowhere here: its edits are saved there, or let go, as the person says.
+            e.Cancel = true;
+            if (await server.ConfirmLeaveAsync())
+            {
+                Close();
+            }
+            else
+            {
+                closeAgreed = false;
                 updates.StayedOpen();
             }
             return;

@@ -19,11 +19,11 @@ internal sealed partial class MainWindow : ISourceControlHost
 
     EditorLook ISourceControlHost.Look => Look();
 
-    EditorTab? ISourceControlHost.ActiveEditor => Active;
+    EditorTab? ISourceControlHost.ActiveEditor => ActiveLocal;
 
-    IEnumerable<ITab> ISourceControlHost.OpenTabs => tabBar.All;
+    IEnumerable<ITab> ISourceControlHost.OpenTabs => LocalTabs;
 
-    bool ISourceControlHost.HasUnsavedEdits => tabBar.All.OfType<EditorTab>().Any(tab => tab.Dirty);
+    bool ISourceControlHost.HasUnsavedEdits => LocalEditors.Any(tab => tab.Dirty);
 
     void ISourceControlHost.Show(ITab tab) => tabBar.Show(tab);
 

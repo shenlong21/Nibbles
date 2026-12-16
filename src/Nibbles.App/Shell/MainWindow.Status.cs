@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Nibbles.App.Preferences;
+using Nibbles.App.ServerFiles;
 using Nibbles.Core.Files;
 using Nibbles.Core.Text;
 using Nibbles.Editor;
@@ -14,6 +15,7 @@ internal sealed partial class MainWindow
     private StatusItem branchStatus = null!;
     private StatusItem changesStatus = null!;
     private StatusItem problemsStatus = null!;
+    private StatusItem serverStatus = null!;
     private StatusItem modeStatus = null!;
     private StatusItem caretStatus = null!;
     private StatusItem eolStatus = null!;
@@ -29,6 +31,8 @@ internal sealed partial class MainWindow
         branchStatus = StatusBar.Add("Switch or create a branch", icon: IconKeys.Branch, click: () => scm.ShowBranches(), apart: true, goesWhole: true);
         changesStatus = StatusBar.Add("Show the changes", Shortcuts.Git, () => tools.Show(ToolWindowIds.Git), apart: true);
         problemsStatus = StatusBar.Add("Show the file's problems", Shortcuts.Problems, () => problems.ShowCurrent(), apart: true, name: "ProblemsStatus");
+        // The server of the page or the file in front; a click logs in again where the session is gone.
+        serverStatus = StatusBar.Add(ServerFilesWords.Reconnect, click: server.ReconnectFront, apart: true, name: "ServerStatus");
         modeStatus = StatusBar.Add("Editor mode: click to leave column selection and overwrite", click: () => modes.Leave());
         caretStatus = StatusBar.Add("Go to line", Shortcuts.GoToLine, ShowGoToLine);
         eolStatus = StatusBar.Add("Line endings: click to change", click: ChooseLineEnding);
@@ -139,7 +143,7 @@ internal sealed partial class MainWindow
             return;
         }
         MenuFlyout menu = new() { Placement = PlacementMode.TopEdgeAlignedRight };
-        menu.Items.Add(ListMenus.Sub("Reopen as", Encodings(tab, tab.ReopenAs)));
+        menu.Items.Add(ListMenus.Sub("Reopen as", Encodings(tab, tab.IsRemote ? encoding => server.Reopen(tab, encoding) : tab.ReopenAs)));
         menu.Items.Add(ListMenus.Sub("Save as", Encodings(tab, tab.SaveAs)));
         menu.ShowAt(encodingStatus);
     }

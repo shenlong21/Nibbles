@@ -46,6 +46,7 @@ SOFTWARE.
 | Avalonia.Fonts.Inter (the package; the font is below), Avalonia.Themes.Fluent, Avalonia.Desktop | MIT |
 | Markdig, Copyright (c) 2018-2019 Alexandre Mutel | BSD-2-Clause |
 | Velopack, Copyright (c) Velopack Ltd. | MIT |
+| SSH.NET, Copyright (c) Renci and the SSH.NET contributors, with the packages it brings: BouncyCastle.Cryptography (Copyright (c) 2000-2026 The Legion of the Bouncy Castle Inc.) and Microsoft.Extensions.Logging.Abstractions (Copyright (c) Microsoft Corporation) | MIT |
 
 ## Unicode Character Database and CLDR
 
