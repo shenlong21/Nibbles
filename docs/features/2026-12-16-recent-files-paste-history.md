@@ -15,6 +15,7 @@ The owner's words, as said, dated. Only ever added to.
   stays out.
 - A4 (2026-12-16) On the pictures for R9: "Yes, use my Passenger" (a scratch folder opened in the owner's Passenger and its
   two popups taken with `app_screenshot`, kept in `reference/`).
+- A5 (2026-12-16) On the review's F3 (the terminal's Copy is not remembered): "Yes, remember them".
 
 ## Requirement
 
@@ -46,6 +47,7 @@ pastes it and goes on the clipboard. The copies are not saved.
 - [x] R9 A window test for each popup, and pictures of both looked at beside Passenger's own two popups. (A1, A4) — evidence: RecentFilesTests and PasteHistoryTests (above); shots recent-files-passenger-dark and paste-history-passenger-light (main session, 2026-12-16) looked at beside Passenger's Recent Files (Ctrl+E) and Paste from History (Ctrl+Shift+Insert) taken from the owner's Passenger with `app_screenshot`: both on the same frame, the title over the field, the chosen row's wash and bar; Recent Files' rows the tinted file icon, the name and the folder at the right as Passenger's; Paste from History's rows in the code font. Differences seen and kept: Passenger's title row has "Show edited only" (Q3, later) and lists files outside the folder (Design's list); the placeholders' words differ ("A file's name", "Search copied texts" there). Passenger's pictures were not saved (its Paste from History showed the owner's own clipboard).
 - [x] R10 (A2) Each row of Recent Files and of Go to File shows the file's icon, from `Languages.Of`, as the Explorer's rows do. (A2; approved by the owner's answer, 2026-12-16) — evidence: RecentFilesTests.Rows_show_the_files_icon_here_and_in_Go_to_File (shot recent-files)
 - [ ] R11 (A3) Every copy the window makes (Copy Hash, Problems' Copy and any other), but the password copy, is remembered as R6's are. (A3; approved by the owner's answer, 2026-12-16) — unticked by the reviewer: the password copy is remembered after all, when Paste from History opens within its 30 s (`CopyHistory.Offered` takes the clipboard's text in as a foreign copy; see Review F1); the rule test only shows Connections does not call `CopyText`. Was evidence: ClipboardRulesTests.Only_CopyText_and_the_listed_files_put_text_on_the_clipboard, ClipboardRulesTests.A_password_copy_never_goes_through_the_windows_remembering_copy, PasteHistoryTests.Copy_path_and_relative_path_are_remembered (Copy Hash and Problems' Copy reach it through the same `CopyText`, which the rule test holds)
+- [ ] R12 (A5) A copy made in the terminal is remembered as R6's are. (A5; approved by the owner's answer, 2026-12-16)
 
 ## Questions
 
@@ -224,7 +226,80 @@ popups (A4) are taken by the main session, not a worker.
 
 ## Review
 
-(reviewer: verdict, each R item checked, rule tests run, findings)
+Reviewer, 2026-12-16, range `5d3f11a..26deda6` plus the uncommitted ledger in the working tree.
+
+**Verdict: fail** (one fault against the owner's words, A3; one gate that fails at HEAD). Both are small to mend.
+
+**Gates** (`-c Release`): build clean, no warnings. Unit 385/385. `Nibbles.Tests` 567/568 at HEAD: the one failure is
+`ProcessRulesTests.Every_ledger_has_a_status_asks_and_items_that_name_their_ask_and_their_evidence`, because the committed
+ledger wraps `— evidence:` onto a second line (R1–R8, R10, R11). The working tree's ledger, with each item joined onto
+one line, passes it (re-run with `ClipboardRulesTests`: 11/11), but it is not committed.
+
+**Each R item** (test read, shot looked at)
+- R1 pass: Ctrl+E, the menu item and the palette each open it; order and the front file left out asserted; a closed file
+  stays.
+- R2 pass: narrowing and "No recent files" asserted; shots recent-files-empty, -empty-passenger-dark/-light seen.
+- R3 pass: restart (new window from the saved session), gone file (now and after restart), 25 cap, rename, cut and paste,
+  folder rename, delete; each waits on a condition. Unit `RecentPathsTests`, `SessionTests` (older session seeds) present.
+- R4 pass. R5 pass (gone at once, after reopening, and from Go to File; the field keeps Delete with text after the caret;
+  `PopupKeysTests` holds the rule for any palette).
+- R6 pass for what it names (editor copy and cut, whole lines, Copy Path and Relative Path, a diff editor's copy, session
+  file holds no copy). `Nothing_is_written` reads `session.json` only; the "nothing anywhere" is by construction
+  (`CopyHistory` has no `Kept`).
+- R7 pass: `code` class and "+2 lines" asserted; foreign clipboard first, own not doubled, narrowing by the whole text;
+  shots paste-history, -empty, -passenger-dark/-light seen (code font, note on the right, empty words centred).
+- R8 pass: two carets, whole line above the caret line, on the clipboard and a later Ctrl+V pastes it as a line, greyed with
+  the reason in a read-only editor.
+- R9 open, as agreed: tests and shots exist; the comparison with Passenger's popups is the main session's.
+- R10 pass: glyph and tint asserted against `FileLook.File` on both lists; recent-files shot shows the icons.
+- R11 **unticked** (F1).
+
+**Findings, most serious first**
+- F1 (A3, fault) The password copy is remembered. `ConnectionsController.CopySecret` (src/Nibbles.App/Connections/ConnectionsController.cs:200, :204)
+  puts the password on the clipboard; if Paste from History opens within the 30 s, `PasteHistoryController.ShowAsync`
+  (src/Nibbles.App/PasteHistory/PasteHistoryController.cs:25) reads it and `CopyHistory.Offered`
+  (src/Nibbles.Core/Text/CopyHistory.cs:31) takes it in as another program's text: it is shown as a row, kept in memory
+  after the clipboard is cleared, and choosing it puts it back on the ordinary clipboard (Windows' clipboard history
+  included), undoing `PrivateClipboard`'s exclusion. The owner said "the password copy stays out". Needs a window test
+  (copy a password, open Paste from History, it is not offered) and the fix (e.g. the window tells the history the text
+  it must never take, or `Offered` skips the text Connections last copied).
+- F2 (gate) The committed ledger fails `ProcessRulesTests` (see Gates); commit the joined lines.
+- F3 (ask coverage, for the owner) A3 is "Yes, every window copy"; the terminal's Copy (src/Nibbles.Terminal/TerminalView.cs:862,
+  its copy button and selection copy) is a copy the window makes and is not remembered. The Design names it as a risk and
+  `passenger-decisions.md` §8 records it, but that was written before the owner's answer, and no R item says it is out.
+  Either an R item for it or the owner's word that it stays out. (The find fields' TextBox copies are a lesser case of the
+  same.)
+- F4 (rule test strength) `ClipboardRulesTests` allows the whole of `MainWindow.ContextMenus.cs` (tests/Nibbles.Tests/ClipboardRulesTests.cs:16):
+  a second `SetTextAsync` added there passes. Narrow it to the one `CopyText` method. The rule also scans only
+  `src/Nibbles.App`, so a copy added in `Nibbles.Ui` or `Nibbles.Editor` (outside `CodeEditors.Create`) would miss it.
+- F5 (design, judged as asked) `RecentFilesController.Moved` sets `carrying` and clears it by a posted job
+  (src/Nibbles.App/RecentFiles/RecentFilesController.cs:54-55). Not racy today: `ExplorerController.Move`
+  (src/Nibbles.App/Explorer/ExplorerController.cs:357-370) closes and reopens the tabs synchronously in the same dispatcher
+  turn, and `Tabs.SelectionChanged` calls `ShowActive` synchronously, so every `Shown` it causes lands before the job
+  runs. It is fragile: it depends on the Explorer's reopen staying synchronous (an awaited open would let a carried file
+  jump to the front), and it is a hidden time-based coupling. A scope the Explorer opens and closes around the move
+  (or the window suppressing `Shown` while it carries tabs) would say it outright. Not blocking.
+- F6 (tests) Copy Hash and Problems' Copy have no window test; they are held only by the rule test (both call `host.CopyText`,
+  checked by reading `HistoryController.cs:49` and `MainWindow.Problems.cs:30`). Acceptable given F4 is tightened; a one-line
+  window test for Problems' Copy would make R11's evidence direct.
+- F7 (minor) Both `Open` helpers wait a fixed 50 ms after the popup is found (tests/Nibbles.Tests/Window/RecentFilesTests.cs:57,
+  PasteHistoryTests.cs:42). `docs/engineering-rules.md` allows `Headless.Pass` only to let a frame draw; the assertions that
+  follow read rows, which a `Headless.Until` on the rows would wait for.
+
+**Builder's points, judged**
+- `IExplorerHost.Moved`/`Removed` moved from `MainWindow.Bookmarks.cs` to `MainWindow.Explorer.cs`: right; the Explorer's
+  host answers there and fans out to both controllers; order kept (bookmarks first).
+- `BookmarkTests.Row`/`ChooseRow` made internal and reused: fine; a shared Explorer test helper would be tidier but this
+  is not a near copy.
+
+**Rules checked in the diff**: no size, colour, key or class literal found (`Gaps.Tight`, `StyleClasses.Code`,
+`Shortcuts.RecentFiles`/`PasteFromHistory`, `FileLook.File`); two `AppAction`s on menu, palette and keys; feature folders
+`RecentFiles/` and `PasteHistory/` with controller, host interface and words; Core types take no Avalonia; path
+comparisons go through `Paths`; `Choice`/`Palette` and `ListKeys.Search` extended in place for every popup, not copied. No
+private names or paths in the diff.
+
+**Not checked**: Linux (WSL) run; the comparison with Passenger's own popups (R9, main session); a copy of a very large
+text (the Design's risk); two windows writing the session at once.
 
 ## Audit
 
