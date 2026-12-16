@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Fonts.Tables.Cmap;
 using Avalonia.Threading;
@@ -36,6 +37,11 @@ public sealed partial class TerminalView : Control
     public static readonly StyledProperty<CaretBlink> CursorBlinkProperty = AvaloniaProperty.Register<TerminalView, CaretBlink>(nameof(CursorBlink), CaretBlink.Default);
 
     public static readonly StyledProperty<double> CursorWidthProperty = AvaloniaProperty.Register<TerminalView, double>(nameof(CursorWidth), 2);
+
+    /// <summary>Raised, bubbling up to the window, when the terminal puts its selection on the clipboard, so the window can
+    /// remember the copy (the terminal does not take the App).</summary>
+    public static readonly RoutedEvent<TerminalCopiedEventArgs> CopiedEvent =
+        RoutedEvent.Register<TerminalView, TerminalCopiedEventArgs>("Copied", RoutingStrategies.Bubble);
 
     private const double Pad = 6;
 
@@ -860,6 +866,7 @@ public sealed partial class TerminalView : Control
         if (SelectedText is { Length: > 0 } text && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
         {
             await clipboard.SetTextAsync(text);
+            RaiseEvent(new TerminalCopiedEventArgs(this, text));
         }
     }
 
@@ -872,6 +879,15 @@ public sealed partial class TerminalView : Control
             session?.Paste(text);
         }
     }
+}
+
+/// <summary>What the terminal copied (<see cref="TerminalView.CopiedEvent"/>).</summary>
+public sealed class TerminalCopiedEventArgs : RoutedEventArgs
+{
+    internal TerminalCopiedEventArgs(object source, string text) : base(TerminalView.CopiedEvent, source) => Text = text;
+
+    /// <summary>The text put on the clipboard.</summary>
+    public string Text { get; }
 }
 
 /// <summary>A link on the terminal's lines, from its first cell to its last by line number (<see cref="TerminalScreen.LineAt"/>)

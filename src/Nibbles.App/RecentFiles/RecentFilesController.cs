@@ -1,4 +1,3 @@
-using Avalonia.Threading;
 using Nibbles.App.Shell;
 using Nibbles.Core.Files;
 using Nibbles.Core.State;
@@ -11,7 +10,7 @@ namespace Nibbles.App.RecentFiles;
 internal sealed class RecentFilesController(IRecentFilesHost host)
 {
     private readonly RecentPaths recent = new();
-    private bool carrying;
+    private int carrying;
 
     /// <summary>The files, newest first, as the session keeps them.</summary>
     public IReadOnlyList<string> Kept => recent.Kept;
@@ -40,19 +39,36 @@ internal sealed class RecentFilesController(IRecentFilesHost host)
     /// <summary>A file has come to the front.</summary>
     public void Shown(string path)
     {
-        // A move reopens the files it carried, one after another: they keep the places they had.
-        if (!carrying)
+        // The files a move reopens, one after another, keep the places they had.
+        if (carrying == 0)
         {
             recent.Opened(path, host.Folder);
         }
     }
 
     /// <summary>The Explorer moved or renamed a file or a folder: what was listed under it goes with it.</summary>
-    public void Moved(string from, string to)
+    public void Moved(string from, string to) => recent.Move(from, to);
+
+    /// <summary>The scope in which the Explorer reopens the editors of what it moved: the files brought to the front in it
+    /// are not brought to the front of the list. Ends when it is disposed.</summary>
+    public IDisposable Carrying()
     {
-        recent.Move(from, to);
-        carrying = true;
-        Dispatcher.UIThread.Post(() => carrying = false);
+        carrying++;
+        return new Carried(this);
+    }
+
+    private sealed class Carried(RecentFilesController owner) : IDisposable
+    {
+        private bool ended;
+
+        public void Dispose()
+        {
+            if (!ended)
+            {
+                ended = true;
+                owner.carrying--;
+            }
+        }
     }
 
     /// <summary>The Explorer deleted a file or a folder.</summary>

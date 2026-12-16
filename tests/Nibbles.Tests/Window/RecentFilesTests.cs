@@ -53,9 +53,12 @@ public sealed class RecentFilesTests
     private static async Task Open(Rig rig)
     {
         await rig.Press(PhysicalKey.E, Ctrl);
-        await Headless.Until(() => PopupTests.Open(rig) is { Title.Text: "Recent Files" }, "Recent Files to open");
-        await Headless.Pass(TimeSpan.FromMilliseconds(50));
+        await Headless.Until(() => PopupTests.Open(rig) is { Title.Text: "Recent Files" } && Drawn(rig, "No recent files"), "Recent Files to open with its rows");
     }
+
+    /// <summary>Whether the open popup shows its rows, or the words it says when it has none.</summary>
+    internal static bool Drawn(Rig rig, string empty) => Rows(rig).Count > 0
+        || PopupTests.Open(rig)!.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsEffectivelyVisible && text.Text == empty);
 
     private static async Task Close(Rig rig)
     {

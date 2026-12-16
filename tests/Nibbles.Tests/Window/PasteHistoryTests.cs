@@ -6,9 +6,11 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Nibbles.App;
 using Nibbles.App.Explorer;
+using Nibbles.App.Problems;
 using Nibbles.App.Shell;
 using Nibbles.Core.Text;
 using Nibbles.Editor;
+using Nibbles.Terminal;
 using Nibbles.Ui;
 using Passenger.Editor;
 using Passenger.Text;
@@ -38,8 +40,7 @@ public sealed class PasteHistoryTests
     private static async Task Open(Rig rig)
     {
         await rig.Press(PhysicalKey.Insert, CtrlShift);
-        await Headless.Until(() => PopupTests.Open(rig) is { Title.Text: "Paste from History" }, "Paste from History to open");
-        await Headless.Pass(TimeSpan.FromMilliseconds(50));
+        await Headless.Until(() => PopupTests.Open(rig) is { Title.Text: "Paste from History" } && RecentFilesTests.Drawn(rig, "Nothing copied yet"), "Paste from History to open with its rows");
     }
 
     private static async Task Close(Rig rig)
@@ -128,6 +129,56 @@ public sealed class PasteHistoryTests
 
         await Headless.Until(() => Copies(rig).Count == 1, "the diff's copy to be remembered");
         Assert.Equal([new Copied("one", false)], Copies(rig));
+    });
+
+    [Fact]
+    public Task A_terminals_copy_is_remembered() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        await rig.Press(PhysicalKey.Backquote, Ctrl);
+        await Headless.Until(() => rig.Find<TerminalView>() is { Bounds.Height: > 0, Session: not null }, "the terminal to show");
+        TerminalView view = rig.Find<TerminalView>()!;
+        view.Session!.Say("terminal-copy-text");
+        await Headless.Until(() => view.Session!.Screen.ScreenText().Contains("terminal-copy-text", StringComparison.Ordinal), "the text on the screen");
+        view.SelectAll();
+
+        await view.CopyAsync();
+
+        Assert.Contains(Copies(rig), copy => copy.Text.Contains("terminal-copy-text", StringComparison.Ordinal) && !copy.WholeLines);
+    });
+
+    [Fact]
+    public Task Problems_copy_is_remembered() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+
+        ((IProblemsHost)rig.Window).Copy("CS0000: a message");
+
+        Assert.Equal([new Copied("CS0000: a message", false)], Copies(rig));
+    });
+
+    [Fact]
+    public Task A_password_copy_is_never_remembered_nor_offered() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        // The owner's own clipboard is not touched by Windows' private put: the clipboard holds the text as it would after it.
+        await Copy(rig, 0, 3);
+        rig.Window.ConnectionWork.PutPrivately = _ => null;
+        rig.Window.ConnectionWork.Hold("hunter2-secret");
+        Assert.True(await ClipboardText.CopyAsync(rig.Window, "hunter2-secret"));
+        Assert.Equal("hunter2-secret", await ClipboardText.ReadAsync(rig.Window));
+
+        await Open(rig);
+
+        Assert.Equal(["one"], RecentFilesTests.Names(rig));
+        Assert.DoesNotContain(Copies(rig), copy => copy.Text.Contains("hunter2", StringComparison.Ordinal));
+        await Close(rig);
+
+        // Once it is cleared, the same text on the clipboard is any other program's.
+        rig.Window.ConnectionWork.ClearCopiedSecret();
+        Assert.True(await ClipboardText.CopyAsync(rig.Window, "hunter2-secret"));
+        await Open(rig);
+        Assert.Equal(["hunter2-secret", "one"], RecentFilesTests.Names(rig));
     });
 
     [Fact]

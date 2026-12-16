@@ -23,10 +23,11 @@ public sealed class CopyHistory() : MostRecent<Copied>(MostKept, new ByText())
     }
 
     /// <summary>The copies to offer: the clipboard's own text comes first where another program put it there (no copy holds
-    /// it), and is kept as a copy.</summary>
-    public IReadOnlyList<Copied> Offered(string? clipboard)
+    /// it), and is kept as a copy. A <paramref name="secret"/> (a password the window put there out of the history) is never
+    /// taken in.</summary>
+    public IReadOnlyList<Copied> Offered(string? clipboard, string? secret = null)
     {
-        if (!string.IsNullOrEmpty(clipboard) && !Items.Any(held => string.Equals(held.Text, clipboard, StringComparison.Ordinal)))
+        if (!string.IsNullOrEmpty(clipboard) && !string.Equals(clipboard, secret, StringComparison.Ordinal) && !Items.Any(held => string.Equals(held.Text, clipboard, StringComparison.Ordinal)))
         {
             Remember(clipboard, false);
         }

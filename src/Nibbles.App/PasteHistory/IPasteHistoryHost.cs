@@ -9,6 +9,9 @@ internal interface IPasteHistoryHost
     /// <summary>The editor tab in front, if one is.</summary>
     EditorTab? ActiveEditor { get; }
 
+    /// <summary>The password the window put on the clipboard (kept out of the history), null while there is none.</summary>
+    string? SecretOnClipboard { get; }
+
     /// <summary>The clipboard's text, null where it holds none.</summary>
     Task<string?> ReadClipboardAsync();
 

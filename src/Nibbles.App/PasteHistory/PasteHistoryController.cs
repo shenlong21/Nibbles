@@ -22,7 +22,7 @@ internal sealed class PasteHistoryController(IPasteHistoryHost host)
     {
         EditorTab? target = host.ActiveEditor;
         string? clipboard = await host.ReadClipboardAsync();
-        List<Choice> choices = [.. history.Offered(clipboard).Select(copy => Row(copy, target))];
+        List<Choice> choices = [.. history.Offered(clipboard, host.SecretOnClipboard).Select(copy => Row(copy, target))];
         host.Offer(PasteHistoryWords.Title, PasteHistoryWords.Placeholder, choices, PasteHistoryWords.Empty);
     }
 

@@ -46,8 +46,8 @@ pastes it and goes on the clipboard. The copies are not saved.
 
 - [x] R9 A window test for each popup, and pictures of both looked at beside Passenger's own two popups. (A1, A4) — evidence: RecentFilesTests and PasteHistoryTests (above); shots recent-files-passenger-dark and paste-history-passenger-light (main session, 2026-12-16) looked at beside Passenger's Recent Files (Ctrl+E) and Paste from History (Ctrl+Shift+Insert) taken from the owner's Passenger with `app_screenshot`: both on the same frame, the title over the field, the chosen row's wash and bar; Recent Files' rows the tinted file icon, the name and the folder at the right as Passenger's; Paste from History's rows in the code font. Differences seen and kept: Passenger's title row has "Show edited only" (Q3, later) and lists files outside the folder (Design's list); the placeholders' words differ ("A file's name", "Search copied texts" there). Passenger's pictures were not saved (its Paste from History showed the owner's own clipboard).
 - [x] R10 (A2) Each row of Recent Files and of Go to File shows the file's icon, from `Languages.Of`, as the Explorer's rows do. (A2; approved by the owner's answer, 2026-12-16) — evidence: RecentFilesTests.Rows_show_the_files_icon_here_and_in_Go_to_File (shot recent-files)
-- [ ] R11 (A3) Every copy the window makes (Copy Hash, Problems' Copy and any other), but the password copy, is remembered as R6's are. (A3; approved by the owner's answer, 2026-12-16) — unticked by the reviewer: the password copy is remembered after all, when Paste from History opens within its 30 s (`CopyHistory.Offered` takes the clipboard's text in as a foreign copy; see Review F1); the rule test only shows Connections does not call `CopyText`. Was evidence: ClipboardRulesTests.Only_CopyText_and_the_listed_files_put_text_on_the_clipboard, ClipboardRulesTests.A_password_copy_never_goes_through_the_windows_remembering_copy, PasteHistoryTests.Copy_path_and_relative_path_are_remembered (Copy Hash and Problems' Copy reach it through the same `CopyText`, which the rule test holds)
-- [ ] R12 (A5) A copy made in the terminal is remembered as R6's are. (A5; approved by the owner's answer, 2026-12-16)
+- [x] R11 (A3) Every copy the window makes (Copy Hash, Problems' Copy and any other), but the password copy, is remembered as R6's are. (A3; approved by the owner's answer, 2026-12-16) — evidence: PasteHistoryTests.A_password_copy_is_never_remembered_nor_offered, CopyHistoryTests.Offered_never_takes_in_the_secret_the_window_put_there, PasteHistoryTests.Problems_copy_is_remembered, PasteHistoryTests.Copy_path_and_relative_path_are_remembered, ClipboardRulesTests.Only_CopyText_and_the_listed_files_put_text_on_the_clipboard, ClipboardRulesTests.A_password_copy_never_goes_through_the_windows_remembering_copy
+- [x] R12 (A5) A copy made in the terminal is remembered as R6's are. (A5; approved by the owner's answer, 2026-12-16) — evidence: PasteHistoryTests.A_terminals_copy_is_remembered
 
 ## Questions
 
@@ -300,6 +300,22 @@ private names or paths in the diff.
 
 **Not checked**: Linux (WSL) run; the comparison with Passenger's own popups (R9, main session); a copy of a very large
 text (the Design's risk); two windows writing the session at once.
+
+**Fixes** (after the review)
+- F1: the window knows the password it put on the clipboard (`ConnectionsController.SecretOnClipboard`, set by the password
+  copy, cleared with it); `PasteHistoryController` passes it to `CopyHistory.Offered(clipboard, secret)`, which never takes
+  that text in. Held by `PasteHistoryTests.A_password_copy_is_never_remembered_nor_offered` (a seam,
+  `ConnectionsController.PutPrivately`, keeps the owner's clipboard out of it) and `CopyHistoryTests.Offered_never_takes_in_the_secret_the_window_put_there`.
+- F3 / R12 (A5): `TerminalView.CopiedEvent` (bubbling, raised after the terminal's copy) is heard by the window with one
+  handler and remembered; `PasteHistoryTests.A_terminals_copy_is_remembered`.
+- F4: `ClipboardRulesTests` allows `MainWindow.ContextMenus.cs` only inside the `CopyText` method, scans `Nibbles.App`,
+  `Nibbles.Ui`, `Nibbles.Editor` and `Nibbles.Terminal`, lists each exception with its reason (Connections' secret, About's
+  report, the terminal's event) and fails an exception that no longer writes.
+- F5: the posted `carrying` flag is gone. `IExplorerHost.Reopening()` is a scope the Explorer opens around reopening the
+  moved editors (`ExplorerController.Move`); `RecentFilesController.Carrying()` counts it, so `Shown` is skipped exactly
+  inside it. `Rename_in_explorer_keeps_its_place`, `Cut_and_paste_in_explorer_moves_it`, `Folder_rename_carries` stay green.
+- F6: `PasteHistoryTests.Problems_copy_is_remembered` (the Problems host's Copy; Copy Hash is held by the rule test).
+- F7: both `Open` helpers wait until the popup shows its rows or its empty words (`RecentFilesTests.Drawn`), not 50 ms.
 
 ## Audit
 

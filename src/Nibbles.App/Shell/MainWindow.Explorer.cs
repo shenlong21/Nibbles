@@ -50,6 +50,8 @@ internal sealed partial class MainWindow : IExplorerHost
         recentFiles.Moved(from, to);
     }
 
+    IDisposable IExplorerHost.Reopening() => recentFiles.Carrying();
+
     /// <summary>A file or folder was deleted: what the bookmarks and the recent files hold under it is dropped.</summary>
     void IExplorerHost.Removed(string path)
     {

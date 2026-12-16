@@ -79,6 +79,19 @@ public sealed class CopyHistoryTests
         Assert.Single(history.Offered(""));
     }
 
+    [Fact]
+    public void Offered_never_takes_in_the_secret_the_window_put_there()
+    {
+        CopyHistory history = new();
+        history.Remember("mine", false);
+
+        Assert.Equal(["mine"], history.Offered("hunter2", "hunter2").Select(copy => copy.Text));
+        Assert.Equal(["mine"], history.Items.Select(copy => copy.Text));
+        // Another text on the clipboard is still taken in, and a null secret withholds nothing.
+        Assert.Equal(["theirs", "mine"], history.Offered("theirs", "hunter2").Select(copy => copy.Text));
+        Assert.Equal(["hunter2", "theirs", "mine"], history.Offered("hunter2", null).Select(copy => copy.Text));
+    }
+
     [Theory]
     [InlineData("one", "one", 0)]
     [InlineData("one\ntwo", "one", 1)]
