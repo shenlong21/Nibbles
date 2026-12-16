@@ -1,0 +1,78 @@
+using Avalonia.Threading;
+using Nibbles.App.Shell;
+using Nibbles.Core.Files;
+using Nibbles.Core.State;
+
+namespace Nibbles.App.RecentFiles;
+
+/// <summary>The folder's recent files: the files brought to the front lately, open or closed, kept with the folder and
+/// carried when the Explorer moves or deletes one. The logic is Core's <see cref="RecentPaths"/>; this ties it to the window.
+/// What Go to File puts first is the same list, so the two agree.</summary>
+internal sealed class RecentFilesController(IRecentFilesHost host)
+{
+    private readonly RecentPaths recent = new();
+    private bool carrying;
+
+    /// <summary>The files, newest first, as the session keeps them.</summary>
+    public IReadOnlyList<string> Kept => recent.Kept;
+
+    /// <summary>The list itself, which a test reads.</summary>
+    public RecentPaths List => recent;
+
+    /// <summary>Takes up the open folder's recent files from the session, the last folder's left behind. A session written
+    /// before there were any seeds the list from its open tabs, the one in front first.</summary>
+    public void Load(FolderState? state)
+    {
+        recent.Clear();
+        if (state is null)
+        {
+            return;
+        }
+        IEnumerable<string> kept = state.Recent
+            ?? state.Active switch
+            {
+                { } active => [active, .. state.Tabs.Select(tab => tab.Path)],
+                null => [.. state.Tabs.Select(tab => tab.Path)],
+            };
+        recent.Restore(kept.Where(path => Paths.Within(path, host.Folder) && !Paths.Same(path, host.Folder)), File.Exists);
+    }
+
+    /// <summary>A file has come to the front.</summary>
+    public void Shown(string path)
+    {
+        // A move reopens the files it carried, one after another: they keep the places they had.
+        if (!carrying)
+        {
+            recent.Opened(path, host.Folder);
+        }
+    }
+
+    /// <summary>The Explorer moved or renamed a file or a folder: what was listed under it goes with it.</summary>
+    public void Moved(string from, string to)
+    {
+        recent.Move(from, to);
+        carrying = true;
+        Dispatcher.UIThread.Post(() => carrying = false);
+    }
+
+    /// <summary>The Explorer deleted a file or a folder.</summary>
+    public void Removed(string path) => recent.Drop(path);
+
+    /// <summary>The files to put first in Go to File, by their paths from the folder, the latest first.</summary>
+    public IEnumerable<string> Lately() =>
+        recent.Shown(host.FrontPath, File.Exists).Select(path => Path.GetRelativePath(host.Folder, path));
+
+    /// <summary>Drops the list: each file by its name with its folder beside it, narrowed by typing; Delete takes one off.</summary>
+    public void Show()
+    {
+        List<Choice> choices = [.. recent.Shown(host.FrontPath, File.Exists).Select(path => new Choice(
+            Path.GetFileName(path),
+            Path.GetDirectoryName(Path.GetRelativePath(host.Folder, path)) ?? string.Empty,
+            () => host.Open(path))
+        {
+            Remove = () => recent.Forget(path),
+            Icon = Nibbles.Ui.FileLook.File(path),
+        })];
+        host.Offer(RecentFilesWords.Title, RecentFilesWords.Placeholder, choices, RecentFilesWords.Empty);
+    }
+}

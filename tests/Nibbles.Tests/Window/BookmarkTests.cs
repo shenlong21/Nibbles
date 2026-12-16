@@ -752,11 +752,11 @@ public sealed class BookmarkTests
     private static MenuItem? MenuItemIn(Rig rig, string name) => rig.Window.GetVisualDescendants().OfType<MenuItem>()
         .FirstOrDefault(item => item.IsEffectivelyVisible && AutomationProperties.GetName(item) == name);
 
-    private static TreeViewItem? Row(Rig rig, string name) => rig.Window.GetVisualDescendants().OfType<TreeViewItem>()
+    internal static TreeViewItem? Row(Rig rig, string name) => rig.Window.GetVisualDescendants().OfType<TreeViewItem>()
         .FirstOrDefault(row => row.IsEffectivelyVisible && row.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault()?.Text == name);
 
     /// <summary>Chooses a row of the Explorer's tree without opening it, and gives the tree the keys.</summary>
-    private static async Task ChooseRow(Rig rig, string name)
+    internal static async Task ChooseRow(Rig rig, string name)
     {
         TreeView tree = rig.Find<TreeView>()!;
         // A refresh of the tree (the folder's watcher) clears and fills it again, so the row is chosen and focused again as often

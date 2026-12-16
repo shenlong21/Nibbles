@@ -114,8 +114,11 @@ internal sealed partial class MainWindow
         return menu;
     }
 
+    /// <summary>The one way the window puts text on the clipboard: what it puts there it remembers, for Paste from History.
+    /// A password goes by <see cref="Nibbles.Core.Remote.PrivateClipboard"/> instead, and is never remembered.</summary>
     private async void CopyText(string text)
     {
+        pasteHistory.Remember(text, wholeLines: false);
         if (Clipboard is { } clipboard)
         {
             await clipboard.SetTextAsync(text);

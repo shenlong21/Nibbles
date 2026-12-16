@@ -1,4 +1,3 @@
-using Avalonia.Input.Platform;
 using Nibbles.App.Docking;
 using Nibbles.App.Problems;
 using Nibbles.Editor;
@@ -28,7 +27,7 @@ internal sealed partial class MainWindow : IProblemsHost
         }
     }
 
-    void IProblemsHost.Copy(string text) => _ = Clipboard?.SetTextAsync(text);
+    void IProblemsHost.Copy(string text) => CopyText(text);
 
     void IProblemsHost.Say(string text) => StatusBar.Said = text;
 }
