@@ -2,6 +2,8 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Nibbles.App.Bookmarks;
+using Nibbles.App.PasteHistory;
+using Nibbles.App.RecentFiles;
 using Nibbles.App.Docking;
 using Nibbles.App.Terminals;
 using Nibbles.Editor.LanguageServers;
@@ -253,6 +255,8 @@ internal sealed partial class MainWindow
         // Files and the window.
         public AppAction GoToFile { get; } = new("Go to File…", Shortcuts.GoToFile, w.GoToFile) { OverShell = true };
 
+        public AppAction RecentFiles { get; } = new(RecentFilesWords.Title, Shortcuts.RecentFiles, w.recentFiles.Show) { OverShell = true };
+
         public AppAction FindInFiles { get; } = new("Find in Files", Shortcuts.FindInFiles, () => w.FindInFiles(replace: false)) { OverShell = true };
 
         public AppAction ReplaceInFiles { get; } = new("Replace in Files", Shortcuts.ReplaceInFiles, () => w.FindInFiles(replace: true)) { OverShell = true };
@@ -485,6 +489,12 @@ internal sealed partial class MainWindow
 
         public AppAction Paste { get; } = new("Paste", Shortcuts.Paste, () => w.Active?.Editor.TryExecute(EditorActions.Paste)) { Can = () => w.actions.Source, Heard = false };
 
+        public AppAction PasteFromHistory { get; } = new(PasteHistoryWords.Title, Shortcuts.PasteFromHistory, w.ShowPasteHistory)
+        {
+            Can = () => w.actions.Source && !w.Active!.Editor.IsReadOnly,
+            Why = PasteHistoryWords.NeedsEditableEditor,
+        };
+
         public AppAction SelectAll { get; } = new("Select All", Shortcuts.SelectAll, () => w.Active?.Editor.TryExecute(EditorActions.SelectAll)) { Can = () => w.actions.Source, Heard = false };
 
         public AppAction Find { get; } = new("Find", Shortcuts.Find, () => w.Active?.Find(replace: false, Nibbles.App.FindInFiles.FindInFilesPopup.Options)) { Can = () => w.actions.Source };
@@ -591,12 +601,12 @@ internal sealed partial class MainWindow
         public IReadOnlyList<AppAction> All => all ??=
         [
             RunScript, MarkdownPreview, FormatJson, Back, Forward, GoToSymbol, FindUsages, GoToDefinition, RenameSymbol, FormatDocument,
-            GoToFile, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewUntitled, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, CloseToLeft, ReopenClosed, CompareFiles,
+            GoToFile, RecentFiles, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewUntitled, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, CloseToLeft, ReopenClosed, CompareFiles,
             CopyPath, ShowInFileManager, TerminalHere,
             SidePanel, MaximisePanel, HideAllPanels, ResetLayout, Terminal, Problems, NewTerminal, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,
             Commit, CommitAndPush, Fetch, Pull, Push, StashAll, PopStash, DiscardChange, FileHistory, NewBranch, Branches,
             ToggleBookmark, NextBookmark, PreviousBookmark, ShowBookmarks, .. NumberedBookmarks,
-            Undo, Redo, Cut, Copy, Paste, SelectAll, Find, Replace, WordWrap, CommandPalette, NextTab, PreviousTab,
+            Undo, Redo, Cut, Copy, Paste, PasteFromHistory, SelectAll, Find, Replace, WordWrap, CommandPalette, NextTab, PreviousTab,
             QuickInfo, Complete, FoldAll, UnfoldAll, NewConnection,
             MoveLineUp, MoveLineDown, DuplicateLine, DeleteLine, JoinLines, ToggleCase, LineComment, BlockComment,
             NextOccurrence, AllOccurrences, CaretAbove, CaretBelow, ColumnMode, MatchBracket,

@@ -355,6 +355,7 @@ internal sealed class ExplorerController
             File.Move(from, to);
         }
         host.Moved(from, to);
+        using IDisposable reopening = host.Reopening();
         string? active = host.ActiveEditor?.Path;
         foreach (EditorTab tab in moved)
         {

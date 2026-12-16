@@ -42,6 +42,10 @@ internal interface IExplorerHost
     /// by its path can follow it.</summary>
     void Moved(string from, string to);
 
+    /// <summary>Begins the Explorer's reopening of the editors of what it moved, which ends when the scope is disposed: the files
+    /// it brings to the front there keep the places they had in what is kept by use.</summary>
+    IDisposable Reopening();
+
     /// <summary>A file or folder was deleted by the Explorer, so what is kept by its path lets it go.</summary>
     void Removed(string path);
 

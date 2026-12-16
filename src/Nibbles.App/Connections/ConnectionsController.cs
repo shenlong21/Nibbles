@@ -196,13 +196,13 @@ internal sealed class ConnectionsController
             string secret = await Secrets.RevealAsync(connection);
             if (OperatingSystem.IsWindows())
             {
-                // Kept out of Windows' clipboard history and its cloud.
-                copied = PrivateClipboard.Set(secret);
+                Hold(secret);
             }
             else if (host.Owner.Clipboard is { } clipboard)
             {
                 await clipboard.SetTextAsync(secret);
                 copiedText = secret;
+                SecretOnClipboard = secret;
             }
             else
             {
@@ -218,10 +218,25 @@ internal sealed class ConnectionsController
         }
     }
 
+    /// <summary>Puts the secret on Windows' clipboard, kept out of its history and its cloud, and notes it so Paste from
+    /// History never takes it in.</summary>
+    internal void Hold(string secret)
+    {
+        copied = PutPrivately(secret);
+        SecretOnClipboard = secret;
+    }
+
+    /// <summary>How a secret goes on Windows' clipboard; a test puts another here so the owner's clipboard is not touched.</summary>
+    internal Func<string, uint?> PutPrivately { get; set; } = secret => PrivateClipboard.Set(secret);
+
+    /// <summary>The password put on the clipboard and not yet cleared; never remembered by Paste from History.</summary>
+    public string? SecretOnClipboard { get; private set; }
+
     /// <summary>Takes the password off the clipboard if it is still there: a secret does not outlive its window.</summary>
     public void ClearCopiedSecret()
     {
         clearClipboard.Stop();
+        SecretOnClipboard = null;
         if (copiedText is { } text)
         {
             copiedText = null;

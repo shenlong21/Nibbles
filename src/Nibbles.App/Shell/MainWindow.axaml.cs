@@ -24,6 +24,8 @@ using Nibbles.App.FindInFiles;
 using Nibbles.App.Navigation;
 
 using Nibbles.App.Bookmarks;
+using Nibbles.App.PasteHistory;
+using Nibbles.App.RecentFiles;
 using Nibbles.App.Explorer;
 using Nibbles.App.Problems;
 using Nibbles.Core.Files;
@@ -74,6 +76,8 @@ internal sealed partial class MainWindow : Window
         structure = new StructureController(this, structureView);
         explorer = new ExplorerController(this, explorerView);
         bookmarks = new BookmarksController(this, bookmarksView);
+        recentFiles = new RecentFilesController(this);
+        pasteHistory = new PasteHistoryController(this);
         languageServers = new LanguageServersController(this, Notice);
         // A password does not outlive the window that put it on the clipboard.
         Closed += (_, _) => connections.ClearCopiedSecret();
@@ -82,6 +86,7 @@ internal sealed partial class MainWindow : Window
         problems = new ProblemsController(this, problemsView, problemsStatus);
         StartActions();
         StartCommands();
+        StartPasteHistory();
         StartMenu();
         StartMoving();
         StartContextMenus();
@@ -241,6 +246,11 @@ internal sealed partial class MainWindow : Window
         pathBar.Show(ShownPath);
         if (tab is not null)
         {
+            // A restored tab comes to the front without being used: it does not reorder the recent files.
+            if (!restoring && !tab.IsUntitled)
+            {
+                recentFiles.Shown(tab.Path);
+            }
             tab.Focus();
             _ = scm.ReadMarksAsync(tab);
         }
@@ -410,6 +420,7 @@ internal sealed partial class MainWindow : Window
         tabBar.Clear();
         OpenFolder(path);
         LoadBookmarks();
+        LoadRecentFiles();
         // The folder's tabs are read before anything shown writes its (empty) state over them.
         RestoreTabs();
         restoring = false;

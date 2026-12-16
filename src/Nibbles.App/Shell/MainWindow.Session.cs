@@ -74,8 +74,9 @@ internal sealed partial class MainWindow
         {
             tools.ShowSide(false);
         }
-        // The folder's bookmarks come back whether or not its tabs do.
+        // The folder's bookmarks and recent files come back whether or not its tabs do.
         LoadBookmarks();
+        LoadRecentFiles();
         if (tabs)
         {
             RestoreTabs();
@@ -125,7 +126,7 @@ internal sealed partial class MainWindow
             return;
         }
         List<OpenTab> open = [.. tabBar.All.OfType<EditorTab>().Where(tab => !tab.IsUntitled).Select(tab => new OpenTab(tab.Path, tab.Editor.CaretOffset, tab.Previewing, tab.Pinned))];
-        session.Remember(Folder, new FolderState(open, Active is { IsUntitled: false } ? Active.Path : null, bookmarks.Kept));
+        session.Remember(Folder, new FolderState(open, Active is { IsUntitled: false } ? Active.Path : null, bookmarks.Kept, recentFiles.Kept));
         bool normal = WindowState == WindowState.Normal;
         session.Layout = new WindowLayout(
             // A maximized window keeps the size it goes back to.

@@ -44,7 +44,7 @@ Many of these are already in the copied editor (`EditorActions`) and only need a
 | Fold all and unfold all | ✓ | |
 | Fold to a level (1–5), fold recursively, fold to definitions, fold doc comments | ✓ (11 Dec) | |
 | Paste as plain text, transpose, overwrite mode, split line, new line above or below, cut or delete to line end or start | ½ (plain paste, new line above and below, delete to line end and start; 11 Dec) | The rest: offer, S |
-| Paste from history (the last few copies) | ✗ | Yes, S–M |
+| Paste from history (the last few copies) | ✓ (16 Dec) | |
 | Extend and shrink selection (word, expression, block) | ✗ | Yes, M, from the language server's selection ranges, else brackets |
 | Live templates, surround with | ✗ | Maybe, M; servers' snippets cover some of it |
 | Next and previous usage of the symbol under the caret, highlighted | ✓ (11 Dec) | |
@@ -66,7 +66,7 @@ Many of these are already in the copied editor (`EditorActions`) and only need a
 | Go to Symbol in the file | ✓ (in the palette, decided) | |
 | Go to Symbol in the folder (workspace symbols) | ✗ | Already in "Later", M |
 | Search Everywhere: files, commands and symbols in one list | ✗ | Ask, M |
-| Recent Files, closed ones included | ½ (open tabs only) | Yes, S |
+| Recent Files, closed ones included | ✓ (16 Dec; not "Show edited only") | Recently Changed Files later |
 | Recent Locations, with the lines around each | ✗ | Yes, M |
 | Last and next edit location | ½ (last, 11 Dec) | Next: yes, S |
 | Bookmarks: toggle, numbered 0–9, next and previous, a window listing them | ✗ | Yes, S–M; being built (`features/2026-12-15-bookmarks.md`) |
@@ -217,7 +217,7 @@ Small, useful every day, and mostly offering what the editor or the language ser
 2. ~~Close to the left and close unpinned; Commit and Push; compare two files; Go to Line with a column.~~ Done 11 Dec.
 3. ~~Last edit location; next and previous usage; method up and down; find in selection; the word at the caret.~~ Done
    11 Dec.
-4. Bookmarks (being built, 15 Dec).
-5. Recent Files with closed files; paste from history.
+4. ~~Bookmarks.~~ Done 16 Dec.
+5. ~~Recent Files with closed files; paste from history.~~ Done 16 Dec.
 6. Terminal links (already in STATUS's backlog).
 7. Images and the three-layout preview for Markdown, SVG and HTML; CSV as a table.

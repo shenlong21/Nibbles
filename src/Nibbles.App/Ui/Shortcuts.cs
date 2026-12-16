@@ -36,6 +36,8 @@ internal static class Shortcuts
     public const string Preview = "Ctrl+Shift+V";
     public const string RunScript = "F5";
     public const string GoToFile = "Ctrl+P";
+    public const string RecentFiles = "Ctrl+E";
+    public const string PasteFromHistory = "Ctrl+Shift+Insert";
     public const string GoToLine = "Ctrl+G";
     public const string NextTab = "Ctrl+PageDown";
     public const string PreviousTab = "Ctrl+PageUp";

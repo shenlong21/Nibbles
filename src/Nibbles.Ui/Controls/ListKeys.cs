@@ -95,8 +95,10 @@ public static class ListKeys
     }
 
     /// <summary>Gives a search field the keys of the list under it, ahead of the field's own: Up, Down, Page Up and Page Down
-    /// move the list's choice (<see cref="Move"/>), and Enter runs <paramref name="enter"/> where one is given.</summary>
-    public static void Search(TextBox search, ListBox list, Action? enter = null) => search.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+    /// move the list's choice (<see cref="Move"/>), and Enter runs <paramref name="enter"/> where one is given. Delete runs
+    /// <paramref name="remove"/> where one is given, while the field has nothing after its caret and nothing selected; else it
+    /// stays the field's.</summary>
+    public static void Search(TextBox search, ListBox list, Action? enter = null, Action? remove = null) => search.AddHandler(InputElement.KeyDownEvent, (_, e) =>
     {
         if (e.KeyModifiers != KeyModifiers.None)
         {
@@ -104,6 +106,13 @@ public static class ListKeys
         }
         if (Move(list, e))
         {
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Delete && remove is not null && search.SelectionStart == search.SelectionEnd
+            && search.CaretIndex >= (search.Text?.Length ?? 0))
+        {
+            // Nothing after the caret and nothing selected: Delete would do nothing to the field, so it takes the row out.
+            remove();
             e.Handled = true;
         }
         else if (e.Key == Key.Enter && enter is not null)

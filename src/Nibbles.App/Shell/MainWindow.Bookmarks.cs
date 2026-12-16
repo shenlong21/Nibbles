@@ -27,10 +27,6 @@ internal sealed partial class MainWindow : IBookmarksHost
 
     void ITabsHost.Closed(EditorTab tab) => bookmarks.Unwatch(tab);
 
-    void IExplorerHost.Moved(string from, string to) => bookmarks.Moved(from, to);
-
-    void IExplorerHost.Removed(string path) => bookmarks.Removed(path);
-
     /// <summary>Takes up the open folder's bookmarks from the session, the last folder's left behind.</summary>
     private void LoadBookmarks() => bookmarks.Load(session.For(Folder)?.Bookmarks);
 }

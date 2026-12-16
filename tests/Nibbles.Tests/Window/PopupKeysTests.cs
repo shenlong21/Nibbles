@@ -148,6 +148,88 @@ public sealed class PopupKeysTests
         await Headless.Until(() => ServerListTests.Rows(rig) >= 2, $"the usages to be kept in the Find window (rows {ServerListTests.Rows(rig)})");
     });
 
+    /// <summary>A palette of three rows, the first two with a removal that is noted in <paramref name="removed"/>.</summary>
+    private static async Task<(Palette Box, TextBox Field, ListBox List)> Removable(Rig rig, List<string> removed, string? empty = null)
+    {
+        Palette box = new(PopupTests.Layer(rig));
+        Choice[] rows =
+        [
+            new("alpha.cs", "src", () => { }) { Remove = () => removed.Add("alpha"), Icon = FileLook.File("alpha.cs") },
+            new("beta.cs", "src", () => { }) { Remove = () => removed.Add("beta"), Icon = FileLook.File("beta.cs") },
+            new("gamma.cs", "src", () => { }),
+        ];
+        box.Open("Recent Files", "Search files", empty is null ? rows : [], searchNote: false, empty: empty);
+        TextBox field = box.GetVisualDescendants().OfType<TextBox>().First();
+        await Headless.Until(() => Focused(rig) == field, "the field to have the keys");
+        return (box, field, box.GetVisualDescendants().OfType<ListBox>().Single());
+    }
+
+    [Fact]
+    public Task Delete_takes_the_chosen_row_off_where_nothing_is_after_the_caret() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        List<string> removed = [];
+        (Palette box, _, ListBox list) = await Removable(rig, removed);
+
+        await rig.Press(PhysicalKey.Delete);
+
+        Assert.Equal(["alpha"], removed);
+        Assert.Equal(["beta.cs", "gamma.cs"], list.Items.Cast<Choice>().Select(choice => choice.Name));
+        Assert.Equal(0, list.SelectedIndex);
+        box.Close();
+    });
+
+    [Fact]
+    public Task Delete_edits_the_field_while_text_is_after_its_caret_or_selected() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        List<string> removed = [];
+        (Palette box, TextBox field, ListBox list) = await Removable(rig, removed);
+        await rig.Type("alp");
+        field.CaretIndex = 1;
+
+        await rig.Press(PhysicalKey.Delete);
+
+        Assert.Equal("ap", field.Text);
+        Assert.Empty(removed);
+
+        field.SelectAll();
+        await rig.Press(PhysicalKey.Delete);
+        Assert.Empty(removed);
+        Assert.Equal(3, list.ItemCount);
+        box.Close();
+    });
+
+    [Fact]
+    public Task Delete_on_a_row_with_no_removal_leaves_it() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        List<string> removed = [];
+        (Palette box, _, ListBox list) = await Removable(rig, removed);
+        list.SelectedIndex = 2;
+
+        await rig.Press(PhysicalKey.Delete);
+
+        Assert.Empty(removed);
+        Assert.Equal(3, list.ItemCount);
+        box.Close();
+    });
+
+    [Fact]
+    public Task A_box_with_nothing_says_why_and_an_icon_row_is_drawn() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        (Palette box, _, ListBox list) = await Removable(rig, [], empty: "No recent files");
+        Assert.Contains(box.GetVisualDescendants().OfType<TextBlock>(), words => words.Text == "No recent files" && words.IsEffectivelyVisible);
+        Assert.False(list.IsEffectivelyVisible);
+        box.Close();
+
+        (Palette full, _, ListBox rows) = await Removable(rig, []);
+        await Headless.Until(() => rows.GetVisualDescendants().OfType<PathIcon>().Count() >= 2, "the file icons");
+        rig.Shot("palette-icon-rows");
+        full.Close();
+    });
+
     [Fact]
     public Task Ctrl_Tab_still_steps_the_tab_switcher() => Headless.Run(async () =>
     {

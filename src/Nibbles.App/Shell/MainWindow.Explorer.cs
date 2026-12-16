@@ -43,6 +43,22 @@ internal sealed partial class MainWindow : IExplorerHost
 
     void IExplorerHost.Say(string text) => StatusBar.Said = text;
 
+    /// <summary>A file or folder was moved or renamed: what the bookmarks and the recent files hold under it goes with it.</summary>
+    void IExplorerHost.Moved(string from, string to)
+    {
+        bookmarks.Moved(from, to);
+        recentFiles.Moved(from, to);
+    }
+
+    IDisposable IExplorerHost.Reopening() => recentFiles.Carrying();
+
+    /// <summary>A file or folder was deleted: what the bookmarks and the recent files hold under it is dropped.</summary>
+    void IExplorerHost.Removed(string path)
+    {
+        bookmarks.Removed(path);
+        recentFiles.Removed(path);
+    }
+
     void IExplorerHost.CopyText(string text) => CopyText(text);
 
     void IExplorerHost.ShowInFileManager(string path) => ShowInFileManager(path);
