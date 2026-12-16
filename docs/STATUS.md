@@ -40,6 +40,15 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
   row off. Paste from History (Ctrl+Shift+Insert) offers the window's last 100 copies (editors, the terminal, Copy Path,
   Problems' Copy, Copy Hash), never saved and never the password Connections copies. Go to File's rows now have file
   icons too. Later: Recently Changed Files.
+- **Server Explorer** (for network admins): done ([ledger](features/2026-12-16-server-explorer.md)).
+  - Explore Files in a connection's menu opens a page that lists a server's folders as `ls -la` does, under a breadcrumb
+    you can click or type into.
+  - Files open in the editor and save back by swapping in a checked copy, or in place with a backup beside the file.
+    Each save is read back, and the file's bytes are kept.
+  - One SSH login per server, through SSH.NET, shared by the page and its files. Nothing retries or reconnects by
+    itself, and the status bar shows the connection.
+  - Nothing remote is written to the local disk or restored.
+  - Not yet run by hand against a real server, nor with a password login.
 - **Next:** the short list's items 6 and 7 (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
 
 ## Next, in order

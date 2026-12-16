@@ -1,6 +1,6 @@
 # Server Explorer
 
-status: building
+status: done
 branch: feature/server-explorer
 
 ## Asks
@@ -39,12 +39,12 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
 - [x] R1 (A1) — evidence: ServerFilesTests.A_connections_menu_has_Explore_Files_that_asks_for_its_page, Explore_files_opens_a_page_titled_with_the_connection_listing_home, Exploring_again_brings_its_page_to_the_front. A connection's right-click menu in the Connections window has "Explore Files", which opens a page in the editor
   area titled with the connection's name; the page lists the folder it starts in (Q6). Opening it again for the same
   connection brings its page to the front (Q7). (A1)
-- [ ] R2 (A1, A7) The page lists each entry as `ls -la` shows it: permissions, owner, group, size, modified, name, with hidden
+- [x] R2 (A1, A7) — evidence: ServerFilesTests.Rows_read_as_ls_la_folders_first_hidden_shown_links_with_targets, A_row_shows_the_owner_and_group_names_size_and_date_of_the_file (names from the server's passwd and group, a number where none); RemoteListingTests; UserNamesTests; RealServerTests.A_listing_and_stat_tell_files_folders_and_links_as_the_server_has_them; shot server-page-dark (main session: user and root names, sizes, today's time, www -> folder). The page lists each entry as `ls -la` shows it: permissions, owner, group, size, modified, name, with hidden
   files, folders first and then by name; a link shows `name -> folder` or `name -> file` (SSH.NET cannot read its
   target; amended by D4, owner, 2026-12-16); `..` is not a row (going up is R4). (A1, A7)
-- [ ] R3 (A1) The path is a breadcrumb over the list (`PathCrumbs`): a click on a part lists that folder; a click on the
+- [x] R3 (A1) — evidence: ServerFilesTests.A_crumb_lists_its_folder, Ctrl_L_and_the_empty_end_take_a_typed_path, A_click_on_the_crumbs_empty_end_takes_a_typed_path_and_Escape_gives_the_crumbs_back, A_typed_home_or_relative_path_is_read_from_the_folder_shown; PathCrumbsTests; RemotePathTests. The path is a breadcrumb over the list (`PathCrumbs`): a click on a part lists that folder; a click on the
   breadcrumb's empty end (or Ctrl+L) lets a path be typed, and Enter lists it. (A1)
-- [ ] R4 (A1) Double-click or Enter on a folder (or a link to one) lists it; Backspace or Alt+Up lists the folder above; a
+- [x] R4 (A1) — evidence: ServerFilesTests.Enter_and_double_click_list_a_folder_and_a_link_to_one, Backspace_and_Alt_Up_go_up, F5_and_the_refresh_button_list_again, F5_still_runs_a_script, Back_and_Forward_move_through_the_folders_seen, After_a_denied_folder_the_keys_still_go_up_and_type_a_path_with_no_click; TrailTests. Double-click or Enter on a folder (or a link to one) lists it; Backspace or Alt+Up lists the folder above; a
   refresh button and F5 list the folder again. Back and Forward (the window's own) move through the folders seen. (A1)
 - [x] R5 (A1) — evidence: ServerFilesTests.A_denied_folder_says_the_servers_words_and_keeps_the_path, A_missing_path_says_so. A folder that cannot be read, or a path that does not exist, shows an `EmptyState` saying so in the server's
   words ("Permission denied"); the breadcrumb keeps the path asked for. (A1)
@@ -82,7 +82,7 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
 
 ### Proof
 
-- [ ] R14 (A1, A2, A3) A window test for the page, the remote file and the status bar against a test server, and pictures of the page
+- [x] R14 (A1, A2, A3) — evidence: ServerFilesTests (every test above, against FakeServer); shots server-page, server-page-denied, server-page-disconnected, remote-file in light and dark, looked at by the fix worker and by the main session (server-page-dark, remote-file-light) beside reference/passenger-look.png: the crumbs row under the tab bar as Passenger's, rows at the Explorer's height with its chosen wash and bar, the file's tab and the status bar's items as a local file's, no empty band. A window test for the page, the remote file and the status bar against a test server, and pictures of the page
   (a listing, a refused folder, disconnected) looked at beside the Explorer and the reference. (A1, A2, A3)
 - [x] R16 (A6, A7) — evidence: SafeSaveTests (every case the Design names); ServerFilesTests.Saving_says_when_and_why_it_was_written_in_place, A_temporary_file_left_by_a_drop_is_removed_after_Reconnect; RealServerTests.A_save_swaps_a_new_inode_keeps_the_mode_and_leaves_the_text_whole, A_link_is_written_in_place_and_still_points_where_it_did, A_folder_made_read_only_writes_in_place_and_leaves_no_nibbles_file, A_second_hard_link_is_split_by_the_swap. A save writes a new file beside the real one (`.name.nibbles-<random>.tmp`, in the same folder), gives it the
   original's mode, checks its size, and swaps it over the original in one step (OpenSSH's `posix-rename`), so a drop
@@ -97,7 +97,7 @@ This is new scope: once approved, `REQUIREMENTS.md`'s Connections section gains 
   save in place, the original is copied to a backup (Q14), removed only once the read-back matches; a save that fails or
   drops names the backup, and after Reconnect the page offers to restore it. An in-place write never empties the file
   first: it writes over it, then sets its length. (A7, A8; approved by the owner, 2026-12-16: "approve r17")
-- [ ] R15 (A5) The page, its rows, its bar and its states are made only of the window's existing parts and tokens (`docs/look.md`:
+- [x] R15 (A5) — evidence: ServerFilesTests.The_path_bar_folds_away_for_a_page_and_shows_a_remote_files_path_with_nothing_in_the_status_bar; DesignRulesTests, KeyRulesTests, MenuRulesTests, LayeringTests, RemotePathRulesTests; the page is a PanelView of PathCrumbs, ToolButtons, rows of ListRow.Content and EmptyState; the shared parts were made in Nibbles.Ui first (group B). The page, its rows, its bar and its states are made only of the window's existing parts and tokens (`docs/look.md`:
   `PathCrumbs`, `rows` with `ListRow.Content`, `ToolButtons`, `EmptyState`, `WorkingRing`, `StatusBar.Add`, `Tips`), and
   the editor's tab, menus and keys as a local file's; a part that is missing is made in `src/Nibbles.Ui` first, for any
   view to use. (A5)
@@ -851,4 +851,46 @@ Q1–Q14 and D1–D5 are carried into the code as answered. One exception: R12's
 
 ## Audit
 
-(commits, what was checked, what was not)
+**Commits** (`feature/server-explorer`, from `main` at `103ea8e`):
+- The ledger, the asks, the answers and the design: `fd3d7de` to `06649db`, and `deb662e` (the git guard hook also watches
+  PowerShell).
+- The build:
+  - group A: Core and `Nibbles.Remote`, `69843f3`, `affed88` and three wip follow-ups;
+  - group B: Ui's shared parts, `cecf70c`;
+  - group C: the editor's remote tab, `ea47ac5`, and `e2f1847` (its window tests close in a `finally`, the lesson written);
+  - group D: the App, `922a610`;
+  - merged in `a231f9e`, `46ebc66`, `ff43a61` and `040d6fe`.
+- The review: `3153da1`. Its findings F1 to F10 fixed in `17a20de`.
+
+**Checked**
+- `dotnet test Nibbles.slnx -c Release` on `17a20de`, Windows: 515 unit tests and 635 window and rule tests passed. The
+  16 `RealServerTests` skipped on Windows, as meant.
+- The 16 `RealServerTests` against OpenSSH's own `sshd` in WSL Ubuntu-24.04: all passed. Run by the fix worker on
+  `17a20de`; the reviewer ran the 15 before it on a fresh clone.
+- What they prove against the real server:
+  - exactly one login for a page, ten listings, two files and a save;
+  - the swap keeps mode 2640;
+  - a link stays a link;
+  - a read-only folder writes in place and leaves no stray file;
+  - a file with a mark and CRLF comes back byte for byte but the edited line;
+  - an unknown key is asked once, and a changed key is refused;
+  - the link holds no secret once connected.
+- The shots, light and dark, looked at by the fix worker. The main session looked at `server-page-dark` and
+  `remote-file-light` beside `reference/passenger-look.png`, and at the first build's `server-page-light`,
+  `server-page-disconnected-dark` and `remote-file-dark`, which found F2 to F5.
+- The review: every ask covered; layering, `Paths`, `Languages`, tokens, key homes, one `AppAction` a command and no
+  `async void` all held.
+
+**Not checked**
+- Nibbles run by hand against a real server: the window has only met the in-memory `FakeServer`.
+- Password and keyboard-interactive logins against a real server: a user-run `sshd` cannot check passwords. This includes
+  the wrapper that forgets the password after the login (F10).
+- The window tests on Linux: the unit and real-server tests ran there, the window tests did not.
+- Another owner, a server without `posix-rename`, and a drop mid-save are proven on the fake only.
+- Hard links split by the swap, lost ACLs and extended attributes, and backups left when the window closes before
+  Reconnect: accepted risks, written under Risks.
+
+**Left, small, for later**
+- Escape in the typed path leaves the page without keyboard focus until a click.
+- The crumbs in a remote file's path bar do nothing when clicked; a local file's offer what is beside them.
+- Times show in the viewer's local time, where `ls` on the server shows the server's.
