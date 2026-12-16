@@ -61,7 +61,8 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
     5. More ways to connect (Q4): jump hosts, ssh-agent and Pageant, `~/.ssh/config`.
     6. Links in an SSH terminal: Ctrl+click a server path to open it through the Server Explorer (with the terminal
        links, `feature/terminal-links`, whose ledger waits for the owner's answers).
-    - Not yet tried: a login that asks more than the password (a one-time code); the window tests on Linux.
+    - Not yet tried: a login that asks more than the password (a one-time code). The window tests passed on Linux
+      (WSL, 2026-12-16, all 651, the real-server tests among them).
 - **Next:** the short list's items 6 and 7 (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
 
 ## Next, in order
