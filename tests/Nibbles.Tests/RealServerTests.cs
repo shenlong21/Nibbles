@@ -70,6 +70,7 @@ public sealed class SshdFixture : IDisposable
         string authorized = Path.Combine(Folder, "authorized_keys");
         File.Copy(KeyFile + ".pub", authorized);
         Port = FreePort();
+        Connection = new Connection(Guid.NewGuid(), "real", "127.0.0.1", Port, Environment.UserName, KeyFile);
         string config = Path.Combine(Folder, "sshd_config");
         File.WriteAllLines(config,
         [
@@ -114,7 +115,8 @@ public sealed class SshdFixture : IDisposable
     /// <summary>The host's public key as a known hosts line holds it after the name: type and base 64.</summary>
     public string HostKeyPublic { get; }
 
-    public Connection Connection => new(Guid.NewGuid(), "real", "127.0.0.1", Port, Environment.UserName, KeyFile);
+    /// <summary>The one connection to it: sessions are one a connection, by its id.</summary>
+    public Connection Connection { get; private set; } = null!;
 
     /// <summary>How many logins by key sshd has accepted.</summary>
     public int Accepted => log.Count(line => line.Contains("Accepted publickey", StringComparison.Ordinal));
