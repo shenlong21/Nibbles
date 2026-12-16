@@ -376,6 +376,7 @@ resized). In one run every cell had the default colour, and in the picture run i
 reading of colour codes is sound (the two tests above). What is left is a race between the shell's start and something
 else, perhaps the pseudo-console's first size. Whether it happens in the app outside a test is not known. It is a
 terminal fault, worth a ledger of its own, and is not fixed here.
+(2026-12-17: not a race. The runner's `NO_COLOR` reached PowerShell; fixed in `2026-12-17-terminal-colours.md`.)
 
 **Checked.**
 - The whole suite on Windows, Release: 530 unit tests passed; 646 window and rule tests passed, 24 skipped (16 as before and the 8 pictures, which run only through `pictures.ps1`).

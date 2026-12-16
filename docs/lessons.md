@@ -31,3 +31,7 @@ What was learned the hard way, and how the app has been looked at. Read the part
 - Text with backslashes or newlines written by a script is mangled (`\n` becomes a real line break, CRLF files do not
   match): edit with the Edit and Write tools.
 - Installed language servers live in `%LOCALAPPDATA%\Nibbles\servers` and are the user's.
+- A terminal hands its environment on to its shell, and PowerShell honours `NO_COLOR`: a runner that set it (an agent's
+  PowerShell does, the agent's Bash does not) made every script in a test or a picture print in the default colour, which
+  looked like a race. `Headless` takes `NO_COLOR` away for the window tests. To see what a shell really wrote, write the
+  pseudo-console's bytes to a file before reading the screen (seen 2026-12-17, the README pictures).
