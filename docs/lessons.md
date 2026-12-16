@@ -23,6 +23,9 @@ What was learned the hard way, and how the app has been looked at. Read the part
   in the status bar, never allowed to end the window (`IsServerFault`).
 - Avalonia: style selectors match the exact type (a subclass needs `StyleKeyOverride`); a popup is outside the styled tree;
   a custom `ThemeVariant` cannot key a `FluentTheme` palette; theme dictionaries are replaced in code to switch themes live.
+- A headless window test that builds its own window closes it in a `finally`: a window left open when a check fails is
+  drawn again as the run ends, and its editor's text shaping (HarfBuzz) ends the test host with an access violation and a
+  Windows error dialog on the owner's screen (seen 2026-12-16, `RemoteTabTests`).
 - `LargeText` exists because AvaloniaEdit laid out whole lines (about 1 s and 80 MB per million characters of one line).
 - The editor's background work needs `BackgroundWork.Install` with a UI-thread post, or a paste ends the process.
 - Text with backslashes or newlines written by a script is mangled (`\n` becomes a real line break, CRLF files do not

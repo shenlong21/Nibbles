@@ -51,24 +51,30 @@ public sealed class RemoteTabTests
         EditorTab tab = Remote("a: 1\n", "config.yaml");
         (Avalonia.Controls.Window window, _) = await Show(tab);
 
-        Assert.True(tab.IsRemote);
-        Assert.Equal("config.yaml — user@host", tab.Title);
-        Assert.Equal("config.yaml", tab.Name);
-        Assert.Equal(Key, tab.Path);
-        Assert.Equal(FileLook.File("config.yaml").Tint, tab.Tint);
-        Assert.Equal(FileLook.File("config.yaml").Glyph.ToString(), tab.Glyph.ToString());
-        Assert.Equal("UTF-8", tab.EncodingName);
-        Assert.False(tab.Dirty);
+        try
+        {
+            Assert.True(tab.IsRemote);
+            Assert.Equal("config.yaml — user@host", tab.Title);
+            Assert.Equal("config.yaml", tab.Name);
+            Assert.Equal(Key, tab.Path);
+            Assert.Equal(FileLook.File("config.yaml").Tint, tab.Tint);
+            Assert.Equal(FileLook.File("config.yaml").Glyph.ToString(), tab.Glyph.ToString());
+            Assert.Equal("UTF-8", tab.EncodingName);
+            Assert.False(tab.Dirty);
 
-        tab.Refuse("You may not write config.yaml.");
-        Assert.Equal("config.yaml — user@host ⚠", tab.Title);
-        tab.MarkSaved();
-        Assert.Equal("config.yaml — user@host", tab.Title);
+            tab.Refuse("You may not write config.yaml.");
+            Assert.Equal("config.yaml — user@host ⚠", tab.Title);
+            tab.MarkSaved();
+            Assert.Equal("config.yaml — user@host", tab.Title);
 
-        Assert.True(Remote("# hi\n", "README.md").IsMarkdown);
-        Assert.False(tab.IsMarkdown);
-        Rig.Shot(window, "remote-tab");
-        window.Close();
+            Assert.True(Remote("# hi\n", "README.md").IsMarkdown);
+            Assert.False(tab.IsMarkdown);
+            Rig.Shot(window, "remote-tab");
+        }
+        finally
+        {
+            window.Close();
+        }
     });
 
     [Fact]
@@ -79,29 +85,35 @@ public sealed class RemoteTabTests
         tab.Written += (_, _) => written++;
         (Avalonia.Controls.Window window, TextBox other) = await Show(tab);
 
-        window.KeyTextInput("two ");
-        Assert.True(tab.Dirty, "Typing did not mark the remote tab changed.");
+        try
+        {
+            window.KeyTextInput("two ");
+            Assert.True(tab.Dirty, "Typing did not mark the remote tab changed.");
 
-        // Past the autosave, and with the focus taken away, which saves a local file.
-        await Headless.Pass(Timing.Autosave * 2);
-        other.Focus();
-        await Headless.Pass(Timing.Autosave);
+            // Past the autosave, and with the focus taken away, which saves a local file.
+            await Headless.Pass(Timing.Autosave * 2);
+            other.Focus();
+            await Headless.Pass(Timing.Autosave);
 
-        Assert.True(tab.Dirty, "The remote tab was saved by itself.");
-        Assert.Equal(0, written);
+            Assert.True(tab.Dirty, "The remote tab was saved by itself.");
+            Assert.Equal(0, written);
 
-        // The calls a local file answers by writing or reading its file do nothing.
-        string typed = tab.Editor.Text;
-        tab.Save();
-        tab.CheckDisk();
-        tab.Reload();
-        tab.Overwrite();
-        Assert.True(tab.Dirty);
-        Assert.Equal(typed, tab.Editor.Text);
-        Assert.Equal(0, written);
-        Assert.False(File.Exists(tab.Path), "A file was made at the remote key.");
-        Assert.Null(tab.Problem);
-        window.Close();
+            // The calls a local file answers by writing or reading its file do nothing.
+            string typed = tab.Editor.Text;
+            tab.Save();
+            tab.CheckDisk();
+            tab.Reload();
+            tab.Overwrite();
+            Assert.True(tab.Dirty);
+            Assert.Equal(typed, tab.Editor.Text);
+            Assert.Equal(0, written);
+            Assert.False(File.Exists(tab.Path), "A file was made at the remote key.");
+            Assert.Null(tab.Problem);
+        }
+        finally
+        {
+            window.Close();
+        }
     });
 
     [Fact]
@@ -143,12 +155,18 @@ public sealed class RemoteTabTests
         EditorTab tab = Remote(line, "data.json");
         (Avalonia.Controls.Window window, _) = await Show(tab);
 
-        Assert.True(tab.Editor.IsReadOnly, "The long line could be edited.");
-        Assert.Contains("in pieces", tab.Notice, StringComparison.Ordinal);
-        Assert.Null(tab.NoticeAction);
-        Assert.Throws<InvalidOperationException>(tab.Encoded);
-        tab.Save();
-        Assert.False(tab.Dirty);
-        window.Close();
+        try
+        {
+            Assert.True(tab.Editor.IsReadOnly, "The long line could be edited.");
+            Assert.Contains("in pieces", tab.Notice, StringComparison.Ordinal);
+            Assert.Null(tab.NoticeAction);
+            Assert.Throws<InvalidOperationException>(tab.Encoded);
+            tab.Save();
+            Assert.False(tab.Dirty);
+        }
+        finally
+        {
+            window.Close();
+        }
     });
 }
