@@ -48,7 +48,7 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
   - One SSH login per server, through SSH.NET, shared by the page and its files. Nothing retries or reconnects by
     itself, and the status bar shows the connection.
   - Nothing remote is written to the local disk or restored.
-  - Not yet run by hand against a real server, nor with a password login.
+  - Checked by hand against a real server with a password login (the owner, 2026-12-16).
 - **Next:** the short list's items 6 and 7 (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
 
 ## Next, in order
