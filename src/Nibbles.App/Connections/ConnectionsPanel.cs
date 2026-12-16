@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Media;
+using Nibbles.App.ServerFiles;
 using Nibbles.Core.Remote;
 
 namespace Nibbles.App.Connections;
@@ -27,7 +28,7 @@ internal sealed class ConnectionsPanel : PanelView
         ListKeys.Act(list, new ListActs { Enter = ConnectChosen, Click = ConnectChosen, Edit = EditChosen, Remove = DeleteChosen });
         list.ContextMenu = new ContextMenu
         {
-            Items = { ListMenus.Edit("Edit…", EditChosen), ListMenus.Remove("Delete", DeleteChosen) },
+            Items = { ListMenus.Item(ServerFilesWords.ExploreFiles, ExploreChosen), ListMenus.Edit("Edit…", EditChosen), ListMenus.Remove("Delete", DeleteChosen) },
         };
         Show([]);
     }
@@ -39,6 +40,14 @@ internal sealed class ConnectionsPanel : PanelView
         if (Chosen is { } chosen)
         {
             ConnectRequested?.Invoke(chosen);
+        }
+    }
+
+    private void ExploreChosen()
+    {
+        if (Chosen is { } chosen)
+        {
+            ExploreRequested?.Invoke(chosen);
         }
     }
 
@@ -62,6 +71,9 @@ internal sealed class ConnectionsPanel : PanelView
     public Control Actions { get; }
 
     public event Action<Connection>? ConnectRequested;
+
+    /// <summary>Raised to list the server's files in a page.</summary>
+    public event Action<Connection>? ExploreRequested;
 
     /// <summary>Raised to change a connection, or with null to make one.</summary>
     public event Action<Connection?>? EditRequested;

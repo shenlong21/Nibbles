@@ -15,6 +15,7 @@ says how it looks. A part that does not exist yet is made there first, after rea
 | Scrollbars | `ScrollBars.axaml` (`Sizes.ScrollBar`, `EditorScrollBar`, `ScrollThumb*`, `Radii.Thumb`, `ScrollTrackBrush`); the editor's bar is the class `stripe` | `ScrollBarTests` |
 | Tool window header | `ToolHeader`: title, parts, own buttons, ⋮ Options, Hide; its mark shows while the host (`toolWindow`) has the keys | `ToolWindowOptionsTests`, `ToolWindowRulesTests` |
 | Tab bar | `TabHeader.Template` for an `ITab` | `LookTests` |
+| A server's page | `ServerPage` in an editor tab: `PanelView` with a `ToolbarRow` of `PathCrumbs` and a refresh `ToolButtons`, `Banner`, a `rows` list of `ListRow.Content`, `EmptyState` for a refused folder or a dropped session | `ServerFilesTests`, `DesignRulesTests` |
 | Breadcrumbs | `PathCrumbs`, filled by `PathBar/PathBarController` | `LookTests` |
 | Editor area | `CodeEditors.Create`, `Banner`, `HoverHost`, `DiagnosticMarks`, `EditorLayer` | `EditorKeyTests` |
 | Find in a file | `FindBar`: a `popup`, `SearchBox`, `OptionToggles`, `Buttons` | `LookTests`, `DesignRulesTests` |

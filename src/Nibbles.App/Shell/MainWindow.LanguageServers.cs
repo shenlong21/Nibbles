@@ -12,9 +12,9 @@ internal sealed partial class MainWindow : ILanguageServersHost
 
     string ILanguageServersHost.Folder => Folder;
 
-    EditorTab? ILanguageServersHost.ActiveEditor => Active;
+    EditorTab? ILanguageServersHost.ActiveEditor => ActiveLocal;
 
-    IEnumerable<ITab> ILanguageServersHost.OpenTabs => tabBar.All;
+    IEnumerable<ITab> ILanguageServersHost.OpenTabs => LocalTabs;
 
     void ILanguageServersHost.OpenFile(string path) => OpenFile(path);
 

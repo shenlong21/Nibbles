@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Nibbles.App.ServerFiles;
 using Nibbles.Editor;
 
 namespace Nibbles.App.Shell;
@@ -23,6 +24,9 @@ internal interface ITabsHost
 
     /// <summary>An editor has left the tab bar (closed, or the folder changed): what watches it lets it go.</summary>
     void Closed(EditorTab tab);
+
+    /// <summary>The servers' files: a remote tab is closed, saved and let go through it, a page is let go through it.</summary>
+    ServerFilesController Server { get; }
 
     /// <summary>Shows the tab in front again, after the tabs changed.</summary>
     void ShowActive();

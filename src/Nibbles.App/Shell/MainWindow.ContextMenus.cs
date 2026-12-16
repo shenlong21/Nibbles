@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Nibbles.App.ServerFiles;
 using Nibbles.App.SourceControl;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Files;
@@ -18,7 +19,10 @@ namespace Nibbles.App.Shell;
 internal sealed partial class MainWindow
 {
     /// <summary>The file of the tab in front: an editor's, or a diff's.</summary>
-    private string? ShownPath => tabBar.Selected is EditorTab { IsUntitled: false } or DiffTab ? tabBar.Selected.Path : null;
+    private string? ShownPath => tabBar.Selected is EditorTab { IsUntitled: false, IsRemote: false } or DiffTab ? tabBar.Selected.Path : null;
+
+    /// <summary>The path Copy Path copies: the file's, or a file on a server's path there, or a server page's folder.</summary>
+    private string? CopiablePath => tabBar.Selected is ServerPage page ? page.Folder : server.RemotePathOf(tabBar.Selected) ?? ShownPath;
 
     private void StartContextMenus() => Tabs.AddHandler(ContextRequestedEvent, OnTabContext, RoutingStrategies.Bubble);
 

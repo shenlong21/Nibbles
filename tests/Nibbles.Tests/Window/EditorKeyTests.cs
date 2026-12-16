@@ -23,12 +23,15 @@ public sealed class EditorKeyTests
     /// <summary>Keys heard only where no editor has them: in a popup of the window's.</summary>
     private static readonly string[] InPopups = [nameof(Shortcuts.KeepFound)];
 
+    /// <summary>Keys heard only by a server's page, which has no editor: Alt+Up is the editor's line move, and the page's up.</summary>
+    private static readonly string[] OnPages = [nameof(Shortcuts.FolderUp), nameof(Shortcuts.TypePath)];
+
     [Fact]
     public Task TheEditorHoldsNoKeyOfTheWindow() => Headless.Run(() =>
     {
         Keymap editor = CodeEditors.Create(13).Keymap!;
         List<string> taken = [];
-        foreach (FieldInfo field in typeof(Shortcuts).GetFields().Where(field => !TheEditors.Contains(field.Name) && !InPopups.Contains(field.Name)))
+        foreach (FieldInfo field in typeof(Shortcuts).GetFields().Where(field => !TheEditors.Contains(field.Name) && !InPopups.Contains(field.Name) && !OnPages.Contains(field.Name)))
         {
             string keys = (string)field.GetRawConstantValue()!;
             foreach ((string action, _) in editor.Conflicts(string.Empty, Shortcut.Parse(AsTheEditorWrites(keys))))

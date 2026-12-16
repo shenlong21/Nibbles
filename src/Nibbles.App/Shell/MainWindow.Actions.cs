@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Nibbles.App.Bookmarks;
 using Nibbles.App.PasteHistory;
 using Nibbles.App.RecentFiles;
+using Nibbles.App.ServerFiles;
 using Nibbles.App.Docking;
 using Nibbles.App.Terminals;
 using Nibbles.Editor.LanguageServers;
@@ -28,14 +29,22 @@ internal sealed partial class MainWindow
     /// runs only a command that goes over the shell (<see cref="AppAction.OverShell"/>); the rest are the shell's.</summary>
     private bool HearAction(KeyEventArgs e, bool inShell)
     {
-        foreach (AppAction action in actions.All)
+        // Two commands may share a key (F5: Run Script, Refresh Folder): the first of them that can run now takes it, else the first.
+        AppAction? pressed = null;
+        foreach (AppAction action in actions.All.Where(action => (!inShell || action.OverShell) && action.Matches(e)))
         {
-            if ((!inShell || action.OverShell) && action.Matches(e))
+            pressed ??= action;
+            if (action.Can())
             {
-                e.Handled = true;
-                RunByKeys(action);
-                return true;
+                pressed = action;
+                break;
             }
+        }
+        if (pressed is not null)
+        {
+            e.Handled = true;
+            RunByKeys(pressed);
+            return true;
         }
         List<AppAction> begun = [.. actions.All.Where(action => (!inShell || action.OverShell) && action.Starts(e))];
         if (begun.Count == 0)
@@ -109,7 +118,40 @@ internal sealed partial class MainWindow
         // The file shown.
         public AppAction RunScript { get; } = new("Run Script or Selection", Shortcuts.RunScript, () => w.terminal.Run(w.Active!, w.Active!.Selection))
         {
-            Can = () => w.Active is { } tab && Shells.ForScript(tab.Path) is not null,
+            // A file on a server is never run here: Shells is not asked about its name.
+            Can = () => w.Active is { IsRemote: false } tab && Shells.ForScript(tab.Path) is not null,
+            SharesKeys = true,
+        };
+
+        // The server's page: its folders. The page has its own buttons and keys, so none is in a menu; the palette lists those
+        // that can run. F5 is Run Script's key too, and goes to the one that can run now.
+        public AppAction RefreshFolder { get; } = new(ServerFilesWords.RefreshFolder, Shortcuts.RefreshFolder, () => w.server.RefreshFront())
+        {
+            Can = () => w.server.CanRefresh,
+            Why = ServerFilesWords.RefreshWhy,
+            PaletteOnly = true,
+            SharesKeys = true,
+        };
+
+        public AppAction FolderUp { get; } = new(ServerFilesWords.FolderUp, Shortcuts.FolderUp, () => w.server.UpFront())
+        {
+            Can = () => w.server.CanRefresh,
+            Heard = false,
+            PaletteOnly = true,
+        };
+
+        public AppAction TypePath { get; } = new(ServerFilesWords.TypePath, Shortcuts.TypePath, () => w.server.TypePathFront())
+        {
+            Can = () => w.server.CanRefresh,
+            Heard = false,
+            PaletteOnly = true,
+        };
+
+        public AppAction Reconnect { get; } = new(ServerFilesWords.Reconnect, null, () => w.server.ReconnectFront())
+        {
+            Can = () => w.server.CanReconnect,
+            Why = ServerFilesWords.ReconnectWhy,
+            PaletteOnly = true,
         };
 
         public AppAction MarkdownPreview { get; } = new("Markdown Preview", Shortcuts.Preview, w.TogglePreview)
@@ -135,15 +177,16 @@ internal sealed partial class MainWindow
             Can = () => w.actions.File,
         };
 
-        public AppAction Back { get; } = new("Back", Shortcuts.Back, () => w.navigation.Back())
+        // On a server's page, the folders it has seen; elsewhere, the places.
+        public AppAction Back { get; } = new("Back", Shortcuts.Back, () => w.GoBack())
         {
-            Can = () => w.navigation.CanGoBack,
+            Can = () => w.tabBar.Selected is ServerPage ? w.server.CanGoBack : w.navigation.CanGoBack,
             Why = "nowhere to go back to",
         };
 
-        public AppAction Forward { get; } = new("Forward", Shortcuts.Forward, () => w.navigation.Forward())
+        public AppAction Forward { get; } = new("Forward", Shortcuts.Forward, () => w.GoForward())
         {
-            Can = () => w.navigation.CanGoForward,
+            Can = () => w.tabBar.Selected is ServerPage ? w.server.CanGoForward : w.navigation.CanGoForward,
             Why = "nowhere to go forward to",
         };
 
@@ -273,7 +316,12 @@ internal sealed partial class MainWindow
 
         public AppAction Save { get; } = new("Save", Shortcuts.Save, w.SaveActive) { Can = () => w.actions.File };
 
-        public AppAction SaveAll { get; } = new("Save All", null, () => w.tabBar.SaveAll()) { Can = () => w.tabBar.Count > 0 };
+        public AppAction SaveAll { get; } = new("Save All", null, () =>
+        {
+            w.tabBar.SaveAll();
+            w.server.SaveAll();
+        })
+        { Can = () => w.tabBar.Count > 0 };
 
         public AppAction CloseTab { get; } = new("Close Tab", Shortcuts.CloseTab, () => w.tabBar.Close(w.tabBar.Selected)) { Can = () => w.tabBar.Count > 0 };
 
@@ -305,21 +353,24 @@ internal sealed partial class MainWindow
 
         public AppAction CompareFiles { get; } = new("Compare Files…", null, () => w.explorer.CompareChosen())
         {
-            Can = () => w.explorer.ChosenFiles.Count > 0 || w.Active is { IsUntitled: false },
+            Can = () => w.explorer.ChosenFiles.Count > 0 || w.ActiveLocal is { IsUntitled: false },
             Palette = "Compare Files",
             PaletteOnly = true,
         };
 
-        public AppAction CopyPath { get; } = new("Copy Path", null, () => w.CopyText(w.ShownPath!)) { Can = () => w.ShownPath is not null };
+        // A file on a server copies its path there; the two that need a place on this computer say why they cannot.
+        public AppAction CopyPath { get; } = new("Copy Path", null, () => w.CopyText(w.CopiablePath!)) { Can = () => w.CopiablePath is not null };
 
         public AppAction ShowInFileManager { get; } = new(Nibbles.Core.Files.FileManager.Words, null, () => w.ShowInFileManager(w.ShownPath!))
         {
             Can = () => w.ShownPath is not null,
+            Why = ServerFilesWords.NotOnThisComputer,
         };
 
         public AppAction TerminalHere { get; } = new("Open Terminal Here", null, () => w.TerminalHere(w.ShownPath!))
         {
             Can = () => w.ShownPath is not null,
+            Why = ServerFilesWords.NotOnThisComputer,
         };
 
         public AppAction SidePanel { get; } = new("Side Panel", Shortcuts.SidePanel, () => w.tools.ShowSide(!w.tools.SideShown))
@@ -600,7 +651,7 @@ internal sealed partial class MainWindow
         /// <summary>Every command, the palette's order.</summary>
         public IReadOnlyList<AppAction> All => all ??=
         [
-            RunScript, MarkdownPreview, FormatJson, Back, Forward, GoToSymbol, FindUsages, GoToDefinition, RenameSymbol, FormatDocument,
+            RunScript, RefreshFolder, FolderUp, TypePath, Reconnect, MarkdownPreview, FormatJson, Back, Forward, GoToSymbol, FindUsages, GoToDefinition, RenameSymbol, FormatDocument,
             GoToFile, RecentFiles, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewUntitled, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, CloseToLeft, ReopenClosed, CompareFiles,
             CopyPath, ShowInFileManager, TerminalHere,
             SidePanel, MaximisePanel, HideAllPanels, ResetLayout, Terminal, Problems, NewTerminal, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,
