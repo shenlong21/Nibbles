@@ -1,6 +1,6 @@
 # The README, for people who have never seen Nibbles
 
-status: building
+status: review
 branch: docs/readme-rework
 
 ## Asks
@@ -34,8 +34,7 @@ Approved by the owner: 2026-12-16 ("rest you do", A7)
 - [x] R2 (A2) Three to five more pictures further down, each beside the feature it shows (the editor with a problem's card, Git, the Server Explorer, the Markdown preview, the themes). — evidence: five, in README.md's "What it does", each under its feature; ReadmeRulesTests.Every_picture_linked_is_there_and_every_picture_there_is_linked; each looked at by the main session
 - [x] R3 (A2) The pictures are made by a test from a demo folder of made-up scripts (no private names, paths or servers), headless as `Rig.Shot` takes them, so the same command makes them again; they are kept in `docs/images` at a fixed size, small enough for GitHub to show quickly. — evidence: `ReadmePictures` (all eight tests, each through `Private.Check`) run twice by `./scripts/pictures.ps1` with the same files; ReadmeRulesTests.Pictures_have_their_fixed_size_and_stay_small (94 to 359 KB); ReadmeRulesTests.The_demo_names_nothing_real
 - [x] R4 (A2) A short "Why Nibbles" section: native and quick to start, made for scripts and servers rather than projects, nothing installed or sent without asking. — evidence: README.md, "Why Nibbles" (three points); read against A2
-- [ ] R5 (A2, A4) Numbers measured on one machine, with the method written beside them: start to a usable window, memory with
-  one script open, and the download's size, for Nibbles and VS Code.
+- [x] R5 (A2, A4) Numbers measured on one machine, with the method written beside them: start to a usable window, memory with one script open, and the download's size, for Nibbles and VS Code. — evidence: README.md, "Why Nibbles": `scripts/measure.ps1` run 2026-12-16 (1.4 s and 158 MB against 2.6 s and 1,491 MB); installers 93 MB (`package.ps1`) and 248 MB (the size VS Code's download server gives); the method beside them. A plain text file was opened rather than a script, so neither starts a language server
 - [x] R6 (A2, A4) A comparison table with VS Code and Notepad++ that says only what can be checked, yes or no, with no claim of "better". — evidence: README.md, "Beside other editors": built in, extension, plugin or no, dated December 2026; a row on saved SSH passwords dropped as it could not be checked
 - [x] R11 (A5) A GIF of 10 to 15 seconds near the top: a script opened, a problem shown and fixed, the script run in the terminal, drawn headless and put together by ffmpeg, made again with one command; under 3 MB. — evidence: ReadmePictures.The_film (its holds add up to 10 to 15 s), `./scripts/pictures.ps1` (fails at 3 MB): `nibbles.gif` 11.4 s, 225 KB, second image in README.md
 

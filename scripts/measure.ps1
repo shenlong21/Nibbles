@@ -52,7 +52,7 @@ function Get-Tree([int] $root) {
 }
 
 function Get-Middle([double[]] $values) {
-    $sorted = $values | Sort-Object
+    $sorted = @($values | Sort-Object)
     $sorted[[math]::Floor($sorted.Count / 2)]
 }
 
@@ -62,18 +62,24 @@ function Measure-Program([string] $name, [scriptblock] $start, [string] $title) 
         $watch = [System.Diagnostics.Stopwatch]::StartNew()
         $process = & $start
         $shown = $null
-        while ($watch.Elapsed.TotalSeconds -lt 60 -and $null -eq $shown) {
-            foreach ($id in Get-Tree $process.Id) {
-                $window = (Get-Process -Id $id -ErrorAction SilentlyContinue).MainWindowTitle
-                if ($window -match $title) { $shown = $watch.Elapsed.TotalMilliseconds }
+        $tree = @($process.Id)
+        try {
+            while ($watch.Elapsed.TotalSeconds -lt 60 -and $null -eq $shown) {
+                foreach ($id in Get-Tree $process.Id) {
+                    $running = Get-Process -Id $id -ErrorAction SilentlyContinue
+                    if ($running -and $running.MainWindowTitle -match $title) { $shown = $watch.Elapsed.TotalMilliseconds }
+                }
+                Start-Sleep -Milliseconds 20
             }
-            Start-Sleep -Milliseconds 20
+            Start-Sleep -Seconds 10
+            $tree = @(Get-Tree $process.Id)
+            $bytes = ($tree | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue } | Measure-Object -Property PrivateMemorySize64 -Sum).Sum
         }
-        Start-Sleep -Seconds 10
-        $tree = Get-Tree $process.Id
-        $bytes = ($tree | ForEach-Object { (Get-Process -Id $_ -ErrorAction SilentlyContinue).PrivateMemorySize64 } | Measure-Object -Sum).Sum
-        foreach ($id in ($tree | Sort-Object -Descending)) { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }
-        Start-Sleep -Seconds 2
+        finally {
+            # Only what this run started is ended, a failed run's too.
+            foreach ($id in (@(Get-Tree $process.Id) + $tree | Sort-Object -Unique -Descending)) { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }
+            Start-Sleep -Seconds 2
+        }
         if ($null -eq $shown) { throw "$name showed no window titled like '$title' within a minute." }
         if ($run -gt 0) { $times += $shown; $memory += $bytes; $count = $tree.Count }
     }
@@ -83,7 +89,8 @@ function Measure-Program([string] $name, [scriptblock] $start, [string] $title) 
 try {
     $env:NIBBLES_HOME = Join-Path $scratch 'nibbles-home'
     New-Item -ItemType Directory -Force $env:NIBBLES_HOME | Out-Null
-    $nibblesVersion = (Get-Item $Nibbles).VersionInfo.ProductVersion
+    # The build's commit follows a '+': the release is what a reader compares.
+    $nibblesVersion = ((Get-Item $Nibbles).VersionInfo.ProductVersion -split '\+')[0]
     $n = Measure-Program "Nibbles $nibblesVersion" { Start-Process -FilePath $Nibbles -ArgumentList "`"$file`"" -PassThru } '^demo - Nibbles$'
     Remove-Item Env:NIBBLES_HOME
 

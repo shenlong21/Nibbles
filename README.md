@@ -20,7 +20,16 @@ Download from the [latest release](https://github.com/shenlong21/Nibbles/release
 ## Why Nibbles
 
 - **It is quick and light.** A native program, not a browser in a window: it opens in a moment and stays small.
-  MEASUREMENTS
+
+  | | Nibbles 0.1.4 | VS Code 1.150 |
+  |---|---|---|
+  | Start, until the window shows the folder | 1.4 s | 2.6 s |
+  | Memory, 10 s later | 158 MB, in 1 process | 1,491 MB, in 11 processes |
+  | Windows installer | 93 MB | 248 MB |
+
+  Measured on one laptop (Intel Core i5-1335U, 32 GB, Windows 11) by `scripts/measure.ps1`: each opens the same text
+  file with a fresh profile and no extensions; the middle of five starts after a warm-up; memory is every process's
+  private memory, added up. Your numbers will differ; the gap is the point.
 - **It is made for scripts and servers, not projects.** Open a folder of scripts, or one file; run it from the gutter;
   edit a server's `/etc` over SSH; commit the change. No workspace to set up, no extensions to find first.
 - **Nothing happens behind your back.** A language server is installed only when you say yes, after it tells you what it
