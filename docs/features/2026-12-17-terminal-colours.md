@@ -59,7 +59,44 @@ One file, `tests/Nibbles.Tests/Window/Headless.cs`; a lesson in `docs/lessons.md
 
 ## Review
 
-(reviewer)
+Verdict: **pass with findings** (reviewer, 2026-12-17, `git diff b20fc53..HEAD`).
+
+Asks to items: A1 is covered by R1 to R3, A2 by R4; no ask is left without an item. A2's limits hold: `/etc/passwd` still
+says `/home/admin` (`Demo.cs:138`), and `tests/Shared/FakeServer.cs` is not in the diff, so no other test's use of it changed.
+
+- R1 holds: Design names the cause (the runner's `NO_COLOR` inherited down to `pwsh`), with how it was found.
+- R2 holds, seen red and green here: from Bash with `NO_COLOR=1`, `TerminalCommandTests.A_script_run_keeps_its_colours` and
+  `A_coloured_line_from_the_shell_is_coloured_on_the_screen` both failed (`Assert.NotEqual() Failure: Values are equal`) with
+  the `Headless.cs` line taken out locally, and both passed with it back (put back; the tree is clean). Both assert the
+  line's first cell is not `CellStyle.Default`. See finding 1 on what holds it in an ordinary run.
+- R3 holds: `docs/images/hero.png`, `social.png` and `themes.png` (all four themes) looked at; the report's yellow "Low on
+  space" lines and green "Done" line are coloured.
+- R4 holds as far as looked: `server-explorer.png` lists `/etc/nginx` and says "Connected to admin@web01.example.test".
+  `nibbles.gif`'s frames were not opened here (no tool on this machine to split it); its last frame rests on the Audit.
+
+Gates (Windows, `-c Release`, from Bash): build 0 warnings, 0 errors; `Nibbles.UnitTests` 530 passed; rule tests
+(`FullyQualifiedName~Rules`) 73 passed; `TerminalCommandTests` 5 passed with `NO_COLOR=1`; `TerminalLaunchTests` 2 passed.
+The whole window suite was not run again here (the main session's two runs: 646 passed, 24 skipped).
+
+Findings, most serious first:
+1. `tests/Nibbles.Tests/Window/Headless.cs:27`: the guard is held only when the suite is started with `NO_COLOR` set. In an
+   ordinary run (CI, Bash, the owner's shell) the two colour tests pass with or without the line, so taking it out would
+   not fail anything until someone runs from an agent's PowerShell again. Low: the only way to hold it in every run would
+   be a test that sets `NO_COLOR` itself before the shell starts, which the app's design (Q1) answers on purpose by
+   passing it on; worth a sentence in the Audit's "Not checked" so it is not read as held everywhere.
+2. Q1 is open (the owner not yet asked). The fix rests on its recommendation (the app keeps passing a person's
+   `NO_COLOR` on); it should be put to the owner before this is merged, per `docs/working-agreement.md` "Asking and
+   deciding".
+3. `tests/Nibbles.Tests/Window/Demo.cs:138` and `:166`: the demo's `/etc/passwd` names `/home/admin` as admin's home while
+   the server's home (the page's first folder) is `/home/user`. Kept so by A2's own words; no picture shows it. Noted only.
+
+Rules read against the diff (`CLAUDE.md`, `docs/engineering-rules.md`, `docs/working-agreement.md`): no literal in place of
+a token or key (the change is test-only; `NO_COLOR` is a named constant), nothing for `src/Nibbles.Ui` or Core, no app code
+changed, no layering touched. Only `Nibbles.Tests` starts shells (`Nibbles.UnitTests` does not), so its module initializer
+covers every place the fault could come again; no rule test is missing for it. No private names, paths or emails in the
+diff or in the four pictures looked at (only `*.example.test` hosts and `C:\ops-scripts`).
+
+Not checked: the GIF's frames; Linux; the whole window suite again; `pictures.ps1` run again.
 
 ## Audit
 
@@ -86,3 +123,5 @@ One file, `tests/Nibbles.Tests/Window/Headless.cs`; a lesson in `docs/lessons.md
 **Not checked.**
 - Linux: the change is the same there, and the colour tests' `printf` there ignores `NO_COLOR` anyway.
 - Q1, the owner's call on whether the app should drop `NO_COLOR`.
+- R2 is held only in a run started with `NO_COLOR` set (an agent's PowerShell): in an ordinary run (CI, Bash, the owner's
+  shell) the colour tests pass with or without the line in `Headless.cs` (the Review's finding 1).
