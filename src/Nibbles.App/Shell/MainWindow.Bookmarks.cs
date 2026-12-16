@@ -14,9 +14,9 @@ internal sealed partial class MainWindow : IBookmarksHost
     /// <summary>The folder's bookmarks, which the tests read and the window's commands use.</summary>
     internal BookmarksController BookmarkWork => bookmarks;
 
-    EditorTab? IBookmarksHost.ActiveEditor => Active;
+    EditorTab? IBookmarksHost.ActiveEditor => ActiveLocal;
 
-    IEnumerable<EditorTab> IBookmarksHost.OpenEditors => tabBar.All.OfType<EditorTab>();
+    IEnumerable<EditorTab> IBookmarksHost.OpenEditors => LocalEditors;
 
     string IBookmarksHost.Folder => Folder;
 

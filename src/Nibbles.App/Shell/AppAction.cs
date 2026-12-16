@@ -30,6 +30,10 @@ internal sealed class AppAction(string name, string? keys, Action run)
     /// <summary>Whether the window hears its keys; false where the editor, a language server or the terminal hears them.</summary>
     public bool Heard { get; init; } = true;
 
+    /// <summary>That another command the window hears has the same keys (F5 runs a script and lists a server's folder again):
+    /// the press goes to the one that can run now.</summary>
+    public bool SharesKeys { get; init; }
+
     /// <summary>Whether the window hears its keys even while a terminal has the keys, as VS Code's commands that skip the
     /// shell: the tool windows, the palettes, Find in Files, the tabs, a new window. Every other key a terminal has is the
     /// shell's (Ctrl+C, Ctrl+W, Ctrl+K, Ctrl+S and the rest mean something there).</summary>

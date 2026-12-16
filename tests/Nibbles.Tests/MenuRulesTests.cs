@@ -47,7 +47,9 @@ public sealed class MenuRulesTests
         foreach (IGrouping<string, AppAction> same in rig.Window.Commands.Where(action => action.Keys is not null).GroupBy(action => action.Keys!))
         {
             // A key may serve two commands that act in different places (the editor's and a popup's); the window's own may not.
-            if (same.Count(action => action.Heard) > 1)
+            // F5 runs a script, and lists a server's folder again: the commands that say so (SharesKeys) go to the one that can run.
+            List<AppAction> heard = [.. same.Where(action => action.Heard)];
+            if (heard.Count > 1 && !heard.All(action => action.SharesKeys))
             {
                 faults.Add($"{same.Key} runs {string.Join(" and ", same.Select(action => action.Name))}");
             }

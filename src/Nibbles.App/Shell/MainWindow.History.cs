@@ -10,11 +10,11 @@ internal sealed partial class MainWindow : IHistoryHost
 {
     private readonly HistoryController history;
 
-    EditorTab? IHistoryHost.Current => Active;
+    EditorTab? IHistoryHost.Current => ActiveLocal;
 
     EditorLook IHistoryHost.Look => Look();
 
-    IEnumerable<ITab> IHistoryHost.OpenTabs => tabBar.All;
+    IEnumerable<ITab> IHistoryHost.OpenTabs => LocalTabs;
 
     void IHistoryHost.Show(ITab tab) => tabBar.Show(tab);
 

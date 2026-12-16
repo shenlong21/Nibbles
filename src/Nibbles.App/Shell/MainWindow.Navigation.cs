@@ -2,6 +2,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Nibbles.App.Navigation;
+using Nibbles.App.ServerFiles;
 using Nibbles.Core.Text;
 using Nibbles.Editor;
 
@@ -51,14 +52,40 @@ internal sealed partial class MainWindow : INavigationHost
         if (pressed.IsXButton1Pressed)
         {
             e.Handled = true;
-            navigation.Back();
+            GoBack();
         }
         else if (pressed.IsXButton2Pressed)
         {
             e.Handled = true;
-            navigation.Forward();
+            GoForward();
         }
     }, RoutingStrategies.Tunnel);
+
+    /// <summary>Back: the folders a server's page has seen while it is in front, else the places.</summary>
+    private void GoBack()
+    {
+        if (tabBar.Selected is ServerPage)
+        {
+            server.Back();
+        }
+        else
+        {
+            navigation.Back();
+        }
+    }
+
+    /// <summary>Forward: the same, the other way.</summary>
+    private void GoForward()
+    {
+        if (tabBar.Selected is ServerPage)
+        {
+            server.Forward();
+        }
+        else
+        {
+            navigation.Forward();
+        }
+    }
 
     /// <summary>Opens a file with a stretch of it chosen, as a jump Back returns from.</summary>
     private void JumpTo(string path, int line, int column, int length) => navigation.Jump(() =>

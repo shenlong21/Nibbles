@@ -224,14 +224,14 @@ internal static class SettingsWords
     public static class TrimOnSave
     {
         public const string Label = "Trim space at line ends";
-        public const string Note = "Removes the space at the ends of lines when a file is saved.";
+        public const string Note = "Removes the space at the ends of lines when a file is saved. Files on a server are written as they are.";
         public const string Search = "trailing whitespace";
     }
 
     public static class FinalNewline
     {
         public const string Label = "End with a new line";
-        public const string Note = "Ends a file with a line break when it is saved.";
+        public const string Note = "Ends a file with a line break when it is saved. Files on a server are written as they are.";
         public const string Search = "final newline eof";
     }
 
