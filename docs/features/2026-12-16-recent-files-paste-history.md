@@ -29,51 +29,23 @@ pastes it and goes on the clipboard. The copies are not saved.
 
 ### Recent Files
 
-- [x] R1 (A1) A Recent Files command (one `AppAction`: the menu, the palette and `Ctrl+E`) opens a popup on the shared popup
-  frame listing the folder's files opened lately, the latest first, open and closed alike, the one in front left out. (A1)
-  — evidence: RecentFilesTests.Ctrl_E_menu_and_palette_open_it, RecentFilesTests.Latest_first_open_and_closed_without_the_front
-- [x] R2 Typing narrows the list by the file's name, as Go to File does; an empty list says why ("No recent files"). (A1)
-  — evidence: RecentFilesTests.Typing_narrows_by_name, RecentFilesTests.Empty_says_no_recent_files (shot recent-files-empty)
-- [x] R3 (A1) The list is kept per folder across a restart, at most 25 files; a file gone from the disk is left out; a file
-  renamed or moved in Nibbles keeps its place under its new path (as bookmarks are carried). (A1)
-  — evidence: RecentFilesTests.Kept_per_folder_across_a_restart, A_gone_file_is_left_out, At_most_25_files_are_kept,
-  Rename_in_explorer_keeps_its_place, Cut_and_paste_in_explorer_moves_it, Folder_rename_carries, Delete_in_explorer_drops
-- [x] R4 The file chosen opens as Go to File opens it, in the window's editor. (A1)
-  — evidence: RecentFilesTests.Chosen_opens_in_the_editor
-- [x] R5 Delete on a row takes that file off the list. (A1)
-  — evidence: RecentFilesTests.Delete_takes_the_row_off, RecentFilesTests.Delete_with_text_after_the_caret_edits_the_field
+- [x] R1 (A1) A Recent Files command (one `AppAction`: the menu, the palette and `Ctrl+E`) opens a popup on the shared popup frame listing the folder's files opened lately, the latest first, open and closed alike, the one in front left out. (A1) — evidence: RecentFilesTests.Ctrl_E_menu_and_palette_open_it, RecentFilesTests.Latest_first_open_and_closed_without_the_front
+- [x] R2 Typing narrows the list by the file's name, as Go to File does; an empty list says why ("No recent files"). (A1) — evidence: RecentFilesTests.Typing_narrows_by_name, RecentFilesTests.Empty_says_no_recent_files (shot recent-files-empty)
+- [x] R3 (A1) The list is kept per folder across a restart, at most 25 files; a file gone from the disk is left out; a file renamed or moved in Nibbles keeps its place under its new path (as bookmarks are carried). (A1) — evidence: RecentFilesTests.Kept_per_folder_across_a_restart, A_gone_file_is_left_out, At_most_25_files_are_kept, Rename_in_explorer_keeps_its_place, Cut_and_paste_in_explorer_moves_it, Folder_rename_carries, Delete_in_explorer_drops
+- [x] R4 The file chosen opens as Go to File opens it, in the window's editor. (A1) — evidence: RecentFilesTests.Chosen_opens_in_the_editor
+- [x] R5 Delete on a row takes that file off the list. (A1) — evidence: RecentFilesTests.Delete_takes_the_row_off, RecentFilesTests.Delete_with_text_after_the_caret_edits_the_field
 
 ### Paste from History
 
-- [x] R6 (A1) Each copy and cut in an editor, and each Copy Path and Copy Relative Path, is remembered for the window, newest first, each text once, at most 100, with
-  whether it was whole lines; nothing is written to disk. (A1)
-  — evidence: PasteHistoryTests.Copy_and_cut_are_remembered_newest_first_once, Copy_path_and_relative_path_are_remembered,
-  A_diff_editors_copy_is_remembered, Nothing_is_written; ClipboardRulesTests; unit CopyHistoryTests (At_most_100 is Group A's)
-- [x] R7 (A1) A Paste from History command (one `AppAction`: the menu, the palette and `Ctrl+Shift+Insert`) opens a popup on the shared frame: each copy as its first line in
-  the code font, the clipboard's own text first where another program put it there, narrowed as words are typed; an
-  empty list says "Nothing copied yet". (A1)
-  — evidence: PasteHistoryTests.Ctrl_Shift_Insert_menu_and_palette_open_it, Rows_are_first_lines_in_the_code_font_newest_first
-  (shot paste-history), Another_programs_clipboard_text_comes_first, Our_own_clipboard_text_is_not_doubled,
-  Typing_narrows_by_the_whole_text, Empty_says_nothing_copied_yet (shot paste-history-empty)
-- [x] R8 (A1) The copy chosen is pasted at the editor's carets as Paste pastes it (a whole-line copy pastes as lines), and
-  goes on the clipboard. (A1)
-  — evidence: PasteHistoryTests.Chosen_is_pasted_at_every_caret, A_whole_line_copy_pastes_above_the_caret_line,
-  Chosen_goes_on_the_clipboard, Greyed_in_a_read_only_editor_saying_why
+- [x] R6 (A1) Each copy and cut in an editor, and each Copy Path and Copy Relative Path, is remembered for the window, newest first, each text once, at most 100, with whether it was whole lines; nothing is written to disk. (A1) — evidence: PasteHistoryTests.Copy_and_cut_are_remembered_newest_first_once, Copy_path_and_relative_path_are_remembered, A_diff_editors_copy_is_remembered, Nothing_is_written; ClipboardRulesTests; unit CopyHistoryTests (At_most_100 is Group A's)
+- [x] R7 (A1) A Paste from History command (one `AppAction`: the menu, the palette and `Ctrl+Shift+Insert`) opens a popup on the shared frame: each copy as its first line in the code font, the clipboard's own text first where another program put it there, narrowed as words are typed; an empty list says "Nothing copied yet". (A1) — evidence: PasteHistoryTests.Ctrl_Shift_Insert_menu_and_palette_open_it, Rows_are_first_lines_in_the_code_font_newest_first (shot paste-history), Another_programs_clipboard_text_comes_first, Our_own_clipboard_text_is_not_doubled, Typing_narrows_by_the_whole_text, Empty_says_nothing_copied_yet (shot paste-history-empty)
+- [x] R8 (A1) The copy chosen is pasted at the editor's carets as Paste pastes it (a whole-line copy pastes as lines), and goes on the clipboard. (A1) — evidence: PasteHistoryTests.Chosen_is_pasted_at_every_caret, A_whole_line_copy_pastes_above_the_caret_line, Chosen_goes_on_the_clipboard, Greyed_in_a_read_only_editor_saying_why
 
 ### Both
 
-- [ ] R9 A window test for each popup, and pictures of both looked at beside Passenger's own two popups. (A1, A4)
-  — worker C: the window tests are above; shots (under artifacts/bin/Nibbles.Tests/Release/shots): recent-files,
-  recent-files-empty, recent-files-passenger-dark/-light, recent-files-empty-passenger-dark/-light, paste-history,
-  paste-history-empty, paste-history-passenger-dark/-light. The comparison beside Passenger's own popups is not done here.
-- [x] R10 (A2) Each row of Recent Files and of Go to File shows the file's icon, from `Languages.Of`, as the Explorer's rows
-  do. (A2; approved by the owner's answer, 2026-12-16)
-  — evidence: RecentFilesTests.Rows_show_the_files_icon_here_and_in_Go_to_File (shot recent-files)
-- [x] R11 (A3) Every copy the window makes (Copy Hash, Problems' Copy and any other), but the password copy, is remembered as
-  R6's are. (A3; approved by the owner's answer, 2026-12-16)
-  — evidence: ClipboardRulesTests.Only_CopyText_and_the_listed_files_put_text_on_the_clipboard,
-  ClipboardRulesTests.A_password_copy_never_goes_through_the_windows_remembering_copy, PasteHistoryTests.Copy_path_and_relative_path_are_remembered
-  (Copy Hash and Problems' Copy reach it through the same `CopyText`, which the rule test holds)
+- [x] R9 A window test for each popup, and pictures of both looked at beside Passenger's own two popups. (A1, A4) — evidence: RecentFilesTests and PasteHistoryTests (above); shots recent-files-passenger-dark and paste-history-passenger-light (main session, 2026-12-16) looked at beside Passenger's Recent Files (Ctrl+E) and Paste from History (Ctrl+Shift+Insert) taken from the owner's Passenger with `app_screenshot`: both on the same frame, the title over the field, the chosen row's wash and bar; Recent Files' rows the tinted file icon, the name and the folder at the right as Passenger's; Paste from History's rows in the code font. Differences seen and kept: Passenger's title row has "Show edited only" (Q3, later) and lists files outside the folder (Design's list); the placeholders' words differ ("A file's name", "Search copied texts" there). Passenger's pictures were not saved (its Paste from History showed the owner's own clipboard).
+- [x] R10 (A2) Each row of Recent Files and of Go to File shows the file's icon, from `Languages.Of`, as the Explorer's rows do. (A2; approved by the owner's answer, 2026-12-16) — evidence: RecentFilesTests.Rows_show_the_files_icon_here_and_in_Go_to_File (shot recent-files)
+- [ ] R11 (A3) Every copy the window makes (Copy Hash, Problems' Copy and any other), but the password copy, is remembered as R6's are. (A3; approved by the owner's answer, 2026-12-16) — unticked by the reviewer: the password copy is remembered after all, when Paste from History opens within its 30 s (`CopyHistory.Offered` takes the clipboard's text in as a foreign copy; see Review F1); the rule test only shows Connections does not call `CopyText`. Was evidence: ClipboardRulesTests.Only_CopyText_and_the_listed_files_put_text_on_the_clipboard, ClipboardRulesTests.A_password_copy_never_goes_through_the_windows_remembering_copy, PasteHistoryTests.Copy_path_and_relative_path_are_remembered (Copy Hash and Problems' Copy reach it through the same `CopyText`, which the rule test holds)
 
 ## Questions
 
