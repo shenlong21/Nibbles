@@ -1,6 +1,6 @@
 # The terminal's colours lost in a test run
 
-status: review
+status: done
 branch: fix/terminal-colours
 
 ## Asks
@@ -12,6 +12,8 @@ branch: fix/terminal-colours
 - A2 (2026-12-17) From the session that opened this one: "Please fix the Server Explorer break on your branch, then remake the
   GIF." The demo's `.bashrc` back in the fake server's home, `/home/admin` kept in `/etc/passwd`, no other test's use of
   `FakeServer` changed.
+- A3 (2026-12-17) The owner, on Q1: "Keep passing it". Nibbles keeps handing a person's own `NO_COLOR` on to the shells it
+  starts; only the tests take it away.
 
 ## Requirement
 
@@ -32,7 +34,7 @@ A fix: no refinement (`docs/features/README.md`, "A fix").
 - Q1 Should the app itself take `NO_COLOR` out of the environment it gives a shell? — recommendation: no. A terminal hands its
   environment on (VS Code's does; Windows Terminal builds its own from the user's settings, where a `NO_COLOR` the person set
   stays). A person who sets `NO_COLOR` asks for no colour, and Nibbles should not overrule them. The fault was the test runner's,
-  so the fix is in the tests. — answer: (the owner's, not yet asked)
+  so the fix is in the tests. — answer: "Keep passing it" (the owner, 2026-12-17, A3): the app is not changed.
 
 ## Design
 
@@ -119,9 +121,13 @@ Not checked: the GIF's frames; Linux; the whole window suite again; `pictures.ps
   `server-explorer.png` (`/etc/nginx` listed, "Connected to admin@web01.example.test"); the GIF at 4 s (the problem's card)
   and its last frame (the report in cyan, yellow and green).
 - The whole suite again after A2, Windows, `-c Release`: the same, 530 passed; 646 passed, 24 skipped.
+- The review (above): passed with three findings. Finding 1 is in "Not checked" below; finding 2 is answered by the owner
+  (Q1, A3: the app keeps passing `NO_COLOR` on); finding 3 is A2 as asked, shown in no picture.
+- Commits: `e1b366e` (the cause and the fix, the hero, social and themes pictures), `9b7480a` (the server explorer, all
+  pictures and the GIF made again), `89a4bbd` (the review), and the commit that closes this ledger.
+- The ledger rule tests after closing, `ProcessRulesTests` in Release: 9 passed.
 
 **Not checked.**
 - Linux: the change is the same there, and the colour tests' `printf` there ignores `NO_COLOR` anyway.
-- Q1, the owner's call on whether the app should drop `NO_COLOR`.
 - R2 is held only in a run started with `NO_COLOR` set (an agent's PowerShell): in an ordinary run (CI, Bash, the owner's
   shell) the colour tests pass with or without the line in `Headless.cs` (the Review's finding 1).
