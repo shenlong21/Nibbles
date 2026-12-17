@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Platform.Storage;
 using Nibbles.App.Explorer;
 using Nibbles.App.ServerFiles;
 using Nibbles.Core.Remote;
@@ -41,6 +42,30 @@ internal sealed partial class MainWindow : IServerFilesHost
 
     async Task<bool> IServerFilesHost.ConfirmDeleteAsync(string question, IReadOnlyList<string> affected) =>
         DeleteAnswer is { } answer ? await answer(question) : await Dialogs.ConfirmAsync(this, ServerFilesWords.DeleteTitle, question, ServerFilesWords.DeleteItem, affected);
+
+    async Task<IReadOnlyList<string>> IServerFilesHost.PickFilesAsync(string title)
+    {
+        IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = title, AllowMultiple = true });
+        return [.. picked.Select(file => file.TryGetLocalPath()).OfType<string>()];
+    }
+
+    async Task<string?> IServerFilesHost.PickFolderAsync(string title)
+    {
+        IReadOnlyList<IStorageFolder> picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = title });
+        return picked.Select(folder => folder.TryGetLocalPath()).OfType<string>().FirstOrDefault();
+    }
+
+    Task IServerFilesHost.TellAsync(string title, string message) => Dialogs.TellAsync(this, title, message);
+
+    void IServerFilesHost.ShowJob(JobStatus? job)
+    {
+        jobStatus.Working = job is not null;
+        jobStatus.Text = job?.Text;
+        if (job is not null)
+        {
+            jobStatus.Tip = job.Tip;
+        }
+    }
 
     void IServerFilesHost.Close(EditorTab tab) => tabBar.Close(tab);
 

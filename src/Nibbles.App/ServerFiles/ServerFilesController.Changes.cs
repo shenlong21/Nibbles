@@ -345,10 +345,14 @@ internal sealed partial class ServerFilesController
         }
     }
 
-    private Task<ClashAnswer> AskClashAsync(Clash clash) => ClashAnswer is { } own ? own(clash) : Dispatcher.UIThread.InvokeAsync(async () =>
+    private Task<ClashAnswer> AskClashAsync(Clash clash) => AskClashAsync(clash, ServerFilesWords.MoveClash);
+
+    /// <summary>Asks about a clash in the window (on its thread, whichever the caller is on), in the words of what is being
+    /// done: Replace, Skip or Cancel, with "Do this for the rest" unticked.</summary>
+    private Task<ClashAnswer> AskClashAsync(Clash clash, Func<Clash, string> words) => ClashAnswer is { } own ? own(clash) : Dispatcher.UIThread.InvokeAsync(async () =>
     {
         CheckBox rest = Dialogs.ForTheRest();
-        string? answer = await Dialogs.ChooseAsync(host.Owner, ServerFilesWords.ClashTitle, ServerFilesWords.MoveClash(clash),
+        string? answer = await Dialogs.ChooseAsync(host.Owner, ServerFilesWords.ClashTitle, words(clash),
             [ServerFilesWords.Replace, ServerFilesWords.Skip], rest);
         ClashChoice choice = answer == ServerFilesWords.Replace ? ClashChoice.Replace : answer == ServerFilesWords.Skip ? ClashChoice.Skip : ClashChoice.Cancel;
         return new ClashAnswer(choice, rest.IsChecked == true && choice != ClashChoice.Cancel);

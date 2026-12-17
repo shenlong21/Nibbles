@@ -495,6 +495,22 @@ internal sealed partial class MainWindow : Window
             }
             return;
         }
+        if (server.Transferring)
+        {
+            // A transfer is not left half-way unasked: it is stopped (what is being written is taken away), or the window stays.
+            e.Cancel = true;
+            if (await Dialogs.ChooseAsync(this, ServerFilesWords.TransferClosingTitle, ServerFilesWords.TransferClosing, [ServerFilesWords.StopAndClose]) == ServerFilesWords.StopAndClose)
+            {
+                server.StopAll();
+                Close();
+            }
+            else
+            {
+                closeAgreed = false;
+                updates.StayedOpen();
+            }
+            return;
+        }
         if (server.HasUnsaved)
         {
             // A file on a server is kept nowhere here: its edits are saved there, or let go, as the person says.

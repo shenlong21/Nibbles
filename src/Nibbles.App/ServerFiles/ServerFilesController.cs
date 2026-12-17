@@ -94,6 +94,7 @@ internal sealed partial class ServerFilesController(IServerFilesHost host)
         page.RefreshRequested += () => Refresh(state);
         page.OpenRequested += entry => OpenEntry(state, entry);
         WireChanges(state);
+        WireTransfers(state);
         host.Show(page);
         host.ShowStatus();
         Observe(StartAsync(state));

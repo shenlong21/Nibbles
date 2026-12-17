@@ -151,6 +151,13 @@ internal sealed partial class MainWindow
             PaletteOnly = true,
         };
 
+        public AppAction StopServerTransfer { get; } = new(ServerFilesWords.StopTransfer, null, () => w.server.StopTransfer())
+        {
+            Can = () => w.server.Transferring,
+            Why = ServerFilesWords.StopTransferWhy,
+            PaletteOnly = true,
+        };
+
         public AppAction MarkdownPreview { get; } = new("Markdown Preview", Shortcuts.Preview, w.TogglePreview)
         {
             Can = () => w.Active?.IsMarkdown == true,
@@ -648,7 +655,7 @@ internal sealed partial class MainWindow
         /// <summary>Every command, the palette's order.</summary>
         public IReadOnlyList<AppAction> All => all ??=
         [
-            RunScript, RefreshFolder, FolderUp, TypePath, Reconnect, MarkdownPreview, FormatJson, Back, Forward, GoToSymbol, FindUsages, GoToDefinition, RenameSymbol, FormatDocument,
+            RunScript, RefreshFolder, FolderUp, TypePath, Reconnect, StopServerTransfer, MarkdownPreview, FormatJson, Back, Forward, GoToSymbol, FindUsages, GoToDefinition, RenameSymbol, FormatDocument,
             GoToFile, RecentFiles, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewUntitled, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, CloseToLeft, ReopenClosed, CompareFiles,
             CopyPath, ShowInFileManager, TerminalHere,
             SidePanel, MaximisePanel, HideAllPanels, ResetLayout, Terminal, Problems, NewTerminal, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,

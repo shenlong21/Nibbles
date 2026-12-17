@@ -289,4 +289,115 @@ internal static class ServerFilesWords
 
     public const string CutElsewhere = "what was cut is on another server";
 
+    // ---- transfers: upload and download ----
+
+    public const string UploadFiles = "Upload Files…";
+
+    public const string UploadFolder = "Upload Folder…";
+
+    public const string DownloadItem = "Download…";
+
+    public const string UploadTip = "Upload Files";
+
+    public const string UploadFilesTitle = "Upload Files";
+
+    public const string UploadFolderTitle = "Upload Folder";
+
+    public const string DownloadTitle = "Download To";
+
+    public const string StopTransferTip = "Click to stop the transfer";
+
+    public const string StopTransfer = "Stop Server Transfer";
+
+    public const string StopTransferWhy = "no server transfer is running";
+
+    public const string ShowAll = "Show All";
+
+    public const string Dismiss = "Dismiss";
+
+    public const string StopAndClose = "Stop and Close";
+
+    public const string TransferClosingTitle = "A transfer is running";
+
+    public const string TransferClosing = "A transfer to or from a server is still running. Stop it and close the window?";
+
+    public const string NotCopiedTitle = "Not copied";
+
+    public const string StoppedBeforeItBegan = "The transfer was stopped before it began.";
+
+    /// <summary>The status item while a transfer runs: what is done of the files and the bytes, and where.</summary>
+    public static string Progress(bool upload, TransferProgress? seen, string address, int waiting)
+    {
+        string verb = upload ? "Uploading" : "Downloading";
+        string waits = waiting > 0 ? $" (+{waiting} waiting)" : string.Empty;
+        if (seen is null || seen.FilesTotal == 0 && seen.BytesTotal == 0)
+        {
+            return $"{verb}… — {address}{waits}";
+        }
+        string files = seen.FilesTotal == 1 ? "1 file" : $"{seen.FilesTotal.ToString("N0", CultureInfo.InvariantCulture)} files";
+        return $"{verb} {seen.FilesDone.ToString("N0", CultureInfo.InvariantCulture)} of {files} · {Amounts(seen.BytesDone, seen.BytesTotal)} — {address}{waits}";
+    }
+
+    /// <summary>Two amounts of bytes in the unit the larger is best told in: <c>4.2 of 18.0 MB</c>.</summary>
+    public static string Amounts(long done, long total)
+    {
+        string[] units = ["B", "KB", "MB", "GB", "TB"];
+        int unit = 0;
+        double scale = 1;
+        while (unit < units.Length - 1 && total / scale >= 1024)
+        {
+            scale *= 1024;
+            unit++;
+        }
+        string format = unit == 0 ? "0" : "0.0";
+        return $"{(done / scale).ToString(format, CultureInfo.InvariantCulture)} of {(total / scale).ToString(format, CultureInfo.InvariantCulture)} {units[unit]}";
+    }
+
+    /// <summary>What an upload asks when a file of the name is on the server already.</summary>
+    public static string UploadClash(Clash clash) =>
+        $"{clash.Name} is in {clash.Folder} already ({Detail(clash.Existing)}). Replace it with the one from this computer ({Detail(clash.Incoming)})?";
+
+    /// <summary>What a download asks when a file of the name is on this computer already.</summary>
+    public static string DownloadClash(Clash clash) =>
+        $"{clash.Name} is in {clash.Folder} already ({Detail(clash.Existing)}). Replace it with the one from the server ({Detail(clash.Incoming)})?";
+
+    /// <summary>What the status bar says when a transfer is over, and the banner's first line where a file failed.</summary>
+    public static string Done(bool upload, TransferReport report, string folder, string address, int filesDone, int filesTotal)
+    {
+        string files = report.Copied == 1 ? "1 file" : $"{report.Copied.ToString("N0", CultureInfo.InvariantCulture)} files";
+        List<string> parts = [];
+        if (report.Skipped > 0)
+        {
+            parts.Add($"{report.Skipped} skipped");
+        }
+        if (report.Failed.Count > 0)
+        {
+            parts.Add($"{report.Failed.Count} failed");
+        }
+        string tail = parts.Count == 0 ? "." : $": {string.Join(", ", parts)}.";
+        string head = upload ? $"Uploaded {files} to {folder} on {address}" : $"Downloaded {files} to {folder} from {address}";
+        if (report.Disconnected is { } why)
+        {
+            return $"{why} The transfer stopped after {filesDone} of {filesTotal} files; {head}{tail}";
+        }
+        return report.Stopped ? $"Stopped after {filesDone} of {filesTotal} files. {head}{tail}" : head + tail;
+    }
+
+    /// <summary>The banner over the page where files failed: the first, in the words of the server or the disk.</summary>
+    public static string NotCopied(TransferReport report) =>
+        report.Failed.Count == 1
+            ? $"{Named(report.Failed[0].Path)} was not copied: {report.Failed[0].Words}"
+            : $"{report.Failed.Count} files were not copied. First: {Named(report.Failed[0].Path)}: {report.Failed[0].Words}";
+
+    /// <summary>The last name of a path of either side: a server's, or this computer's (Windows' backslash too).</summary>
+    private static string Named(string path)
+    {
+        string whole = path.TrimEnd('/', '\\');
+        return whole[(whole.LastIndexOfAny(['/', '\\']) + 1)..];
+    }
+
+    /// <summary>Every file that was not copied or was skipped, with its words, one a line.</summary>
+    public static string NotCopiedList(TransferReport report) =>
+        string.Join(Environment.NewLine, report.Failed.Select(note => $"{note.Path}: {note.Words}").Concat(report.Skips.Select(note => note.Words)));
+
 }

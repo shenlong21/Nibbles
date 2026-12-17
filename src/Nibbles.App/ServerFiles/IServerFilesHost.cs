@@ -33,6 +33,18 @@ internal interface IServerFilesHost
     /// <paramref name="affected"/> the rows listed under it.</summary>
     Task<bool> ConfirmDeleteAsync(string question, IReadOnlyList<string> affected);
 
+    /// <summary>Asks files of this computer through the system's picker (the title); none where the person gave up.</summary>
+    Task<IReadOnlyList<string>> PickFilesAsync(string title);
+
+    /// <summary>Asks a folder of this computer through the system's picker; null where the person gave up.</summary>
+    Task<string?> PickFolderAsync(string title);
+
+    /// <summary>Says something that is only to be read, in a dialog (the title, the words).</summary>
+    Task TellAsync(string title, string message);
+
+    /// <summary>Shows the transfer that is running in the status bar, or takes it away (null).</summary>
+    void ShowJob(JobStatus? job);
+
     /// <summary>Closes a remote file's tab, as its cross does.</summary>
     void Close(EditorTab tab);
 

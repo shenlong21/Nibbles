@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Nibbles.Core.Remote;
 using Nibbles.Core.State;
 
@@ -34,13 +35,17 @@ internal sealed class ServerPage : ITab
         Button refresh = ToolButtons.Of(IconKeys.Rerun, ServerFilesWords.RefreshTip, () => RefreshRequested?.Invoke(), Shortcuts.RefreshFolder);
         Button newFolder = ToolButtons.Of(IconKeys.NewFolder, ServerFilesWords.NewFolderTip, () => NewRequested?.Invoke(true));
         Button newFile = ToolButtons.Of(IconKeys.NewFile, ServerFilesWords.NewFileTip, () => NewRequested?.Invoke(false));
+        Button upload = ToolButtons.Of(IconKeys.Upload, ServerFilesWords.UploadTip, () => UploadRequested?.Invoke(false));
         DockPanel.SetDock(refresh, Dock.Right);
+        DockPanel.SetDock(upload, Dock.Right);
         DockPanel.SetDock(newFolder, Dock.Right);
         DockPanel.SetDock(newFile, Dock.Right);
         crumbs.Typing(() => folder, typed => FolderRequested?.Invoke(typed));
-        view.AddBar(new ToolbarRow { Children = { crumbs, refresh, newFolder, newFile } });
+        view.AddBar(new ToolbarRow { Children = { crumbs, refresh, upload, newFolder, newFile } });
         view.Children.Add(banner);
-        view.Children.Add(new Panel { Children = { list, note } });
+        // The listing and what stands in its place are one place for a drop: an empty folder takes files too.
+        Panel body = new() { Children = { list, note } };
+        view.Children.Add(body);
         ListKeys.Act(list, new ListActs
         {
             Open = OpenChosen,
@@ -55,7 +60,7 @@ internal sealed class ServerPage : ITab
         menu.Opening += (_, _) => FillMenu(menu);
         list.ContextMenu = menu;
         DragAndDrop.Source(list, _ => Chosen.Count == 0 ? null : new DragItems([], new ServerDrag(Connection.Id, Chosen)));
-        DragAndDrop.Target(list, WhatDropDoes, Dropped);
+        DragAndDrop.Target(body, WhatDropDoes, Dropped);
         // The keys of the page that are no window's: the editor has them where it stands.
         view.AddHandler(InputElement.KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         ShowCrumbs();
@@ -96,6 +101,16 @@ internal sealed class ServerPage : ITab
     /// <summary>Rows of this page dropped on a folder row of it: the rows and the folder.</summary>
     public event Action<IReadOnlyList<RemoteEntry>, RemoteEntry>? DroppedRows;
 
+    /// <summary>Asked to upload files (false) or a folder (true) of this computer, chosen through the system's picker.</summary>
+    public event Action<bool>? UploadRequested;
+
+    /// <summary>Asked to download the rows chosen into a folder of this computer, chosen through the system's picker.</summary>
+    public event Action<IReadOnlyList<RemoteEntry>>? DownloadRequested;
+
+    /// <summary>Files or folders of this computer dropped on the page: their paths, and the folder row they were dropped on
+    /// (null where it was the page, so the folder shown takes them).</summary>
+    public event Action<IReadOnlyList<string>, RemoteEntry?>? DroppedFiles;
+
     /// <summary>What says why Paste is not offered, or null where it is: the controller knows what was cut.</summary>
     public Func<string?> PasteWhy { get; set; } = static () => ServerFilesWords.NothingCut;
 
@@ -117,6 +132,9 @@ internal sealed class ServerPage : ITab
 
     /// <summary>The rows shown, in order.</summary>
     public IEnumerable<RemoteEntry> Entries => list.Items.OfType<ListBoxItem>().Select(item => item.Tag).OfType<RemoteEntry>();
+
+    /// <summary>What the notice over the listing says, or null where there is none.</summary>
+    public string? Notice => banner.IsVisible ? banner.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault()?.Text : null;
 
     /// <summary>What the page says in the listing's place, or null while it lists.</summary>
     public string? Said => note.IsVisible ? (note.Children.OfType<TextBlock>().FirstOrDefault()?.Text) : null;
@@ -273,6 +291,9 @@ internal sealed class ServerPage : ITab
             new Separator(),
             ListMenus.Item(ServerFilesWords.NewFile, () => NewRequested?.Invoke(false)),
             ListMenus.Item(ServerFilesWords.NewFolder, () => NewRequested?.Invoke(true)),
+            ListMenus.Item(ServerFilesWords.UploadFiles, () => UploadRequested?.Invoke(false)),
+            ListMenus.Item(ServerFilesWords.UploadFolder, () => UploadRequested?.Invoke(true)),
+            ListMenus.Item(ServerFilesWords.DownloadItem, () => DownloadRequested?.Invoke(rows), enabled: rows.Count > 0, why: ServerFilesWords.NothingChosen),
             new Separator(),
             ListMenus.Item(ServerFilesWords.Cut, CutChosen, Shortcuts.Cut, rows.Count > 0, ServerFilesWords.NothingChosen),
             ListMenus.Item(ServerFilesWords.Paste, () => PasteRequested?.Invoke(), Shortcuts.Paste, pasteWhy is null, pasteWhy),
@@ -288,10 +309,15 @@ internal sealed class ServerPage : ITab
         }
     }
 
-    /// <summary>What a drag would do over a place: rows of this page move into a folder row they are not themselves and that
-    /// is not under them; anything else is not taken here.</summary>
+    /// <summary>What a drag would do over a place: files of this computer (the Explorer's rows, or the system's file manager's)
+    /// are uploaded, to the folder row they are over or else the folder shown; rows of this page move into a folder row they
+    /// are not themselves and that is not under them; anything else is not taken here.</summary>
     private DragDropEffects WhatDropDoes(DropPlace place, DragItems items)
     {
+        if (items.Own is null)
+        {
+            return items.LocalPaths.Count > 0 ? DragDropEffects.Copy : DragDropEffects.None;
+        }
         if (items.Own is not ServerDrag { } drag || drag.ConnectionId != Connection.Id || place.Item is not RemoteEntry { OpensAsFolder: true } target)
         {
             return DragDropEffects.None;
@@ -301,7 +327,11 @@ internal sealed class ServerPage : ITab
 
     private void Dropped(DropPlace place, DragItems items)
     {
-        if (items.Own is ServerDrag drag && place.Item is RemoteEntry target)
+        if (items.Own is null)
+        {
+            DroppedFiles?.Invoke(items.LocalPaths, place.Item is RemoteEntry { OpensAsFolder: true } row ? row : null);
+        }
+        else if (items.Own is ServerDrag drag && place.Item is RemoteEntry target)
         {
             DroppedRows?.Invoke(drag.Entries, target);
         }

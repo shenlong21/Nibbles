@@ -1,6 +1,7 @@
 using Nibbles.App.Preferences;
 using Avalonia.Controls;
 using Nibbles.App.Explorer;
+using Nibbles.App.ServerFiles;
 using Nibbles.Core.Files;
 using Nibbles.Editor;
 
@@ -57,6 +58,16 @@ internal sealed partial class MainWindow : IExplorerHost
     {
         bookmarks.Removed(path);
         recentFiles.Removed(path);
+    }
+
+    bool IExplorerHost.CanTake(DragItems items) => server.CanTake(items);
+
+    void IExplorerHost.Take(DragItems items, string folder)
+    {
+        if (items.Own is ServerDrag drag)
+        {
+            server.Download(drag, folder);
+        }
     }
 
     void IExplorerHost.CopyText(string text) => CopyText(text);
