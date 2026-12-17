@@ -41,6 +41,17 @@ public sealed class MenuRulesTests
     });
 
     [Fact]
+    public Task Stop_Server_Transfer_is_palette_only_and_offered_only_while_a_transfer_runs() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        AppAction stop = rig.Window.Commands.Single(action => action.Name == Nibbles.App.ServerFiles.ServerFilesWords.StopTransfer);
+
+        Assert.True(stop.PaletteOnly, "a transfer is stopped by the status bar's click or the palette, never a menu's item");
+        Assert.False(stop.Can(), "nothing runs, so there is nothing to stop");
+        Assert.Equal(Nibbles.App.ServerFiles.ServerFilesWords.StopTransferWhy, stop.Why);
+    });
+
+    [Fact]
     public Task No_two_commands_share_keys_or_a_name() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "a\n");

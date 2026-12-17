@@ -195,8 +195,8 @@ public sealed class ServerTransferTests
         Assert.Equal("leaf", set.Server.Text("/home/user/tree/leaf.txt"));
 
         // The bar's button asks the same, and uploads into the folder the page shows.
-        set.Server.AddFolder("/home/user/more");
-        set.Work.FilesPicked = () => Task.FromResult<IReadOnlyList<string>>([one]);
+        string three = local.File("three.txt", "3");
+        set.Work.FilesPicked = () => Task.FromResult<IReadOnlyList<string>>([three]);
         Button bar = page.View.GetVisualDescendants().OfType<Button>().First(button => Avalonia.Controls.ToolTip.GetTip(button) as string == ServerFilesWords.UploadTip);
         bar.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await Headless.Until(() => Said(set)?.StartsWith("Uploaded 1 file", StringComparison.Ordinal) == true && set.Work.Jobs == 0, "the bar's upload");
@@ -457,7 +457,7 @@ public sealed class ServerTransferTests
                 ask.RequestedThemeVariant = variant;
                 await Headless.Pass(TimeSpan.FromMilliseconds(150));
 
-                Assert.Equal([ServerFilesWords.Replace, ServerFilesWords.Skip, "Cancel"], ask.GetVisualDescendants().OfType<Button>().Select(button => button.Content).OfType<string>().ToArray());
+                Assert.Equal([ServerFilesWords.Replace, ServerFilesWords.Skip, "Cancel"], ask.GetVisualDescendants().OfType<Button>().Where(button => button is not CheckBox).Select(button => button.Content).OfType<string>().ToArray());
                 Assert.False(ask.GetVisualDescendants().OfType<CheckBox>().Single(box => Equals(box.Content, "Do this for the rest")).IsChecked);
                 Assert.Contains("Replace it with the one from this computer", ask.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text).First(text => text?.Contains("already", StringComparison.Ordinal) == true));
                 Rig.Shot(ask, name);
@@ -537,6 +537,7 @@ public sealed class ServerTransferTests
         await Headless.Pass(TimeSpan.FromMilliseconds(30));
         await set.Rig.Type("typed ");
         set.Rig.Window.ShowTab(page);
+        await set.Settle();
         string typed = tab.Editor.Text;
 
         set.Server.HoldPiece();

@@ -134,7 +134,7 @@ internal sealed class ServerPage : ITab
     public IEnumerable<RemoteEntry> Entries => list.Items.OfType<ListBoxItem>().Select(item => item.Tag).OfType<RemoteEntry>();
 
     /// <summary>What the notice over the listing says, or null where there is none.</summary>
-    public string? Notice => banner.IsVisible ? banner.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault()?.Text : null;
+    public string? Notice => banner.IsVisible ? banner.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(words => !words.GetVisualAncestors().OfType<Button>().Any())?.Text : null;
 
     /// <summary>What the page says in the listing's place, or null while it lists.</summary>
     public string? Said => note.IsVisible ? (note.Children.OfType<TextBlock>().FirstOrDefault()?.Text) : null;

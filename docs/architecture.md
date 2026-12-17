@@ -29,7 +29,8 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
 | `Text/` | a file's text and encoding (`TextFile`), very long lines (`LargeText`), folds, JSON, problems (`Diagnostics`) |
 | `Files/` | the one whole-file writer (`AtomicFile`), the folder's files (`Workspace`), find in files (`Search`), the kinds of file (`Languages`: each one's name, extensions, icon and colour, language server, the shell it runs in, and whether it is JSON or Markdown; the one place an extension is read) |
 | `SourceControl/` | Git, through the person's `git` |
-| `Remote/` | saved connections, SSH and its password helper, the private clipboard |
+| `Remote/` | saved connections, SSH and its password helper, the private clipboard, a server's session and the safe save, the tree steps (count, delete, move) |
+| `Transfers/` | copying files and folders between this computer and a server: `Transfer.RunAsync` over two `ITransferSide`s (`LocalSide` written through `AtomicFile` alone, `RemoteSide` over a `RemoteSession`, a piece a step), the clash and its answers (`ClashPolicy`), the report |
 | `Scripts/` | the shells a script or a terminal runs in |
 | `History/` | the versions Local History keeps (`FileHistory`) |
 | `State/` | the session: the window's layout and each folder's tabs; where all of it is kept (`DataFolder`, moved by `NIBBLES_HOME`) |
@@ -44,7 +45,7 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
   mirrored for XAML in `Design/Tokens.axaml`.
 - `Icons.axaml`, and `Styles.axaml`: the styles every control takes, whichever feature it is in.
 - `Keys/`: `StyleClasses`, `IconKeys`, `ResourceKeys` (the brushes' home, `BrushKeys`, is in Core beside `ThemeBuilder`).
-- `Controls/`: `Banner`, `BottomView` (a bottom window's view and bar), `CopyButton`, `DialogWindow` and `Dialogs` (with `WithFooter`), `Draggable`, `EmptyState`,
+- `Controls/`: `Banner`, `BottomView` (a bottom window's view and bar), `CopyButton`, `DialogWindow` and `Dialogs` (with `WithFooter`, `ForTheRest`), `DragAndDrop` (`Source` begins a drag from a list or tree, `Target` takes drops and marks the row under the pointer with `dropTarget`; `DragItems` carries local paths and a feature's own object), `Draggable`, `EmptyState`,
   `HairlineSplitter`, `Icons`, `InfoCard`, `ITab` (what the tab bar shows), `KeyWords` (shown keys to a gesture), `ListKeys`
   (a list's keys and clicks), `ListMenus` and `MenuChoice` (every menu's items), `ListRow`, `OptionPages` (a window of pages and a search, from declared settings) with `OptionRow` and `SettingEditors`, `OptionToggles`, `PanelView` (a side window's view, `side-panels.md`), `SearchBox`,
   `StatusBar` (the window's status bar: its items declared once with `StatusBar.Add`, in `Shell/MainWindow.Status.cs`, the branch going first when narrow), `StatusItem`, `Tags` (count, initials, key chip), `Theming`, `Tips` (every tip), `ToolButtons` (every icon button), `Buttons` (every button with words), `FormRows` (every form), `PathCrumbs` (the breadcrumbs), `TabHeader` (a tab), `CaptionButtons` (the window's own), `ToolbarRow` and `ShrinkingRow` (every bar: the title bar, a tool window's header, the terminal's bar, whose parts give way in turn as it narrows), `Underlines`, `WorkingRing`.
@@ -81,7 +82,7 @@ The window does none of a feature's work. A feature that is only a view (`Welcom
 | `Terminals/` | `TerminalsController` | `ITerminalsHost` | the terminals of the bottom panel, running a script, a login's terminal |
 | `Problems/` | `ProblemsController` | `IProblemsHost` | the open files' problems (a `ProblemList` in Core), the Problems window (`ProblemsView`), the status bar's count |
 | `Connections/` | `ConnectionsController` | `IConnectionsHost` | saved servers, logging in, a password on the clipboard |
-| `ServerFiles/` | `ServerFilesController` | `IServerFilesHost` | a server's folders in a page (`ServerPage`) and its files as remote editor tabs, one SSH session a connection (`Nibbles.Remote`'s `SshNetLinks` over Core's `RemoteSessions`), the safe save, the status bar's session |
+| `ServerFiles/` | `ServerFilesController` | `IServerFilesHost` | a server's folders in a page (`ServerPage`) and its files as remote editor tabs, one SSH session a connection (`Nibbles.Remote`'s `SshNetLinks` over Core's `RemoteSessions`), the safe save, the status bar's session; its changes (`ServerFilesController.Changes.cs`: new, rename, delete, move, Copy Path) and its transfers (`ServerFilesController.Transfers.cs`: upload and download as jobs on the thread pool, each holding the session of its own and using it a piece at a time, queued per server, one status item, Stop, the end's report and banner; the Explorer takes a page's rows dropped on it through `IExplorerHost.CanTake` and `Take`, never seeing a server type) |
 | `FindInFiles/` | `SearchController` | `ISearchHost` | find in files |
 | `Results/` | `ResultsController` | `IResultsHost` | the Find window: kept searches and usages |
 | `Structure/` | `StructureController` | `IStructureHost` | the Structure window |
