@@ -165,7 +165,7 @@ internal sealed class ServerPage : ITab
             {
                 if (!crumbs.IsTyping)
                 {
-                    (list.SelectedItem as Control ?? list).Focus();
+                    (list.SelectedItem as Control ?? view).Focus();
                 }
             });
         }
@@ -313,6 +313,12 @@ internal sealed class ServerPage : ITab
         {
             e.Handled = true;
             TypePath();
+        }
+        else if (KeyWords.Gesture(Shortcuts.Paste).Matches(e) && ReferenceEquals(e.Source, view))
+        {
+            // An empty folder has no row to hold the keys, and it is where a paste is most wanted.
+            e.Handled = true;
+            PasteRequested?.Invoke();
         }
         else if (KeyWords.Gesture(Shortcuts.FolderUp).Matches(e)
             || e is { Key: Key.Back, KeyModifiers: KeyModifiers.None } && ReferenceEquals(e.Source, view))

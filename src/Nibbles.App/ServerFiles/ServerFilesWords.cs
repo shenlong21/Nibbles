@@ -211,7 +211,6 @@ internal static class ServerFilesWords
 
     public static string Counting(string name) => $"Counting what is in {name}…";
 
-    public static string NotFound(string name) => $"{name} is not on the server any more.";
 
     /// <summary>The count of what a folder holds, as it is said in the question.</summary>
     public static string Holding(TreeCount count)
@@ -287,9 +286,7 @@ internal static class ServerFilesWords
 
     private static string Kilobytes(long bytes) => bytes < 1024 ? $"{bytes} B" : $"{(bytes / 1024.0).ToString("0.#", CultureInfo.InvariantCulture)} KB";
 
-    public static string CantPaste(string why) => $"Paste is not offered: {why}";
 
     public const string CutElsewhere = "what was cut is on another server";
 
-    public const string Nothing = "Nothing to do";
 }

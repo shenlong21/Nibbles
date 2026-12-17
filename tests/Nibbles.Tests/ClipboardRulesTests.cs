@@ -76,6 +76,21 @@ public sealed partial class ClipboardRulesTests
     }
 
     [Fact]
+    public void The_server_pages_Copy_Path_and_Copy_as_scp_go_through_the_hosts_CopyText()
+    {
+        string changes = File.ReadAllText(Path.Combine(Root, "src", "Nibbles.App", "ServerFiles", "ServerFilesController.Changes.cs"));
+        string copy = changes[changes.IndexOf("private void CopyPaths(", StringComparison.Ordinal)..];
+        copy = copy[..copy.IndexOf("// ---- new ----", StringComparison.Ordinal)];
+
+        Assert.Contains("host.CopyText(", copy, StringComparison.Ordinal);
+        Assert.Contains("RemotePath.ScpForm(", copy, StringComparison.Ordinal);
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(Root, "src", "Nibbles.App", "ServerFiles"), "*.cs"))
+        {
+            Assert.False(Writes().IsMatch(File.ReadAllText(file)), $"{Path.GetFileName(file)} puts text on the clipboard itself: it asks the host's CopyText");
+        }
+    }
+
+    [Fact]
     public void Every_listed_file_still_writes_and_says_why()
     {
         foreach ((string file, string why) in Allowed)
