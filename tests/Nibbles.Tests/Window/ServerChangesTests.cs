@@ -672,18 +672,24 @@ public sealed class ServerChangesTests
         ContextMenu menu = Setup.ListOf(page).ContextMenu!;
         await set.Rig.RightClick(Setup.ListOf(page).Items.OfType<ListBoxItem>().First(item => item.IsSelected));
         await Headless.Pass(TimeSpan.FromMilliseconds(200));
-
-        foreach ((Avalonia.Styling.ThemeVariant variant, string name) in new[] { (Avalonia.Styling.ThemeVariant.Light, "server-page-menu-light"), (Avalonia.Styling.ThemeVariant.Dark, "server-page-menu-dark") })
+        try
         {
-            set.Rig.Window.RequestedThemeVariant = variant;
-            await Headless.Pass(TimeSpan.FromMilliseconds(200));
-            set.Rig.Shot(name);
-        }
+            foreach ((Avalonia.Styling.ThemeVariant variant, string name) in new[] { (Avalonia.Styling.ThemeVariant.Light, "server-page-menu-light"), (Avalonia.Styling.ThemeVariant.Dark, "server-page-menu-dark") })
+            {
+                set.Rig.Window.RequestedThemeVariant = variant;
+                await Headless.Pass(TimeSpan.FromMilliseconds(200));
+                set.Rig.Shot(name);
+            }
 
-        Assert.Equal(
-            [ServerFilesWords.Open, ServerFilesWords.NewFile, ServerFilesWords.NewFolder, ServerFilesWords.Cut, ServerFilesWords.Paste,
-                ServerFilesWords.CopyPath, ServerFilesWords.CopyAsScp, ServerFilesWords.RenameItem, ServerFilesWords.DeleteItem],
-            menu.Items.OfType<MenuItem>().Select(item => AutomationProperties.GetName(item)).OfType<string>().ToArray());
-        menu.Close();
+            Assert.Equal(
+                [ServerFilesWords.Open, ServerFilesWords.NewFile, ServerFilesWords.NewFolder, ServerFilesWords.Cut, ServerFilesWords.Paste,
+                    ServerFilesWords.CopyPath, ServerFilesWords.CopyAsScp, ServerFilesWords.RenameItem, ServerFilesWords.DeleteItem],
+                menu.Items.OfType<MenuItem>().Select(item => AutomationProperties.GetName(item)).OfType<string>().ToArray());
+        }
+        finally
+        {
+            menu.Close();
+            await Headless.Pass(TimeSpan.FromMilliseconds(50));
+        }
     });
 }
