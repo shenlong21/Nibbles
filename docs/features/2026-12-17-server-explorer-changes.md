@@ -1,6 +1,6 @@
 # Server Explorer: changing files on the server
 
-status: approved
+status: building
 branch: feature/server-explorer-changes
 
 ## Asks
@@ -14,6 +14,9 @@ The owner's words, as said, dated. Only ever added to.
   login, the audit's leftovers, more ways to connect, links in an SSH terminal) each get a ledger of their own, in turn.
 - A2 (2026-12-17) On Q1 to Q5: Q1 "Yes, after a count", Q2 "Replace/Skip/Cancel", Q3 "Move only", and of Q4 and Q5
   chose only "Copy as user@host:/path" (Permissions… was not chosen: later).
+- A3 (2026-12-17) On the Design's O1 to O5, each as recommended: O1 "The Explorer's dialog", O2 "Fail and say why", O3
+  "Up to 10 MB", O4 and O5 both chosen ("Upload Folder… menu item", "Links: follow files, skip folders"). R1's words
+  amended to match O1.
 
 ## Requirement
 
@@ -27,7 +30,7 @@ Path, Rename… (F2) and Delete, asked first (`ExplorerController`); it has no d
 the page (R2 of the Server Explorer).
 
 - [ ] R1 (A1) New File… and New Folder… in the page's right-click menu and header make one in the folder shown, named
-  through the same popup the Explorer asks with (`AskPopup`). A name that is there already is refused and says so; nothing
+  through the same dialog the Explorer asks with (`Dialogs.AskAsync`; amended by A3, O1). A name that is there already is refused and says so; nothing
   is overwritten. A new file opens in the editor as a remote file.
 - [ ] R2 (A1) Rename… (F2) renames a row on the server. A name taken is refused, never written over (SFTP's rename does
   not replace). An open remote file renamed keeps its tab, which follows the new name.
@@ -431,21 +434,58 @@ the page (R2 of the Server Explorer).
 **For the owner**
 - O1 (R1) The name is asked "the same as the Explorer", which is a dialog (`Dialogs.AskAsync`), not `AskPopup`.
   Recommendation: use the Explorer's dialog, and amend R1's "(`AskPopup`)". Or move both the Explorer and the page to an
-  `AskPopup`, which is a change to the Explorer too.
+  `AskPopup`, which is a change to the Explorer too. — answer: as recommended (owner, 2026-12-17)
 - O2 (R4, R6) Replacing a file by upload where the safe swap cannot keep the file as it was: a link, another owner or
   group, a mode that cannot be copied, or no posix-rename. Recommendation: that file fails, saying why ("nginx.conf is
   owned by root: it is not replaced"), and is never written in place, since R4 forbids a half-written file. The other
-  way: write in place with a backup, as a save does, only for files up to 10 MB.
+  way: write in place with a backup, as a save does, only for files up to 10 MB. — answer: as recommended (owner,
+  2026-12-17)
 - O3 (R4) A save reads every byte back (R17). Recommendation for uploads: read back and compare files up to
-  `RemoteLimits.LargestFile` (10 MB), and check only the size above that. Reading back a large upload doubles its traffic.
+  `RemoteLimits.LargestFile` (10 MB), and check only the size above that. Reading back a large upload doubles its traffic. — answer: as
+  recommended (owner, 2026-12-17)
 - O4 (R4) Upload Files… cannot pick folders: the system picker takes files or a folder, not both. Recommendation: add
-  Upload Folder… beside it. Without it, a folder can be uploaded only by dragging.
+  Upload Folder… beside it. Without it, a folder can be uploaded only by dragging. — answer: as recommended (owner, 2026-12-17)
 - O5 Links in a folder being transferred. Recommendation: a link to a file copies what it points to, and a link to a
-  folder is not followed (skipped and said), so a loop or a huge tree is never walked by surprise.
+  folder is not followed (skipped and said), so a loop or a huge tree is never walked by surprise. — answer: as recommended (owner,
+  2026-12-17)
 
 ## Plan
 
-(main session: file-level steps, one group a worker, no file in two groups)
+Each group is one `worker`, on its own branch off `feature/server-explorer-changes`, merged back by the main session
+before the next wave. The files are the Design's "Plan-ready groups"; no file is in two groups. Every worker reads this
+ledger's Design, `CLAUDE.md`, `docs/engineering-rules.md` and `docs/lessons.md`, runs its own tests while working, and
+`dotnet test Nibbles.slnx -c Release` before it hands back.
+
+**Wave 1, at once:**
+1. **A. Core and `Nibbles.Remote`.**
+   - The seam: `RenameAsync` (never replaces, `Exists` from a look first), `CreateFolderAsync`, `DeleteFolderAsync`,
+     `OpenAsync` → `IRemoteFile` (pieces of 256 KiB, cancel between pieces).
+   - `RemotePath` additions; `RemoteTree` (count, delete with links kept as links, move).
+   - `SafeSave` split into prepare and finish; `AtomicFile.WriteAsync` (streamed, beside then swap).
+   - `Core/Transfers/` (the job, the local and remote sides, the clash answers, the summary). O2: a replace that cannot
+     swap fails and says why. O3: read back up to `RemoteLimits.LargestFile`, size only above. O5: file links followed,
+     folder links skipped and said.
+   - `SshNetLink.cs`; `FakeServer` additions; the unit tests; `RealServerTests` (WSL); `RemotePathRulesTests`, the new
+     `TransferRulesTests`.
+2. **B. Ui.**
+   - `DragAndDrop` (Source, Target, DragItems, the `dropTarget` style), `Draggable`'s start distance as `Sizes.DragStart`.
+   - `ListKeys`: Cut, Copy, Paste acts, and Backspace takes `Up` before `Remove`, held by a rule test.
+   - `Dialogs.ForTheRest()`; the three icons; the tokens, keys and styles; `PopupKeysTests`, `DragAndDropTests`.
+3. **C. Editor.** `EditorTab.RenameRemote` (and `CodeEditors` if colouring again needs it); `RemoteTabTests`.
+
+**Wave 2, after wave 1 is merged:**
+4. **D1. The page's changes** (R1–R3, R8–R10): `ServerFilesController.cs`, `ServerFilesController.Changes.cs`,
+   `ServerPage.cs`, `ServerFilesWords.cs`, `IServerFilesHost.cs`, `Shell/MainWindow.ServerFiles.cs`;
+   `ServerChangesTests`, `ClipboardRulesTests`; the `server-page-menu` shots.
+
+**Wave 3, after D1 is merged:**
+5. **D2. Transfers** (R4–R7, with Upload Folder… beside Upload Files…, O4): `ServerFilesController.Transfers.cs` and the
+   page files from D1; the Explorer's controller, host and view; `MainWindow.Explorer.cs`, `.Status.cs`, `.Actions.cs`,
+   `.axaml.cs`; `ServerTransferTests`, `ExplorerMenuTests`, `MenuRulesTests`; the `server-clash` and
+   `server-transfer-status` shots; `docs/look.md` and `docs/architecture.md`.
+
+**Then:** the `reviewer` on the whole branch; the main session fixes or has the findings fixed; the owner checks dragging
+by hand (Explorer ↔ page, and from the system's file manager), which no headless test reaches.
 
 ## Review
 
