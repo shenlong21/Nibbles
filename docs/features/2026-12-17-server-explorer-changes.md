@@ -489,7 +489,157 @@ by hand (Explorer ↔ page, and from the system's file manager), which no headle
 
 ## Review
 
-(reviewer: verdict, each R item checked, rule tests run, findings)
+Reviewer, 2026-12-18, on `52b4f24..3b3281f`.
+
+**Verdict: pass with findings.** Every ask is covered by an item, and every item's evidence exists and shows what it says.
+F1 and F2 are faults to fix before the merge: a transfer that meets an unreadable folder while it plans ends as a crash
+report with no summary, and then jams every later transfer to that server.
+
+**Gates.** `dotnet test Nibbles.slnx -c Release --blame-hang --blame-hang-timeout 4m` (the build is part of it, warnings as
+errors): Nibbles.UnitTests 601 passed; Nibbles.Tests 701 passed and 29 skipped (the RealServerTests and README pictures
+skipped on Windows), 0 failed. Nothing hung and nothing crashed the host. `RealServerTests` in WSL Ubuntu-24.04, on a fresh
+clone of the branch at `3b3281f` (`~/.dotnet10/dotnet test tests/Nibbles.Tests -c Release`) against OpenSSH's `sshd`:
+21 of 21 passed, the five new ones included.
+
+**Asks against items.** A1's list (new file and folder, rename, delete asked first, upload and download by dragging both
+ways, Copy Path, nothing overwritten unasked) is R1 to R10. A2: Q1 is R3, Q2 is R6, Q3 is R10, Q4 is R8, and Q5 is left for
+later (no item, as the owner chose). A3: O1 is R1's amended words, O2 is R6
+(`A_replace_that_cannot_swap_fails_saying_why_and_leaves_the_file`), O3 is in `RemoteSide.Checked` and two
+`TransferTests`, O4 is R4 (`Upload_Files_and_Upload_Folder_use_the_picker_from_the_menu_and_the_bar`), and O5 is
+`TransferTests.A_link_to_a_file_copies_what_it_points_to_and_a_link_to_a_folder_is_skipped_and_said`. No ask lacks an item.
+
+**Each item.**
+- R1 holds. The menu and the bar make a file or folder in the folder shown, through `IExplorerHost.AskNameAsync`
+  (`Dialogs.AskAsync`). A taken name gives `Exists` and an invalid one gives `RemotePath.CheckName`, and the test checks
+  that the bytes and the count of writes do not change. The new file opens remote.
+- R2 holds. F2 renames. A taken name is refused, on the fake and on a real sshd. Open tabs follow the rename, a renamed
+  folder's tabs too, and a file being saved refuses it.
+- R3 holds. The Delete key and the menu ask first, with the words "A server has no Recycle Bin: this cannot be undone". A
+  folder is counted before the question, and the test counts no delete until the answer. A link is deleted as a link, on
+  a real sshd too, and an open file is marked gone. The Design's ring and Stop for the count are missing (F5).
+- R4 holds headless. It is shown for Explorer rows, system files, a drop on a folder row, both pickers, and a stopped
+  upload leaving neither a target nor a `.nibbles-` file. A real drag by hand is not proven (see Not checked). The mark a
+  local drop shows is wrong over a file row (F3).
+- R5 holds. Page rows dropped on the Explorer download there, Download… asks a folder, and a stopped download leaves
+  nothing. `AtomicFile.WriteAsync` has its unit test.
+- R6 holds. The clash asks Replace, Skip or Cancel, with "Do this for the rest" unticked (pictures `server-clash-light`
+  and `server-clash-dark`, looked at). It asks both ways, a folder is merged and each file in it asked about, a replace
+  keeps the mode, and a swap that cannot be done fails with words and leaves the file.
+- R7 holds for a transfer whose plan reads every folder. The status item shows files and bytes, and a click stops it
+  (picture `server-transfer-status`, looked at: "Uploading 0 of 1 file · 256.0 of 585.9 KB — user@example.test" with the
+  ring). Stop Server Transfer is palette-only. There is one login, the page lists and a file saves while a transfer runs,
+  and the end words and the banner are right. Where a folder cannot be read while planning, the end words are never said
+  (F1). The closing question has no test (F4).
+- R8 holds. Copy Path gives every chosen row, one a line, and Copy as `user@host:/path` is beside it. Both go through
+  `host.CopyText`, which a rule test holds.
+- R9 holds. The page lists again keeping the chosen rows, and a refusal says the server's words and leaves the page.
+- R10 holds. Cut and Paste move by rename, a row dragged onto a folder row moves there, a clash asks, "for the rest" holds,
+  Copy on one server and another server's Paste are not offered, and a folder does not go into itself. Paste goes into
+  the folder shown, not a chosen folder row (F6).
+- R11 holds. The tests above, RealServerTests 21 of 21 again here, and the rule tests below. The pictures
+  `server-page-menu-dark` (the menu in the Explorer's order, the bar's four buttons, Paste offered after a Cut) and
+  `server-clash-light` were looked at, and are in line with the Explorer's menu and the dialogs.
+
+**Rule tests run** (in the suite): `RemotePathRulesTests` (the transfer sides and tree covered; swap and delete called only
+in `SafeSave`, `RemoteTree`, `RemoteSide` and the link), `TransferRulesTests` (no local write in `Transfers/` but through
+`AtomicFile`), `ClipboardRulesTests.The_server_pages_Copy_Path_and_Copy_as_scp_go_through_the_hosts_CopyText`,
+`MenuRulesTests.Stop_Server_Transfer_is_palette_only_and_offered_only_while_a_transfer_runs`,
+`PopupKeysTests.Backspace_goes_up_before_it_removes`, `KeyRulesTests`, `DesignRulesTests` and `LayeringTests`, all passed.
+
+**The workers' own points.**
+- 1 (the mark over a file row) is F3.
+- 2 (where Paste goes) is F6. No argument for it is in the wave 2 commits (`75f884b` and `8b0f7c5` carry a title only)
+  or in this ledger.
+- 3 (the closing question has no test) is F4.
+- 4 (sticky lines after a rename) is F7.
+- 5 (the count and the delete have no Stop) is F5.
+- 6: `ServerChangesTests.Setup` made `internal` for `ServerTransferTests` is fine (one fixture, no copy), so it is no
+  finding.
+- 7: `ServerFilesWords.cs` and `ServerTransferTests.cs` were checked for mangling. The line endings are consistent (LF in
+  Git, CRLF checked out, as every file). The backslashes are right (`'\\'` in `Named`; `"\n"` in the test texts), and
+  both compile. The only marks of the script are two doubled blank lines (`ServerFilesWords.cs:214`, `:289`) and a blank
+  line before the class's closing brace. These are cosmetic.
+- 8: `Headless.Run`'s `RunJobs` in a `finally`, and `GrammarHighlighter.Detach`, are sound, with the reason written in
+  `docs/lessons.md`. `RunJobs` runs only what is queued when the test ends, not a timer due later.
+- 9: real drags by hand are not checked here (see Not checked).
+
+**Findings** (most serious first)
+- F1 (high): a folder that cannot be read while a transfer plans ends the whole transfer as an unhandled fault.
+  `Transfer.RunAsync` plans outside any per-file catch (`src/Nibbles.Core/Transfers/Transfer.cs:67`, `:135`), and catches
+  only `OperationCanceledException` and a drop (`:83`).
+  - A download of a server folder that holds one unreadable subfolder (common under `/etc` or `/var/log`) throws
+    `RemoteFailure(Denied)` from `RemoteSide.ListAsync`. An upload of a local folder with an unreadable subfolder (on
+    Windows, a profile's junctions) throws `UnauthorizedAccessException` from `LocalSide.ListAsync`.
+  - Either one escapes to `UnawaitedWork` and is recorded as a crash. `EndedAsync` never runs, so nothing says what was
+    copied, skipped or failed (R7), and nothing was copied.
+  - `TransferTests.A_denied_folder_fails_the_file_...` covers a denied target only, not a denied source folder while
+    planning.
+  - Fix: a folder that cannot be listed fails by itself, with words, and the rest goes on, as a file's failure does. Add
+    a unit test for each side.
+- F2 (medium-high): a job that faults jams every later job to that server.
+  - `RunJobAsync` awaits the job before it outside its `try` (`src/Nibbles.App/ServerFiles/ServerFilesController.Transfers.cs:133`).
+    When that job faulted (F1, or any fault not expected), the next job throws there.
+  - That next job is never taken out of `jobs` and its `Hold` is never released. The status item keeps saying
+    "Uploading…", and closing asks about a transfer that is not running. Every job queued after it waits on it.
+  - Fix: run `await before` so that its fault does not pass (a `try` with nothing to catch, or `ContinueWith`), inside the
+    `try`/`finally`. Add a test with a job that faults followed by one that runs.
+- F3 (medium): the drop mark lies on a file row. `DragAndDrop.Target` marks `place.Row` whenever `over` allows the drag
+  (`src/Nibbles.Ui/Controls/DragAndDrop.cs:97`).
+  - The page allows local files anywhere (`src/Nibbles.App/ServerFiles/ServerPage.cs:319`) but sends them to the folder
+    shown unless the row is a folder (`:332`). Files dragged over `notes.txt` mark `notes.txt`, and go to the folder
+    shown.
+  - The Design's "Dropped on a folder row, they go into that folder" and `docs/look.md` ("marks the row under the pointer
+    ... and goes into that folder row") both mean that the mark names where the files go.
+  - Fix in the shared part: let `over` say which row, if any, takes the drop (or return the place to mark), and mark none
+    over a file row. Add a `DragAndDropTests` case and a page test that no file row is marked.
+- F4 (medium): Stop and Close is untested, and does not wait for the clean-up it promises.
+  - `MainWindow.axaml.cs:498` asks. `server.StopAll(); Close();` (`:504`) then closes at once, while each job's
+    `AbandonAsync` still has to delete its temporary file on the server through the session. The process can end first,
+    which leaves a `.name.nibbles-….tmp` on the server that no `Leftover` names.
+  - `Transferring` is false once a job is cancelled, so a second close does not wait either.
+  - No test asks the question, chooses Stop and Close, or chooses Cancel.
+  - Fix: wait (with a bound) for the stopped jobs to end before closing, and test both answers.
+- F5 (low-medium): counting and deleting a folder have no Stop and no status item, unlike the Design.
+  - The Design says "the count comes first, shown in the status bar with the ring and a Stop". `DeleteAsync` counts and
+    deletes as awaited steps (`ServerFilesController.Changes.cs:183`, `:202`) with only "Counting what is in …" said, and
+    no token.
+  - A large tree (a `node_modules`) cannot be stopped, before the question or after it.
+  - R3 and Q1 do not ask for a Stop, so this is a departure from the Design and not from an ask. Make it a job with
+    Stop, or write the departure in the Design.
+- F6 (low): Paste on the page goes into the folder shown (`ServerFilesController.Changes.cs:261`), even with a folder row
+  chosen. The Explorer's Paste goes into the chosen folder (`ExplorerController.TargetFolder()`), and the working agreement
+  says that a new feature behaves as the existing parts do. The difference is argued nowhere in this ledger or the
+  commits. The owner's call: follow the Explorer, or write the reason in the Design.
+- F7 (low): the sticky lines rebuilt after a rename to another language (`src/Nibbles.Editor/EditorTab.Structure.cs:77`)
+  have no test. `RemoteTabTests.Renaming_a_remote_tab_changes_title_tip_and_colours` does not look at them. It is also a
+  long-lived lambda handler, where the engineering rules ask for a named method.
+- F8 (low): the tests wait by a guessed time. `ServerChangesTests.Setup.Settle()` is `Headless.Pass(150 ms)`, used 18
+  times, several of them before a positive check (`Said(set)` containing a refusal, `Copies.First()`, `Questions`,
+  `ChosenNames`; for example `ServerChangesTests.cs:204`, `:438`, `:476`). The rule is "Wait for what you check
+  (`Headless.Until`)", and these can fail on a slow machine. A wait before a check that nothing happened is fine.
+- F9 (low): a drag carries no `DataFormat.File` items. `DragAndDrop.Begin` adds only the in-process format
+  (`DragAndDrop.cs:145`), although the Design says that `LocalPaths` are "sent as `DataFormat.File` items too". This is
+  harmless today (nothing outside takes them), but the code and the Design disagree.
+- F10 (low): Delete does not check `BeingSaved`, as Rename and Move do. Rename checks `BeingSaved` before it queues its
+  step, so a save begun between the check and the step writes to the old path. Both are narrow, and neither has a test.
+
+**Checked and found clean.**
+- No value is written in place: the icons, the `dropTarget` class, `Sizes.DragStart` with its token, `Timing.ProgressShown`
+  and the words in `ServerFilesWords`.
+- The shared parts were made first (`DragAndDrop`, `ListActs.Cut/Copy/Paste`, `Dialogs.ForTheRest`).
+- The feature's shape holds: partial controller files, the host interfaces, one `AppAction`, and layering
+  (`LayeringTests`).
+- No private name, path or email is in the diff.
+- `Core/Remote` and `Core/Transfers` refer to each other (`RemoteTree` uses `ClashPolicy` and `SideEntry`). This is no
+  rule's concern, and is noted only.
+
+**Not checked.**
+- Real drags by hand: Explorer to page, the system's file manager to page, page to Explorer, and XDND drops on Linux.
+  Headless has no system drag, so the owner checks these by hand.
+- The ring and the mark in a live window, and the clash and Stop on a real server through the window (the real-server
+  tests drive the link and Core, not the page).
+- A transfer of gigabytes, or of thousands of files, for speed.
+- macOS.
 
 ## Audit
 
