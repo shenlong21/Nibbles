@@ -1,6 +1,6 @@
 # Server Explorer: changing files on the server
 
-status: refining
+status: approved
 branch: feature/server-explorer-changes
 
 ## Asks
@@ -17,7 +17,7 @@ The owner's words, as said, dated. Only ever added to.
 
 ## Requirement
 
-Approved by the owner: not yet
+Approved by the owner: 2026-12-17 ("Approve")
 
 How others do it: Passenger has no remote files (its ledger, `2026-12-16-server-explorer.md`). VS Code's Remote - SSH
 Explorer has New File, New Folder, Rename (F2), Delete (asked, "permanently" where there is no bin), Download…, and
