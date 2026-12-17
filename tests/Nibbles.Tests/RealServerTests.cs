@@ -633,7 +633,7 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
         int deleted = await RemoteTree.DeleteAsync(session, [tree], null);
 
         Assert.Equal(new TreeCount(4, 1), count);
-        Assert.Equal(6, deleted);
+        Assert.True(deleted == 6, $"deleted {deleted}, ops: tree exists {Directory.Exists(tree)}");
         Assert.False(Directory.Exists(tree));
         Assert.True(File.Exists(Path.Combine(kept, "stays.txt")));
     }
