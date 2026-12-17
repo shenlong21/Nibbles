@@ -29,14 +29,14 @@ with Overwrite, Skip, Rename and "for all". Nibbles' own Explorer has New File�
 Path, Rename… (F2) and Delete, asked first (`ExplorerController`); it has no drag and drop yet. Copy Path is already on
 the page (R2 of the Server Explorer).
 
-- [x] R1 (A1) New File… and New Folder… in the page's right-click menu and header make one in the folder shown, named
+- [x] R1 (A1) — evidence: ServerChangesTests.New_file_and_folder_from_the_menu_and_the_bar_are_made_in_the_folder_shown_and_the_file_opens_remote, A_taken_or_invalid_name_is_refused_and_nothing_is_overwritten. New File… and New Folder… in the page's right-click menu and header make one in the folder shown, named
   through the same dialog the Explorer asks with (`Dialogs.AskAsync`; amended by A3, O1). A name that is there already is refused and says so; nothing
-  is overwritten. A new file opens in the editor as a remote file. — evidence: ServerChangesTests.New_file_and_folder_from_the_menu_and_the_bar_are_made_in_the_folder_shown_and_the_file_opens_remote, A_taken_or_invalid_name_is_refused_and_nothing_is_overwritten
-- [x] R2 (A1) Rename… (F2) renames a row on the server. A name taken is refused, never written over (SFTP's rename does
-  not replace). An open remote file renamed keeps its tab, which follows the new name. — evidence: ServerChangesTests.F2_renames_on_the_server_and_a_taken_name_is_refused, A_renamed_open_file_keeps_its_tab_and_edits_and_saves_to_the_new_name, A_renamed_folder_takes_its_open_files_with_it, A_file_being_saved_refuses_a_rename
-- [x] R3 (A1) Delete (the Delete key, and the menu) asks first, naming what goes and saying it cannot be undone (a server
+  is overwritten. A new file opens in the editor as a remote file.
+- [x] R2 (A1) — evidence: ServerChangesTests.F2_renames_on_the_server_and_a_taken_name_is_refused, A_renamed_open_file_keeps_its_tab_and_edits_and_saves_to_the_new_name, A_renamed_folder_takes_its_open_files_with_it, A_file_being_saved_refuses_a_rename; RemoteTabTests.Renaming_a_remote_tab_changes_title_tip_and_colours; RealServerTests.Rename_refuses_a_taken_name. Rename… (F2) renames a row on the server. A name taken is refused, never written over (SFTP's rename does
+  not replace). An open remote file renamed keeps its tab, which follows the new name.
+- [x] R3 (A1) — evidence: ServerChangesTests.Delete_asks_naming_what_goes_and_that_it_cannot_be_undone, A_folder_is_counted_first_and_nothing_is_deleted_before_the_answer, A_link_to_a_folder_is_deleted_as_a_link_and_its_target_stays, A_deleted_open_file_keeps_its_tab_and_text_marked_gone, Backspace_still_goes_up_and_Delete_deletes; RemoteTreeTests; RealServerTests.A_folder_and_what_it_holds_is_deleted_and_a_links_target_is_kept. Delete (the Delete key, and the menu) asks first, naming what goes and saying it cannot be undone (a server
   has no Recycle Bin); a folder is deleted with what it holds as Q1 settles. An open remote file deleted keeps its tab and
-  its text, marked as gone, as a local file deleted elsewhere is. — evidence: ServerChangesTests.Delete_asks_naming_what_goes_and_that_it_cannot_be_undone, A_folder_is_counted_first_and_nothing_is_deleted_before_the_answer, A_link_to_a_folder_is_deleted_as_a_link_and_its_target_stays, A_deleted_open_file_keeps_its_tab_and_text_marked_gone, Backspace_still_goes_up_and_Delete_deletes
+  its text, marked as gone, as a local file deleted elsewhere is.
 - [ ] R4 (A1) Upload: files and folders dragged from Nibbles' Explorer, or from the system's file manager, onto the page
   (or onto a folder row in it) are copied to that folder; Upload Files… in the menu does the same through the system's
   file picker. Each file is written beside its place and swapped in when whole (as a save is), so a transfer stopped
@@ -49,12 +49,12 @@ the page (R2 of the Server Explorer).
 - [ ] R7 (A1) A transfer shows its progress (files and bytes) in the status bar while it runs, with a way to stop it,
   and says at the end what was copied, skipped and failed. The window is never held while it runs, and it runs on the
   page's one session (no second login, A4 of the Server Explorer).
-- [x] R8 (A1) Copy Path takes every chosen row (one path a line), and Copy as `user@host:/path` is offered beside it, for
-  `scp` and `rsync`. (Q4) — evidence: ServerChangesTests.Copy_Path_takes_every_chosen_row_one_a_line, Copy_as_user_at_host_path, ClipboardRulesTests.The_server_pages_Copy_Path_and_Copy_as_scp_go_through_the_hosts_CopyText
-- [x] R9 (A1) The page lists again after each change, keeping the chosen row where it still is. A failure says the
-  server's words, as a denied folder does, and leaves the rest of the page as it was. — evidence: ServerChangesTests.After_each_change_the_page_lists_again_keeping_the_chosen_rows, A_refused_change_says_the_servers_words_and_leaves_the_page
-- [x] R10 (A1, A2) Move on one server: Cut and Paste within the page, and a row dragged onto a folder row, move it there
-  by SFTP's rename (never replacing; a clash asks as R6). Copy and Paste within the server is not offered. (Q3) — evidence: ServerChangesTests.Cut_and_Paste_moves_by_rename_on_one_server, A_row_dragged_onto_a_folder_row_moves_there, A_move_clash_asks, Do_this_for_the_rest_holds_for_the_rows_after_it, Copy_within_the_server_and_another_servers_paste_are_not_offered, A_folder_cannot_go_into_itself
+- [x] R8 (A1) — evidence: ServerChangesTests.Copy_Path_takes_every_chosen_row_one_a_line, Copy_as_user_at_host_path, ClipboardRulesTests.The_server_pages_Copy_Path_and_Copy_as_scp_go_through_the_hosts_CopyText. Copy Path takes every chosen row (one path a line), and Copy as `user@host:/path` is offered beside it, for
+  `scp` and `rsync`. (Q4)
+- [x] R9 (A1) — evidence: ServerChangesTests.After_each_change_the_page_lists_again_keeping_the_chosen_rows, A_refused_change_says_the_servers_words_and_leaves_the_page. The page lists again after each change, keeping the chosen row where it still is. A failure says the
+  server's words, as a denied folder does, and leaves the rest of the page as it was.
+- [x] R10 (A1, A2) — evidence: ServerChangesTests.Cut_and_Paste_moves_by_rename_on_one_server, A_row_dragged_onto_a_folder_row_moves_there, A_move_clash_asks, Do_this_for_the_rest_holds_for_the_rows_after_it, Copy_within_the_server_and_another_servers_paste_are_not_offered, A_folder_cannot_go_into_itself; RemoteTreeTests.Move_*. Move on one server: Cut and Paste within the page, and a row dragged onto a folder row, move it there
+  by SFTP's rename (never replacing; a clash asks as R6). Copy and Paste within the server is not offered. (Q3)
 - [ ] R11 (A1) Window tests for each change against the fake server, real-server tests in WSL for the writes (rename,
   delete of a folder, an upload and a download swapped in whole), rule tests where a fault could come again, and pictures
   of the page's menu and a clash in light and Passenger dark, looked at beside the reference.
