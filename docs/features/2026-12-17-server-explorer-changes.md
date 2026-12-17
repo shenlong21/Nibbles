@@ -74,7 +74,374 @@ the page (R2 of the Server Explorer).
 
 ## Design
 
-(architect)
+**Read this first: what is taken another way, or found missing**
+- R1 names `AskPopup` as "the same popup the Explorer asks with". The Explorer does not use `AskPopup`: it asks a name with
+  `Dialogs.AskAsync`, a dialog (`MainWindow.Explorer.cs`, `IExplorerHost.AskNameAsync`). This design keeps the owner's
+  words, "the same ... the Explorer asks with", so it uses the Explorer's dialog through the same test hook (`NameAsker`).
+  For the owner, O1.
+- R3 and R4 of the first ledger made Backspace go up a folder on the page. `ListKeys` gives Backspace to `Remove` before
+  `Up` (`Key.Back => acts.Remove ?? acts.Up`). So adding Delete to the page as `ListActs.Remove` would make Backspace delete.
+  The design turns that order round in the shared part (B): Backspace goes `Up` where a list has it, otherwise `Remove`.
+  Only the page has `Up` today, so no other list changes. A rule test holds it.
+- R2 "SFTP's rename does not replace". That holds by the SFTP v3 draft ("an error if there already exists a file with the
+  name specified by newpath"), and OpenSSH keeps to it. But the server answers a taken name with a bare `SSH_FX_FAILURE`,
+  which says nothing. So `RenameAsync` looks at the new name first (lstat) and gives `Exists` there. If a race gets past
+  that check, the server's refusal still stands.
+- R4 and R5 need drag and drop, which Nibbles does not have yet. Avalonia 12's API is `DragDrop.DoDragDropAsync(PointerPressedEventArgs,
+  IDataTransfer, DragDropEffects)`, `DataTransferItem.Create`/`CreateFile`, `DataFormat.File` (`IStorageItem`, read back
+  with `TryGetLocalPath()`), `DataFormat.CreateInProcessFormat<T>(id)` (never handed to the system), and the
+  `DragOver`/`DragLeave`/`Drop` events under `DragDrop.AllowDrop`. Headless has no system drag, so the window tests raise
+  the drop events on the target, with the shared part's payload or `DataFormat.File` items. A drag started by hand is
+  checked only by the owner (Risks).
+- The local writer `AtomicFile.Write` takes the whole file as a span, and a download can be gigabytes. `AtomicFile` gains a
+  streaming `WriteAsync` with the same steps: beside the file, then swapped in. There is still one whole-file writer.
+- Passenger has no remote files, and its Explorer has no file drag and drop (its README and features list none). There is
+  nothing to follow, so nothing goes in `passenger-decisions.md`.
+- No ask is missing from the Requirement.
+
+**How it works, as seen**
+- The page's bar gains three icon buttons before Refresh: New File, New Folder and Upload Files.
+- The list now takes several rows (Ctrl and Shift click, as the Explorer's tree does).
+- The right-click menu, in the Explorer's order:
+  - Open
+  - New File…, New Folder…, Upload Files…, Download…
+  - Cut, Paste
+  - Copy Path, Copy as `user@host:/path`
+  - Rename… (F2), Delete (Delete)
+
+  A greyed item says why in its tip.
+- New File and New Folder ask a name in the Explorer's dialog. A taken or invalid name is refused in the status bar, and
+  nothing is made. A new file opens as a remote tab.
+- F2 renames. An open file's tab follows its new name, keeping its edits, and so does each tab under a renamed folder.
+- Delete asks first, naming what goes: "Delete nginx.conf? A server has no Recycle Bin: this cannot be undone."
+  - For a folder, the count comes first, shown in the status bar with the ring and a Stop: "Delete logs and the 214
+    files and 12 folders in it? This cannot be undone."
+  - With several rows chosen, they are listed under the question (`ConfirmAsync`'s `affected`).
+  - An open file that is deleted keeps its tab and its text, with "nginx.conf was deleted from the server." over it and
+    ⚠ in its title, as a local file deleted elsewhere shows.
+- **Upload.** Rows of the Explorer, or files from the system's file manager, dragged onto the page go to the folder shown.
+  Dropped on a folder row, they go into that folder. The row under the pointer shows the drop mark. Upload Files… opens the
+  system's file picker.
+- **Download.** Rows dragged from the page onto the Explorer go to the folder under the pointer: a file's row means its
+  folder, and empty room means the open folder. Download… asks a folder through the system's folder picker.
+- While a transfer runs, the status bar says "Uploading 3 of 12 files · 4.2 of 18.0 MB — user@host" with the ring. A
+  click on it, or the palette's Stop Server Transfer, stops it.
+- Nothing waits on the transfer: the page lists, files open and save, and the transfer goes on between its pieces.
+- A clash asks "nginx.conf is in /etc already (2.1 KB, Dec 16 10:20). Replace it with the one from this computer (3.4 KB,
+  Dec 17 09:12)?". The answers are **Replace**, **Skip** and **Cancel**, with "Do this for the rest" unticked. A folder that
+  is there already is merged into.
+- At the end the status bar says "Uploaded 11 files to /var/www on user@host: 1 skipped, 1 failed." Where any failed, the
+  page's banner names the first with the server's words, and offers Show All (a `Dialogs.TellAsync` list) and Dismiss.
+- **Move.** Cut and Paste within the page, or a row dragged onto a folder row of the same page, moves by rename. Copy
+  within the server is not offered. Paste and a drop on another server's page are greyed, saying why.
+- After every change the page lists again and keeps the chosen rows (by name) where they still are. A failure says the
+  server's words in the status bar and changes nothing on the page.
+
+**Shared parts, made or extended first**
+- Ui `Controls/DragAndDrop.cs` (new; general, for any list or tree):
+  - `DragAndDrop.Source(Control list, Func<PointerPressedEventArgs, DragItems?> take)`:
+    - It keeps the press and, once the pointer has moved past the threshold, calls `DoDragDropAsync`, so a click is still
+      a click (`OpensOnOneClick` in the Explorer).
+    - `DragItems` (Ui) carries `LocalPaths` (sent as `DataFormat.File` items too, so other programs can take them later)
+      and an in-process `Own` object of the feature's, under one `DataFormat.CreateInProcessFormat<DragItems>` that Ui
+      owns.
+  - `DragAndDrop.Target(Control list, Func<DropPlace, DragItems, DragDropEffects> over, Action<DropPlace, DragItems>
+    dropped)`:
+    - It sets `AllowDrop` and reads the in-process format, or `TryGetFiles()` → `TryGetLocalPath()` for a system drop.
+    - It finds the row under the pointer (`DropPlace`: the row's item or null), puts the class `StyleClasses.DropTarget` on
+      that row while it is over it, and clears it on leave or drop.
+  - The threshold now in `Draggable` (`const 6`) becomes the token `Sizes.DragStart` (and `Size.DragStart` in
+    `Tokens.axaml`), which both parts read.
+  - The style for `dropTarget` goes in `Styles.axaml`, made from the rows' own hover wash and the `ChosenMark` line, with
+    no new brush. If one is needed it is made in `ThemeBuilder`.
+- Ui `ListKeys`:
+  - Backspace goes `Up` before `Remove` (above).
+  - New `ListActs.Cut`, `Copy` and `Paste` (Ctrl, or Cmd on macOS, with X, C and V), so the Explorer's own `Clipboard`
+    method moves into the shared part and the page uses the same. `ListKeys` names their keys as it names `EditKeys`.
+- Ui `Dialogs.ForTheRest()`: a tick box, "Do this for the rest", unticked, beside `NeverAgain()`. The clash question is the
+  existing `Dialogs.ChooseAsync(owner, title, message, [Replace, Skip], never: ForTheRest())`, Cancel being its own. Any
+  later clash (the Explorer's Paste) can ask the same.
+- Ui `IconKeys` and `Icons.axaml`: `NewFile`, `NewFolder` and `Upload` (codicon shapes, as the other icons are).
+- Core `Files/AtomicFile.WriteAsync(string path, Func<Stream, CancellationToken, Task> fill, bool replace, CancellationToken
+  cancel)`: the same steps as `Write`, streamed into the file beside the target.
+  - With `replace` false it never takes the place of a file that is there. The move (`File.Move` without overwrite) refuses,
+    which comes back as `IOException`, and the caller reads that as a clash.
+  - A cancel or failure deletes the file beside the target, and the target is untouched.
+- Core `Remote/RemotePath` gains:
+  - `CheckName(name)`: null, or why a name is refused: empty, `.`, `..`, a `/`, a NUL.
+  - `Within(path, folder)` and `Rebase(path, from, to)`.
+  - `ScpForm(address, path)`, which gives `user@host:/path`.
+- Core `Remote/RemoteTree.cs` (new; works on a `RemoteSession`, each step one `RunAsync`):
+  - `CountAsync(folder, cancel)` counts files and folders. A link is one entry and is never followed.
+  - `DeleteAsync(paths, IProgress, cancel)` works from the deepest entry up. A file or a link is removed with `DeleteAsync`
+    (unlink, so what a link points to is never touched, as Q1 says). A folder is removed with `DeleteFolderAsync` once
+    it is empty.
+  - `MoveAsync(from, toFolder, ask, cancel)`:
+    - Where the name is free, it is one `RenameAsync`.
+    - Where a folder of that name is there, it is merged into: each child moved, a clash asked, and the emptied source
+      folder removed.
+    - A file answered Replace goes by `SwapAsync` (posix-rename, one step).
+    - A folder cannot go into itself.
+- Core `Remote/SafeSave` is split, with its steps and tests unchanged:
+  - `PrepareSwapAsync(link, path, names)` makes the temporary file beside the target, then matches its owner, group and
+    mode (steps 1–5). It gives the temporary path or the in-place reason.
+  - `FinishSwapAsync(link, temp, path, length, readBack)` checks the size, reads back where asked, swaps, and cleans up.
+  - `SaveAsync` calls the two. An upload that replaces a file calls them with its pieces written in between.
+  - The temporary file's name (`.name.nibbles-<12 hex>.tmp`) is made in one place for both.
+- Core `Transfers/` (new folder and namespace; not a type's name):
+  - `ITransferSide`: `ListAsync`, `LookAsync` (missing, file or folder, with size and time), `MakeFolderAsync`,
+    `OpenReadAsync`, `WriteAsync(path, source, replace, progress, cancel)`.
+  - `LocalSide`: File and Directory through `Paths`, writes through `AtomicFile.WriteAsync`. A name this computer cannot
+    hold (Windows' `<>:"|?*`, a trailing dot or space, `CON`) fails that file, saying so.
+  - `RemoteSide`: over a `RemoteSession`. It is written only with `RemotePath`, so `RemotePathRulesTests` covers it.
+  - `Transfer.RunAsync(from, to, sources, targetFolder, ask, IProgress<TransferProgress>, cancel)` → `TransferReport`
+    (copied, skipped, failed with words, stopped). It plans first: it walks the sources (links to folders are not
+    followed and count as skipped, said; a link to a file copies what it points to) and totals the files and bytes. Then
+    it copies.
+  - `Clash` (what is there and what comes, each with size and time) and `ClashAnswer` (Replace, Skip, Cancel; ForRest).
+  - A file meeting a folder of its name, or a folder meeting a file, is never replaced: it fails with words.
+  - The upload of one file:
+    - With no clash: `CreateNewAsync` of the temporary file beside the target, the pieces written, the size checked, then
+      `RenameAsync(temp, path)`. That rename never replaces, so a file that appeared meanwhile becomes a clash, and is
+      asked about.
+    - With Replace: `SafeSave.PrepareSwapAsync`, the pieces written, then `FinishSwapAsync`. A file whose swap cannot keep
+      it as it was (O2) fails, saying why. It is never written in place.
+    - A read-back as O3 settles.
+- Core `Remote/RemoteLimits.TransferPiece` (256 KiB), the size of one piece of a transfer.
+
+**The seam (`IRemoteLink`) additions, and SSH.NET under them**
+- `RenameAsync(from, to)`: never replaces. SSH.NET's `RenameFileAsync` (SSH_FXP_RENAME, not posix), after an lstat of
+  `to`. It fails with `Exists` (the name is taken), `NotFound` (the source is gone), `Denied` or `Failed` (the server's
+  words).
+- `CreateFolderAsync(path)`: `CreateDirectoryAsync`. It fails with `Exists`, `Denied` or `NotFound` (no parent).
+- `DeleteFolderAsync(path)`, for an empty folder: `DeleteDirectoryAsync`. It fails with `Denied`, `NotFound` or `Failed`
+  (not empty: something appeared).
+- `OpenAsync(path, RemoteOpen.Read | RemoteOpen.WriteMade)` → `IRemoteFile : IAsyncDisposable` with `ReadAsync(Memory)`,
+  `WriteAsync(ReadOnlyMemory)` and `Length`.
+  - `WriteMade` opens a file just made by `CreateNewAsync`, with `FileMode.Open, FileAccess.Write`, never truncating
+    (`RemotePathRulesTests` already fails `Create`, `Truncate` and `UploadFile`).
+  - A handle used after its link dropped fails with `Dropped`.
+- `RemoteFailureKind` gains nothing. Cancelling is `OperationCanceledException`, never a failure.
+
+**Threading and cancellation**
+- The controller runs on the UI thread. Each transfer, count or delete is a **job** running on the thread pool
+  (`Task.Run`), observed through `UnawaitedWork`.
+- Every server step is one `RemoteSession.RunAsync`. A transfer opens a handle and writes or reads **one piece per
+  `RunAsync`**, so a listing, an open or a save waits at most one piece. That keeps R7's "never held" while keeping the
+  session's one-at-a-time rule, and it is one session, so no new login.
+- A job takes a hold of its own on the session (`Acquire`/`Release`), so closing the page does not cut it. Closing the
+  window with a job running asks: Stop and Close, or Cancel.
+- Jobs on one session queue in order. The status item counts the queued ones too ("+1 waiting").
+- Progress comes through an `IProgress<TransferProgress>` made on the UI thread. The status item is redrawn at most every
+  `Timing.ProgressShown` (a new Ui timing step), timed with `Stopwatch`.
+- The clash question is asked on the UI thread (`Dispatcher.UIThread.InvokeAsync`), and the job waits for it. The question
+  is a modal dialog, the person's own pause.
+- Stop cancels the job's one `CancellationTokenSource`, checked between pieces and passed into each `RunAsync` and each
+  local read.
+  - Upload: the temporary file on the server is deleted (a last `RunAsync` with no token).
+  - Download: `AtomicFile.WriteAsync` deletes its own file beside the target.
+  - The target is never touched.
+  - What was copied stays, and the report says "Stopped after 4 of 12 files."
+- A drop ends the job with "Disconnected". A temporary file left on the server becomes a `Leftover`, the existing kind, and
+  is removed after the next Reconnect.
+- A delete stopped half-way leaves what was not reached, and says how many were deleted.
+
+**How an open tab follows a change**
+- **Rename or move.** Each remote file whose path is the moved one or `Within` it:
+  - its `FileState.Path` (made settable) is rebased;
+  - `EditorTab.RenameRemote(name, key, title)` changes the name, the `sftp://` key and the title, raises `Path`, `Title`,
+    `Glyph` and `Tint`, and colours it again by the new name;
+  - its text, its edits and the change check stay;
+  - a `Leftover` of that file is rebased too.
+
+  A file that is saving refuses the rename or move, saying "nginx.conf is being saved", so a save never writes to a path
+  that has gone.
+- **Delete.** Each remote file at or under a deleted path gets `Refuse(ServerFilesWords.Gone(name, address))` and is
+  marked gone. Its banner then offers only Close (`Choices`), and Ctrl+S says it was deleted from the server.
+- An upload that replaces an open file changes the server's stamp, so the next save asks Overwrite or Reload, as now.
+- A download that replaces a local file open in an editor is handled by that editor's `CheckDisk`, as now.
+
+**The feature (App)**
+- `ServerFiles/`:
+  - `ServerFilesController.cs` keeps the session, pages and saves. Two new partial files keep the groups apart:
+    - `ServerFilesController.Changes.cs`: New File and New Folder, Rename, Delete with the count, Cut, Paste, Move, the
+      two Copy Paths, and the follow of tabs above.
+    - `ServerFilesController.Transfers.cs`: `Upload(connection, paths, folder)`, `Download(drag, localFolder)`, the job
+      queue, Stop, the report and the banner.
+  - Test hooks beside the existing ones:
+    - `ClashAnswer`: a function giving an answer and "for the rest";
+    - `FilesPicked` and `FolderPicked`;
+    - the names asked through the window's `NameAsker` and `DeleteAnswer`.
+- `ServerPage.cs`:
+  - The bar's buttons, `SelectionMode.Multiple`, and the menu above.
+  - `ListActs` with `Edit`, `Remove`, `Cut` and `Paste`.
+  - `DragAndDrop.Source`: the chosen rows, `Own = ServerDrag(connectionId, entries)`.
+  - `DragAndDrop.Target`:
+    - local paths upload;
+    - this connection's `ServerDrag` onto a folder row moves;
+    - anything else is `None`.
+  - `ShowFolder(path, entries, lines, keep)` chooses rows by name.
+  - Events: `NewRequested(folder?)`, `RenameRequested`, `DeleteRequested(entries)`, `CutRequested`, `PasteRequested`,
+    `UploadRequested`, `DownloadRequested`, `DroppedFiles`, `DroppedRows`, `CopyPathRequested(entries, scp)`.
+- `ServerFilesWords.cs`: every new word (menu, tips, questions, clash, progress, report, gone, refusals).
+- `IServerFilesHost` gains:
+  - `AskNameAsync`, `ConfirmDeleteAsync(text, affected)` and `ChooseAsync(…, never)`;
+  - `PickFilesAsync` and `PickFolderAsync` (`StorageProvider` and `TryGetLocalPath`);
+  - `ShowJob(JobStatus?)`;
+  - `ExplorerFolder`.
+- `Explorer/`:
+  - `ExplorerController` takes `ListActs.Cut/Copy/Paste` in place of its own `Clipboard` method.
+  - `DragAndDrop.Source` on the tree: the chosen rows' paths.
+  - `DragAndDrop.Target`, which takes only a drag whose `Own` the host accepts. Its folder is the folder row's, a file
+    row's folder, or the open folder.
+  - `IExplorerHost` gains `CanTake(DragItems)` and `Take(DragItems, folder)`; the window passes a `ServerDrag` to
+    `serverFiles.Download`. The Explorer never sees a server type.
+- `Shell/`:
+  - `MainWindow.Status.cs`: `jobStatus = StatusBar.Add(…, click: StopJob, name: "serverJob")`. It is `Working` while a job
+    runs and hidden otherwise, whichever tab is in front.
+  - `MainWindow.Actions.cs`: `StopServerTransfer` (`PaletteOnly`; `Can` while a job runs, its `Why` otherwise).
+  - `MainWindow.ServerFiles.cs` and `MainWindow.Explorer.cs`: the new host members.
+  - `MainWindow.axaml.cs`: the closing question while a job runs.
+
+**R item → proof** (window tests against `FakeServer`, in two new files, so that they are apart from `ServerFilesTests`:
+`ServerChangesTests.cs` (R1–R3, R8–R10) and `ServerTransferTests.cs` (R4–R7). Unit tests in `tests/Nibbles.UnitTests`.)
+- R1:
+  - `New_file_and_folder_from_the_menu_and_the_bar_are_made_in_the_folder_shown_and_the_file_opens_remote`.
+  - `A_taken_or_invalid_name_is_refused_and_nothing_is_overwritten` (the fake's bytes are unchanged, and no write is
+    counted).
+  - Unit: `RemotePathTests.CheckName`.
+- R2:
+  - `F2_renames_on_the_server_and_a_taken_name_is_refused`.
+  - `A_renamed_open_file_keeps_its_tab_and_edits_and_saves_to_the_new_name`.
+  - `A_renamed_folder_takes_its_open_files_with_it`.
+  - Editor: `RemoteTabTests.Renaming_a_remote_tab_changes_title_tip_and_colours`.
+- R3:
+  - `Delete_asks_naming_what_goes_and_that_it_cannot_be_undone`.
+  - `A_folder_is_counted_first_and_nothing_is_deleted_before_the_answer` (no delete counted until the answer).
+  - `A_link_to_a_folder_is_deleted_as_a_link_and_its_target_stays`.
+  - `A_deleted_open_file_keeps_its_tab_and_text_marked_gone`.
+  - `Backspace_still_goes_up_and_Delete_deletes`.
+  - Unit: `RemoteTreeTests` (the count, deepest first, links unlinked, a stop half-way).
+  - Rule: `PopupKeysTests.Backspace_goes_up_before_it_removes`.
+- R4:
+  - `Explorer_rows_dropped_on_the_page_upload_into_the_folder_shown`.
+  - `Files_dropped_on_a_folder_row_go_into_it` (a drop mark on the row).
+  - `System_files_dropped_on_the_page_upload` (`DataFormat.File` items).
+  - `Upload_Files_uses_the_picker`.
+  - `A_stopped_upload_leaves_no_half_file` (the fake's `HoldPiece` gate, then Stop: no target and no `.nibbles-` file).
+  - Unit: `TransferTests`, `SafeSaveTests` (Prepare and Finish), `DragAndDropTests` (Ui: payload round trip, the drop row
+    found, the class cleared).
+- R5:
+  - `Page_rows_dropped_on_the_Explorer_download_there`.
+  - `Download_asks_a_folder`.
+  - `A_stopped_download_leaves_no_half_file`.
+  - Unit: `AtomicFileTests.WriteAsync_cancelled_leaves_the_target_and_no_file_beside_it` and
+    `New_only_refuses_a_file_that_appeared`.
+- R6:
+  - `A_clash_asks_Replace_Skip_Cancel_and_for_the_rest_both_ways`.
+  - `A_folder_there_already_is_merged_and_each_file_asked`.
+  - `Replace_on_upload_keeps_the_files_mode_by_the_swap`.
+  - Unit: `TransferTests` (each answer, the rest, a file meeting a folder).
+  - Shot: `server-clash` in light and Passenger dark (as `DialogTests` shoots a dialog).
+- R7:
+  - `A_transfer_shows_files_and_bytes_in_the_status_bar_and_a_click_stops_it`.
+  - `The_page_lists_and_a_file_saves_while_a_transfer_runs` (the transfer held at a piece).
+  - `A_transfer_makes_no_new_login` (logins = 1).
+  - `The_end_says_copied_skipped_failed_and_the_banner_names_the_failure`.
+  - Shot: `server-transfer-status` (dark).
+- R8:
+  - `Copy_Path_takes_every_chosen_row_one_a_line`.
+  - `Copy_as_user_at_host_path`.
+  - Rule: `ClipboardRulesTests` (both go through `CopyText`).
+- R9:
+  - `After_each_change_the_page_lists_again_keeping_the_chosen_rows`.
+  - `A_refused_change_says_the_servers_words_and_leaves_the_page`.
+- R10:
+  - `Cut_and_Paste_moves_by_rename_on_one_server`.
+  - `A_row_dragged_onto_a_folder_row_moves_there`.
+  - `A_move_clash_asks`.
+  - `Copy_within_the_server_and_another_servers_paste_are_not_offered`.
+  - `A_folder_cannot_go_into_itself`.
+  - Unit: `RemoteTreeTests.Move_*`.
+- R11:
+  - The tests above.
+  - `RealServerTests` (WSL, real sshd):
+    - `Rename_refuses_a_taken_name`.
+    - `A_folder_and_what_it_holds_is_deleted_and_a_links_target_is_kept`.
+    - `An_upload_is_swapped_in_whole_and_a_stopped_one_leaves_nothing`.
+    - `A_replaced_upload_keeps_the_mode`.
+    - `A_download_is_written_whole`.
+  - Rules:
+    - `RemotePathRulesTests` gains `Transfers/RemoteSide.cs` and `RemoteTree.cs`. New: `SwapAsync` is called only in
+      `SafeSave.cs` and `RemoteTree.cs`; `DeleteAsync` and `DeleteFolderAsync` only in `SafeSave.cs`, `RemoteTree.cs` and
+      `Transfers/RemoteSide.cs` (a new overwrite or delete path fails).
+    - New `TransferRulesTests`: in `Core/Transfers/` no `File.Copy`, `File.Move`, `File.Replace`, `FileMode.Create` or
+      writing `FileStream`; local bytes go through `AtomicFile` alone.
+    - `KeyRulesTests` (`dropTarget`, the icons), `DesignRulesTests` (`Sizes.DragStart`), `MenuRulesTests` (the new
+      action).
+  - Shots: `server-page-menu` and `server-clash` in light and Passenger dark, looked at beside the Explorer's menu and
+    `reference/passenger-look.png`.
+
+**Risks**
+- An OS drag can only be checked by hand: headless has none. The owner checks dragging between the Explorer and the page,
+  and from the system's file manager. Avalonia's drops from a Linux file manager (XDND) have been less sure than on Windows.
+- Dragging from the page out to the system's file manager is not offered: R5 names Nibbles' Explorer. It is an
+  in-process format.
+- Each piece is a `RunAsync` round trip. That is slower than SSH.NET's pipelined `DownloadFile`, the price of keeping the
+  page alive on one session. The piece size is one constant to tune.
+- The race between the lstat and the rename (R2) is covered only by the server's own refusal. A non-OpenSSH server that
+  breaks the draft and replaces on rename would let a race replace a file.
+- `user@host:/path` drops a port other than 22, which scp takes as `-P`, and is not quoted for spaces. It is copied as it
+  is.
+- Case: a download to Windows of `A.txt` and `a.txt` clashes on the second, and it is asked about.
+- A replaced upload, like a save, loses hard links, ACLs and extended attributes (Q13 of the first ledger).
+
+**Plan-ready groups** (no file in two groups)
+- **A. Core and `Nibbles.Remote`** (now):
+  - `Core/Remote/IRemoteLink.cs`, `RemotePath.cs`, `RemoteTree.cs` (new), `SafeSave.cs`, `RemoteLimits.cs`.
+  - `Core/Transfers/*` (new), `Core/Files/AtomicFile.cs`.
+  - `src/Nibbles.Remote/SshNetLink.cs`.
+  - `tests/Shared/FakeServer.cs`: folders, non-replacing rename, handles and pieces, `HoldPiece`, `DropAfterPieces`, and
+    counts.
+  - Unit tests: `RemotePathTests`, `RemoteTreeTests`, `TransferTests`, `AtomicFileTests`, `SafeSaveTests`.
+  - `tests/Nibbles.Tests/RealServerTests.cs`, `RemotePathRulesTests.cs`, new `TransferRulesTests.cs`.
+- **B. Ui** (now, beside A):
+  - `Controls/DragAndDrop.cs` (new), `Draggable.cs`, `ListKeys.cs`, `Dialogs.cs`.
+  - `Design/Sizes.cs`, `Design/Timing.cs`, `Design/Tokens.axaml`.
+  - `Keys/StyleClasses.cs`, `Keys/IconKeys.cs`, `Icons.axaml`, `Styles.axaml`.
+  - Tests: `PopupKeysTests.cs`, new `DragAndDropTests.cs`.
+- **C. Editor** (now): `src/Nibbles.Editor/EditorTab.cs` (`RenameRemote`), and `CodeEditors.cs` if colouring again needs
+  it; `RemoteTabTests.cs`.
+- **D1. The page's changes** (after A, B and C), R1–R3 and R8–R10:
+  - `ServerFiles/ServerFilesController.cs`, `ServerFilesController.Changes.cs` (new), `ServerPage.cs`,
+    `ServerFilesWords.cs`, `IServerFilesHost.cs`.
+  - `Shell/MainWindow.ServerFiles.cs`.
+  - `ServerChangesTests.cs`, `ClipboardRulesTests.cs`.
+  - The `server-page-menu` shots.
+- **D2. Transfers** (after D1, since it touches the same page files), R4–R7:
+  - `ServerFilesController.Transfers.cs` (new), and the same four `ServerFiles` files and `MainWindow.ServerFiles.cs`,
+    taken on from D1.
+  - `Explorer/ExplorerController.cs`, `IExplorerHost.cs`, `ExplorerView.axaml(.cs)`.
+  - `Shell/MainWindow.Explorer.cs`, `MainWindow.Status.cs`, `MainWindow.Actions.cs`, `MainWindow.axaml.cs`.
+  - `ServerTransferTests.cs`, `ExplorerMenuTests.cs` (Cut, Copy and Paste through `ListActs`), `MenuRulesTests.cs`.
+  - The `server-clash` and `server-transfer-status` shots.
+  - Docs: `docs/look.md` (the page's bar, menu and drop mark; the job's status item), `docs/architecture.md`
+    (`Transfers/` in Core's table; `DragAndDrop` in Ui; the ServerFiles row).
+
+**For the owner**
+- O1 (R1) The name is asked "the same as the Explorer", which is a dialog (`Dialogs.AskAsync`), not `AskPopup`.
+  Recommendation: use the Explorer's dialog, and amend R1's "(`AskPopup`)". Or move both the Explorer and the page to an
+  `AskPopup`, which is a change to the Explorer too.
+- O2 (R4, R6) Replacing a file by upload where the safe swap cannot keep the file as it was: a link, another owner or
+  group, a mode that cannot be copied, or no posix-rename. Recommendation: that file fails, saying why ("nginx.conf is
+  owned by root: it is not replaced"), and is never written in place, since R4 forbids a half-written file. The other
+  way: write in place with a backup, as a save does, only for files up to 10 MB.
+- O3 (R4) A save reads every byte back (R17). Recommendation for uploads: read back and compare files up to
+  `RemoteLimits.LargestFile` (10 MB), and check only the size above that. Reading back a large upload doubles its traffic.
+- O4 (R4) Upload Files… cannot pick folders: the system picker takes files or a folder, not both. Recommendation: add
+  Upload Folder… beside it. Without it, a folder can be uploaded only by dragging.
+- O5 Links in a folder being transferred. Recommendation: a link to a file copies what it points to, and a link to a
+  folder is not followed (skipped and said), so a loop or a huge tree is never walked by surprise.
 
 ## Plan
 
