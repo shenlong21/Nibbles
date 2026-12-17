@@ -16,9 +16,15 @@ public sealed class LocalSide : ITransferSide
 
     private const string WindowsRefuses = "<>:\"|?*\\/";
 
-    public string Combine(string folder, string name) => Path.Combine(folder, name);
+    /// <summary>Joined, never replaced: <c>Path.Combine</c> would take a name like <c>a:b</c> for a rooted path on Windows.</summary>
+    public string Combine(string folder, string name) => Path.Join(folder, name);
 
-    public string NameOf(string path) => Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+    /// <summary>The last name, cut at a separator alone (a colon in a name is not a drive).</summary>
+    public string NameOf(string path)
+    {
+        string whole = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return whole[(whole.LastIndexOfAny([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar]) + 1)..];
+    }
 
     /// <summary>Null where this computer can hold a file of that name; otherwise why not (on Windows: <c>&lt;&gt;:"|?*</c>, a
     /// trailing dot or space, a device's name such as <c>CON</c>).</summary>

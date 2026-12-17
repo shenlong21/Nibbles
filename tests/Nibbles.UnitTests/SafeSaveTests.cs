@@ -504,4 +504,107 @@ public sealed partial class SafeSaveTests : IDisposable
         Assert.True(Server.Exists(backup));
         Assert.Equal(OldText, Server.Text(backup));
     }
+
+    [Fact]
+    public async Task A_prepared_swap_has_a_temporary_file_with_the_originals_mode_and_a_finished_one_is_the_file()
+    {
+        Server.AddFile(Path, OldText, mode: 0x1A0);
+        IRemoteLink link = await rig.LinkAsync();
+
+        SwapPlan plan = await SafeSave.PrepareSwapAsync(link, Path, Names);
+
+        Assert.NotNull(plan.Temporary);
+        Assert.Null(plan.Reason);
+        Assert.Equal(0x1A0, Server.ModeOf(plan.Temporary));
+        Assert.Equal(OldText, Server.Text(Path));
+        byte[] bytes = Encoding.UTF8.GetBytes(NewText);
+        await link.WriteNewAsync(plan.Temporary, bytes);
+
+        SwapEnd end = await SafeSave.FinishSwapAsync(link, plan.Temporary, Path, bytes.Length, bytes);
+
+        Assert.True(end.Swapped);
+        Assert.Equal(NewText, Server.Text(Path));
+        Assert.Equal(0x1A0, Server.ModeOf(Path));
+        Assert.False(Server.Exists(plan.Temporary));
+    }
+
+    [Fact]
+    public async Task A_link_or_a_server_without_swap_is_a_reason_and_no_file_is_made()
+    {
+        Server.AddFile(Path, OldText);
+        Server.AddLink(Folder + "/alias", Path);
+        IRemoteLink link = await rig.LinkAsync();
+
+        SwapPlan linked = await SafeSave.PrepareSwapAsync(link, Folder + "/alias", Names);
+        Server.NoPosixRename = true;
+        SwapPlan noSwap = await SafeSave.PrepareSwapAsync(link, Path, Names);
+
+        Assert.Equal(InPlaceReason.Link, linked.Reason);
+        Assert.Equal(InPlaceReason.NoSwap, noSwap.Reason);
+        Assert.Null(linked.Temporary);
+        Assert.Null(noSwap.Temporary);
+        Assert.Equal(0, Server.Count("create"));
+    }
+
+    [Fact]
+    public async Task Another_owner_is_a_reason_and_the_temporary_file_is_removed()
+    {
+        Server.AddFile(Path, OldText, uid: 0, gid: 0);
+        IRemoteLink link = await rig.LinkAsync();
+
+        SwapPlan plan = await SafeSave.PrepareSwapAsync(link, Path, Names);
+
+        Assert.Equal(InPlaceReason.Owner, plan.Reason);
+        Assert.Equal("root", plan.Detail);
+        Assert.Equal([Folder + "/nginx.conf"], Server.Names(Folder).Select(name => Folder + "/" + name));
+    }
+
+    [Fact]
+    public async Task A_finish_with_the_wrong_length_removes_the_temporary_file_and_leaves_the_file()
+    {
+        Server.AddFile(Path, OldText);
+        IRemoteLink link = await rig.LinkAsync();
+        SwapPlan plan = await SafeSave.PrepareSwapAsync(link, Path, Names);
+        await link.WriteNewAsync(plan.Temporary!, "short"u8.ToArray());
+
+        RemoteFailure failed = await Assert.ThrowsAsync<RemoteFailure>(() => SafeSave.FinishSwapAsync(link, plan.Temporary!, Path, 99, null));
+
+        Assert.Equal(RemoteFailureKind.Mismatch, failed.Kind);
+        Assert.Equal(OldText, Server.Text(Path));
+        Assert.False(Server.Exists(plan.Temporary!));
+    }
+
+    [Fact]
+    public async Task A_finish_where_the_server_refuses_the_swap_says_so_and_removes_the_temporary_file()
+    {
+        Server.AddFile(Path, OldText);
+        IRemoteLink link = await rig.LinkAsync();
+        SwapPlan plan = await SafeSave.PrepareSwapAsync(link, Path, Names);
+        await link.WriteNewAsync(plan.Temporary!, "abc"u8.ToArray());
+        Server.RefuseSwap = "no swapping today";
+
+        SwapEnd end = await SafeSave.FinishSwapAsync(link, plan.Temporary!, Path, 3, null);
+
+        Assert.False(end.Swapped);
+        Assert.Equal("no swapping today", end.Detail);
+        Assert.Equal(OldText, Server.Text(Path));
+        Assert.False(Server.Exists(plan.Temporary!));
+    }
+
+    [Fact]
+    public async Task A_finish_that_reads_back_wrong_names_the_byte_and_removes_the_temporary_file()
+    {
+        Server.AddFile(Path, OldText);
+        IRemoteLink link = await rig.LinkAsync();
+        SwapPlan plan = await SafeSave.PrepareSwapAsync(link, Path, Names);
+        byte[] bytes = Encoding.UTF8.GetBytes(NewText);
+        Server.ReadBackDiffers(path => path == plan.Temporary);
+        await link.WriteNewAsync(plan.Temporary!, bytes);
+
+        SaveFailure failed = await Assert.ThrowsAsync<SaveFailure>(() => SafeSave.FinishSwapAsync(link, plan.Temporary!, Path, bytes.Length, bytes));
+
+        Assert.Equal(1, failed.DiffersAt);
+        Assert.Equal(OldText, Server.Text(Path));
+        Assert.False(Server.Exists(plan.Temporary!));
+    }
 }

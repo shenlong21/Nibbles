@@ -77,7 +77,7 @@ public sealed class RemoteSide(RemoteSession session) : ITransferSide
             // A rename never replaces: a file that appeared meanwhile is a clash, and is asked about.
             await session.RunAsync(link => link.RenameAsync(temporary, path, cancel), cancel);
         }
-        catch (Exception failed) when (failed is (RemoteFailure and not SaveFailure) or OperationCanceledException)
+        catch (Exception failed) when (failed is RemoteFailure or OperationCanceledException)
         {
             Exception why = await AbandonAsync(temporary, failed);
             if (failed is RemoteFailure { Kind: RemoteFailureKind.Exists })
@@ -110,7 +110,7 @@ public sealed class RemoteSide(RemoteSession session) : ITransferSide
                 throw new SideFailure(ReplaceWords(name, InPlaceReason.Swap, end.Detail));
             }
         }
-        catch (Exception failed) when (failed is (RemoteFailure and not SaveFailure) or OperationCanceledException)
+        catch (Exception failed) when (failed is RemoteFailure or OperationCanceledException)
         {
             Exception why = await AbandonAsync(temporary, failed);
             if (ReferenceEquals(why, failed))
