@@ -12,6 +12,8 @@ The owner's words, as said, dated. Only ever added to.
   'later'): new file and folder, rename, delete (asked first), upload and download (dragging between the Explorer and the
   page), and Copy Path. Nothing is overwritten without asking." The items after it (sudo saves, the terminal on the same
   login, the audit's leftovers, more ways to connect, links in an SSH terminal) each get a ledger of their own, in turn.
+- A2 (2026-12-17) On Q1 to Q5: Q1 "Yes, after a count", Q2 "Replace/Skip/Cancel", Q3 "Move only", and of Q4 and Q5
+  chose only "Copy as user@host:/path" (Permissions… was not chosen: later).
 
 ## Requirement
 
@@ -48,7 +50,9 @@ the page (R2 of the Server Explorer).
   `scp` and `rsync`. (Q4)
 - [ ] R9 (A1) The page lists again after each change, keeping the chosen row where it still is. A failure says the
   server's words, as a denied folder does, and leaves the rest of the page as it was.
-- [ ] R10 (A1) Window tests for each change against the fake server, real-server tests in WSL for the writes (rename,
+- [ ] R10 (A1, A2) Move on one server: Cut and Paste within the page, and a row dragged onto a folder row, move it there
+  by SFTP's rename (never replacing; a clash asks as R6). Copy and Paste within the server is not offered. (Q3)
+- [ ] R11 (A1) Window tests for each change against the fake server, real-server tests in WSL for the writes (rename,
   delete of a folder, an upload and a download swapped in whole), rule tests where a fault could come again, and pictures
   of the page's menu and a clash in light and Passenger dark, looked at beside the reference.
 
@@ -57,16 +61,16 @@ the page (R2 of the Server Explorer).
 - Q1 Deleting a folder that holds things — recommendation: allowed, after a question that says how many files and
   folders it holds ("Delete `logs` and the 214 files in it? This cannot be undone."), counted first; nothing is deleted
   until the count is done and the answer given. A link to a folder is deleted as a link; what it points to is never
-  touched. — answer:
+  touched. — answer: as recommended (owner, 2026-12-17)
 - Q2 What a clash asks — recommendation: Replace, Skip, Cancel, with "Do this for the rest" ticked off by default, as
-  WinSCP does; a replaced file goes by the same safe swap as a save. No "Keep both". — answer:
+  WinSCP does; a replaced file goes by the same safe swap as a save. No "Keep both". — answer: as recommended (owner, 2026-12-17)
 - Q3 Moving files on the server — recommendation: Cut and Paste within the page (and dragging a row onto a folder row)
   move by SFTP's rename, on the same server; Copy and Paste within one server is not offered, since SFTP cannot copy on
-  the server and it would download and upload each file. — answer:
-- Q4 Copy as `user@host:/path` — recommendation: yes, beside Copy Path, for `scp` and `rsync`. — answer:
+  the server and it would download and upload each file. — answer: as recommended (owner, 2026-12-17)
+- Q4 Copy as `user@host:/path` — recommendation: yes, beside Copy Path, for `scp` and `rsync`. — answer: yes (owner, 2026-12-17)
 - Q5 Changing permissions (chmod), which the first ledger's Q5 also named — recommendation: a Permissions… form of tick
   boxes (read, write, run for owner, group and others) with the number beside it, for one row or many; not recursive.
-  It is small and network admins use it. Or leave it for later. — answer:
+  It is small and network admins use it. Or leave it for later. — answer: not chosen, so later (owner, 2026-12-17)
 
 ## Design
 
