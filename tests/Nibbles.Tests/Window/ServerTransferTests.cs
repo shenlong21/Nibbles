@@ -6,6 +6,7 @@ using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
+using Nibbles.App.Crashes;
 using Nibbles.App.Explorer;
 using Nibbles.App.ServerFiles;
 using Nibbles.App.Shell;
@@ -14,6 +15,7 @@ using Nibbles.Core.Transfers;
 using Nibbles.Editor;
 using Nibbles.Testing;
 using Nibbles.Ui;
+using Passenger.Core;
 using Xunit;
 using Setup = Nibbles.Tests.Window.ServerChangesTests.Setup;
 
@@ -626,5 +628,58 @@ public sealed class ServerTransferTests
         Assert.Contains(page.View.GetVisualDescendants().OfType<Button>(), button => Equals(button.Content, ServerFilesWords.ShowAll));
         dismiss.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.Null(page.Notice);
+    });
+
+    // ---- the review's fixes ----
+
+    [Fact]
+    public Task A_server_folder_that_cannot_be_read_while_planning_still_ends_with_the_summary() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open(server =>
+        {
+            server.AddFolder("/home/user/logs");
+            server.AddFile("/home/user/logs/a.log", "fine");
+            server.AddFolder("/home/user/logs/secret");
+            server.DenyRead("/home/user/logs/secret");
+        });
+        using Scratch local = new();
+        ServerPage page = await set.Explore();
+
+        set.Work.Download(new ServerDrag(set.Connection.Id, [.. page.Entries.Where(entry => entry.Name == "logs")]), local.Folder);
+        await Ended(set);
+
+        Assert.Equal("Downloaded 1 file to " + local.Folder + " from user@example.test: 1 failed.", Said(set));
+        Assert.Equal("fine", File.ReadAllText(Path.Combine(local.Folder, "logs", "a.log")));
+        Assert.StartsWith("secret was not copied", page.Notice);
+        Assert.False(JobItem(set).IsVisible);
+    });
+
+    [Fact]
+    public Task A_job_that_faults_does_not_jam_the_one_behind_it() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open(server => server.Crash("/home/user/crash.txt"));
+        using Scratch local = new();
+        string crash = local.File("crash.txt", "x");
+        string fine = local.File("fine.txt", "fine");
+        ServerPage page = await set.Explore();
+        List<Exception> reported = [];
+        UnawaitedWork.Install((error, _) => reported.Add(error));
+        try
+        {
+            set.Work.Upload(set.Connection, [crash], "/home/user");
+            set.Work.Upload(set.Connection, [fine], "/home/user");
+            await Ended(set);
+            await Headless.Until(() => Said(set) is { } said && said.StartsWith("Uploaded 1 file", StringComparison.Ordinal), "the second job's end words");
+        }
+        finally
+        {
+            UnawaitedWork.Install((error, at) => CrashHandler.Record(at, error, endsProcess: false));
+        }
+
+        Assert.Equal("fine", set.Server.Text("/home/user/fine.txt"));
+        Assert.Single(reported);
+        Assert.False(JobItem(set).IsVisible);
+        Assert.False(set.Work.Transferring);
+        Assert.NotNull(page);
     });
 }

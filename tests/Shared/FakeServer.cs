@@ -20,6 +20,7 @@ public sealed class FakeServer : IRemoteLinks
     private readonly List<FakeLink> links = [];
     private readonly HashSet<string> deniedReads = new(StringComparer.Ordinal);
     private readonly HashSet<string> deniedWrites = new(StringComparer.Ordinal);
+    private readonly HashSet<string> crashing = new(StringComparer.Ordinal);
     private readonly HashSet<string> unwritableFolders = new(StringComparer.Ordinal);
     private readonly List<Func<string, bool>> badReads = [];
     private readonly List<string> secrets = [];
@@ -275,6 +276,15 @@ public sealed class FakeServer : IRemoteLinks
         lock (gate)
         {
             deniedReads.Add(path);
+        }
+    }
+
+    /// <summary>Looking at the path fails with a fault nobody expected (not a <c>RemoteFailure</c>), as a bug would.</summary>
+    public void Crash(string path)
+    {
+        lock (gate)
+        {
+            crashing.Add(path);
         }
     }
 
@@ -577,6 +587,10 @@ public sealed class FakeServer : IRemoteLinks
         {
             server.Stats++;
             server.Record("stat " + path);
+            if (server.crashing.Contains(path))
+            {
+                throw new InvalidOperationException("The fake server was told to fault on " + path);
+            }
             (string Path, Node Node) at = server.Resolve(path, follow) ?? throw NotFound(path);
             return server.Entry(path, at.Node) with { Name = RemotePath.Name(path), FullPath = path };
         });

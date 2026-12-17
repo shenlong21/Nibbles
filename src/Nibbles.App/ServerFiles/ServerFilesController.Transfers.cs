@@ -130,10 +130,11 @@ internal sealed partial class ServerFilesController
 
     private async Task RunJobAsync(Job job, Task before)
     {
-        await before;
         TransferReport? report = null;
         try
         {
+            // Ends when the job before has, whatever way: its fault is its own (Enqueue observes it) and does not pass here.
+            await before.Ended();
             if (!job.Cancel.IsCancellationRequested)
             {
                 job.Started = true;
