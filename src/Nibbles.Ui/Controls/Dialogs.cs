@@ -121,6 +121,10 @@ public static class Dialogs
     /// <summary>The box a question is given so that it need not be asked again.</summary>
     public static CheckBox NeverAgain() => new() { Content = "Don't ask again" };
 
+    /// <summary>The box of a question asked once for each of several things (a clash, a file at a time): ticked, the answer
+    /// is taken for the rest. Unticked at first.</summary>
+    public static CheckBox ForTheRest() => new() { Content = "Do this for the rest" };
+
     /// <summary>Asks whether to go on. <paramref name="affected"/> names what it would act on, listed under the question;
     /// <paramref name="never"/> is a box to tick so as not to be asked again, which the caller reads and keeps.</summary>
     public static Task<bool> ConfirmAsync(Window owner, string title, string message, string action,
