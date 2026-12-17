@@ -169,4 +169,68 @@ public sealed class RemoteTabTests
             window.Close();
         }
     });
+
+    [Fact]
+    public Task Renaming_a_remote_tab_changes_title_tip_and_colours() => Headless.Run(async () =>
+    {
+        EditorTab tab = Remote("a: 1\n", "config.yaml");
+        (Avalonia.Controls.Window window, _) = await Show(tab);
+
+        try
+        {
+            window.KeyTextInput("edited ");
+            string typed = tab.Editor.Text;
+            Assert.True(tab.Dirty);
+            List<string> raised = [];
+            tab.PropertyChanged += (_, e) => raised.Add(e.PropertyName!);
+
+            const string NewKey = "sftp://user@host/srv/app.yml";
+            tab.RenameRemote("app.yml", NewKey, "app.yml — user@host");
+
+            Assert.Equal("app.yml", tab.Name);
+            Assert.Equal(NewKey, tab.Path);
+            Assert.Equal("app.yml — user@host", tab.Title);
+            Assert.Equal(FileLook.File("app.yml").Tint, tab.Tint);
+            Assert.Equal(FileLook.File("app.yml").Glyph.ToString(), tab.Glyph.ToString());
+            Assert.False(tab.IsMarkdown);
+            Assert.Equal(Nibbles.Core.Files.Languages.Of("app.yml")?.Name, tab.LanguageName);
+            Assert.Contains(nameof(EditorTab.Path), raised);
+            Assert.Contains(nameof(EditorTab.Title), raised);
+            Assert.Contains(nameof(EditorTab.Glyph), raised);
+            Assert.Contains(nameof(EditorTab.Tint), raised);
+
+            // The edits and what is unsaved stay; nothing was written.
+            Assert.Equal(typed, tab.Editor.Text);
+            Assert.True(tab.Dirty);
+            Assert.True(tab.IsRemote);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
+    public Task A_remote_tab_deleted_keeps_its_text_and_shows_why() => Headless.Run(async () =>
+    {
+        EditorTab tab = Remote("keep me\n");
+        (Avalonia.Controls.Window window, _) = await Show(tab);
+
+        try
+        {
+            window.KeyTextInput("more ");
+            string typed = tab.Editor.Text;
+
+            tab.Refuse("nginx.conf was deleted from the server.");
+
+            Assert.Equal("nginx.conf was deleted from the server.", tab.Problem);
+            Assert.Equal("nginx.conf — user@host ⚠", tab.Title);
+            Assert.Equal(typed, tab.Editor.Text);
+            Assert.True(tab.Dirty);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
 }
