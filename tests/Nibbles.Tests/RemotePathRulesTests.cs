@@ -99,8 +99,8 @@ public sealed partial class RemotePathRulesTests
     [Fact]
     public void A_file_is_swapped_over_or_deleted_on_a_server_only_by_the_code_that_keeps_it_safe()
     {
-        string[] swappers = ["SafeSave.cs", "RemoteTree.cs"];
-        string[] deleters = ["SafeSave.cs", "RemoteTree.cs", "RemoteSide.cs"];
+        string[] swappers = ["SafeSave.cs", "RemoteTree.cs", "SshNetLink.cs"];
+        string[] deleters = ["SafeSave.cs", "RemoteTree.cs", "RemoteSide.cs", "SshNetLink.cs"];
         List<string> faults = [];
         foreach (string file in RemoteCode())
         {
@@ -118,7 +118,7 @@ public sealed partial class RemotePathRulesTests
             }
         }
         Assert.True(faults.Count == 0,
-            "SwapAsync replaces a file and DeleteAsync, DeleteFolderAsync remove one: only SafeSave, RemoteTree (and RemoteSide, for its own temporary files) may call them, so no new way to overwrite or delete is made unasked:"
+            "SwapAsync replaces a file and DeleteAsync, DeleteFolderAsync remove one: only SafeSave, RemoteTree (RemoteSide, for its own temporary files) and the link itself may call them, so no new way to overwrite or delete is made unasked:"
             + Environment.NewLine + string.Join(Environment.NewLine, faults));
     }
 
