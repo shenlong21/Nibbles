@@ -78,7 +78,8 @@ public static class RemoteTree
         if (entry.Kind != RemoteKind.Folder)
         {
             await session.RunAsync(link => link.DeleteAsync(path, cancel), cancel);
-            progress?.Report(++deleted);
+            deleted++;
+            progress?.Report(deleted);
             return deleted;
         }
         IReadOnlyList<RemoteEntry> children = await session.RunAsync(link => link.ListAsync(path, cancel), cancel);
@@ -88,7 +89,8 @@ public static class RemoteTree
         }
         cancel.ThrowIfCancellationRequested();
         await session.RunAsync(link => link.DeleteFolderAsync(path, cancel), cancel);
-        progress?.Report(++deleted);
+        deleted++;
+        progress?.Report(deleted);
         return deleted;
     }
 

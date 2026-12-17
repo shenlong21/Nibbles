@@ -87,6 +87,16 @@ public sealed class RemoteTreeTests : IDisposable
     }
 
     [Fact]
+    public async Task A_delete_with_no_one_listening_still_counts_what_it_deleted()
+    {
+        Logs();
+
+        int deleted = await RemoteTree.DeleteAsync(rig.Session, ["/home/user/logs", "/home/user/other/keep1.txt"], null);
+
+        Assert.Equal(8, deleted);
+    }
+
+    [Fact]
     public async Task A_delete_stopped_half_way_leaves_what_was_not_reached_and_says_how_many_went()
     {
         Logs();
