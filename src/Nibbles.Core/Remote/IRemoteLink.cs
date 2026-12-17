@@ -170,6 +170,48 @@ public interface IRemoteLink : IDisposable
     /// <summary>Puts <paramref name="from"/> in place of <paramref name="to"/>, in one step.</summary>
     Task SwapAsync(string from, string to, CancellationToken cancel = default);
 
-    /// <summary>Removes a file.</summary>
+    /// <summary>Removes a file, or a link (the link alone: what it points to is never touched).</summary>
     Task DeleteAsync(string path, CancellationToken cancel = default);
+
+    /// <summary>Renames <paramref name="from"/> to <paramref name="to"/> and never replaces what is at <paramref name="to"/>:
+    /// the new name is looked at first. <see cref="RemoteFailureKind.Exists"/> where it is taken,
+    /// <see cref="RemoteFailureKind.NotFound"/> where the source is gone, <see cref="RemoteFailureKind.Denied"/> or
+    /// <see cref="RemoteFailureKind.Failed"/> with the server's words.</summary>
+    Task RenameAsync(string from, string to, CancellationToken cancel = default);
+
+    /// <summary>Makes a folder. <see cref="RemoteFailureKind.Exists"/>, <see cref="RemoteFailureKind.Denied"/> or
+    /// <see cref="RemoteFailureKind.NotFound"/> (no parent).</summary>
+    Task CreateFolderAsync(string path, CancellationToken cancel = default);
+
+    /// <summary>Removes an empty folder. <see cref="RemoteFailureKind.Denied"/>, <see cref="RemoteFailureKind.NotFound"/> or
+    /// <see cref="RemoteFailureKind.Failed"/> (not empty: something appeared).</summary>
+    Task DeleteFolderAsync(string path, CancellationToken cancel = default);
+
+    /// <summary>Opens a file for pieces to be read or written, one call a piece. A write handle opens a file just made with
+    /// <see cref="CreateNewAsync"/>, never truncating it.</summary>
+    Task<IRemoteFile> OpenAsync(string path, RemoteOpen mode, CancellationToken cancel = default);
+}
+
+/// <summary>How <see cref="IRemoteLink.OpenAsync"/> opens a file.</summary>
+public enum RemoteOpen
+{
+    /// <summary>For reading, through a link if it is one.</summary>
+    Read,
+
+    /// <summary>For writing a file just made by <see cref="IRemoteLink.CreateNewAsync"/>: opened as it is, not truncated.</summary>
+    WriteMade,
+}
+
+/// <summary>An open file on the server, used a piece at a time. Used after its link dropped, it fails with
+/// <see cref="RemoteFailureKind.Dropped"/>. Closing it is <see cref="IAsyncDisposable.DisposeAsync"/>.</summary>
+public interface IRemoteFile : IAsyncDisposable
+{
+    /// <summary>The file's length when it was opened.</summary>
+    long Length { get; }
+
+    /// <summary>Reads up to the buffer's length from where the last read ended; 0 at the end.</summary>
+    ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancel = default);
+
+    /// <summary>Writes after what was written before.</summary>
+    ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancel = default);
 }

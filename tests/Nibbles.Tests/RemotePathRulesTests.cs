@@ -29,6 +29,7 @@ public sealed partial class RemotePathRulesTests
     [
         .. Directory.EnumerateFiles(Path.Combine(Root, "src", "Nibbles.App", "ServerFiles"), "*.cs"),
         .. Directory.EnumerateFiles(Path.Combine(Root, "src", "Nibbles.Core", "Remote"), "*.cs").Where(file => Remote(file) || OfTheSeam(file)),
+        .. Directory.EnumerateFiles(Path.Combine(Root, "src", "Nibbles.Core", "Transfers"), "*.cs").Where(Remote),
         .. Directory.EnumerateFiles(Path.Combine(Root, "src", "Nibbles.Remote"), "*.cs", SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)),
     ];
@@ -95,11 +96,52 @@ public sealed partial class RemotePathRulesTests
             + Environment.NewLine + string.Join(Environment.NewLine, faults));
     }
 
+    [Fact]
+    public void A_file_is_swapped_over_or_deleted_on_a_server_only_by_the_code_that_keeps_it_safe()
+    {
+        string[] swappers = ["SafeSave.cs", "RemoteTree.cs", "SshNetLink.cs"];
+        string[] deleters = ["SafeSave.cs", "RemoteTree.cs", "RemoteSide.cs", "SshNetLink.cs"];
+        List<string> faults = [];
+        foreach (string file in RemoteCode())
+        {
+            string name = Path.GetFileName(file);
+            foreach ((int line, string code) in CodeOf(file))
+            {
+                if (Swapping().IsMatch(code) && !swappers.Contains(name))
+                {
+                    faults.Add($"{Path.GetRelativePath(Root, file)}:{line}: {code.Trim()}");
+                }
+                if (Deleting().IsMatch(code) && !deleters.Contains(name))
+                {
+                    faults.Add($"{Path.GetRelativePath(Root, file)}:{line}: {code.Trim()}");
+                }
+            }
+        }
+        Assert.True(faults.Count == 0,
+            "SwapAsync replaces a file and DeleteAsync, DeleteFolderAsync remove one: only SafeSave, RemoteTree (RemoteSide, for its own temporary files) and the link itself may call them, so no new way to overwrite or delete is made unasked:"
+            + Environment.NewLine + string.Join(Environment.NewLine, faults));
+    }
+
+    [Fact]
+    public void The_transfer_sides_and_the_tree_are_covered_by_the_remote_path_rule()
+    {
+        string[] covered = [.. RemoteCode().Select(Path.GetFileName)!];
+
+        Assert.Contains("RemoteSide.cs", covered);
+        Assert.Contains("RemoteTree.cs", covered);
+    }
+
     [GeneratedRegex("\"(?:[^\"\\\\]|\\\\.)*\"")]
     private static partial Regex Strings();
 
     [GeneratedRegex(@"(?<![\w.])(?:System\.IO\.)?(?:Path|Paths|File|Directory)\.")]
     private static partial Regex OnThisDisk();
+
+    [GeneratedRegex(@"(?<!RemoteTree)\.SwapAsync\(")]
+    private static partial Regex Swapping();
+
+    [GeneratedRegex(@"(?<!RemoteTree)\.(?:DeleteAsync|DeleteFolderAsync)\(")]
+    private static partial Regex Deleting();
 
     [GeneratedRegex(@"FileMode\.(?:Create|Truncate)\b|WriteAllBytes|WriteAllText|UploadFile|WriteAllLines")]
     private static partial Regex Emptying();

@@ -6,6 +6,7 @@ using System.Runtime.Versioning;
 using System.Text;
 using Nibbles.Core.Remote;
 using Nibbles.Core.Scripts;
+using Nibbles.Core.Transfers;
 using Nibbles.Remote;
 using Xunit;
 
@@ -577,5 +578,140 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
         Assert.Null(outcome.Left);
         Assert.Equal("new\n", File.ReadAllText(target));
         Assert.Empty(Leftovers(work));
+    }
+
+    // ---- changing files: rename, delete, upload, download ----
+
+    private RemoteSessions Sessions() =>
+        new(new SshNetLinks(), _ => Task.FromResult<RemoteLogin?>(Login()));
+
+    private static ClashPolicy Answer(ClashChoice choice) => new(_ => Task.FromResult(new ClashAnswer(choice)));
+
+    [SshdFact]
+    public async Task Rename_refuses_a_taken_name()
+    {
+        string one = Make("one.txt", Encoding.UTF8.GetBytes("one"));
+        string two = Make("two.txt", Encoding.UTF8.GetBytes("two"));
+        string alias = Path.Combine(work, "alias.txt");
+        File.CreateSymbolicLink(alias, two);
+        using IRemoteLink link = await LinkAsync();
+
+        RemoteFailure taken = await Assert.ThrowsAsync<RemoteFailure>(() => link.RenameAsync(one, two));
+        RemoteFailure gone = await Assert.ThrowsAsync<RemoteFailure>(() => link.RenameAsync(Path.Combine(work, "nothing"), Path.Combine(work, "free")));
+        await link.RenameAsync(one, Path.Combine(work, "free.txt"));
+
+        Assert.Equal(RemoteFailureKind.Exists, taken.Kind);
+        Assert.Equal(RemoteFailureKind.NotFound, gone.Kind);
+        Assert.Equal("two", File.ReadAllText(two));
+        Assert.Equal("one", File.ReadAllText(Path.Combine(work, "free.txt")));
+        Assert.False(File.Exists(one));
+
+        // A link is renamed as a link: what it leads to stays where it is.
+        await link.RenameAsync(alias, Path.Combine(work, "alias-moved.txt"));
+
+        Assert.Equal(two, new FileInfo(Path.Combine(work, "alias-moved.txt")).LinkTarget);
+        Assert.False(File.Exists(alias) || new FileInfo(alias).LinkTarget is not null);
+        Assert.Equal("two", File.ReadAllText(two));
+    }
+
+    [SshdFact]
+    public async Task A_folder_and_what_it_holds_is_deleted_and_a_links_target_is_kept()
+    {
+        string kept = Path.Combine(work, "kept");
+        Directory.CreateDirectory(kept);
+        File.WriteAllText(Path.Combine(kept, "stays.txt"), "stays");
+        string tree = Path.Combine(work, "tree");
+        Directory.CreateDirectory(Path.Combine(tree, "deep"));
+        File.WriteAllText(Path.Combine(tree, "a.txt"), "a");
+        File.WriteAllText(Path.Combine(tree, "deep", "b.txt"), "b");
+        File.CreateSymbolicLink(Path.Combine(tree, "alias"), kept);
+        File.CreateSymbolicLink(Path.Combine(tree, "file-link"), Path.Combine(kept, "stays.txt"));
+        using RemoteSessions sessions = Sessions();
+        RemoteSession session = sessions.Acquire(sshd.Connection);
+
+        TreeCount count = await RemoteTree.CountAsync(session, tree);
+        int deleted = await RemoteTree.DeleteAsync(session, [tree], null);
+
+        Assert.Equal(new TreeCount(4, 1), count);
+        Assert.Equal(6, deleted);
+        Assert.False(Directory.Exists(tree));
+        Assert.True(File.Exists(Path.Combine(kept, "stays.txt")));
+    }
+
+    [SshdFact]
+    public async Task An_upload_is_swapped_in_whole_and_a_stopped_one_leaves_nothing()
+    {
+        string source = Path.Combine(work, "source.bin");
+        byte[] bytes = new byte[RemoteLimits.TransferPiece * 40];
+        new Random(3).NextBytes(bytes);
+        File.WriteAllBytes(source, bytes);
+        string whole = Path.Combine(work, "whole");
+        string stopped = Path.Combine(work, "stopped");
+        Directory.CreateDirectory(whole);
+        Directory.CreateDirectory(stopped);
+        using RemoteSessions sessions = Sessions();
+        RemoteSession session = sessions.Acquire(sshd.Connection);
+        using CancellationTokenSource stop = new();
+
+        TransferReport done = await Transfer.RunAsync(new LocalSide(), new RemoteSide(session), [source], whole, Answer(ClashChoice.Cancel), null);
+        TransferReport cut = await Transfer.RunAsync(new LocalSide(), new RemoteSide(session), [source], stopped, Answer(ClashChoice.Cancel),
+            new Stopper(stop, RemoteLimits.TransferPiece * 3), stop.Token);
+
+        Assert.Equal(1, done.Copied);
+        Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(whole, "source.bin")));
+        Assert.Empty(Leftovers(whole));
+        Assert.True(cut.Stopped);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(stopped));
+    }
+
+    [SshdFact]
+    public async Task A_replaced_upload_keeps_the_mode()
+    {
+        string target = Make("replaced.txt", Encoding.UTF8.GetBytes("old\n"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.SetGroup);
+        string inode = Stat("%i", target);
+        string folder = Path.Combine(work, "up");
+        Directory.CreateDirectory(folder);
+        string source = Path.Combine(folder, "replaced.txt");
+        File.WriteAllText(source, "new text\n");
+        using RemoteSessions sessions = Sessions();
+        RemoteSession session = sessions.Acquire(sshd.Connection);
+
+        TransferReport report = await Transfer.RunAsync(new LocalSide(), new RemoteSide(session), [source], work, Answer(ClashChoice.Replace), null);
+
+        Assert.Equal(1, report.Copied);
+        Assert.Equal("new text\n", File.ReadAllText(target));
+        Assert.Equal("2640", Stat("%a", target));
+        Assert.NotEqual(inode, Stat("%i", target));
+        Assert.Empty(Leftovers(work));
+    }
+
+    [SshdFact]
+    public async Task A_download_is_written_whole()
+    {
+        byte[] bytes = new byte[RemoteLimits.TransferPiece * 2 + 11];
+        new Random(5).NextBytes(bytes);
+        string remoteFile = Make("down.bin", bytes);
+        string into = Path.Combine(work, "got");
+        Directory.CreateDirectory(into);
+        using RemoteSessions sessions = Sessions();
+        RemoteSession session = sessions.Acquire(sshd.Connection);
+
+        TransferReport report = await Transfer.RunAsync(new RemoteSide(session), new LocalSide(), [remoteFile], into, Answer(ClashChoice.Cancel), null);
+
+        Assert.Equal(1, report.Copied);
+        Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(into, "down.bin")));
+        Assert.Equal([Path.Combine(into, "down.bin")], Directory.EnumerateFileSystemEntries(into));
+    }
+
+    /// <summary>Stops the transfer once this many bytes have gone.</summary>
+    private sealed class Stopper(CancellationTokenSource stop, long after) : IProgress<TransferProgress>
+    {
+        public void Report(TransferProgress value)
+        {
+            if (value.BytesDone >= after)
+            {
+                stop.Cancel();
+            }
+        }
     }
 }
