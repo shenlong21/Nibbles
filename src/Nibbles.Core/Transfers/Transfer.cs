@@ -132,7 +132,18 @@ public static class Transfer
                     bytesTotal += entry.Size;
                     break;
                 case SideKind.Folder:
-                    foreach (SideEntry child in await from.ListAsync(entry.Path, cancel))
+                    IReadOnlyList<SideEntry> children;
+                    try
+                    {
+                        children = await from.ListAsync(entry.Path, cancel);
+                    }
+                    catch (Exception failed) when (IsOneFilesFault(failed))
+                    {
+                        // A folder that cannot be read is its own failure, in the side's words; the rest is planned.
+                        Failed.Add(new TransferNote(entry.Path, WordsOf(failed)));
+                        break;
+                    }
+                    foreach (SideEntry child in children)
                     {
                         planned.Children.Add(await PlanAsync(child, target, cancel));
                     }

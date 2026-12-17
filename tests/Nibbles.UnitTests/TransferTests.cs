@@ -379,6 +379,65 @@ public sealed class TransferTests : IDisposable
         Assert.Contains(FakeServer.DeniedWords, report.Failed[0].Words, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_server_folder_that_cannot_be_read_while_planning_fails_by_itself_and_the_rest_comes_down()
+    {
+        Server.AddFolder("/srv/log");
+        Server.AddFile("/srv/log/a.txt", "fine");
+        Server.AddFolder("/srv/log/secret");
+        Server.AddFile("/srv/log/secret/b.txt", "hidden");
+        Server.DenyRead("/srv/log/secret");
+        string into = Path.Combine(work, "down");
+        Directory.CreateDirectory(into);
+
+        TransferReport report = await DownAsync(["/srv/log"], into);
+
+        Assert.Equal(1, report.Copied);
+        TransferNote note = Assert.Single(report.Failed);
+        Assert.Equal("/srv/log/secret", note.Path);
+        Assert.Contains(FakeServer.DeniedWords, note.Words, StringComparison.Ordinal);
+        Assert.False(report.Stopped);
+        Assert.Null(report.Disconnected);
+        Assert.Equal("fine", File.ReadAllText(Path.Combine(into, "log", "a.txt")));
+    }
+
+    [Fact]
+    public async Task A_local_folder_that_cannot_be_read_while_planning_fails_by_itself_and_the_rest_goes_up()
+    {
+        Make("tree/ok.txt", "fine");
+        Make("tree/bad/inner.txt", "hidden");
+        string bad = Path.Combine(work, "tree", "bad");
+        ITransferSide unreadable = new Unreadable(local, bad);
+
+        TransferReport report = await Transfer.RunAsync(unreadable, remote, [Path.Combine(work, "tree")], Dest, Answer(ClashChoice.Cancel), null);
+
+        Assert.Equal(1, report.Copied);
+        TransferNote note = Assert.Single(report.Failed);
+        Assert.Equal(bad, note.Path);
+        Assert.Contains("denied", note.Words, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("fine", Server.Text(Dest + "/tree/ok.txt"));
+    }
+
+    /// <summary>A local side whose one folder cannot be listed, as an unreadable folder is on a disk.</summary>
+    private sealed class Unreadable(ITransferSide inner, string closed) : ITransferSide
+    {
+        public string Combine(string folder, string name) => inner.Combine(folder, name);
+
+        public string NameOf(string path) => inner.NameOf(path);
+
+        public Task<IReadOnlyList<SideEntry>> ListAsync(string path, CancellationToken cancel) =>
+            path == closed ? throw new UnauthorizedAccessException("Access to the path is denied.") : inner.ListAsync(path, cancel);
+
+        public Task<SideEntry?> LookAsync(string path, CancellationToken cancel) => inner.LookAsync(path, cancel);
+
+        public Task MakeFolderAsync(string path, CancellationToken cancel) => inner.MakeFolderAsync(path, cancel);
+
+        public Task<Stream> OpenReadAsync(string path, CancellationToken cancel) => inner.OpenReadAsync(path, cancel);
+
+        public Task WriteAsync(string path, Stream source, bool replace, IProgress<long>? progress, CancellationToken cancel) =>
+            inner.WriteAsync(path, source, replace, progress, cancel);
+    }
+
     [Theory]
     [InlineData("a<b.txt")]
     [InlineData("name.")]
