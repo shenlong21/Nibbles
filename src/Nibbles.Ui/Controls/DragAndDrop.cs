@@ -19,6 +19,24 @@ public sealed record DragItems(IReadOnlyList<string> LocalPaths, object? Own = n
 /// <param name="Row">The row under the pointer, or null.</param>
 public sealed record DropPlace(object? Item, Control? Row);
 
+/// <summary>What a list's drop target says of a drag over a place: what it would do, and whether a row takes it. The mark goes
+/// on the row only where the drop goes into that row; where it goes to the list as a whole (a file dropped over a file's row
+/// to be put in the folder shown) no row is marked, so the mark never names a place the drop does not go to. A bare
+/// <see cref="DragDropEffects"/> converts to one that marks the row under the pointer.</summary>
+/// <param name="Effects">What the drag would do (<see cref="DragDropEffects.None"/> where it is not taken).</param>
+/// <param name="MarkRow">Whether the row under the pointer is the one that takes the drop, and is marked.</param>
+public readonly record struct DropTake(DragDropEffects Effects, bool MarkRow = true)
+{
+    /// <summary>Not taken.</summary>
+    public static DropTake None => new(DragDropEffects.None);
+
+    /// <summary>Taken by the list as a whole, whatever row the pointer is over: no row is marked.</summary>
+    public static DropTake Anywhere(DragDropEffects effects) => new(effects, MarkRow: false);
+
+    /// <summary>A bare effect is taken by the row under the pointer.</summary>
+    public static implicit operator DropTake(DragDropEffects effects) => new(effects);
+}
+
 /// <summary>Dragging rows out of a list or a tree and dropping them on one: <see cref="Source"/> begins a drag, and
 /// <see cref="Target"/> takes one, marking the row it is over with <see cref="StyleClasses.DropTarget"/>.</summary>
 public static class DragAndDrop
@@ -71,11 +89,11 @@ public static class DragAndDrop
     }
 
     /// <summary>Takes drops on a list or a tree: the row under the pointer is marked while a drag that <paramref name="over"/>
-    /// allows is over it, and the drop is given to <paramref name="dropped"/>.</summary>
+    /// takes, as <see cref="DropTake.MarkRow"/> says, is over it, and the drop is given to <paramref name="dropped"/>.</summary>
     /// <param name="list">The list or tree that takes drops.</param>
-    /// <param name="over">What the drag would do over a place (<see cref="DragDropEffects.None"/> where it is not taken).</param>
+    /// <param name="over">What the drag would do over a place, and whether the row there takes it.</param>
     /// <param name="dropped">Runs on the drop, where <paramref name="over"/> allowed it.</param>
-    public static void Target(Control list, Func<DropPlace, DragItems, DragDropEffects> over, Action<DropPlace, DragItems> dropped)
+    public static void Target(Control list, Func<DropPlace, DragItems, DropTake> over, Action<DropPlace, DragItems> dropped)
     {
         Control? marked = null;
 
@@ -92,9 +110,10 @@ public static class DragAndDrop
         void Update(DragEventArgs e)
         {
             DropPlace place = Find(list, e);
-            DragDropEffects effects = Read(e) is { } items ? over(place, items) & e.DragEffects : DragDropEffects.None;
+            DropTake take = Read(e) is { } items ? over(place, items) : DropTake.None;
+            DragDropEffects effects = take.Effects & e.DragEffects;
             e.DragEffects = effects;
-            Mark(effects == DragDropEffects.None ? null : place.Row);
+            Mark(effects != DragDropEffects.None && take.MarkRow ? place.Row : null);
             e.Handled = true;
         }
 
@@ -106,7 +125,7 @@ public static class DragAndDrop
         {
             Mark(null);
             DropPlace place = Find(list, e);
-            if (Read(e) is { } items && over(place, items) != DragDropEffects.None)
+            if (Read(e) is { } items && over(place, items).Effects != DragDropEffects.None)
             {
                 dropped(place, items);
             }

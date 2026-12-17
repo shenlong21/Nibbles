@@ -157,6 +157,29 @@ public sealed class ServerTransferTests
     });
 
     [Fact]
+    public Task Files_dragged_over_a_file_row_mark_no_row_and_go_to_the_folder_shown() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open();
+        using Scratch local = new();
+        string file = local.File("c.txt", "gamma\n");
+        ServerPage page = await set.Explore();
+        ListBoxItem notes = RowOf(page, "notes.txt");
+        ListBoxItem folder = RowOf(page, "archive");
+        DataTransfer data = Dragged(file);
+
+        set.Rig.Window.DragDrop(Middle(set, notes), RawDragEventType.DragOver, data, DragDropEffects.Copy, RawInputModifiers.None);
+        Assert.DoesNotContain(page.View.GetVisualDescendants().OfType<ListBoxItem>(), row => row.Classes.Contains(StyleClasses.DropTarget));
+        set.Rig.Window.DragDrop(Middle(set, folder), RawDragEventType.DragOver, data, DragDropEffects.Copy, RawInputModifiers.None);
+        Assert.Contains(StyleClasses.DropTarget, folder.Classes);
+        set.Rig.Window.DragDrop(Middle(set, notes), RawDragEventType.DragOver, data, DragDropEffects.Copy, RawInputModifiers.None);
+        Assert.DoesNotContain(StyleClasses.DropTarget, folder.Classes);
+        set.Rig.Window.DragDrop(Middle(set, notes), RawDragEventType.Drop, data, DragDropEffects.Copy, RawInputModifiers.None);
+        await Ended(set);
+
+        Assert.Equal("gamma\n", set.Server.Text("/home/user/c.txt"));
+    });
+
+    [Fact]
     public Task System_files_dropped_on_the_page_upload() => Headless.Run(async () =>
     {
         using Setup set = Setup.Open();
@@ -247,8 +270,9 @@ public sealed class ServerTransferTests
         using Setup set = Setup.Open();
         ServerPage page = await set.Explore();
         Directory.CreateDirectory(set.Rig.PathOf("sub"));
+        File.WriteAllText(set.Rig.PathOf("plain.txt"), "plain\n");
         ((Nibbles.App.SourceControl.ISourceControlHost)set.Rig.Window).Refresh();
-        await Headless.Until(() => set.Rig.Window.GetVisualDescendants().OfType<TreeViewItem>().Any(row => (row.DataContext as ExplorerNode)?.Name == "sub" && row.Bounds.Height > 0), "the folder in the tree");
+        await Headless.Until(() => set.Rig.Window.GetVisualDescendants().OfType<TreeViewItem>().Count(row => (row.DataContext as ExplorerNode)?.Name is "sub" or "plain.txt" && row.Bounds.Height > 0) == 2, "the folder and the file in the tree");
         TreeViewItem sub = ExplorerRow(set, "sub");
         Point at = Middle(set, sub);
         DataTransfer data = DraggedRows(set, page, "notes.txt", "docs");
@@ -260,6 +284,12 @@ public sealed class ServerTransferTests
 
         Assert.Equal("one\ntwo\n", File.ReadAllText(set.Rig.PathOf(Path.Combine("sub", "notes.txt"))));
         Assert.Equal("x\n", File.ReadAllText(set.Rig.PathOf(Path.Combine("sub", "docs", "deep", "x.txt"))));
+        Assert.DoesNotContain(StyleClasses.DropTarget, sub.Classes);
+
+        // Over a file's row the drop goes to its folder, so the file's row is not marked.
+        TreeViewItem file = ExplorerRow(set, "plain.txt");
+        set.Rig.Window.DragDrop(Middle(set, file), RawDragEventType.DragOver, data, DragDropEffects.Copy, RawInputModifiers.None);
+        Assert.DoesNotContain(StyleClasses.DropTarget, file.Classes);
         Assert.DoesNotContain(StyleClasses.DropTarget, sub.Classes);
 
         // Empty room in the tree is the open folder; a drag that is not a page's is not taken at all.

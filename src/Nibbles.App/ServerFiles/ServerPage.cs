@@ -310,19 +310,24 @@ internal sealed class ServerPage : ITab
     }
 
     /// <summary>What a drag would do over a place: files of this computer (the Explorer's rows, or the system's file manager's)
-    /// are uploaded, to the folder row they are over or else the folder shown; rows of this page move into a folder row they
-    /// are not themselves and that is not under them; anything else is not taken here.</summary>
-    private DragDropEffects WhatDropDoes(DropPlace place, DragItems items)
+    /// are uploaded, to the folder row they are over (which is marked) or else the folder shown (no row marked, over a file's
+    /// row too); rows of this page move into a folder row they are not themselves and that is not under them; anything else is
+    /// not taken here.</summary>
+    private DropTake WhatDropDoes(DropPlace place, DragItems items)
     {
         if (items.Own is null)
         {
-            return items.LocalPaths.Count > 0 ? DragDropEffects.Copy : DragDropEffects.None;
+            if (items.LocalPaths.Count == 0)
+            {
+                return DropTake.None;
+            }
+            return place.Item is RemoteEntry { OpensAsFolder: true } ? DragDropEffects.Copy : DropTake.Anywhere(DragDropEffects.Copy);
         }
         if (items.Own is not ServerDrag { } drag || drag.ConnectionId != Connection.Id || place.Item is not RemoteEntry { OpensAsFolder: true } target)
         {
-            return DragDropEffects.None;
+            return DropTake.None;
         }
-        return drag.Entries.Any(row => RemotePath.Within(target.FullPath, row.FullPath)) ? DragDropEffects.None : DragDropEffects.Move;
+        return drag.Entries.Any(row => RemotePath.Within(target.FullPath, row.FullPath)) ? DropTake.None : DragDropEffects.Move;
     }
 
     private void Dropped(DropPlace place, DragItems items)
