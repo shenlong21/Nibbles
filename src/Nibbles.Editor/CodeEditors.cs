@@ -50,6 +50,8 @@ public static class CodeEditors
         Nibbles.Core.Files.Language? language = Nibbles.Core.Files.Languages.Of(path);
         editor.LineCommentPrefix = language?.LineComment;
         editor.BlockComment = language?.BlockComment;
+        // A highlighter replaced lets go of the document, or it would go on reading every edit for nothing.
+        (editor.Highlighter as GrammarHighlighter)?.Detach();
         if (!colour)
         {
             // Too large to read through for its colours: the text is plain.

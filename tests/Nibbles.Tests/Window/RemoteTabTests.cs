@@ -184,16 +184,20 @@ public sealed class RemoteTabTests
             List<string> raised = [];
             tab.PropertyChanged += (_, e) => raised.Add(e.PropertyName!);
 
-            const string NewKey = "sftp://user@host/srv/app.yml";
-            tab.RenameRemote("app.yml", NewKey, "app.yml — user@host");
+            string before = tab.LanguageName;
+            const string NewKey = "sftp://user@host/srv/notes.json";
+            tab.RenameRemote("notes.json", NewKey, "notes.json — user@host");
 
-            Assert.Equal("app.yml", tab.Name);
+            Assert.Equal("notes.json", tab.Name);
             Assert.Equal(NewKey, tab.Path);
-            Assert.Equal("app.yml — user@host", tab.Title);
-            Assert.Equal(FileLook.File("app.yml").Tint, tab.Tint);
-            Assert.Equal(FileLook.File("app.yml").Glyph.ToString(), tab.Glyph.ToString());
+            Assert.Equal("notes.json — user@host", tab.Title);
+            Assert.Equal(FileLook.File("notes.json").Tint, tab.Tint);
+            Assert.Equal(FileLook.File("notes.json").Glyph.ToString(), tab.Glyph.ToString());
             Assert.False(tab.IsMarkdown);
-            Assert.Equal(Nibbles.Core.Files.Languages.Of("app.yml")?.Name, tab.LanguageName);
+            Assert.Equal(Nibbles.Core.Files.Languages.Of("notes.json")?.Name, tab.LanguageName);
+            Assert.NotEqual(before, tab.LanguageName);
+            // Coloured again by the new grammar while the window runs, as in the app.
+            await Headless.Pass(TimeSpan.FromMilliseconds(100));
             Assert.Contains(nameof(EditorTab.Path), raised);
             Assert.Contains(nameof(EditorTab.Title), raised);
             Assert.Contains(nameof(EditorTab.Glyph), raised);
