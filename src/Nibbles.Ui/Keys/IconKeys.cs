@@ -26,6 +26,9 @@ public static class IconKeys
     public const string Explorer = "Icon.Explorer";
     public const string FolderOpen = "Icon.FolderOpen";
     public const string Forward = "Icon.Forward";
+    public const string NewFile = "Icon.NewFile";
+    public const string NewFolder = "Icon.NewFolder";
+    public const string Upload = "Icon.Upload";
     public const string GroupBy = "Icon.GroupBy";
     public const string History = "Icon.History";
     public const string Info = "Icon.Info";

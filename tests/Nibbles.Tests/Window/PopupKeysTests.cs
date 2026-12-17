@@ -263,11 +263,14 @@ public sealed class PopupKeysTests
         Assert.Equal((1, 0), await UpKeys(PhysicalKey.ArrowUp, RawInputModifiers.Alt, removable: false));
     });
 
+    /// <summary>Backspace goes up before it removes: a list with both (the Server Explorer's page) goes up on Backspace and
+    /// removes on Delete only, and Alt+Up still goes up.</summary>
     [Fact]
-    public async Task Backspace_stays_the_removal_where_the_list_has_one_and_Alt_Up_still_goes_up() => await Headless.Run(async () =>
+    public async Task Backspace_goes_up_before_it_removes() => await Headless.Run(async () =>
     {
-        Assert.Equal((0, 1), await UpKeys(PhysicalKey.Backspace, RawInputModifiers.None, removable: true));
+        Assert.Equal((1, 0), await UpKeys(PhysicalKey.Backspace, RawInputModifiers.None, removable: true));
         Assert.Equal((1, 0), await UpKeys(PhysicalKey.ArrowUp, RawInputModifiers.Alt, removable: true));
+        Assert.Equal((0, 1), await UpKeys(PhysicalKey.Delete, RawInputModifiers.None, removable: true));
     });
 
     [Fact]
@@ -299,5 +302,38 @@ public sealed class PopupKeysTests
         Assert.True(PopupTests.Open(rig) is Palette { Switching: true });
         Assert.NotEqual(first, list.SelectedIndex);
         await rig.Press(PhysicalKey.Escape);
+    });
+
+    /// <summary>Cut, Copy and Paste keys with the command key (Ctrl, or Cmd on macOS) run their acts, and V alone does not.</summary>
+    [Fact]
+    public Task Cut_copy_and_paste_keys_run_their_acts_with_the_command_key() => Headless.Run(async () =>
+    {
+        List<string> done = [];
+        ListBox list = new() { ItemsSource = new[] { "a" }, SelectedIndex = 0 };
+        ListKeys.Act(list, new ListActs { Cut = () => done.Add("cut"), Copy = () => done.Add("copy"), Paste = () => done.Add("paste") });
+        Avalonia.Controls.Window window = new() { Width = 300, Height = 200, Content = list };
+        window.Show();
+        try
+        {
+            await Headless.Pass(TimeSpan.FromMilliseconds(50));
+            list.ContainerFromIndex(0)!.Focus();
+            await Headless.Until(() => list.IsKeyboardFocusWithin, "the list to have the keys");
+            RawInputModifiers command = OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
+
+            foreach (PhysicalKey key in new[] { PhysicalKey.X, PhysicalKey.C, PhysicalKey.V })
+            {
+                window.KeyPressQwerty(key, command);
+                window.KeyReleaseQwerty(key, command);
+            }
+            window.KeyPressQwerty(PhysicalKey.V, RawInputModifiers.None);
+            window.KeyReleaseQwerty(PhysicalKey.V, RawInputModifiers.None);
+            await Headless.Pass(TimeSpan.FromMilliseconds(20));
+
+            Assert.Equal(["cut", "copy", "paste"], done);
+        }
+        finally
+        {
+            window.Close();
+        }
     });
 }

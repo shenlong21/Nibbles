@@ -23,4 +23,7 @@ public static class Timing
 
     /// <summary>How long a button says what it did ("Copied") before it says what it does again.</summary>
     public static readonly TimeSpan Confirmed = TimeSpan.FromMilliseconds(1500);
+
+    /// <summary>The least time between two redraws of a running transfer's progress, so a fast one does not flood the window.</summary>
+    public static readonly TimeSpan ProgressShown = TimeSpan.FromMilliseconds(200);
 }

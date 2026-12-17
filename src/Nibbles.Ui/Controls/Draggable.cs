@@ -9,8 +9,6 @@ namespace Nibbles.Ui;
 /// what is dragged still clicks.</summary>
 public static class Draggable
 {
-    private const double Threshold = 6;
-
     /// <param name="target">The control a drag starts on.</param>
     /// <param name="begins">Whether a press is on something that may be dragged.</param>
     /// <param name="moved">The pointer, while dragging.</param>
@@ -37,7 +35,7 @@ public static class Draggable
                 return;
             }
             Vector away = e.GetPosition(root) - start;
-            if (!dragging && Math.Abs(away.X) + Math.Abs(away.Y) > Threshold)
+            if (!dragging && Math.Abs(away.X) + Math.Abs(away.Y) > Sizes.DragStart)
             {
                 dragging = true;
                 e.Pointer.Capture(target);
