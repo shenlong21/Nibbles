@@ -9,6 +9,12 @@ using Nibbles.Core.State;
 
 namespace Nibbles.App.ServerFiles;
 
+/// <summary>Rows of a server's page being dragged: the connection they are on, so that only a page of the same server takes
+/// them (a move is a rename on one server), and the rows.</summary>
+/// <param name="ConnectionId">The connection whose page the rows were dragged from.</param>
+/// <param name="Entries">The rows dragged, as the page listed them.</param>
+internal sealed record ServerDrag(Guid ConnectionId, IReadOnlyList<RemoteEntry> Entries);
+
 /// <summary>A server's folders as a page in the editor area: the path as crumbs over the listing, each entry a row with its
 /// <c>ls -la</c> columns, and in the listing's place what is to be said where there is none (connecting, a folder that
 /// cannot be read, a dropped session). The page only shows and tells what was asked; <see cref="ServerFilesController"/>
@@ -17,7 +23,7 @@ internal sealed class ServerPage : ITab
 {
     private readonly PanelView view = new() { Focusable = true };
     private readonly PathCrumbs crumbs = new();
-    private readonly ListBox list = new() { Background = Brushes.Transparent, Classes = { StyleClasses.Rows } };
+    private readonly ListBox list = new() { Background = Brushes.Transparent, Classes = { StyleClasses.Rows }, SelectionMode = SelectionMode.Multiple };
     private readonly EmptyState note = new();
     private readonly Banner banner = new();
     private string folder = RemotePath.Root;
@@ -26,20 +32,30 @@ internal sealed class ServerPage : ITab
     {
         Connection = connection;
         Button refresh = ToolButtons.Of(IconKeys.Rerun, ServerFilesWords.RefreshTip, () => RefreshRequested?.Invoke(), Shortcuts.RefreshFolder);
+        Button newFolder = ToolButtons.Of(IconKeys.NewFolder, ServerFilesWords.NewFolderTip, () => NewRequested?.Invoke(true));
+        Button newFile = ToolButtons.Of(IconKeys.NewFile, ServerFilesWords.NewFileTip, () => NewRequested?.Invoke(false));
         DockPanel.SetDock(refresh, Dock.Right);
+        DockPanel.SetDock(newFolder, Dock.Right);
+        DockPanel.SetDock(newFile, Dock.Right);
         crumbs.Typing(() => folder, typed => FolderRequested?.Invoke(typed));
-        view.AddBar(new ToolbarRow { Children = { crumbs, refresh } });
+        view.AddBar(new ToolbarRow { Children = { crumbs, refresh, newFolder, newFile } });
         view.Children.Add(banner);
         view.Children.Add(new Panel { Children = { list, note } });
-        ListKeys.Act(list, new ListActs { Open = OpenChosen, Up = () => UpRequested?.Invoke() });
-        list.ContextMenu = new ContextMenu
+        ListKeys.Act(list, new ListActs
         {
-            Items =
-            {
-                ListMenus.Item(ServerFilesWords.Open, OpenChosen),
-                ListMenus.Item(ServerFilesWords.CopyPath, CopyChosen),
-            },
-        };
+            Open = OpenChosen,
+            Up = () => UpRequested?.Invoke(),
+            Edit = RenameChosen,
+            Remove = DeleteChosen,
+            Cut = CutChosen,
+            Paste = () => PasteRequested?.Invoke(),
+        });
+        // Filled as it opens, for the rows chosen and what there is to paste.
+        ContextMenu menu = new();
+        menu.Opening += (_, _) => FillMenu(menu);
+        list.ContextMenu = menu;
+        DragAndDrop.Source(list, _ => Chosen.Count == 0 ? null : new DragItems([], new ServerDrag(Connection.Id, Chosen)));
+        DragAndDrop.Target(list, WhatDropDoes, Dropped);
         // The keys of the page that are no window's: the editor has them where it stands.
         view.AddHandler(InputElement.KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         ShowCrumbs();
@@ -62,7 +78,26 @@ internal sealed class ServerPage : ITab
 
     public event Action<RemoteEntry>? OpenRequested;
 
-    public event Action<RemoteEntry>? CopyPathRequested;
+    /// <summary>Asked to make a file (false) or a folder (true) in the folder shown.</summary>
+    public event Action<bool>? NewRequested;
+
+    public event Action<RemoteEntry>? RenameRequested;
+
+    public event Action<IReadOnlyList<RemoteEntry>>? DeleteRequested;
+
+    public event Action<IReadOnlyList<RemoteEntry>>? CutRequested;
+
+    public event Action? PasteRequested;
+
+    /// <summary>Asked to copy the paths of the rows chosen (the folder shown where none is), as they are (false) or as
+    /// <c>user@host:/path</c> (true).</summary>
+    public event Action<IReadOnlyList<RemoteEntry>, bool>? CopyPathRequested;
+
+    /// <summary>Rows of this page dropped on a folder row of it: the rows and the folder.</summary>
+    public event Action<IReadOnlyList<RemoteEntry>, RemoteEntry>? DroppedRows;
+
+    /// <summary>What says why Paste is not offered, or null where it is: the controller knows what was cut.</summary>
+    public Func<string?> PasteWhy { get; set; } = static () => ServerFilesWords.NothingCut;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -94,10 +129,15 @@ internal sealed class ServerPage : ITab
         note.Working(words);
     }
 
-    /// <summary>Lists a folder: each entry a row, its <c>ls</c> columns first.</summary>
-    public void ShowFolder(string path, IReadOnlyList<RemoteEntry> entries, IReadOnlyList<string> lines)
+    /// <summary>The names of the rows chosen, in the order they are listed.</summary>
+    public IReadOnlyList<string> ChosenNames => [.. Chosen.Select(entry => entry.Name)];
+
+    /// <summary>Lists a folder: each entry a row, its <c>ls</c> columns first. The rows named in <paramref name="keep"/> that
+    /// are still there are chosen again (the first row where none is, or where nothing was asked to be kept).</summary>
+    public void ShowFolder(string path, IReadOnlyList<RemoteEntry> entries, IReadOnlyList<string> lines, IReadOnlyCollection<string>? keep = null)
     {
         bool focused = view.IsKeyboardFocusWithin;
+        bool same = path == folder;
         SetFolder(path);
         list.Items.Clear();
         for (int at = 0; at < entries.Count; at++)
@@ -108,7 +148,16 @@ internal sealed class ServerPage : ITab
         note.Say(ServerFilesWords.EmptyFolder);
         if (entries.Count > 0)
         {
-            list.SelectedIndex = 0;
+            list.SelectedItems?.Clear();
+            ListBoxItem[] kept = keep is null || !same ? [] : [.. list.Items.OfType<ListBoxItem>().Where(item => item.Tag is RemoteEntry entry && keep.Contains(entry.Name))];
+            if (kept.Length == 0)
+            {
+                list.SelectedIndex = 0;
+            }
+            foreach (ListBoxItem item in kept)
+            {
+                list.SelectedItems?.Add(item);
+            }
         }
         if (focused || entries.Count > 0 && !crumbs.IsTyping)
         {
@@ -170,26 +219,91 @@ internal sealed class ServerPage : ITab
         {
             Content = ListRow.Content(glyph, tint, entry.Name, detail, before: line),
             Tag = entry,
+            DataContext = entry,
         };
         Tips.Text(item, entry.FullPath);
         return item;
     }
 
-    private RemoteEntry? Chosen => (list.SelectedItem as ListBoxItem)?.Tag as RemoteEntry;
+    /// <summary>The rows chosen, in the order they are listed.</summary>
+    private IReadOnlyList<RemoteEntry> Chosen => [.. list.Items.OfType<ListBoxItem>().Where(item => item.IsSelected).Select(item => item.Tag).OfType<RemoteEntry>()];
 
     private void OpenChosen()
     {
-        if (Chosen is { } chosen)
+        if (Chosen is [var only])
         {
-            OpenRequested?.Invoke(chosen);
+            OpenRequested?.Invoke(only);
         }
     }
 
-    private void CopyChosen()
+    private void RenameChosen()
     {
-        if (Chosen is { } chosen)
+        if (Chosen is [var only])
         {
-            CopyPathRequested?.Invoke(chosen);
+            RenameRequested?.Invoke(only);
+        }
+    }
+
+    private void DeleteChosen()
+    {
+        if (Chosen is { Count: > 0 } rows)
+        {
+            DeleteRequested?.Invoke(rows);
+        }
+    }
+
+    private void CutChosen()
+    {
+        if (Chosen is { Count: > 0 } rows)
+        {
+            CutRequested?.Invoke(rows);
+        }
+    }
+
+    /// <summary>The right-click menu, in the Explorer's order, for the rows chosen as it opens; an item that cannot run is
+    /// greyed and says why in its tip.</summary>
+    private void FillMenu(ContextMenu menu)
+    {
+        IReadOnlyList<RemoteEntry> rows = Chosen;
+        string? pasteWhy = PasteWhy();
+        menu.Items.Clear();
+        foreach (Control item in new Control[]
+        {
+            ListMenus.Item(ServerFilesWords.Open, OpenChosen, enabled: rows.Count == 1, why: rows.Count == 0 ? ServerFilesWords.NothingChosen : ServerFilesWords.OneRowOnly),
+            new Separator(),
+            ListMenus.Item(ServerFilesWords.NewFile, () => NewRequested?.Invoke(false)),
+            ListMenus.Item(ServerFilesWords.NewFolder, () => NewRequested?.Invoke(true)),
+            new Separator(),
+            ListMenus.Item(ServerFilesWords.Cut, CutChosen, Shortcuts.Cut, rows.Count > 0, ServerFilesWords.NothingChosen),
+            ListMenus.Item(ServerFilesWords.Paste, () => PasteRequested?.Invoke(), Shortcuts.Paste, pasteWhy is null, pasteWhy),
+            new Separator(),
+            ListMenus.Item(ServerFilesWords.CopyPath, () => CopyPathRequested?.Invoke(rows, false)),
+            ListMenus.Item(ServerFilesWords.CopyAsScp, () => CopyPathRequested?.Invoke(rows, true)),
+            new Separator(),
+            ListMenus.Item(ServerFilesWords.RenameItem, RenameChosen, ListKeys.EditKeys, rows.Count == 1, rows.Count == 0 ? ServerFilesWords.NothingChosen : ServerFilesWords.OneRowOnly),
+            ListMenus.Item(ServerFilesWords.DeleteItem, DeleteChosen, ListKeys.RemoveKeys, rows.Count > 0, ServerFilesWords.NothingChosen),
+        })
+        {
+            menu.Items.Add(item);
+        }
+    }
+
+    /// <summary>What a drag would do over a place: rows of this page move into a folder row they are not themselves and that
+    /// is not under them; anything else is not taken here.</summary>
+    private DragDropEffects WhatDropDoes(DropPlace place, DragItems items)
+    {
+        if (items.Own is not ServerDrag { } drag || drag.ConnectionId != Connection.Id || place.Item is not RemoteEntry { OpensAsFolder: true } target)
+        {
+            return DragDropEffects.None;
+        }
+        return drag.Entries.Any(row => RemotePath.Within(target.FullPath, row.FullPath)) ? DragDropEffects.None : DragDropEffects.Move;
+    }
+
+    private void Dropped(DropPlace place, DragItems items)
+    {
+        if (items.Own is ServerDrag drag && place.Item is RemoteEntry target)
+        {
+            DroppedRows?.Invoke(drag.Entries, target);
         }
     }
 

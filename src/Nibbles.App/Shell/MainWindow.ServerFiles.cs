@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Nibbles.App.Explorer;
 using Nibbles.App.ServerFiles;
 using Nibbles.Core.Remote;
 using Nibbles.Editor;
@@ -35,6 +36,13 @@ internal sealed partial class MainWindow : IServerFilesHost
     void IServerFilesHost.Show(ITab tab) => tabBar.Show(tab);
 
     void IServerFilesHost.CopyText(string text) => CopyText(text);
+
+    Task<string?> IServerFilesHost.AskNameAsync(string title, string current) => ((IExplorerHost)this).AskNameAsync(title, current);
+
+    async Task<bool> IServerFilesHost.ConfirmDeleteAsync(string question, IReadOnlyList<string> affected) =>
+        DeleteAnswer is { } answer ? await answer(question) : await Dialogs.ConfirmAsync(this, ServerFilesWords.DeleteTitle, question, ServerFilesWords.DeleteItem, affected);
+
+    void IServerFilesHost.Close(EditorTab tab) => tabBar.Close(tab);
 
     void IServerFilesHost.Connect(Connection connection) => connections.Connect(connection);
 

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Nibbles.Core.Remote;
+using Nibbles.Core.Transfers;
 
 namespace Nibbles.App.ServerFiles;
 
@@ -27,6 +28,46 @@ internal static class ServerFilesWords
     public const string Open = "Open";
 
     public const string CopyPath = "Copy Path";
+
+    public const string NewFile = "New File…";
+
+    public const string NewFolder = "New Folder…";
+
+    public const string NewFileTitle = "New File";
+
+    public const string NewFolderTitle = "New Folder";
+
+    public const string NewFileTip = "New File";
+
+    public const string NewFolderTip = "New Folder";
+
+    public const string Cut = "Cut";
+
+    public const string Paste = "Paste";
+
+    public const string RenameItem = "Rename…";
+
+    public const string RenameTitle = "Rename";
+
+    public const string DeleteItem = "Delete";
+
+    public const string DeleteTitle = "Delete";
+
+    public const string CopyAsScp = "Copy as user@host:/path";
+
+    public const string Replace = "Replace";
+
+    public const string Skip = "Skip";
+
+    public const string Close = "Close";
+
+    public const string ClashTitle = "Already there";
+
+    public const string NothingChosen = "no row is chosen";
+
+    public const string OneRowOnly = "more than one row is chosen";
+
+    public const string NothingCut = "nothing was cut";
 
     public const string ReconnectLink = "Reconnect";
 
@@ -148,4 +189,107 @@ internal static class ServerFilesWords
     public static string SaveFirst(string name) => $"Save or let go of the edits to {name} before reading it again.";
 
     public static string ReadAgain(string name) => $"Read {name} again from the server";
+
+    // ---- changes: new, rename, delete, move ----
+
+    /// <summary>A name that is taken: nothing was written over it.</summary>
+    public static string NameTaken(string name) => $"{name} is there already: nothing was changed.";
+
+    public static string CouldNotMake(string name, string why) => $"Could not make {name}: {why}";
+
+    public static string CouldNotRename(string name, string why) => $"Could not rename {name}: {why}";
+
+    public static string CouldNotDelete(string name, string why) => $"Could not delete {name}: {why}";
+
+    public static string CouldNotMove(string name, string why) => $"Could not move {name}: {why}";
+
+    public static string Made(string name) => $"Made {name}";
+
+    public static string Renamed(string from, string to) => $"Renamed {from} to {to}";
+
+    public static string BeingSaved(string name) => $"{name} is being saved: try again when it is done.";
+
+    public static string Counting(string name) => $"Counting what is in {name}…";
+
+    public static string NotFound(string name) => $"{name} is not on the server any more.";
+
+    /// <summary>The count of what a folder holds, as it is said in the question.</summary>
+    public static string Holding(TreeCount count)
+    {
+        string files = count.Files == 1 ? "1 file" : $"{count.Files.ToString("N0", CultureInfo.InvariantCulture)} files";
+        string folders = count.Folders == 1 ? "1 folder" : $"{count.Folders.ToString("N0", CultureInfo.InvariantCulture)} folders";
+        if (count.Files > 0 && count.Folders > 0)
+        {
+            return $"{files} and {folders}";
+        }
+        return count.Files > 0 ? files : folders;
+    }
+
+    private const string NoBin = "A server has no Recycle Bin: this cannot be undone.";
+
+    /// <summary>What Delete asks of one row; <paramref name="held"/> is what a folder holds (null for a file or a link).</summary>
+    public static string DeleteQuestion(RemoteEntry entry, TreeCount? held)
+    {
+        if (entry.Kind == RemoteKind.Link)
+        {
+            return $"Delete the link {entry.Name}? What it points to is not touched. {NoBin}";
+        }
+        if (held is { } count && (count.Files > 0 || count.Folders > 0))
+        {
+            return $"Delete {entry.Name} and the {Holding(count)} in it? This cannot be undone.";
+        }
+        return $"Delete {entry.Name}? {NoBin}";
+    }
+
+    /// <summary>What Delete asks of several rows, the rows listed under it by the dialog.</summary>
+    public static string DeleteQuestion(int rows, TreeCount held) => held is { Files: 0, Folders: 0 }
+        ? $"Delete these {rows} items? {NoBin}"
+        : $"Delete these {rows} items and the {Holding(held)} in them? This cannot be undone.";
+
+    public static string Deleted(string name) => $"Deleted {name}";
+
+    public static string DeletedMany(int rows) => $"Deleted {rows} items";
+
+    public static string DeletedSome(int done, string why) => $"Deleted {done} {(done == 1 ? "entry" : "entries")}, then it stopped: {why}";
+
+    public static string Gone(string name, string address) => $"{name} was deleted from {address}.";
+
+    public static string CutThese(int rows, string name) => rows == 1 ? $"Cut {name}: paste to move it." : $"Cut {rows} items: paste to move them.";
+
+    public static string Moved(string name, string folder) => $"Moved {name} to {folder}";
+
+    public static string MovedMany(int moved, string folder, int skipped, int failed, string? first, bool stopped)
+    {
+        List<string> parts = [$"Moved {moved} to {folder}"];
+        if (skipped > 0)
+        {
+            parts.Add($"{skipped} skipped");
+        }
+        if (failed > 0)
+        {
+            parts.Add($"{failed} failed");
+        }
+        if (stopped)
+        {
+            parts.Add("stopped");
+        }
+        return string.Join(", ", parts) + (first is null ? string.Empty : $": {first}");
+    }
+
+    public static string AlreadyThere(string name) => $"{name} is in that folder already.";
+
+    /// <summary>What a move asks when a file of the name is in the folder already.</summary>
+    public static string MoveClash(Clash clash) =>
+        $"{clash.Name} is in {clash.Folder} already ({Detail(clash.Existing)}). Replace it with the one being moved ({Detail(clash.Incoming)})?";
+
+    private static string Detail(SideEntry side) =>
+        $"{Kilobytes(side.Size)}, {side.Modified.ToLocalTime().ToString("MMM d HH:mm", CultureInfo.InvariantCulture)}";
+
+    private static string Kilobytes(long bytes) => bytes < 1024 ? $"{bytes} B" : $"{(bytes / 1024.0).ToString("0.#", CultureInfo.InvariantCulture)} KB";
+
+    public static string CantPaste(string why) => $"Paste is not offered: {why}";
+
+    public const string CutElsewhere = "what was cut is on another server";
+
+    public const string Nothing = "Nothing to do";
 }
