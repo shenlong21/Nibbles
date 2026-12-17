@@ -28,6 +28,8 @@ public sealed class FakeServer : IRemoteLinks
     private bool dropOverFileOnly;
     private int? shortWrite;
     private TaskCompletionSource<bool>? held;
+    private TaskCompletionSource<bool>? pieceGate;
+    private int? dropAfterPieces;
 
     /// <summary>When every file was last modified: an hour before the server was made, in the viewer's own time as the real
     /// link gives it, so a listing and its shots do not depend on the time of day or the date.</summary>
@@ -92,6 +94,12 @@ public sealed class FakeServer : IRemoteLinks
     public int Writes { get; private set; }
 
     public int Stats { get; private set; }
+
+    /// <summary>Every piece read or written through an open handle.</summary>
+    public int Pieces { get; private set; }
+
+    /// <summary>Whether a piece is waiting at the gate <see cref="HoldPiece"/> shut.</summary>
+    public bool PieceWaiting { get; private set; }
 
     /// <summary>How often a link asked the server whether it has posix-rename.</summary>
     public int Probes { get; private set; }
@@ -339,6 +347,34 @@ public sealed class FakeServer : IRemoteLinks
         }
     }
 
+    /// <summary>Every piece read or written through an open handle waits, inside the call that makes it, until
+    /// <see cref="ReleasePiece"/>: the session is held for that piece, as a real round trip holds it.</summary>
+    public void HoldPiece()
+    {
+        lock (gate)
+        {
+            pieceGate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+    }
+
+    public void ReleasePiece()
+    {
+        lock (gate)
+        {
+            pieceGate?.TrySetResult(true);
+            pieceGate = null;
+        }
+    }
+
+    /// <summary>After this many more pieces, the next one drops the link.</summary>
+    public void DropAfterPieces(int pieces)
+    {
+        lock (gate)
+        {
+            dropAfterPieces = pieces;
+        }
+    }
+
     /// <summary>Logins wait, in <see cref="RemoteState.Connecting"/>, until <see cref="ReleaseLogins"/>.</summary>
     public void HoldLogins()
     {
@@ -401,6 +437,21 @@ public sealed class FakeServer : IRemoteLinks
     {
         bool leads = node.Kind == RemoteKind.Link && Resolve(path, follow: true) is { Node.Kind: RemoteKind.Folder };
         return new RemoteEntry(RemotePath.Name(path), path, node.Kind, node.Mode, node.Uid, node.Gid, node.Bytes.Length, node.Modified, leads);
+    }
+
+    /// <summary>A node and everything under it put at a new path.</summary>
+    private void MoveTree(string from, string to)
+    {
+        string prefix = from == "/" ? "/" : from + "/";
+        foreach (string path in nodes.Keys.Where(path => path.StartsWith(prefix, StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToList())
+        {
+            Node child = nodes[path];
+            nodes.Remove(path);
+            nodes[RemotePath.Combine(to, path[prefix.Length..])] = child;
+        }
+        Node node = nodes[from];
+        nodes.Remove(from);
+        nodes[to] = node;
     }
 
     private static RemoteFailure NotFound(string path) => new(RemoteFailureKind.NotFound, $"{path}: No such file");
@@ -682,18 +733,106 @@ public sealed class FakeServer : IRemoteLinks
             {
                 throw NotFound(from);
             }
-            server.nodes.Remove(from);
-            server.nodes[to] = node;
+            server.nodes.Remove(to);
+            server.MoveTree(from, to);
             server.ArmBadRead(to, node);
         });
 
         public Task DeleteAsync(string path, CancellationToken cancel = default) => Run(() =>
         {
             server.Record("delete " + path);
-            if (!server.nodes.Remove(path))
+            if (!server.nodes.TryGetValue(path, out Node? node))
             {
                 throw NotFound(path);
             }
+            if (node.Kind == RemoteKind.Folder)
+            {
+                throw new RemoteFailure(RemoteFailureKind.Failed, $"{path}: Is a directory");
+            }
+            if (server.unwritableFolders.Contains(RemotePath.Parent(path)))
+            {
+                throw Denied();
+            }
+            server.nodes.Remove(path);
+        });
+
+        public Task RenameAsync(string from, string to, CancellationToken cancel = default) => Run(() =>
+        {
+            server.Record($"rename {from} {to}");
+            if (!server.nodes.ContainsKey(from))
+            {
+                throw NotFound(from);
+            }
+            string parent = RemotePath.Parent(to);
+            if (server.Resolve(parent, true) is not { Node.Kind: RemoteKind.Folder })
+            {
+                throw NotFound(parent);
+            }
+            if (server.nodes.ContainsKey(to))
+            {
+                throw new RemoteFailure(RemoteFailureKind.Exists, $"{to}: File exists");
+            }
+            if (server.unwritableFolders.Contains(RemotePath.Parent(from)) || server.unwritableFolders.Contains(parent))
+            {
+                throw Denied();
+            }
+            server.MoveTree(from, to);
+        });
+
+        public Task CreateFolderAsync(string path, CancellationToken cancel = default) => Run(() =>
+        {
+            server.Record("mkdir " + path);
+            string parent = RemotePath.Parent(path);
+            if (server.Resolve(parent, true) is not { Node.Kind: RemoteKind.Folder })
+            {
+                throw NotFound(parent);
+            }
+            if (server.unwritableFolders.Contains(parent))
+            {
+                throw Denied();
+            }
+            if (server.nodes.ContainsKey(path))
+            {
+                throw new RemoteFailure(RemoteFailureKind.Exists, $"{path}: File exists");
+            }
+            server.nodes[path] = server.New(RemoteKind.Folder, 0x1ED, server.OurUid, server.OurGid, []);
+        });
+
+        public Task DeleteFolderAsync(string path, CancellationToken cancel = default) => Run(() =>
+        {
+            server.Record("rmdir " + path);
+            if (!server.nodes.TryGetValue(path, out Node? node))
+            {
+                throw NotFound(path);
+            }
+            if (node.Kind != RemoteKind.Folder)
+            {
+                throw new RemoteFailure(RemoteFailureKind.Failed, $"{path}: Not a directory");
+            }
+            if (server.unwritableFolders.Contains(RemotePath.Parent(path)))
+            {
+                throw Denied();
+            }
+            if (server.nodes.Keys.Any(other => other != path && RemotePath.Parent(other) == path))
+            {
+                throw new RemoteFailure(RemoteFailureKind.Failed, $"{path}: Directory not empty");
+            }
+            server.nodes.Remove(path);
+        });
+
+        public Task<IRemoteFile> OpenAsync(string path, RemoteOpen mode, CancellationToken cancel = default) => Run(() =>
+        {
+            server.Record((mode == RemoteOpen.Read ? "open-read " : "open-write ") + path);
+            (string Path, Node Node) at = server.Resolve(path, true) ?? throw NotFound(path);
+            if (at.Node.Kind != RemoteKind.File)
+            {
+                throw new RemoteFailure(RemoteFailureKind.Failed, $"{path}: Is a directory");
+            }
+            if (mode == RemoteOpen.Read ? server.deniedReads.Contains(at.Path) : server.deniedWrites.Contains(at.Path))
+            {
+                throw Denied();
+            }
+            return (IRemoteFile)new FakeFile(server, this, at.Path, at.Node, mode);
         });
 
         public void Dispose() => disposed = true;
@@ -722,6 +861,102 @@ public sealed class FakeServer : IRemoteLinks
             work();
             return true;
         });
+    }
+
+    /// <summary>Waits at the gate, if one is shut, then counts the piece; the link drops where it was told to after some.</summary>
+    private async Task AtPieceAsync(FakeLink link, CancellationToken cancel)
+    {
+        Task? wait;
+        lock (gate)
+        {
+            if (link.Gone || !link.Connected)
+            {
+                throw new RemoteFailure(RemoteFailureKind.Dropped, "The session is not open");
+            }
+            wait = pieceGate?.Task;
+            if (wait is not null)
+            {
+                PieceWaiting = true;
+            }
+        }
+        if (wait is not null)
+        {
+            try
+            {
+                await wait.WaitAsync(cancel);
+            }
+            finally
+            {
+                lock (gate)
+                {
+                    PieceWaiting = false;
+                }
+            }
+        }
+        lock (gate)
+        {
+            if (link.Gone)
+            {
+                throw new RemoteFailure(RemoteFailureKind.Dropped, "The session is not open");
+            }
+            if (dropAfterPieces is { } left)
+            {
+                if (left <= 0)
+                {
+                    dropAfterPieces = null;
+                    throw DropFrom(link);
+                }
+                dropAfterPieces = left - 1;
+            }
+            Pieces++;
+        }
+    }
+
+    private sealed class FakeFile(FakeServer server, FakeLink link, string path, Node node, RemoteOpen mode) : IRemoteFile
+    {
+        private int offset;
+
+        public long Length { get; } = mode == RemoteOpen.Read ? node.Bytes.Length : 0;
+
+        public async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancel = default)
+        {
+            await server.AtPieceAsync(link, cancel);
+            lock (server.gate)
+            {
+                int count = Math.Min(buffer.Length, Math.Max(0, node.Bytes.Length - offset));
+                node.Bytes.AsSpan(offset, count).CopyTo(buffer.Span);
+                if (count > 0 && offset == 0 && node.BadNextRead)
+                {
+                    node.BadNextRead = false;
+                    buffer.Span[0] ^= 1;
+                }
+                offset += count;
+                return count;
+            }
+        }
+
+        public async ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancel = default)
+        {
+            await server.AtPieceAsync(link, cancel);
+            lock (server.gate)
+            {
+                server.Writes++;
+                node.Bytes = [.. node.Bytes.AsSpan(0, Math.Min(offset, node.Bytes.Length)), .. bytes.Span];
+                node.Lengths.Add(node.Bytes.Length);
+                node.Modified = node.Modified.AddSeconds(5);
+                offset += bytes.Length;
+                server.ArmBadRead(path, node);
+            }
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            lock (server.gate)
+            {
+                server.Record((mode == RemoteOpen.Read ? "close-read " : "close-write ") + path);
+            }
+            return ValueTask.CompletedTask;
+        }
     }
 
     private void ArmBadRead(string path, Node node)

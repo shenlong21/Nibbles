@@ -55,6 +55,17 @@ public sealed class SaveFailure(
     public long? DiffersAt { get; } = differsAt;
 }
 
+/// <summary>What <see cref="SafeSave.PrepareSwapAsync"/> found.</summary>
+/// <param name="Temporary">The empty temporary file made beside the file, with its owner, group and mode; null where the file cannot be swapped.</param>
+/// <param name="Reason">Where <paramref name="Temporary"/> is null: why the file must be written in place.</param>
+/// <param name="Detail">What <paramref name="Reason"/> says more of.</param>
+public sealed record SwapPlan(string? Temporary, InPlaceReason? Reason = null, string? Detail = null);
+
+/// <summary>How <see cref="SafeSave.FinishSwapAsync"/> ended.</summary>
+/// <param name="Swapped">The temporary file is now the file.</param>
+/// <param name="Detail">Where it is not: the server's words for refusing the swap. The temporary file is gone.</param>
+public sealed record SwapEnd(bool Swapped, string? Detail = null);
+
 /// <summary>
 /// A file saved to the server so that it is never left cut short and never silently different from what was meant. The steps
 /// are on an <see cref="IRemoteLink"/> and need no window. By default a new file is written beside the real one (same folder,
@@ -74,16 +85,164 @@ public static class SafeSave
     /// <exception cref="RemoteFailure">The file cannot be looked at or written (gone, denied), with nothing changed.</exception>
     public static async Task<SaveOutcome> SaveAsync(IRemoteLink link, string path, ReadOnlyMemory<byte> bytes, UserNames names, CancellationToken cancel = default)
     {
+        SwapPlan plan = await PrepareSwapAsync(link, path, names, cancel);
+        if (plan.Temporary is not { } temporary)
+        {
+            return await InPlaceAsync(link, path, bytes, plan.Reason!.Value, plan.Detail, cancel);
+        }
+        try
+        {
+            await link.WriteNewAsync(temporary, bytes, cancel);
+        }
+        catch (Exception failed) when (failed is RemoteFailure or OperationCanceledException)
+        {
+            throw await AbandonedAsync(link, temporary, failed);
+        }
+        SwapEnd end = await FinishSwapAsync(link, temporary, path, bytes.Length, bytes, cancel);
+        return end.Swapped
+            ? new SaveOutcome(true)
+            : await InPlaceAsync(link, path, bytes, InPlaceReason.Swap, end.Detail, cancel);
+    }
+
+    /// <summary>The first half of a swap: looks at the file, makes an empty temporary file beside it, and gives it the file's
+    /// owner, group and mode before a byte is in. Gives the temporary file's path, or why the file cannot be swapped and must be
+    /// written in place (nothing is left on the server then). The caller writes the bytes into the temporary file and calls
+    /// <see cref="FinishSwapAsync"/>; where its writing fails it calls <see cref="AbandonedAsync"/>.</summary>
+    /// <exception cref="RemoteFailure">The file cannot be looked at (gone, denied), or a step failed; nothing is left.</exception>
+    public static async Task<SwapPlan> PrepareSwapAsync(IRemoteLink link, string path, UserNames names, CancellationToken cancel = default)
+    {
         RemoteEntry original = await link.StatAsync(path, follow: false, cancel);
         if (original.Kind == RemoteKind.Link)
         {
-            return await InPlaceAsync(link, path, bytes, InPlaceReason.Link, null, cancel);
+            return new SwapPlan(null, InPlaceReason.Link);
         }
         if (!await link.HasPosixRenameAsync(cancel))
         {
-            return await InPlaceAsync(link, path, bytes, InPlaceReason.NoSwap, null, cancel);
+            return new SwapPlan(null, InPlaceReason.NoSwap);
         }
-        return await SwapInAsync(link, path, original, bytes, names, cancel);
+        string folder = RemotePath.Parent(path);
+        string name = RemotePath.Name(path);
+        string temporary;
+        try
+        {
+            temporary = await CreateTemporaryAsync(link, folder, name, "tmp", cancel);
+        }
+        catch (RemoteFailure denied) when (denied.Kind == RemoteFailureKind.Denied)
+        {
+            return new SwapPlan(null, InPlaceReason.Folder, folder);
+        }
+        try
+        {
+            RemoteEntry made = await link.StatAsync(temporary, follow: false, cancel);
+            // SFTP never says who we are, but a file just made is ours: if the original is another's, a swap would hand it to us.
+            if (made.Uid != original.Uid)
+            {
+                return await GiveUpAsync(InPlaceReason.Owner, names.User(original.Uid));
+            }
+            if (made.Gid != original.Gid)
+            {
+                try
+                {
+                    await link.SetGroupAsync(temporary, original.Gid, cancel);
+                }
+                catch (RemoteFailure refused) when (refused.Kind is RemoteFailureKind.Denied or RemoteFailureKind.Unsupported)
+                {
+                    return await GiveUpAsync(InPlaceReason.Group, names.Group(original.Gid));
+                }
+            }
+            // Before a byte is written, so a file kept private is never readable by others, even for a moment.
+            try
+            {
+                await link.SetModeAsync(temporary, original.Mode, cancel);
+            }
+            catch (RemoteFailure refused) when (refused.Kind is RemoteFailureKind.Denied or RemoteFailureKind.Unsupported)
+            {
+                return await GiveUpAsync(InPlaceReason.Mode, null);
+            }
+            return new SwapPlan(temporary);
+        }
+        catch (Exception failed) when (failed is RemoteFailure or OperationCanceledException)
+        {
+            throw await AbandonedAsync(link, temporary, failed);
+        }
+
+        async Task<SwapPlan> GiveUpAsync(InPlaceReason reason, string? detail)
+        {
+            await DeleteQuietlyAsync(link, temporary);
+            return new SwapPlan(null, reason, detail);
+        }
+    }
+
+    /// <summary>The second half: checks the temporary file holds <paramref name="length"/> bytes, reads it back and compares it
+    /// with <paramref name="expected"/> where that is given, swaps it over <paramref name="path"/> in one step, and reads the
+    /// path back. Where the server refuses the swap the temporary file is removed and <see cref="SwapEnd.Swapped"/> is false,
+    /// with the server's words. Any other failure removes the temporary file too, or names it where a drop made that
+    /// impossible.</summary>
+    /// <exception cref="SaveFailure">The file holds other than was written, or the link dropped; the temporary file is named
+    /// where it stays.</exception>
+    public static async Task<SwapEnd> FinishSwapAsync(IRemoteLink link, string temporary, string path, long length, ReadOnlyMemory<byte>? expected, CancellationToken cancel = default)
+    {
+        string name = RemotePath.Name(path);
+        bool swapped = false;
+        try
+        {
+            await VerifySizeAsync(link, temporary, length, name, cancel);
+            if (expected is { } meant)
+            {
+                byte[] copy = await link.ReadAsync(temporary, Limit(length), cancel);
+                if (FirstDifference(meant.Span, copy) is { } wrong)
+                {
+                    throw Mismatch(name + " (the copy made beside it)", null, null, wrong);
+                }
+            }
+            try
+            {
+                await link.SwapAsync(temporary, path, cancel);
+            }
+            catch (RemoteFailure refused) when (refused.Kind != RemoteFailureKind.Dropped)
+            {
+                await DeleteQuietlyAsync(link, temporary);
+                return new SwapEnd(false, refused.Message);
+            }
+            swapped = true;
+            if (expected is { } after)
+            {
+                byte[] now = await link.ReadAsync(path, Limit(length), cancel);
+                if (FirstDifference(after.Span, now) is { } differs)
+                {
+                    throw Mismatch(path, null, null, differs);
+                }
+            }
+            return new SwapEnd(true);
+        }
+        catch (Exception failed) when (!swapped && failed is RemoteFailure or OperationCanceledException)
+        {
+            throw await AbandonedAsync(link, temporary, failed);
+        }
+    }
+
+    /// <summary>What to throw where writing into a temporary file failed or was stopped: the failure itself after the temporary
+    /// file is removed, or, where the link dropped and it cannot be removed, a <see cref="SaveFailure"/> naming it for after the
+    /// next Reconnect.</summary>
+    public static async Task<Exception> AbandonedAsync(IRemoteLink link, string temporary, Exception failed)
+    {
+        if (failed is RemoteFailure { Kind: RemoteFailureKind.Dropped } dropped)
+        {
+            return new SaveFailure(dropped.Kind, dropped.Message, null, temporary, null, dropped);
+        }
+        await DeleteQuietlyAsync(link, temporary);
+        return failed;
+    }
+
+    /// <summary>Whether a temporary file holds the length it should, else a mismatch.</summary>
+    internal static async Task VerifySizeAsync(IRemoteLink link, string temporary, long length, string name, CancellationToken cancel)
+    {
+        RemoteEntry written = await link.StatAsync(temporary, follow: false, cancel);
+        if (written.Size != length)
+        {
+            throw new RemoteFailure(RemoteFailureKind.Mismatch,
+                $"The server kept {Count(written.Size)} of {Count(length)} bytes of {name}.");
+        }
     }
 
     /// <summary>Puts a backup back over the file, never emptying it first, reads the file back and compares it with the backup,
@@ -110,107 +269,6 @@ public static class SafeSave
 
     /// <summary>Removes a file a save left behind, if it is still there; nothing is said where it is not.</summary>
     public static Task DeleteLeftAsync(IRemoteLink link, string path, CancellationToken cancel = default) => DeleteQuietlyAsync(link, path, cancel);
-
-    private static async Task<SaveOutcome> SwapInAsync(IRemoteLink link, string path, RemoteEntry original, ReadOnlyMemory<byte> bytes, UserNames names, CancellationToken cancel)
-    {
-        string folder = RemotePath.Parent(path);
-        string name = RemotePath.Name(path);
-        string? temporary;
-        try
-        {
-            temporary = await CreateExclusiveAsync(link, folder, name, "tmp", cancel);
-        }
-        catch (RemoteFailure denied) when (denied.Kind == RemoteFailureKind.Denied)
-        {
-            return await InPlaceAsync(link, path, bytes, InPlaceReason.Folder, folder, cancel);
-        }
-        try
-        {
-            RemoteEntry made = await link.StatAsync(temporary, follow: false, cancel);
-            // SFTP never says who we are, but a file just made is ours: if the original is another's, a swap would hand it to us.
-            if (made.Uid != original.Uid)
-            {
-                return await AbandonAsync(InPlaceReason.Owner, names.User(original.Uid));
-            }
-            if (made.Gid != original.Gid)
-            {
-                try
-                {
-                    await link.SetGroupAsync(temporary, original.Gid, cancel);
-                }
-                catch (RemoteFailure refused) when (refused.Kind is RemoteFailureKind.Denied or RemoteFailureKind.Unsupported)
-                {
-                    return await AbandonAsync(InPlaceReason.Group, names.Group(original.Gid));
-                }
-            }
-            // Before a byte is written, so a file kept private is never readable by others, even for a moment.
-            try
-            {
-                await link.SetModeAsync(temporary, original.Mode, cancel);
-            }
-            catch (RemoteFailure refused) when (refused.Kind is RemoteFailureKind.Denied or RemoteFailureKind.Unsupported)
-            {
-                return await AbandonAsync(InPlaceReason.Mode, null);
-            }
-            await link.WriteNewAsync(temporary, bytes, cancel);
-            RemoteEntry written = await link.StatAsync(temporary, follow: false, cancel);
-            if (written.Size != bytes.Length)
-            {
-                throw new RemoteFailure(RemoteFailureKind.Mismatch,
-                    $"The server kept {Count(written.Size)} of {Count(bytes.Length)} bytes of {name}.");
-            }
-            byte[] copy = await link.ReadAsync(temporary, Limit(bytes.Length), cancel);
-            if (FirstDifference(bytes.Span, copy) is { } wrong)
-            {
-                throw Mismatch(name + " (the copy made beside it)", null, null, wrong);
-            }
-            try
-            {
-                await link.SwapAsync(temporary, path, cancel);
-            }
-            catch (RemoteFailure refused) when (refused.Kind != RemoteFailureKind.Dropped)
-            {
-                return await AbandonAsync(InPlaceReason.Swap, refused.Message);
-            }
-            temporary = null;
-            byte[] after = await link.ReadAsync(path, Limit(bytes.Length), cancel);
-            if (FirstDifference(bytes.Span, after) is { } differs)
-            {
-                throw Mismatch(path, null, null, differs);
-            }
-            return new SaveOutcome(true);
-        }
-        catch (RemoteFailure failed)
-        {
-            if (temporary is null)
-            {
-                throw;
-            }
-            if (failed.Kind == RemoteFailureKind.Dropped)
-            {
-                // The link is gone: the temporary file cannot be removed now, so it is named for after the next Reconnect.
-                throw new SaveFailure(failed.Kind, failed.Message, null, temporary, null, failed);
-            }
-            await DeleteQuietlyAsync(link, temporary);
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            if (temporary is not null)
-            {
-                await DeleteQuietlyAsync(link, temporary);
-            }
-            throw;
-        }
-
-        async Task<SaveOutcome> AbandonAsync(InPlaceReason reason, string? detail)
-        {
-            string leftover = temporary!;
-            temporary = null;
-            await DeleteQuietlyAsync(link, leftover);
-            return await InPlaceAsync(link, path, bytes, reason, detail, cancel);
-        }
-    }
 
     private static async Task<SaveOutcome> InPlaceAsync(IRemoteLink link, string path, ReadOnlyMemory<byte> bytes, InPlaceReason reason, string? detail, CancellationToken cancel)
     {
@@ -254,7 +312,7 @@ public static class SafeSave
         string backup;
         try
         {
-            backup = await CreateExclusiveAsync(link, folder, name, "bak", cancel);
+            backup = await CreateTemporaryAsync(link, folder, name, "bak", cancel);
         }
         catch (RemoteFailure denied) when (denied.Kind == RemoteFailureKind.Denied)
         {
@@ -294,7 +352,7 @@ public static class SafeSave
 
     /// <summary>Makes <c>.name.nibbles-&lt;12 hex digits&gt;.extension</c> in the folder, an empty file, a new name once if the
     /// first is taken.</summary>
-    private static async Task<string> CreateExclusiveAsync(IRemoteLink link, string folder, string name, string extension, CancellationToken cancel)
+    public static async Task<string> CreateTemporaryAsync(IRemoteLink link, string folder, string name, string extension, CancellationToken cancel)
     {
         for (int attempt = 1; ; attempt++)
         {
@@ -325,7 +383,7 @@ public static class SafeSave
         }
     }
 
-    private static SaveFailure Mismatch(string where, string? backup, string? temporary, long at)
+    internal static SaveFailure Mismatch(string where, string? backup, string? temporary, long at)
     {
         string kept = backup is null ? string.Empty : " The file before the save is kept.";
         return new SaveFailure(RemoteFailureKind.Mismatch,
@@ -334,13 +392,13 @@ public static class SafeSave
 
     /// <summary>Where two byte runs first differ, counted from 1 (the end of the shorter, if one is a start of the other); null
     /// where they are the same. The whole of both, byte for byte: both are in memory, and a hash would say less.</summary>
-    private static long? FirstDifference(ReadOnlySpan<byte> meant, ReadOnlySpan<byte> held)
+    internal static long? FirstDifference(ReadOnlySpan<byte> meant, ReadOnlySpan<byte> held)
     {
         int common = meant.CommonPrefixLength(held);
         return common == meant.Length && common == held.Length ? null : common + 1;
     }
 
-    private static long Limit(long length) => Math.Max(RemoteLimits.LargestFile, length);
+    internal static long Limit(long length) => Math.Max(RemoteLimits.LargestFile, length);
 
     private static string Count(long number) => number.ToString("N0", CultureInfo.InvariantCulture);
 }

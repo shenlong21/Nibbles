@@ -31,6 +31,59 @@ public static class RemotePath
         return whole == Root ? Root : whole[(whole.LastIndexOf(Slash) + 1)..];
     }
 
+    /// <summary>Null where <paramref name="name"/> can be the name of one entry; otherwise why not: empty, <c>.</c>, <c>..</c>,
+    /// a slash, or a NUL.</summary>
+    public static string? CheckName(string name)
+    {
+        if (name.Length == 0)
+        {
+            return "A name cannot be empty.";
+        }
+        if (name is "." or "..")
+        {
+            return $"\"{name}\" cannot be used as a name.";
+        }
+        if (name.Contains(Slash))
+        {
+            return "A name cannot hold a slash.";
+        }
+        return name.Contains('\0') ? "A name cannot hold a NUL character." : null;
+    }
+
+    /// <summary>Whether <paramref name="path"/> is <paramref name="folder"/> or something under it (names compared exactly).</summary>
+    public static bool Within(string path, string folder)
+    {
+        string whole = Normalize(path);
+        string top = Normalize(folder);
+        return whole == top || top == Root || whole.StartsWith(top + Slash, StringComparison.Ordinal);
+    }
+
+    /// <summary>The path as it is once <paramref name="from"/> (a path it is within) has become <paramref name="to"/>; the path
+    /// itself where it is not within.</summary>
+    public static string Rebase(string path, string from, string to)
+    {
+        if (!Within(path, from))
+        {
+            return path;
+        }
+        string whole = Normalize(path);
+        string top = Normalize(from);
+        if (whole == top)
+        {
+            return Normalize(to);
+        }
+        return Normalize(Combine(to, top == Root ? whole[1..] : whole[(top.Length + 1)..]));
+    }
+
+    /// <summary>A path as <c>scp</c> and <c>rsync</c> take it: <c>user@host:/path</c>. The address is a connection's
+    /// (<c>user@host</c>, or <c>user@host:port</c>, whose port is dropped: scp takes it as <c>-P</c>).</summary>
+    public static string ScpForm(string address, string path)
+    {
+        int colon = address.LastIndexOf(':');
+        string who = colon > address.IndexOf('@') ? address[..colon] : address;
+        return $"{who}:{path}";
+    }
+
     /// <summary>The parts of an absolute path, the root first (<c>/</c>, <c>home</c>, <c>user</c>), each with its path.</summary>
     public static IReadOnlyList<RemotePart> Parts(string path)
     {

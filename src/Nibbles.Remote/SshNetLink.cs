@@ -28,6 +28,10 @@ public sealed class SshNetLink(Connection connection) : IRemoteLink
 
     public string Home { get; private set; } = RemotePath.Root;
 
+    private string Address => connection.Address;
+
+    private bool IsUp => !disposed && client is { IsConnected: true };
+
     public event Action<RemoteFailure>? Dropped;
 
     public async Task ConnectAsync(RemoteLogin login, CancellationToken cancel = default)
@@ -203,6 +207,50 @@ public sealed class SshNetLink(Connection connection) : IRemoteLink
         return true;
     });
 
+    public Task RenameAsync(string from, string to, CancellationToken cancel = default) => Run(async sftp =>
+    {
+        // SFTP's rename does not replace, but a taken name is answered with a bare failure: look first, so it can be said.
+        if (await ExistsNoFollowAsync(sftp, to, cancel))
+        {
+            throw new RemoteFailure(RemoteFailureKind.Exists, $"{to}: File exists");
+        }
+        await sftp.RenameFileAsync(from, to, cancel);
+        return true;
+    });
+
+    public Task CreateFolderAsync(string path, CancellationToken cancel = default) => Run(async sftp =>
+    {
+        try
+        {
+            await sftp.CreateDirectoryAsync(path, cancel);
+        }
+        catch (SftpException failed) when (failed is not SftpPermissionDeniedException and not SftpPathNotFoundException)
+        {
+            // A refusal to make a folder that is there has no name of its own.
+            if (await ExistsNoFollowAsync(sftp, path, cancel))
+            {
+                throw new RemoteFailure(RemoteFailureKind.Exists, $"{path}: File exists", failed);
+            }
+            throw;
+        }
+        return true;
+    });
+
+    public Task DeleteFolderAsync(string path, CancellationToken cancel = default) => Run(async sftp =>
+    {
+        await sftp.DeleteDirectoryAsync(path, cancel);
+        return true;
+    });
+
+    public Task<IRemoteFile> OpenAsync(string path, RemoteOpen mode, CancellationToken cancel = default) => Run(async sftp =>
+    {
+        // Never FileMode.Create or Truncate: a file made by CreateNewAsync is opened as it is.
+        SftpFileStream stream = mode == RemoteOpen.Read
+            ? await sftp.OpenAsync(path, FileMode.Open, FileAccess.Read, cancel)
+            : await sftp.OpenAsync(path, FileMode.Open, FileAccess.Write, cancel);
+        return (IRemoteFile)new OpenFile(this, stream, mode == RemoteOpen.Read ? stream.Length : 0);
+    });
+
     public void Dispose()
     {
         disposed = true;
@@ -287,6 +335,20 @@ public sealed class SshNetLink(Connection connection) : IRemoteLink
             return await sftp.GetAttributesAsync(path, cancel);
         }
         throw new SftpPathNotFoundException($"{path}: No such file");
+    }
+
+    /// <summary>Whether a name is there, a link counting as there whatever it leads to.</summary>
+    private static async Task<bool> ExistsNoFollowAsync(SftpClient sftp, string path, CancellationToken cancel)
+    {
+        try
+        {
+            await LinkStatAsync(sftp, path, cancel);
+            return true;
+        }
+        catch (SftpPathNotFoundException)
+        {
+            return false;
+        }
     }
 
     private static RemoteFailure TooLarge(string path, long most) =>
@@ -447,6 +509,62 @@ public sealed class SshNetLink(Connection connection) : IRemoteLink
             new RemoteFailure(RemoteFailureKind.NoSftp, "This server does not offer SFTP", failed),
         _ => new RemoteFailure(RemoteFailureKind.Unreachable, failed.Message, failed),
     };
+
+    /// <summary>A file held open: each call is one request on the library's stream, its failures the link's own.</summary>
+    private sealed class OpenFile(SshNetLink owner, SftpFileStream stream, long length) : IRemoteFile
+    {
+        public long Length { get; } = length;
+
+        public async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancel = default)
+        {
+            Check();
+            try
+            {
+                return await stream.ReadAsync(buffer, cancel);
+            }
+            catch (Exception failed) when (failed is not (OperationCanceledException or RemoteFailure))
+            {
+                throw Translate(failed, owner.IsUp);
+            }
+        }
+
+        public async ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancel = default)
+        {
+            Check();
+            try
+            {
+                await stream.WriteAsync(bytes, cancel);
+            }
+            catch (Exception failed) when (failed is not (OperationCanceledException or RemoteFailure))
+            {
+                throw Translate(failed, owner.IsUp);
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            try
+            {
+                await stream.DisposeAsync();
+            }
+            catch (Exception failed) when (failed is not OperationCanceledException)
+            {
+                // A handle closed after its link went has nothing to flush to: only a live link's failure is the caller's.
+                if (owner.IsUp)
+                {
+                    throw failed is RemoteFailure ? failed : Translate(failed, true);
+                }
+            }
+        }
+
+        private void Check()
+        {
+            if (!owner.IsUp)
+            {
+                throw new RemoteFailure(RemoteFailureKind.Dropped, $"Disconnected from {owner.Address}.");
+            }
+        }
+    }
 
     /// <summary>The saved secret, whether it has gone to a prompt yet, and the answers to a keyboard-interactive login.</summary>
     private sealed class Answers
