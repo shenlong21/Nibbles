@@ -670,26 +670,28 @@ public sealed class ServerChangesTests
         await set.Pick(page, "notes.txt");
         await set.Rig.Press(PhysicalKey.X, RawInputModifiers.Control);
         ContextMenu menu = Setup.ListOf(page).ContextMenu!;
-        await set.Rig.RightClick(Setup.ListOf(page).Items.OfType<ListBoxItem>().First(item => item.IsSelected));
-        await Headless.Pass(TimeSpan.FromMilliseconds(200));
-        try
+        // As ContextMenuTests shoots its menus: the theme is set before the menu opens (a popup is outside the styled
+        // tree), and each menu is closed with Escape before the next. Switching the theme under an open menu hung the run.
+        foreach ((Avalonia.Styling.ThemeVariant variant, string name) in new[] { (Avalonia.Styling.ThemeVariant.Light, "server-page-menu-light"), (Avalonia.Styling.ThemeVariant.Dark, "server-page-menu-dark") })
         {
-            foreach ((Avalonia.Styling.ThemeVariant variant, string name) in new[] { (Avalonia.Styling.ThemeVariant.Light, "server-page-menu-light"), (Avalonia.Styling.ThemeVariant.Dark, "server-page-menu-dark") })
+            set.Rig.Window.RequestedThemeVariant = variant;
+            await Headless.Pass(TimeSpan.FromMilliseconds(100));
+            await set.Rig.RightClick(Setup.ListOf(page).Items.OfType<ListBoxItem>().First(item => item.IsSelected));
+            try
             {
-                set.Rig.Window.RequestedThemeVariant = variant;
-                await Headless.Pass(TimeSpan.FromMilliseconds(200));
+                await Headless.Until(() => menu.IsOpen, "the page's menu");
+                await Headless.Pass(TimeSpan.FromMilliseconds(100));
                 set.Rig.Shot(name);
+                Assert.Equal(
+                    [ServerFilesWords.Open, ServerFilesWords.NewFile, ServerFilesWords.NewFolder, ServerFilesWords.Cut, ServerFilesWords.Paste,
+                        ServerFilesWords.CopyPath, ServerFilesWords.CopyAsScp, ServerFilesWords.RenameItem, ServerFilesWords.DeleteItem],
+                    menu.Items.OfType<MenuItem>().Select(item => AutomationProperties.GetName(item)).OfType<string>().ToArray());
             }
-
-            Assert.Equal(
-                [ServerFilesWords.Open, ServerFilesWords.NewFile, ServerFilesWords.NewFolder, ServerFilesWords.Cut, ServerFilesWords.Paste,
-                    ServerFilesWords.CopyPath, ServerFilesWords.CopyAsScp, ServerFilesWords.RenameItem, ServerFilesWords.DeleteItem],
-                menu.Items.OfType<MenuItem>().Select(item => AutomationProperties.GetName(item)).OfType<string>().ToArray());
-        }
-        finally
-        {
-            menu.Close();
-            await Headless.Pass(TimeSpan.FromMilliseconds(50));
+            finally
+            {
+                await set.Rig.Press(PhysicalKey.Escape);
+                await Headless.Pass(TimeSpan.FromMilliseconds(100));
+            }
         }
     });
 }
