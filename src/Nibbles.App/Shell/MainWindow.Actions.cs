@@ -153,7 +153,7 @@ internal sealed partial class MainWindow
 
         public AppAction StopServerTransfer { get; } = new(ServerFilesWords.StopTransfer, null, () => w.server.StopTransfer())
         {
-            Can = () => w.server.Transferring,
+            Can = () => w.server.CanStop,
             Why = ServerFilesWords.StopTransferWhy,
             PaletteOnly = true,
         };

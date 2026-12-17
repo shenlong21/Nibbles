@@ -29,6 +29,8 @@ public sealed class FakeServer : IRemoteLinks
     private bool dropOverFileOnly;
     private int? shortWrite;
     private TaskCompletionSource<bool>? held;
+    private TaskCompletionSource<bool>? listGate;
+    private int listingsToPass;
     private TaskCompletionSource<bool>? pieceGate;
     private int? dropAfterPieces;
 
@@ -376,6 +378,29 @@ public sealed class FakeServer : IRemoteLinks
         }
     }
 
+    /// <summary>Whether a listing is waiting at the gate <see cref="HoldListing"/> shut.</summary>
+    public bool ListingWaiting { get; private set; }
+
+    /// <summary>After <paramref name="after"/> more listings, every listing of a folder waits, inside the call, until
+    /// <see cref="ReleaseListing"/> (or its caller stops it).</summary>
+    public void HoldListing(int after = 0)
+    {
+        lock (gate)
+        {
+            listingsToPass = after;
+            listGate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+    }
+
+    public void ReleaseListing()
+    {
+        lock (gate)
+        {
+            listGate?.TrySetResult(true);
+            listGate = null;
+        }
+    }
+
     /// <summary>After this many more pieces, the next one drops the link.</summary>
     public void DropAfterPieces(int pieces)
     {
@@ -565,7 +590,37 @@ public sealed class FakeServer : IRemoteLinks
             }
         }
 
-        public Task<IReadOnlyList<RemoteEntry>> ListAsync(string folder, CancellationToken cancel = default) => Run(() =>
+        public async Task<IReadOnlyList<RemoteEntry>> ListAsync(string folder, CancellationToken cancel = default)
+        {
+            Task? wait;
+            lock (server.gate)
+            {
+                wait = server.listGate?.Task;
+                if (wait is not null && server.listingsToPass > 0)
+                {
+                    server.listingsToPass--;
+                    wait = null;
+                }
+                server.ListingWaiting = wait is not null;
+            }
+            if (wait is not null)
+            {
+                try
+                {
+                    await wait.WaitAsync(cancel);
+                }
+                finally
+                {
+                    lock (server.gate)
+                    {
+                        server.ListingWaiting = false;
+                    }
+                }
+            }
+            return await ListNowAsync(folder);
+        }
+
+        private Task<IReadOnlyList<RemoteEntry>> ListNowAsync(string folder) => Run(() =>
         {
             server.Listings++;
             server.Record("list " + folder);

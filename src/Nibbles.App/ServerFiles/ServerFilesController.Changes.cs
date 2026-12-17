@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Nibbles.Core.Remote;
@@ -175,20 +176,29 @@ internal sealed partial class ServerFilesController
         RemoteSession session = state.Hold.Session;
         TreeCount held = default;
         TreeCount? first = null;
-        try
+        using (Activity counting = Begin(ServerFilesWords.Counting(rows[0].Name)))
         {
-            foreach (RemoteEntry folder in rows.Where(row => row.Kind == RemoteKind.Folder))
+            try
             {
-                host.Say(ServerFilesWords.Counting(folder.Name));
-                TreeCount count = await RemoteTree.CountAsync(session, folder.FullPath);
-                first ??= count;
-                held = held.Plus(count);
+                foreach (RemoteEntry folder in rows.Where(row => row.Kind == RemoteKind.Folder))
+                {
+                    host.Say(ServerFilesWords.Counting(folder.Name));
+                    counting.Say(ServerFilesWords.Counting(folder.Name));
+                    TreeCount count = await RemoteTree.CountAsync(session, folder.FullPath, counting.Cancel.Token);
+                    first ??= count;
+                    held = held.Plus(count);
+                }
             }
-        }
-        catch (RemoteFailure failed)
-        {
-            host.Say(ServerFilesWords.CouldNotDelete(rows[0].Name, failed.Message));
-            return;
+            catch (RemoteFailure failed)
+            {
+                host.Say(ServerFilesWords.CouldNotDelete(rows[0].Name, failed.Message));
+                return;
+            }
+            catch (OperationCanceledException)
+            {
+                host.Say(ServerFilesWords.CountStopped(rows[0].Name));
+                return;
+            }
         }
         string question = rows.Count == 1 ? ServerFilesWords.DeleteQuestion(rows[0], first) : ServerFilesWords.DeleteQuestion(rows.Count, held);
         IReadOnlyList<string> affected = rows.Count == 1 ? [] : [.. rows.Select(row => row.Name)];
@@ -196,28 +206,50 @@ internal sealed partial class ServerFilesController
         {
             return;
         }
-        Deletion done = new();
-        try
+        string label = rows.Count == 1 ? rows[0].Name : ServerFilesWords.Items(rows.Count);
+        using (Activity deleting = Begin(ServerFilesWords.Deleting(label, 0)))
         {
-            await RemoteTree.DeleteAsync(session, [.. rows.Select(row => row.FullPath)], done);
-            await MarkGoneAsync(state, rows, certain: true);
-            host.Say(rows.Count == 1 ? ServerFilesWords.Deleted(rows[0].Name) : ServerFilesWords.DeletedMany(rows.Count));
-        }
-        catch (RemoteFailure failed)
-        {
-            host.Say(done.Count == 0 ? ServerFilesWords.CouldNotDelete(rows[0].Name, failed.Message) : ServerFilesWords.DeletedSome(done.Count, failed.Message));
-            // What was reached is gone, and the page shows what is left.
-            await MarkGoneAsync(state, rows, certain: false);
+            Deletion done = new(count => deleting.Say(ServerFilesWords.Deleting(label, count)));
+            try
+            {
+                await RemoteTree.DeleteAsync(session, [.. rows.Select(row => row.FullPath)], done, deleting.Cancel.Token);
+                await MarkGoneAsync(state, rows, certain: true);
+                host.Say(rows.Count == 1 ? ServerFilesWords.Deleted(rows[0].Name) : ServerFilesWords.DeletedMany(rows.Count));
+            }
+            catch (RemoteFailure failed)
+            {
+                host.Say(done.Count == 0 ? ServerFilesWords.CouldNotDelete(rows[0].Name, failed.Message) : ServerFilesWords.DeletedSome(done.Count, failed.Message));
+                // What was reached is gone, and the page shows what is left.
+                await MarkGoneAsync(state, rows, certain: false);
+            }
+            catch (OperationCanceledException)
+            {
+                host.Say(ServerFilesWords.DeleteStopped(done.Count));
+                await MarkGoneAsync(state, rows, certain: false);
+            }
         }
         await RelistAsync(state, where, state.Page.ChosenNames);
     }
 
     /// <summary>How many entries a delete has removed so far, which a failure half-way can say.</summary>
-    private sealed class Deletion : IProgress<int>
+    private sealed class Deletion(Action<int> show) : IProgress<int>
     {
+        private readonly Stopwatch clock = Stopwatch.StartNew();
+        private TimeSpan? last;
+
         public int Count { get; private set; }
 
-        public void Report(int value) => Count = value;
+        /// <summary>Takes the count, and has it shown at most once every <see cref="Timing.ProgressShown"/>, on the window's thread.</summary>
+        public void Report(int value)
+        {
+            Count = value;
+            if (last is { } before && clock.Elapsed - before < Timing.ProgressShown)
+            {
+                return;
+            }
+            last = clock.Elapsed;
+            Dispatcher.UIThread.Post(() => show(value));
+        }
     }
 
     /// <summary>Marks the open files at or under the deleted rows as gone: each keeps its tab and its text, with its banner

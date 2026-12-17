@@ -712,4 +712,96 @@ public sealed class ServerTransferTests
         Assert.False(set.Work.Transferring);
         Assert.NotNull(page);
     });
+
+    [Fact]
+    public Task Counting_a_folder_shows_the_status_item_and_a_click_stops_it_deleting_nothing() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open();
+        ServerPage page = await set.Explore();
+        await set.Pick(page, "docs");
+
+        set.Server.HoldListing();
+        try
+        {
+            await set.Rig.Press(PhysicalKey.Delete);
+            await Headless.Until(() => set.Server.ListingWaiting, "the count to wait");
+            Assert.True(JobItem(set).IsVisible);
+            Assert.Equal(ServerFilesWords.Counting("docs"), JobItem(set).Text);
+            Assert.True(set.Work.CanStop);
+
+            JobItem(set).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Headless.Until(() => !JobItem(set).IsVisible, "the status item to go");
+        }
+        finally
+        {
+            set.Server.ReleaseListing();
+        }
+
+        Assert.Equal(ServerFilesWords.CountStopped("docs"), Said(set));
+        Assert.Empty(set.Questions);
+        Assert.True(set.Server.Exists("/home/user/docs/deep/x.txt"));
+        Assert.False(set.Work.CanStop);
+    });
+
+    [Fact]
+    public Task Stopping_a_delete_says_how_much_was_deleted_and_the_page_lists_again() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open(server => server.AddFolder("/home/user/aaa"));
+        ServerPage page = await set.Explore();
+        await set.Pick(page, "aaa", "docs");
+        string[] all = ["/home/user/aaa", "/home/user/docs/deep/x.txt", "/home/user/docs/deep", "/home/user/docs/readme.md", "/home/user/docs"];
+
+        // The count passes; the delete then waits at its third listing, having removed what came before.
+        set.DeletesWhenAsked = () => set.Server.HoldListing(after: 2);
+        try
+        {
+            await set.Rig.Press(PhysicalKey.Delete);
+            await Headless.Until(() => set.Server.ListingWaiting, "the delete to wait");
+            Assert.StartsWith("Deleting ", JobItem(set).Text, StringComparison.Ordinal);
+
+            JobItem(set).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Headless.Until(() => !JobItem(set).IsVisible, "the status item to go");
+        }
+        finally
+        {
+            set.Server.ReleaseListing();
+        }
+
+        int gone = all.Count(path => !set.Server.Exists(path));
+        Assert.InRange(gone, 1, all.Length - 1);
+        await Headless.Until(() => Said(set) == ServerFilesWords.DeleteStopped(gone), "the stopped words");
+        await Headless.Until(() => page.Entries.Select(entry => entry.Name).Order().SequenceEqual(set.Server.Names("/home/user").Order()), "the page to list again");
+        Assert.Single(set.Questions);
+    });
+
+    [Fact]
+    public Task Stop_and_Close_waits_for_the_stopped_transfer_to_take_its_temporary_file_away() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open();
+        using Scratch local = new();
+        string big = local.File("big.bin", Pattern(ThreePieces));
+        ServerPage page = await set.Explore();
+
+        set.Server.HoldPiece();
+        try
+        {
+            Drop(set, Room(set, Setup.ListOf(page)), Dragged(big));
+            await Headless.Until(() => set.Server.PieceWaiting, "the first piece to wait");
+            Assert.Contains(".nibbles-", string.Join(' ', set.Server.Names("/home/user")));
+            Assert.True(set.Work.Transferring);
+
+            Task stopping = set.Work.StopAllAndWaitAsync(TimeSpan.FromSeconds(30));
+            Assert.False(set.Work.Transferring);
+            await Headless.Until(() => stopping.IsCompleted, "the stop to end");
+        }
+        finally
+        {
+            set.Server.ReleasePiece();
+        }
+
+        // What the window closes on: nothing is left running, and nothing is left on the server.
+        Assert.Equal(0, set.Work.Jobs);
+        Assert.True(NoTemporaries(set.Server, "/home/user"));
+        Assert.False(set.Server.Exists("/home/user/big.bin"));
+    });
 }

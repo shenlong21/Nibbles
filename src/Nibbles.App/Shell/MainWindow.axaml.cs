@@ -501,7 +501,8 @@ internal sealed partial class MainWindow : Window
             e.Cancel = true;
             if (await Dialogs.ChooseAsync(this, ServerFilesWords.TransferClosingTitle, ServerFilesWords.TransferClosing, [ServerFilesWords.StopAndClose]) == ServerFilesWords.StopAndClose)
             {
-                server.StopAll();
+                // The jobs take their temporary files off the server first, within a bound; then the window closes.
+                await server.StopAllAndWaitAsync(Timing.CleanUp);
                 Close();
             }
             else

@@ -24,6 +24,7 @@ internal sealed partial class ServerFilesController
 {
     private readonly List<Job> jobs = [];
     private readonly Dictionary<Guid, Task> tails = [];
+    private readonly List<Activity> activities = [];
 
     /// <summary>Gives the files chosen where the picker would ask; a test answers here.</summary>
     internal Func<Task<IReadOnlyList<string>>>? FilesPicked { get; set; }
@@ -34,6 +35,9 @@ internal sealed partial class ServerFilesController
 
     /// <summary>Whether a transfer is running or waiting that has not been told to stop: the window asks before it closes.</summary>
     public bool Transferring => jobs.Any(job => !job.Cancel.IsCancellationRequested);
+
+    /// <summary>Whether there is anything the status bar's item would stop: a transfer, or a count or a delete of a folder.</summary>
+    public bool CanStop => Transferring || activities.Any(busy => !busy.Cancel.IsCancellationRequested);
 
     /// <summary>The transfers of the page still running or waiting, which the tests count.</summary>
     internal int Jobs => jobs.Count;
@@ -103,6 +107,12 @@ internal sealed partial class ServerFilesController
     /// was being written is taken away.</summary>
     public void StopTransfer()
     {
+        // A count or a delete is what the person is waiting on, and is shown first: it is stopped before a transfer is.
+        if (activities.FirstOrDefault(busy => !busy.Cancel.IsCancellationRequested) is { } waiting)
+        {
+            waiting.Cancel.Cancel();
+            return;
+        }
         (jobs.FirstOrDefault(job => job.Started && !job.Cancel.IsCancellationRequested)
             ?? jobs.FirstOrDefault(job => !job.Cancel.IsCancellationRequested))?.Cancel.Cancel();
     }
@@ -114,6 +124,28 @@ internal sealed partial class ServerFilesController
         {
             job.Cancel.Cancel();
         }
+        foreach (Activity busy in activities)
+        {
+            busy.Cancel.Cancel();
+        }
+    }
+
+    /// <summary>Stops everything, then waits (at most <paramref name="limit"/>) for each to end: a stopped transfer takes its
+    /// temporary file off the server through the session, which must be done before the window closes the process.</summary>
+    public Task StopAllAndWaitAsync(TimeSpan limit)
+    {
+        StopAll();
+        return Task.WhenAll([.. tails.Values, .. activities.Select(busy => busy.Ended)]).EndedWithin(limit);
+    }
+
+    /// <summary>Begins a count or a delete that the status bar shows with the ring, and a click on it stops. Dispose it when
+    /// the work is over.</summary>
+    private Activity Begin(string text)
+    {
+        Activity busy = new(this, text);
+        activities.Add(busy);
+        ShowJobs();
+        return busy;
     }
 
     private void Enqueue(Job job)
@@ -204,9 +236,60 @@ internal sealed partial class ServerFilesController
     /// <summary>The status bar's item: the transfer running, with how many wait behind it; nothing where there is none.</summary>
     private void ShowJobs()
     {
+        if (activities.Count > 0)
+        {
+            host.ShowJob(new JobStatus(activities[0].Text, ServerFilesWords.StopWorkTip));
+            return;
+        }
         Job? running = jobs.FirstOrDefault(job => job.Started) ?? jobs.FirstOrDefault();
         host.ShowJob(running is null ? null
             : new JobStatus(ServerFilesWords.Progress(running.Upload, running.Seen, running.Connection.Address, jobs.Count - 1), ServerFilesWords.StopTransferTip));
+    }
+
+    /// <summary>A count or a delete of a folder on a server, which the person waits on and can stop.</summary>
+    private sealed class Activity : IDisposable
+    {
+        private readonly ServerFilesController owner;
+        private readonly TaskCompletionSource ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private bool disposed;
+
+        public Activity(ServerFilesController owner, string text)
+        {
+            this.owner = owner;
+            Text = text;
+        }
+
+        /// <summary>What the status bar says.</summary>
+        public string Text { get; private set; }
+
+        public CancellationTokenSource Cancel { get; } = new();
+
+        /// <summary>Ends once the work has, however it ended.</summary>
+        public Task Ended => ended.Task;
+
+        /// <summary>Changes what the status bar says, on the window's thread.</summary>
+        public void Say(string text)
+        {
+            if (disposed)
+            {
+                return;
+            }
+            Text = text;
+            owner.ShowJobs();
+        }
+
+        public void Dispose()
+        {
+            if (disposed)
+            {
+                return;
+            }
+            disposed = true;
+            owner.activities.Remove(this);
+            Cancel.Dispose();
+            owner.ShowJobs();
+            ended.TrySetResult();
+        }
     }
 
     /// <summary>One upload or download: what is copied, where to, on which server, and how far it has come.</summary>
