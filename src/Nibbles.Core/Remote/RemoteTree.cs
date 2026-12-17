@@ -63,15 +63,18 @@ public static class RemoteTree
         int deleted = 0;
         foreach (string path in paths)
         {
-            deleted = await DeleteOneAsync(session, path, deleted, progress, cancel);
+            cancel.ThrowIfCancellationRequested();
+            RemoteEntry entry = await session.RunAsync(link => link.StatAsync(path, follow: false, cancel), cancel);
+            deleted = await DeleteOneAsync(session, entry, deleted, progress, cancel);
         }
         return deleted;
     }
 
-    private static async Task<int> DeleteOneAsync(RemoteSession session, string path, int deleted, IProgress<int>? progress, CancellationToken cancel)
+    /// <summary>One entry as its folder listed it, so no entry is looked at twice.</summary>
+    private static async Task<int> DeleteOneAsync(RemoteSession session, RemoteEntry entry, int deleted, IProgress<int>? progress, CancellationToken cancel)
     {
         cancel.ThrowIfCancellationRequested();
-        RemoteEntry entry = await session.RunAsync(link => link.StatAsync(path, follow: false, cancel), cancel);
+        string path = entry.FullPath;
         if (entry.Kind != RemoteKind.Folder)
         {
             await session.RunAsync(link => link.DeleteAsync(path, cancel), cancel);
@@ -81,7 +84,7 @@ public static class RemoteTree
         IReadOnlyList<RemoteEntry> children = await session.RunAsync(link => link.ListAsync(path, cancel), cancel);
         foreach (RemoteEntry child in children.OrderBy(child => child.Name, StringComparer.Ordinal))
         {
-            deleted = await DeleteOneAsync(session, child.FullPath, deleted, progress, cancel);
+            deleted = await DeleteOneAsync(session, child, deleted, progress, cancel);
         }
         cancel.ThrowIfCancellationRequested();
         await session.RunAsync(link => link.DeleteFolderAsync(path, cancel), cancel);

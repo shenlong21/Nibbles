@@ -592,6 +592,8 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
     {
         string one = Make("one.txt", Encoding.UTF8.GetBytes("one"));
         string two = Make("two.txt", Encoding.UTF8.GetBytes("two"));
+        string alias = Path.Combine(work, "alias.txt");
+        File.CreateSymbolicLink(alias, two);
         using IRemoteLink link = await LinkAsync();
 
         RemoteFailure taken = await Assert.ThrowsAsync<RemoteFailure>(() => link.RenameAsync(one, two));
@@ -603,6 +605,13 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
         Assert.Equal("two", File.ReadAllText(two));
         Assert.Equal("one", File.ReadAllText(Path.Combine(work, "free.txt")));
         Assert.False(File.Exists(one));
+
+        // A link is renamed as a link: what it leads to stays where it is.
+        await link.RenameAsync(alias, Path.Combine(work, "alias-moved.txt"));
+
+        Assert.Equal(two, new FileInfo(Path.Combine(work, "alias-moved.txt")).LinkTarget);
+        Assert.False(File.Exists(alias) || new FileInfo(alias).LinkTarget is not null);
+        Assert.Equal("two", File.ReadAllText(two));
     }
 
     [SshdFact]
@@ -616,14 +625,15 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
         File.WriteAllText(Path.Combine(tree, "a.txt"), "a");
         File.WriteAllText(Path.Combine(tree, "deep", "b.txt"), "b");
         File.CreateSymbolicLink(Path.Combine(tree, "alias"), kept);
+        File.CreateSymbolicLink(Path.Combine(tree, "file-link"), Path.Combine(kept, "stays.txt"));
         using RemoteSessions sessions = Sessions();
         RemoteSession session = sessions.Acquire(sshd.Connection);
 
         TreeCount count = await RemoteTree.CountAsync(session, tree);
         int deleted = await RemoteTree.DeleteAsync(session, [tree], null);
 
-        Assert.Equal(new TreeCount(3, 1), count);
-        Assert.Equal(5, deleted);
+        Assert.Equal(new TreeCount(4, 1), count);
+        Assert.Equal(6, deleted);
         Assert.False(Directory.Exists(tree));
         Assert.True(File.Exists(Path.Combine(kept, "stays.txt")));
     }

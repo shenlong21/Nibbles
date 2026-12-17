@@ -203,7 +203,16 @@ public sealed class SshNetLink(Connection connection) : IRemoteLink
 
     public Task DeleteAsync(string path, CancellationToken cancel = default) => Run(async sftp =>
     {
-        await sftp.DeleteFileAsync(path, cancel);
+        // SSH.NET works out the real path of what it is given first, which for a link is where it leads: its own delete would
+        // take the target. A link is found in its folder's listing and removed from there, so it alone goes.
+        if (await IsPlainAsync(sftp, path, cancel))
+        {
+            await sftp.DeleteFileAsync(path, cancel);
+        }
+        else
+        {
+            await (await ListedAsync(sftp, path, cancel)).DeleteAsync(cancel);
+        }
         return true;
     });
 
@@ -214,7 +223,16 @@ public sealed class SshNetLink(Connection connection) : IRemoteLink
         {
             throw new RemoteFailure(RemoteFailureKind.Exists, $"{to}: File exists");
         }
-        await sftp.RenameFileAsync(from, to, cancel);
+        // As for a delete: a link is renamed from its folder's listing, so the link moves and not what it leads to.
+        if (await IsPlainAsync(sftp, from, cancel))
+        {
+            await sftp.RenameFileAsync(from, to, cancel);
+        }
+        else
+        {
+            ISftpFile found = await ListedAsync(sftp, from, cancel);
+            await Task.Run(() => found.MoveTo(to), cancel);
+        }
         return true;
     });
 
@@ -333,6 +351,35 @@ public sealed class SshNetLink(Connection connection) : IRemoteLink
         catch (SftpPermissionDeniedException)
         {
             return await sftp.GetAttributesAsync(path, cancel);
+        }
+        throw new SftpPathNotFoundException($"{path}: No such file");
+    }
+
+    /// <summary>Whether SSH.NET will act on exactly this path: it is its own real path, so it is no link and no link lies on the
+    /// way to it. Where not (or where it cannot be told) the caller finds it in its folder's listing.</summary>
+    private static async Task<bool> IsPlainAsync(SftpClient sftp, string path, CancellationToken cancel)
+    {
+        try
+        {
+            ISftpFile there = await sftp.GetAsync(path, cancel);
+            return string.Equals(there.FullName, RemotePath.Normalize(path), StringComparison.Ordinal);
+        }
+        catch (SftpPathNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>An entry as its folder lists it, whose own name is never followed.</summary>
+    private static async Task<ISftpFile> ListedAsync(SftpClient sftp, string path, CancellationToken cancel)
+    {
+        string name = RemotePath.Name(path);
+        await foreach (ISftpFile file in sftp.ListDirectoryAsync(RemotePath.Parent(path), cancel))
+        {
+            if (string.Equals(file.Name, name, StringComparison.Ordinal))
+            {
+                return file;
+            }
         }
         throw new SftpPathNotFoundException($"{path}: No such file");
     }
