@@ -630,10 +630,11 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
         RemoteSession session = sessions.Acquire(sshd.Connection);
 
         TreeCount count = await RemoteTree.CountAsync(session, tree);
-        int deleted = await RemoteTree.DeleteAsync(session, [tree], null);
+        List<int> told = [];
+        int deleted = await RemoteTree.DeleteAsync(session, [tree], new Told(told));
 
         Assert.Equal(new TreeCount(4, 1), count);
-        Assert.True(deleted == 6, $"deleted {deleted}, ops: tree exists {Directory.Exists(tree)}");
+        Assert.True(deleted == 6, $"deleted {deleted}, told {string.Join(",", told)}");
         Assert.False(Directory.Exists(tree));
         Assert.True(File.Exists(Path.Combine(kept, "stays.txt")));
     }
@@ -701,6 +702,11 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
         Assert.Equal(1, report.Copied);
         Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(into, "down.bin")));
         Assert.Equal([Path.Combine(into, "down.bin")], Directory.EnumerateFileSystemEntries(into));
+    }
+
+    private sealed class Told(List<int> into) : IProgress<int>
+    {
+        public void Report(int value) => into.Add(value);
     }
 
     /// <summary>Stops the transfer once this many bytes have gone.</summary>
