@@ -1,6 +1,6 @@
 # Server Explorer: changing files on the server
 
-status: building
+status: review
 branch: feature/server-explorer-changes
 
 ## Asks
@@ -55,7 +55,7 @@ the page (R2 of the Server Explorer).
   server's words, as a denied folder does, and leaves the rest of the page as it was.
 - [x] R10 (A1, A2) — evidence: ServerChangesTests.Cut_and_Paste_moves_by_rename_on_one_server, A_row_dragged_onto_a_folder_row_moves_there, A_move_clash_asks, Do_this_for_the_rest_holds_for_the_rows_after_it, Copy_within_the_server_and_another_servers_paste_are_not_offered, A_folder_cannot_go_into_itself; RemoteTreeTests.Move_*. Move on one server: Cut and Paste within the page, and a row dragged onto a folder row, move it there
   by SFTP's rename (never replacing; a clash asks as R6). Copy and Paste within the server is not offered. (Q3)
-- [ ] R11 (A1) Window tests for each change against the fake server, real-server tests in WSL for the writes (rename,
+- [x] R11 (A1) — evidence: ServerChangesTests (22), ServerTransferTests (17), RemoteTabTests, DragAndDropTests; RealServerTests in WSL Ubuntu-24.04 against OpenSSH's sshd (Rename_refuses_a_taken_name, A_folder_and_what_it_holds_is_deleted_and_a_links_target_is_kept, An_upload_is_swapped_in_whole_and_a_stopped_one_leaves_nothing, A_replaced_upload_keeps_the_mode, A_download_is_written_whole: 21 of 21, twice, group A); rules RemotePathRulesTests, TransferRulesTests, ClipboardRulesTests, MenuRulesTests, PopupKeysTests.Backspace_goes_up_before_it_removes; shots server-page-menu light and dark, server-clash light and dark, server-transfer-status dark, looked at by the main session (2026-12-18). Window tests for each change against the fake server, real-server tests in WSL for the writes (rename,
   delete of a folder, an upload and a download swapped in whole), rule tests where a fault could come again, and pictures
   of the page's menu and a clash in light and Passenger dark, looked at beside the reference.
 
