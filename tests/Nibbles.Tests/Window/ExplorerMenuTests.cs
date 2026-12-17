@@ -51,6 +51,29 @@ public sealed class ExplorerMenuTests
     });
 
     [Fact]
+    public Task Cut_and_Copy_are_the_lists_keys_and_the_menu_offers_Paste_once_a_file_is_held() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        await Headless.Until(() => Row(rig, "a.txt") is { Bounds.Height: > 0 }, "the file in the tree");
+        string? Said() => rig.Window.GetVisualDescendants().OfType<Nibbles.Ui.StatusBar>().First().Said;
+        await Choose(rig, "a.txt");
+
+        // Ctrl+C and Ctrl+X reach the Explorer through ListKeys' Copy and Cut acts, each saying what it holds.
+        await rig.Press(PhysicalKey.C, RawInputModifiers.Control);
+        Assert.Equal("Copied a.txt.", Said());
+        await rig.Press(PhysicalKey.X, RawInputModifiers.Control);
+        Assert.Equal("Cut a.txt: paste to move it.", Said());
+
+        Point at = rig.Of(Row(rig, "a.txt")!.GetVisualDescendants().OfType<TextBlock>().First()).Center;
+        rig.Window.MouseMove(at);
+        rig.Window.MouseDown(at, MouseButton.Right);
+        rig.Window.MouseUp(at, MouseButton.Right);
+        await Headless.Until(() => Item(rig, "Paste") is not null, "the row's menu");
+        Assert.True(Item(rig, "Paste")!.IsEnabled);
+        await rig.Press(PhysicalKey.Escape);
+    });
+
+    [Fact]
     public Task Ctrl_click_chooses_several_rows_and_Compare_Files_opens_one_diff_tab_of_the_two() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "one\ntwo\n");

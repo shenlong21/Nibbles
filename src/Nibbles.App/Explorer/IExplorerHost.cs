@@ -76,6 +76,13 @@ internal interface IExplorerHost
     /// null where the person gives up.</summary>
     Task<string?> AskNameAsync(string title, string current);
 
+    /// <summary>Whether a drag onto the tree is something the window can put in a folder of this computer (rows of a server's
+    /// page, say); the Explorer knows nothing of what it is.</summary>
+    bool CanTake(DragItems items);
+
+    /// <summary>Puts what a drag carried into a folder of the open folder.</summary>
+    void Take(DragItems items, string folder);
+
     /// <summary>Takes a file or folder away: to the Recycle Bin where there is one.</summary>
     void Remove(string path);
 

@@ -22,7 +22,7 @@ namespace Nibbles.Tests.Window;
 public sealed class ServerChangesTests
 {
     /// <summary>One window, its server and the connection to it; what the window asks is answered here, never in a dialog.</summary>
-    private sealed class Setup : IDisposable
+    internal sealed class Setup : IDisposable
     {
         private readonly string hostsFile = Path.Combine(Path.GetTempPath(), $"nibbles-known-{Guid.NewGuid():N}");
 
@@ -683,7 +683,8 @@ public sealed class ServerChangesTests
                 await Headless.Pass(TimeSpan.FromMilliseconds(100));
                 set.Rig.Shot(name);
                 Assert.Equal(
-                    [ServerFilesWords.Open, ServerFilesWords.NewFile, ServerFilesWords.NewFolder, ServerFilesWords.Cut, ServerFilesWords.Paste,
+                    [ServerFilesWords.Open, ServerFilesWords.NewFile, ServerFilesWords.NewFolder, ServerFilesWords.UploadFiles, ServerFilesWords.UploadFolder,
+                        ServerFilesWords.DownloadItem, ServerFilesWords.Cut, ServerFilesWords.Paste,
                         ServerFilesWords.CopyPath, ServerFilesWords.CopyAsScp, ServerFilesWords.RenameItem, ServerFilesWords.DeleteItem],
                     menu.Items.OfType<MenuItem>().Select(item => AutomationProperties.GetName(item)).OfType<string>().ToArray());
             }
