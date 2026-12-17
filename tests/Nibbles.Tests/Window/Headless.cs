@@ -27,9 +27,19 @@ internal static class Headless
         Environment.SetEnvironmentVariable(NoColour, null);
     }
 
+    /// <summary>Runs a window test. What it left queued (a recolour, a redraw) is run before it ends: left for Avalonia's
+    /// reset between tests, it lays out text after the fonts are gone, and HarfBuzz ends the test host with an access
+    /// violation and a Windows error dialog on the owner's screen (seen 2026-12-17, a tab renamed to another language).</summary>
     public static Task Run(Func<Task> test) => Session.Value.Dispatch(async () =>
     {
-        await test();
+        try
+        {
+            await test();
+        }
+        finally
+        {
+            Dispatcher.UIThread.RunJobs();
+        }
         return true;
     }, CancellationToken.None);
 
