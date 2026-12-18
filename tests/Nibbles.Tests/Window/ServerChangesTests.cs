@@ -323,6 +323,73 @@ public sealed class ServerChangesTests
         Assert.Equal("notes.txt", tab.Name);
     });
 
+    [Fact]
+    public Task A_file_being_saved_refuses_a_delete() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open();
+        ServerPage page = await set.Explore();
+        EditorTab tab = await set.Open(page, "notes.txt");
+        tab.Editor.Focus();
+        await set.Rig.Type("x");
+        set.Rig.Window.ShowTab(page);
+        await set.Pick(page, "notes.txt");
+        set.Server.Change("/home/user/notes.txt", "changed elsewhere\n");
+        TaskCompletionSource<string?> gate = new();
+        set.Work.ChoiceAnswer = (_, _, _) => gate.Task;
+
+        Task saving = set.Work.SaveAsync(tab);
+        try
+        {
+            await Headless.Until(() => set.Work.Saving(tab), "the save to begin");
+            await set.Rig.Press(PhysicalKey.Delete);
+            await Headless.Until(() => Said(set) == ServerFilesWords.BeingSaved("notes.txt"), "the refusal");
+            Assert.Empty(set.Questions);
+        }
+        finally
+        {
+            gate.SetResult(ServerFilesWords.Overwrite);
+            await saving;
+        }
+        Assert.True(set.Server.Exists("/home/user/notes.txt"));
+    });
+
+    [Fact]
+    public Task A_save_that_begins_while_a_rename_waits_its_turn_refuses_the_rename_when_it_runs() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open();
+        ServerPage page = await set.Explore();
+        EditorTab tab = await set.Open(page, "notes.txt");
+        tab.Editor.Focus();
+        await set.Rig.Type("x");
+        set.Rig.Window.ShowTab(page);
+        await set.Pick(page, "notes.txt");
+        set.NameAnswer = "other.txt";
+
+        // A listing holds the session, so the rename's step waits behind it; the save begins after the rename was asked.
+        set.Server.HoldListing();
+        Task saving;
+        try
+        {
+            await set.Rig.Press(PhysicalKey.F5);
+            await Headless.Until(() => set.Server.ListingWaiting, "the listing to wait");
+            await set.Rig.Press(PhysicalKey.F2);
+            await Headless.Until(() => set.Names.Count > 0, "the rename to be asked");
+            Assert.False(set.Work.Saving(tab));
+            saving = set.Work.SaveAsync(tab);
+            Assert.True(set.Work.Saving(tab));
+        }
+        finally
+        {
+            set.Server.ReleaseListing();
+        }
+
+        await Headless.Until(() => saving.IsCompleted, "the save to end");
+        Assert.Equal(0, set.Server.Count("rename"));
+        Assert.True(set.Server.Exists("/home/user/notes.txt"));
+        Assert.False(set.Server.Exists("/home/user/other.txt"));
+        Assert.Equal("notes.txt", tab.Name);
+    });
+
     // ---- R3: delete ----
 
     [Fact]

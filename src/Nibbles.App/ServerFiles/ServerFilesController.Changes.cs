@@ -124,13 +124,29 @@ internal sealed partial class ServerFilesController
             host.Say(ServerFilesWords.BeingSaved(saving));
             return;
         }
+        // A save may begin while the step waits its turn on the session: it is asked again when the step runs.
+        IReadOnlyList<FileState> beneath = StatesUnder(state, from);
+        bool refused = false;
         try
         {
-            await state.Hold.Session.RunAsync(link => link.RenameAsync(from, to));
+            await state.Hold.Session.RunAsync(async link =>
+            {
+                if (beneath.Any(file => file.Saving))
+                {
+                    refused = true;
+                    return;
+                }
+                await link.RenameAsync(from, to);
+            });
         }
         catch (RemoteFailure failed)
         {
             host.Say(failed.Kind == RemoteFailureKind.Exists ? ServerFilesWords.NameTaken(name) : ServerFilesWords.CouldNotRename(entry.Name, failed.Message));
+            return;
+        }
+        if (refused)
+        {
+            host.Say(ServerFilesWords.BeingSaved(BeingSaved(state, from) ?? entry.Name));
             return;
         }
         Follow(state.Page.Connection, from, to);
@@ -144,6 +160,10 @@ internal sealed partial class ServerFilesController
         .Where(pair => pair.Value.Saving && pair.Value.Connection.Id == state.Page.Connection.Id && RemotePath.Within(pair.Value.Path, path))
         .Select(pair => pair.Key.Name)
         .FirstOrDefault();
+
+    /// <summary>The state of each open file of this page's server at or under <paramref name="path"/>.</summary>
+    private List<FileState> StatesUnder(PageState state, string path) => [.. files.Values
+        .Where(file => file.Connection.Id == state.Page.Connection.Id && RemotePath.Within(file.Path, path))];
 
     /// <summary>The open files at or under what was renamed or moved follow it: the tab keeps its text and its edits and takes
     /// the new name and address, and what a save left behind for it is named by the new path too.</summary>
@@ -174,6 +194,11 @@ internal sealed partial class ServerFilesController
     {
         string where = state.Page.Folder;
         RemoteSession session = state.Hold.Session;
+        if (SavingUnder(state, rows) is { } busy)
+        {
+            host.Say(ServerFilesWords.BeingSaved(busy));
+            return;
+        }
         TreeCount held = default;
         TreeCount? first = null;
         using (Activity counting = Begin(ServerFilesWords.Counting(rows[0].Name)))
@@ -206,6 +231,12 @@ internal sealed partial class ServerFilesController
         {
             return;
         }
+        // A save may have begun while the question was open.
+        if (SavingUnder(state, rows) is { } saving)
+        {
+            host.Say(ServerFilesWords.BeingSaved(saving));
+            return;
+        }
         string label = rows.Count == 1 ? rows[0].Name : ServerFilesWords.Items(rows.Count);
         using (Activity deleting = Begin(ServerFilesWords.Deleting(label, 0)))
         {
@@ -230,6 +261,11 @@ internal sealed partial class ServerFilesController
         }
         await RelistAsync(state, where, state.Page.ChosenNames);
     }
+
+    /// <summary>The name of an open file at or under one of the rows that is being saved, or null: a delete does not take a
+    /// file away from under its save.</summary>
+    private string? SavingUnder(PageState state, IReadOnlyList<RemoteEntry> rows) =>
+        rows.Select(row => BeingSaved(state, row.FullPath)).FirstOrDefault(name => name is not null);
 
     /// <summary>How many entries a delete has removed so far, which a failure half-way can say.</summary>
     private sealed class Deletion(Action<int> show) : IProgress<int>
