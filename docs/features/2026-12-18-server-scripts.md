@@ -522,6 +522,26 @@ expected items gained Make Executable). Both are justified.
 - Fish or csh login shells.
 - The tab-bar terminal's bring-forward was checked only by its test, not seen.
 
+**Fixes** (branch `wip/ss-fix`):
+
+- F1 — `be0216b`: `RemoteRun.CheckArguments` follows what nests (`$'..'`, `$(` and backticks inside double quotes) and refuses
+  an open backtick (`BacktickWhy`) and a here-document (`HereDocumentWhy`). Tests: `RemoteRunTests.CheckArguments_refuses_only_what_leaves_the_terminal_stuck_or_loses_the_exit_line`
+  (each refusal; `"$(date)"`, `` `date` ``, `$'a\'b'`, `<<<` and quoted `<<` pass).
+- F2 — `36b9ccb`: the nudge and refused-arguments pictures set the theme before the dialog shows; looked at, both are
+  Passenger dark. Tests: `ServerScriptsTests.The_nudge_in_light_and_Passenger_dark`, `...The_arguments_notice_and_the_path_bars_button_in_light_and_Passenger_dark`.
+- F3 — left, the owner's decision.
+- F4 — `8862d7b`: `Moved` carries a question for each path under what moved (did it go?), so a folder moved in part moves only
+  the arguments of the files that went. Tests: `ServerScriptsTests.Arguments_follow_a_script_dragged_onto_a_folder`,
+  `...Arguments_follow_a_script_cut_and_pasted`, `...A_folder_moved_only_in_part_takes_only_the_arguments_of_the_files_that_went`.
+- F5 — `424b983`: a run from a row reads the mode with a fresh stat on the page's session; the row's own flag no longer
+  decides. Test: `ServerScriptsTests.A_run_from_a_row_goes_by_the_mode_the_server_has_now_not_the_listings`.
+- F6 — `62d04a7`: `docs/passenger-decisions.md`, the `MainWindow.ServerFiles.cs` comment and the Design's icon line. Words only.
+- F7 — `62d04a7`: `IconKeys` space; `Run` and `MakeExecutableAndRun` are `ServerFilesWords`' alone; Connections has its own
+  `ConnectionsWords` (`AskBeforeRunning`, `LoginEnded`); `TerminalsController.OpenServer` always waits through `LoginReady`, which
+  tests replace (as they replace the start); the terminal pictures put the pointer on the button first (the tip is placed at the
+  pointer, so it was not a headless artefact but a missing pointer), and the tip is now under the button. Covered by the
+  existing tests of those parts (`ServerTerminalTests`, `ServerScriptsTests`, `KeyRulesTests`).
+
 ## Audit
 
 (commits, what was checked, what was not)
