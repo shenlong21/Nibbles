@@ -333,9 +333,9 @@ internal sealed partial class ServerFilesController
             return;
         }
         cut = null;
-        // As the Explorer's Paste: into the folder row chosen, else the folder shown (a file's row means its folder).
-        string into = state.Page.Chosen.FirstOrDefault() is { OpensAsFolder: true } row ? row.FullPath : state.Page.Folder;
-        await MoveAsync(state, taken.Entries, into);
+        // Into the folder shown, whatever row is chosen (the owner, A5): a chosen folder row is not where a paste goes.
+        // Moving into a subfolder is done by dragging onto its row.
+        await MoveAsync(state, taken.Entries, state.Page.Folder);
     }
 
     /// <summary>Moves the rows into a folder of the same server, each by rename (which never replaces); a name taken asks

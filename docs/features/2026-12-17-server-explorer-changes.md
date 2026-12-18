@@ -18,6 +18,9 @@ The owner's words, as said, dated. Only ever added to.
   "Up to 10 MB", O4 and O5 both chosen ("Upload Folder… menu item", "Links: follow files, skip folders"). R1's words
   amended to match O1.
 - A4 (2026-12-18) On the review's F6 (where Paste puts files on the server page): "Like the Explorer": into the chosen folder row when one is chosen, else the folder shown.
+- A5 (2026-12-18) Checking by hand, of A4: "pasting on a page when a folder is selected moves the file into the folder, this
+  is not intuitive, change that to pasting in the open folder even if any folder is selected." A4 is set aside: Paste goes
+  into the folder shown, whatever row is chosen; moving into a subfolder is by dragging onto its row.
 
 ## Requirement
 
@@ -642,8 +645,9 @@ in `SafeSave`, `RemoteTree`, `RemoteSide` and the link), `TransferRulesTests` (n
 - F5, `12662fc`: a count and a delete are an `Activity` shown by the status item (ring, words, click to stop; also Stop Server
   Transfer). `ServerTransferTests.Counting_a_folder_shows_the_status_item_and_a_click_stops_it_deleting_nothing`,
   `ServerTransferTests.Stopping_a_delete_says_how_much_was_deleted_and_the_page_lists_again`.
-- F6 (A4), the commit after these: Paste goes into the chosen folder row, else the folder shown, as the Explorer's.
-  `ServerChangesTests.Paste_goes_into_the_chosen_folder_row_else_the_folder_shown`.
+- F6 (A4), `2b518d1`: Paste went into the chosen folder row, else the folder shown, as the Explorer's. Set aside by the
+  owner on checking it by hand (A5): Paste goes into the folder shown, whatever row is chosen, as the page first did.
+  `ServerChangesTests.Paste_goes_into_the_open_folder_even_with_a_folder_row_chosen`.
 - F7, `6d682e6`: `EditorTab.OnStructureNameChanged` is a named method. `RemoteTabTests.Renaming_a_remote_tab_changes_title_tip_and_colours`
   now reads the sticky lines' `Language` before and after.
 - F8, `e183c63`: `ServerChangesTests` waits with `Headless.Until` on what it checks; `Settle` stays only before a check that
