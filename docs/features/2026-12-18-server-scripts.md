@@ -461,7 +461,66 @@ Then the reviewer, the fixes, the owner's check by hand and the audit.
 
 ## Review
 
-(reviewer: verdict, each R item checked, rule tests run, findings)
+Reviewed 2026-12-18, `0154b8e..bf4f55a` on `feature/server-scripts`.
+
+**Verdict: pass with findings.** Every ask is covered by an R item; R1–R8 and R10 hold on their evidence (each named test
+was opened and asserts what its item says); R9 stays open (the live run's picture, and see F2). No `sudo` anywhere in
+`src`; nothing runs on a double-click; a Connections terminal is never typed into; nothing types `exit`.
+
+**Gates** (Release, a separate worktree at `bf4f55a`, `--blame-hang --blame-hang-timeout 4m`): build 0 warnings, 0 errors;
+`Nibbles.UnitTests` 649 passed; `Nibbles.Tests` 789 passed, 35 skipped (the `RealServerTests`, which need WSL, and the
+README pictures), 0 failed. `RealServerTests` were not re-run here: the ledger's 33/33 at `4efb462` is taken as it stands
+(only the ledger changed after it).
+
+**Asks against items**: A1 → R1, R4, R8, R9; A2 → R1, R2, R5, R6, R7; A3 → R1, R2, R6 (context-menu items, the nudge every
+time, off per server and back on in Edit Connection); A4 → R3, R10 (Terminal in the header, kept logged in, `cd` from
+the page's folder), O2 (shell expands), O3 (`MayRun` from passwd/group), O4 (links greyed, nothing run or chmod'd); A5 →
+R10 (typed whatever runs); A6 → R10 (`ServerTerminalOf` set only by `TerminalPanel.OpenServer`). None missing.
+
+**Findings**, most serious first:
+
+- F1 (medium) `src/Nibbles.Core/Remote/RemoteRun.cs:69-125`, `CheckArguments` lets through arguments that leave the
+  interactive shell at its `>` prompt waiting for more, which the Design's own refusal list exists to stop (and the exit
+  line is then never printed): an unclosed backtick (`` `date ``), a here-document (`a <<EOF`), `$'a\'` (ANSI-C quoting,
+  where `\'` does not close), and an unclosed `$(` inside double quotes (`"$("`). Checked with `bash -n -c` on the line
+  `RemoteRun.Line` builds: each gives "unexpected EOF" or waits for `EOF`. `RemoteRunTests` has no case for any of these.
+  The person can get out with Ctrl+C, so it is not dangerous, but it is a found fault with no test.
+- F2 (low) `tests/Nibbles.Tests/Window/ServerScriptsTests.cs:719-725, 749-756`: `server-run-nudge-dark.png` and
+  `server-run-arguments-refused-dark.png` are drawn in the **light** theme. The dialog's `RequestedThemeVariant` is set
+  after it is shown (the nudge), or not at all (the refused line). `LookTests` sets it before `Show` and gets a dark
+  dialog. So the nudge and the arguments dialog have not been looked at in Passenger dark, though R9 and `docs/look.md`
+  say they have.
+- F3 (low) `src/Nibbles.App/Shell/MainWindow.Actions.cs:118`: on a remote script, the menu, palette and editor menu still say
+  "Run Script or Selection", though a selection is ignored there. R5 says Run Selection is not offered. The Design chose
+  to keep the name; the words still promise what does not happen. The owner should decide.
+- F4 (low) `src/Nibbles.App/ServerFiles/ServerFilesController.Changes.cs:369-372`: arguments that follow a **move** (drag or
+  cut and paste) are not tested; `Arguments_follow_a_rename` covers rename only. `Moved` is also raised for a folder that
+  moved only in part (`report.Moved > 0`), which rebases the arguments of files that stayed behind.
+- F5 (low) `src/Nibbles.App/ServerScripts/ServerScriptsController.cs:69-70, 101`: a run from a page row decides Run or Make
+  Executable and Run from the listing's entry, not a fresh stat as the Design's order says (step 2). If the mode has
+  changed since the listing, the result is only a "Permission denied" in the terminal, or an unneeded chmod.
+- F6 (low) Stale words: `docs/passenger-decisions.md:300-301` gives the old line without the `(trap : INT; …)` subshell;
+  `src/Nibbles.App/Shell/MainWindow.ServerFiles.cs:83` still says a remote editor has "no running"; the Design named
+  codicon `symbol-parameter`, while `Icon.Arguments` in `src/Nibbles.Ui/Icons.axaml` is a path drawn here.
+- F7 (nit):
+  - `src/Nibbles.Ui/Keys/IconKeys.cs:9` lost a space (`ArrowDown ="Icon.ArrowDown"`).
+  - `Run` and `MakeExecutableAndRun` are defined in both `ServerFilesWords` and `ServerScriptsWords`.
+  - The Connections feature now takes `ServerScriptsWords` (`ConnectionDialog.cs:5,25`, `ConnectionsController.cs:6,184`).
+    This is a dependency between features, where the words could belong to Connections.
+  - `TerminalsController.OpenServer` skips the login wait when the test hook `Launching` is set, so test state changes a
+    production path.
+  - The `server-page-terminal-*` pictures show the tip at the window's top-left (headless placement), not under the
+    button.
+
+Files outside a group's list: `MainWindow.axaml` (the `ArgumentsButton`, E's) and `ServerChangesTests.cs` (the menu's
+expected items gained Make Executable). Both are justified.
+
+**Not checked:**
+- `RealServerTests` were not re-run in WSL.
+- Nothing live on Windows: `ssh` under ConPTY, `ReadyAsync`'s guess with a slow banner, a second run into a busy
+  terminal.
+- Fish or csh login shells.
+- The tab-bar terminal's bring-forward was checked only by its test, not seen.
 
 ## Audit
 
