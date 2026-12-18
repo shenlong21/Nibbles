@@ -38,7 +38,9 @@ public static class Ssh
     /// <summary>The arguments that log in. No secret is ever among them.</summary>
     public static IReadOnlyList<string> Arguments(Connection connection)
     {
-        List<string> arguments = ["-p", connection.Port.ToString(System.Globalization.CultureInfo.InvariantCulture), "-l", connection.User];
+        List<string> arguments = ["-p", connection.Port.ToString(System.Globalization.CultureInfo.InvariantCulture), "-l", connection.User,
+            // A dropped network ends ssh in about 90 s, so a terminal that is gone is seen to be.
+            "-o", "ServerAliveInterval=30"];
         arguments.AddRange(connection.KeyFile is { } key
             ? ["-i", key, "-o", "IdentitiesOnly=yes"]
             // Keys lying about would otherwise be tried first, and may ask for passphrases of their own.
