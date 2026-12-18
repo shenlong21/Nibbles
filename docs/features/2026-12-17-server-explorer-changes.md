@@ -623,6 +623,32 @@ in `SafeSave`, `RemoteTree`, `RemoteSide` and the link), `TransferRulesTests` (n
 - F10 (low): Delete does not check `BeingSaved`, as Rename and Move do. Rename checks `BeingSaved` before it queues its
   step, so a save begun between the check and the step writes to the old path. Both are narrow, and neither has a test.
 
+**Fixes** (wip/sec-fix; F6 is the owner's, F9 was not asked)
+- F1, `b7d386e` and `f091182`: `Transfer.PlanAsync` catches a folder it cannot list and notes it as failed in the side's own
+  words; the rest is planned and copied. `TransferTests.A_server_folder_that_cannot_be_read_while_planning_fails_by_itself_and_the_rest_comes_down`,
+  `TransferTests.A_local_folder_that_cannot_be_read_while_planning_fails_by_itself_and_the_rest_goes_up`,
+  `ServerTransferTests.A_server_folder_that_cannot_be_read_while_planning_still_ends_with_the_summary`.
+- F2, `f091182`: `RunJobAsync` waits for the job before with `Ended()` inside its `try`/`finally`.
+  `ServerTransferTests.A_job_that_faults_does_not_jam_the_one_behind_it` (failed with the old line).
+- F3, `ada4e74`: `DragAndDrop.Target`'s `over` answers a `DropTake` (effects, and whether the row is marked; a bare effect
+  marks the row); the page and the Explorer mark a folder row only. `DragAndDropTests.A_target_that_takes_the_drop_as_a_whole_marks_no_row_and_still_gets_the_drop`,
+  `ServerTransferTests.Files_dragged_over_a_file_row_mark_no_row_and_go_to_the_folder_shown`,
+  `ServerTransferTests.Page_rows_dropped_on_the_Explorer_download_there` (a file row of the Explorer is not marked).
+  `docs/look.md` says it.
+- F4, `12662fc`: `StopAllAndWaitAsync(Timing.CleanUp)` stops every job and waits, bounded, for them to end; Stop and Close
+  uses it before `Close()`. `ServerTransferTests.Stop_and_Close_waits_for_the_stopped_transfer_to_take_its_temporary_file_away`
+  (the dialog itself is not driven: the window is not closed in a test).
+- F5, `12662fc`: a count and a delete are an `Activity` shown by the status item (ring, words, click to stop; also Stop Server
+  Transfer). `ServerTransferTests.Counting_a_folder_shows_the_status_item_and_a_click_stops_it_deleting_nothing`,
+  `ServerTransferTests.Stopping_a_delete_says_how_much_was_deleted_and_the_page_lists_again`.
+- F7, `6d682e6`: `EditorTab.OnStructureNameChanged` is a named method. `RemoteTabTests.Renaming_a_remote_tab_changes_title_tip_and_colours`
+  now reads the sticky lines' `Language` before and after.
+- F8, `e183c63`: `ServerChangesTests` waits with `Headless.Until` on what it checks; `Settle` stays only before a check that
+  nothing happened (five places, each says so).
+- F10, `ae1df38`: Delete refuses a file being saved (before the count, and again after the question); Rename asks again
+  when its step runs on the session. `ServerChangesTests.A_file_being_saved_refuses_a_delete`,
+  `ServerChangesTests.A_save_that_begins_while_a_rename_waits_its_turn_refuses_the_rename_when_it_runs` (failed with the check off).
+
 **Checked and found clean.**
 - No value is written in place: the icons, the `dropTarget` class, `Sizes.DragStart` with its token, `Timing.ProgressShown`
   and the words in `ServerFilesWords`.
