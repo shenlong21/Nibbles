@@ -1,6 +1,6 @@
 # Server Explorer: running scripts on the server, and making them executable
 
-status: refining
+status: approved
 branch: feature/server-scripts
 
 ## Asks
@@ -18,10 +18,13 @@ The owner's words, as said, dated. Only ever added to.
   on the top right of the editor in page breadcrum, and when any arguements are set, then there will be a info for user
   that the script will run with the arguemnts: Arguemtns and a clear button too." (with "F5 on an open remote script" and
   "Run with Arguments…" both chosen).
+- A3 (2026-12-18) On R1 to R9: "R1 the run and the make executable and run, those are context menu items. the nudge is
+  for the remote scripts everytime, and user can disable those per server. Approve with these changes." R1, R2 and R6
+  amended to match.
 
 ## Requirement
 
-Approved by the owner: not yet
+Approved by the owner: 2026-12-18 ("Approve with these changes", A3)
 
 How others do it: Passenger has no remote files. VS Code's Remote - SSH runs a script in a terminal on the server, where
 its output shows and it can be answered and stopped with Ctrl+C. WinSCP has "Execute" on a file (a command run over its
@@ -31,7 +34,7 @@ own SFTP login, so running one is a second login however it is done, until the S
 server) moves the terminal and the page onto one session.
 
 - [ ] R1 (A1, A2) A shell script on the page (what `Languages` names a shell script: `.sh`, `.bash`) that is executable
-  has Run in its right-click menu. It runs on the server in a terminal tab logged in to the connection, as a Connections
+  has Run as an item of its right-click (context) menu (A3). It runs on the server in a terminal tab logged in to the connection, as a Connections
   terminal is, in the script's folder, as `./name`, so its first line (`#!`) chooses the interpreter. What ran (folder,
   command, arguments) is shown before its output.
 - [ ] R2 (A2) A shell script that is not executable has no Run: it has Make Executable and Run instead, which adds the run
@@ -44,9 +47,10 @@ server) moves the terminal and the page onto one session.
 - [ ] R5 (A1, A2) An open remote shell script runs with F5 (Run Script) and the editor's Run, as a local one does: saved
   to the server first, and an unsaved or refused save does not run the old file. One that is not executable asks to make
   it so first, as R2. Run Selection is not offered for a remote file. (Q4)
-- [ ] R6 (A2) The first time F5 (or the editor's Run) runs a remote script, the user is told once that it runs on the
-  server (named), not on this computer, and chooses Run or Cancel; after a Run it is not asked again. Run from the page's
-  menu says where it runs in its own words and is not asked.
+- [ ] R6 (A2, A3) Every run of a remote script (the page's Run and Make Executable and Run, F5, the editor's Run) first
+  tells the user it runs on the server (named), not on this computer, and asks Run or Cancel, with "Don't ask again for
+  this server". That choice is kept with the connection (across restarts) and can be turned back on in the connection's
+  settings.
 - [ ] R7 (A2) Arguments are set, not asked at each run: a button at the right of a remote script's path bar (above the
   editor) sets them in one line, kept for that file on that server while the window is open. While any are set, a notice
   over the editor says "Runs with arguments: …" with a Clear button. Every run of that file (the page's menu, F5, Make
