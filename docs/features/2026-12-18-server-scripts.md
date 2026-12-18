@@ -31,6 +31,8 @@ The owner's words, as said, dated. Only ever added to.
   it: "Type into it". R1, R3 and R9 amended, R10 added.
 - A6 (2026-12-18) On the Design's O5 (whether a terminal opened from Connections for the same server is typed into):
   "Keep them separate".
+- A7 (2026-12-18) On the Review's F3 (the command still named "Run Script or Selection" for a remote script): "Show Run
+  Script".
 
 ## Requirement
 
@@ -529,7 +531,9 @@ expected items gained Make Executable). Both are justified.
   (each refusal; `"$(date)"`, `` `date` ``, `$'a\'b'`, `<<<` and quoted `<<` pass).
 - F2 — `36b9ccb`: the nudge and refused-arguments pictures set the theme before the dialog shows; looked at, both are
   Passenger dark. Tests: `ServerScriptsTests.The_nudge_in_light_and_Passenger_dark`, `...The_arguments_notice_and_the_path_bars_button_in_light_and_Passenger_dark`.
-- F3 — left, the owner's decision.
+- F3 (A7), `4d05e67`, `7a6edd7`: the command is named "Run Script" while a file on a server is in front, in the menu,
+  the palette and the editor's menu (`AppAction.Named`, a name that follows what is in front).
+  `ServerScriptsTests.Run_Script_is_named_for_the_whole_file_while_a_remote_script_is_in_front`.
 - F4 — `8862d7b`: `Moved` carries a question for each path under what moved (did it go?), so a folder moved in part moves only
   the arguments of the files that went. Tests: `ServerScriptsTests.Arguments_follow_a_script_dragged_onto_a_folder`,
   `...Arguments_follow_a_script_cut_and_pasted`, `...A_folder_moved_only_in_part_takes_only_the_arguments_of_the_files_that_went`.
