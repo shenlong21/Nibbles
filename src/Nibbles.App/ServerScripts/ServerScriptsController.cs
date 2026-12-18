@@ -156,7 +156,7 @@ internal sealed class ServerScriptsController
             : ServerScriptsWords.NotExecutable(ask.Name, ask.Connection.User, before, after);
         CheckBox? never = ask.CanTurnOff ? Dialogs.NeverAgain(ServerScriptsWords.DontAskAgain) : null;
         bool go = await Dialogs.ConfirmAsync(host.Owner, ask.CanTurnOff ? ServerScriptsWords.NudgeTitle : ServerScriptsWords.MakeTitle, message,
-            ask.MakesExecutable ? ServerScriptsWords.MakeExecutableAndRun : ServerScriptsWords.Run, never: never);
+            ask.MakesExecutable ? ServerFilesWords.MakeExecutableAndRun : ServerFilesWords.Run, never: never);
         return new RunReply(go, go && never?.IsChecked == true);
     }
 

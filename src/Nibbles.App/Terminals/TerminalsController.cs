@@ -134,6 +134,10 @@ internal sealed class TerminalsController
     /// <summary>How long a login may be quiet before it is taken to be ready, where the shell asks no bracketed paste.</summary>
     internal static readonly TimeSpan LoginQuiet = TimeSpan.FromMilliseconds(400);
 
+    /// <summary>What waits for a server login to be ready (the session's ReadyAsync with the two waits here). A
+    /// test replaces the wait alone, as it replaces the start (<see cref="Launching"/>): a launch it records has no login to hear.</summary>
+    internal Func<TerminalHandle, Task<bool>> LoginReady { get; set; } = handle => handle.Session.ReadyAsync(LoginQuiet, LoginLimit);
+
     /// <summary>The longest wait for a login before the first line is typed anyway.</summary>
     internal static readonly TimeSpan LoginLimit = TimeSpan.FromSeconds(20);
 
@@ -179,8 +183,7 @@ internal sealed class TerminalsController
     {
         host.ShowPanel();
         TerminalHandle handle = panel.OpenServer(server, ssh, arguments, variables, askPass, replacing);
-        // A test's launch starts nothing, so there is no login to wait for.
-        if (Launching is null && !(await handle.Session.ReadyAsync(LoginQuiet, LoginLimit) && Alive(handle)))
+        if (!(await LoginReady(handle) && Alive(handle)))
         {
             return false;
         }

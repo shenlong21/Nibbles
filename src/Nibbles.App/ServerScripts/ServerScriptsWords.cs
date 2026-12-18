@@ -1,20 +1,13 @@
 namespace Nibbles.App.ServerScripts;
 
 /// <summary>Every word running a script on a server says: the nudge before a run, the arguments' dialog and notice, the
-/// refusals, and the connection dialog's box that turns the nudge back on. The page's own items (Run, Make Executable and Run,
-/// Set Arguments…) are <c>ServerFilesWords</c>'s.</summary>
+/// refusals. The page's own items (Run, Make Executable and Run, Set Arguments…), which the nudge's button repeats, are
+/// <c>ServerFilesWords</c>'s; the connection dialog's box that turns the nudge back on is <c>ConnectionsWords</c>'s.</summary>
 internal static class ServerScriptsWords
 {
-    /// <summary>The words of the connection dialog's box that asks before a script runs on the server.</summary>
-    public const string AskBeforeRunning = "Ask before running a script on this server";
-
     public const string NudgeTitle = "Run on the Server?";
 
     public const string MakeTitle = "Make Executable?";
-
-    public const string Run = "Run";
-
-    public const string MakeExecutableAndRun = "Make Executable and Run";
 
     /// <summary>The box of the nudge: ticked, the choice is kept with the connection.</summary>
     public const string DontAskAgain = "Don't ask again for this server";
@@ -43,6 +36,4 @@ internal static class ServerScriptsWords
     public static string StillCannot(string name, string user, string permissions) => $"{name} still cannot be run by {user}: {permissions}.";
 
     public static string NameHoldsLineBreak(string name) => $"{name} cannot be run: its name or its folder holds a line break.";
-
-    public static string LoginEnded(string server) => $"The login to {server} ended before it was ready; nothing was typed.";
 }

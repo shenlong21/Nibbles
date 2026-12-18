@@ -252,7 +252,7 @@ gone: every run, and the page's Terminal, go through one terminal a server.
 - Ui `Dialogs`: `AskAsync(owner, title, value, Func<string, string?>? check = null, bool wholeSelected = false)` (the
   refusal under the box as a `FormRows.Note`, Enter doing nothing while there is one; a later name dialog can use it),
   and `NeverAgain(string? words = null)`.
-- Ui `IconKeys.Arguments` and `Icons.axaml` (codicon `symbol-parameter`) for the path bar's button. The header's
+- Ui `IconKeys.Arguments` and `Icons.axaml` (a path drawn by hand, as the other icons that are not a codicon) for the path bar's button. The header's
   Terminal takes the existing `IconKeys.Terminal`.
 - Editor `EditorTab`: the gutter is `Runnable` for a remote file whose language `RunsOnServer`; `RunRequested` is
   unchanged, and the window sends a remote tab's run elsewhere.

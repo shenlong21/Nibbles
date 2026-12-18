@@ -80,7 +80,8 @@ internal sealed partial class MainWindow : IServerFilesHost
     }
 
     /// <summary>A remote file's editor is hooked to the window by what an editor needs of it (its menu, its caret, its zoom) and
-    /// nothing a file on this disk has: no tidying on save, no running, no history, no places, no language server.</summary>
+    /// nothing a file on this disk has: no tidying on save, no history, no places, no language server. It runs only on the server,
+    /// in its terminal (<c>ServerScripts/</c>), never on this computer.</summary>
     void IServerFilesHost.Configure(EditorTab tab)
     {
         CodeEditors.Apply(tab.Editor, Look());

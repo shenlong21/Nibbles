@@ -4,7 +4,6 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Nibbles.App.Connections;
 using Nibbles.App.Terminals;
-using Nibbles.App.ServerScripts;
 using Nibbles.Core.Remote;
 using Nibbles.Core.Scripts;
 using Nibbles.Core.State;
@@ -37,6 +36,7 @@ public sealed class ServerTerminalTests
                     Launches.Add((title, command));
                 }
             };
+            Terminals.LoginReady = _ => Task.FromResult(true);
             Terminals.Typed = (handle, line) => Typed.Add((handle, line));
             Terminals.Alive = handle => !Ended.Contains(handle);
             rig.Window.ConnectionWork.FindSsh = () => SshPath;
@@ -208,7 +208,7 @@ public sealed class ServerTerminalTests
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
         CheckBox box = Ask(fresh);
         Assert.Equal(true, box.IsChecked);
-        Assert.Equal(ServerScriptsWords.AskBeforeRunning, box.Content);
+        Assert.Equal(ConnectionsWords.AskBeforeRunning, box.Content);
 
         // An edit that leaves it alone keeps what the connection had.
         Task<ConnectionEdit?> kept = Show(rig, new ConnectionDialog(unasked, SecretPlace.Keyring), out ConnectionDialog editing);
@@ -253,7 +253,7 @@ public sealed class ServerTerminalTests
     }
 
     private static CheckBox Ask(ConnectionDialog dialog) =>
-        dialog.GetVisualDescendants().OfType<CheckBox>().Single(box => Equals(box.Content, ServerScriptsWords.AskBeforeRunning));
+        dialog.GetVisualDescendants().OfType<CheckBox>().Single(box => Equals(box.Content, ConnectionsWords.AskBeforeRunning));
 
     private static void Save(ConnectionDialog dialog)
     {

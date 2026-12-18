@@ -44,6 +44,7 @@ public sealed class ServerScriptsTests
                     Launches.Add((title, command));
                 }
             };
+            Terminals.LoginReady = _ => Task.FromResult(true);
             Terminals.Typed = (handle, line) => Typed.Add((handle, line));
             Terminals.Alive = handle => !Ended.Contains(handle);
             set.Rig.Window.ConnectionWork.FindSsh = () => SshPath;
@@ -292,7 +293,7 @@ public sealed class ServerScriptsTests
         Assert.Contains(LineOf("/home/user", "plain.sh"), words, StringComparison.Ordinal);
         Assert.Contains("Its run bit is added first: rw-r--r-- becomes rwxr-xr-x.", words, StringComparison.Ordinal);
         Assert.Equal(ServerScriptsWords.DontAskAgain, dialog.GetVisualDescendants().OfType<CheckBox>().Single().Content);
-        Button go = Named(dialog, ServerScriptsWords.MakeExecutableAndRun);
+        Button go = Named(dialog, ServerFilesWords.MakeExecutableAndRun);
         Assert.Contains(dialog.GetVisualDescendants().OfType<Button>(), button => Equals(button.Content, "Cancel"));
         Press(go);
 
@@ -350,7 +351,7 @@ public sealed class ServerScriptsTests
 
         Assert.Equal(ServerScriptsWords.MakeTitle, dialog.Title);
         Assert.Empty(dialog.GetVisualDescendants().OfType<CheckBox>());
-        Press(Named(dialog, ServerScriptsWords.MakeExecutableAndRun));
+        Press(Named(dialog, ServerFilesWords.MakeExecutableAndRun));
         await Headless.Until(() => run.Typed.Count == 1, "the line");
     });
 
@@ -869,6 +870,8 @@ public sealed class ServerScriptsTests
         {
             run.Set.Rig.Window.RequestedThemeVariant = variant;
             await Headless.Pass(TimeSpan.FromMilliseconds(150));
+            // A tip is placed at the pointer: it is put over the button first, or the tip opens at the window's corner.
+            run.Set.Rig.Window.MouseMove(terminal.TranslatePoint(new Point(terminal.Bounds.Width / 2, terminal.Bounds.Height / 2), run.Set.Rig.Window)!.Value);
             ToolTip.SetIsOpen(terminal, true);
             await Headless.Pass(TimeSpan.FromMilliseconds(100));
             run.Set.Rig.Shot($"server-page-terminal-{name}");
