@@ -242,4 +242,49 @@ public sealed class RemoteTabTests
             window.Close();
         }
     });
+
+    /// <summary>The gutter's Run strip takes room, so where the first line's text starts says whether it is there.</summary>
+    private static async Task<double> TextStart(string name)
+    {
+        EditorTab tab = Remote("echo hi\n", name);
+        (Avalonia.Controls.Window window, _) = await Show(tab);
+        try
+        {
+            return tab.Editor.GutterPoint(0).X;
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Fact]
+    public Task A_remote_shell_script_has_the_gutters_Run_and_other_remote_files_do_not() => Headless.Run(async () =>
+    {
+        double script = await TextStart("deploy.sh");
+        double config = await TextStart("nginx.conf");
+        double powershell = await TextStart("deploy.ps1");
+
+        Assert.True(script > config, "a remote .sh shows the gutter's Run");
+        Assert.Equal(config, powershell);
+    });
+
+    [Fact]
+    public Task A_remote_tab_renamed_to_a_script_keeps_its_gutter_until_opened_again() => Headless.Run(async () =>
+    {
+        EditorTab tab = Remote("echo hi\n");
+        (Avalonia.Controls.Window window, _) = await Show(tab);
+        try
+        {
+            double before = tab.Editor.GutterPoint(0).X;
+
+            tab.RenameRemote("nginx.sh", "sftp://user@host/etc/nginx/nginx.sh", "nginx.sh — user@host");
+
+            Assert.Equal(before, tab.Editor.GutterPoint(0).X);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
 }
