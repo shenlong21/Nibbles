@@ -19,6 +19,7 @@ public static class StyleClasses
     public const string CountBadge = "countBadge";
     public const string Crumb = "crumb";
     public const string DialogStrip = "dialogStrip";
+    public const string DropTarget = "dropTarget";
     public const string Dirty = "dirty";
     public const string Dot = "dot";
     public const string Flat = "flat";

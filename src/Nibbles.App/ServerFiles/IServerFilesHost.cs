@@ -26,6 +26,28 @@ internal interface IServerFilesHost
     /// <summary>Puts words on the clipboard, remembered for Paste from History.</summary>
     void CopyText(string text);
 
+    /// <summary>Asks a name in the Explorer's dialog (the title, the name to begin with); null where the person gave up.</summary>
+    Task<string?> AskNameAsync(string title, string current);
+
+    /// <summary>Asks whether to delete, <paramref name="question"/> being what goes and that it cannot be undone and
+    /// <paramref name="affected"/> the rows listed under it.</summary>
+    Task<bool> ConfirmDeleteAsync(string question, IReadOnlyList<string> affected);
+
+    /// <summary>Asks files of this computer through the system's picker (the title); none where the person gave up.</summary>
+    Task<IReadOnlyList<string>> PickFilesAsync(string title);
+
+    /// <summary>Asks a folder of this computer through the system's picker; null where the person gave up.</summary>
+    Task<string?> PickFolderAsync(string title);
+
+    /// <summary>Says something that is only to be read, in a dialog (the title, the words).</summary>
+    Task TellAsync(string title, string message);
+
+    /// <summary>Shows the transfer that is running in the status bar, or takes it away (null).</summary>
+    void ShowJob(JobStatus? job);
+
+    /// <summary>Closes a remote file's tab, as its cross does.</summary>
+    void Close(EditorTab tab);
+
     /// <summary>Logs in to a server in a terminal, as Connections does.</summary>
     void Connect(Connection connection);
 

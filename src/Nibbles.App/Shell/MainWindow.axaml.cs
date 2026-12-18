@@ -17,6 +17,7 @@ using Nibbles.App.Terminals;
 
 using Nibbles.App.Connections;
 using Nibbles.App.ServerFiles;
+using Nibbles.App.ServerScripts;
 
 using Nibbles.App.History;
 using Nibbles.App.Results;
@@ -81,6 +82,7 @@ internal sealed partial class MainWindow : Window
         recentFiles = new RecentFilesController(this);
         pasteHistory = new PasteHistoryController(this);
         languageServers = new LanguageServersController(this, Notice);
+        scripts = new ServerScriptsController(this, server, connections);
         // A password does not outlive the window that put it on the clipboard.
         Closed += (_, _) => connections.ClearCopiedSecret();
         // The sessions of the servers end with the window.
@@ -97,6 +99,7 @@ internal sealed partial class MainWindow : Window
         StartNavigation();
         StartStatus();
         StartTips();
+        StartServerScripts();
         Tabs.SelectionChanged += (_, _) => ShowActive();
         // The bar's empty room, not a list's row: what a row hears is ListKeys's.
         TabStrip.AddHandler(InputElement.DoubleTappedEvent, OnTabBarDoubleTapped);
@@ -286,6 +289,7 @@ internal sealed partial class MainWindow : Window
         explorer.Follow();
         history.Refresh();
         ShowPreviewButton();
+        ShowArgumentsButton();
         RememberSession();
     }
 
@@ -340,6 +344,10 @@ internal sealed partial class MainWindow : Window
         else if (tab?.NoticeAction is { } action)
         {
             Notice.Show(tab.Notice, BannerKind.Notice, action);
+        }
+        else if (scripts.ArgumentsNotice(tab) is { } arguments)
+        {
+            Notice.Show(arguments.Text, BannerKind.Notice, (ServerScriptsWords.Clear, arguments.Clear));
         }
         else if (tab?.Notice is null && languageServers.ShowNotice(tab))
         {
@@ -491,6 +499,23 @@ internal sealed partial class MainWindow : Window
             }
             else
             {
+                updates.StayedOpen();
+            }
+            return;
+        }
+        if (server.Transferring)
+        {
+            // A transfer is not left half-way unasked: it is stopped (what is being written is taken away), or the window stays.
+            e.Cancel = true;
+            if (await Dialogs.ChooseAsync(this, ServerFilesWords.TransferClosingTitle, ServerFilesWords.TransferClosing, [ServerFilesWords.StopAndClose]) == ServerFilesWords.StopAndClose)
+            {
+                // The jobs take their temporary files off the server first, within a bound; then the window closes.
+                await server.StopAllAndWaitAsync(Timing.CleanUp);
+                Close();
+            }
+            else
+            {
+                closeAgreed = false;
                 updates.StayedOpen();
             }
             return;

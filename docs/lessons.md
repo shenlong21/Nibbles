@@ -25,7 +25,9 @@ What was learned the hard way, and how the app has been looked at. Read the part
   a custom `ThemeVariant` cannot key a `FluentTheme` palette; theme dictionaries are replaced in code to switch themes live.
 - A headless window test that builds its own window closes it in a `finally`: a window left open when a check fails is
   drawn again as the run ends, and its editor's text shaping (HarfBuzz) ends the test host with an access violation and a
-  Windows error dialog on the owner's screen (seen 2026-12-16, `RemoteTabTests`).
+  Windows error dialog on the owner's screen (seen 2026-12-16, `RemoteTabTests`). Work a test leaves queued (a recolour
+  after a tab changed language) does the same in Avalonia's reset between tests, so `Headless.Run` runs the queue before
+  a test ends (seen 2026-12-17). A test that crashes the host is not run again in a loop: each run is a dialog for the owner.
 - `LargeText` exists because AvaloniaEdit laid out whole lines (about 1 s and 80 MB per million characters of one line).
 - The editor's background work needs `BackgroundWork.Install` with a UI-thread post, or a paste ends the process.
 - Text with backslashes or newlines written by a script is mangled (`\n` becomes a real line break, CRLF files do not

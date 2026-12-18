@@ -49,9 +49,22 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
     itself, and the status bar shows the connection.
   - Nothing remote is written to the local disk or restored.
   - Checked by hand against a real server with a password login (the owner, 2026-12-16).
-  - **Next for it, in the order recommended (2026-12-16; the owner's pick still to come):**
-    1. Changing files on the server (Q5's "later"): new file and folder, rename, delete (asked first), upload and
-       download (dragging between the Explorer and the page), and Copy Path. Nothing is overwritten without asking.
+  - **Next for it, in this order (the owner, 2026-12-17: "we are going to complete the connections and server explorer
+    ones"), each a ledger of its own:**
+    1. ~~Changing files on the server~~: done 2026-12-18 ([ledger](features/2026-12-17-server-explorer-changes.md)).
+       New File and New Folder, Rename (F2), Delete asked first (a folder counted first), Cut and Paste or a drag onto a
+       folder row to move (Paste into the folder shown), Copy Path of many rows and Copy as `user@host:/path`; uploads
+       and downloads by dragging between the Explorer (or the system's file manager) and the page, or from the menu, each
+       file written beside and swapped in whole; a clash asks Replace, Skip or Cancel; progress, Stop and a summary in
+       the status bar, on the page's one login. Checked by the owner by hand. Later: Permissions… (chmod); a drag out
+       to the system's file manager.
+    - ~~Running scripts on the server~~ (asked 2026-12-18, before item 2): done 2026-12-18
+      ([ledger](features/2026-12-18-server-scripts.md)). The page's header has Terminal, one terminal a server that is
+      never logged out; a shell script's menu has Run (typed into that terminal as `cd` and `./name`, its exit code shown,
+      Ctrl+C stopping only the script) or, where this login may not run it, Make Executable and Run; Make and Remove
+      Executable for one row or many; F5 on an open remote script saves it and runs it there; arguments are set from the
+      path bar and shown over the editor with Clear; every run asks first, "Don't ask again" kept per server. Checked by
+      the owner by hand.
     2. Saving files that need sudo (most of `/etc`): write a copy we own, then swap it in through `sudo`, the password
        asked once. A command run on the server, not only SFTP, so it needs its own care.
     3. The terminal on the same login (Q3): a Connections terminal and the page share one SSH session, so a server is
@@ -60,7 +73,7 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
        is beside them; times in the server's zone rather than the viewer's.
     5. More ways to connect (Q4): jump hosts, ssh-agent and Pageant, `~/.ssh/config`.
     6. Links in an SSH terminal: Ctrl+click a server path to open it through the Server Explorer (with the terminal
-       links, `feature/terminal-links`, whose ledger waits for the owner's answers).
+       links, `feature/terminal-links`, whose ledger has the owner's answers to Q2 and Q3; Q1 and Q4 wait).
     - Not yet tried: a login that asks more than the password (a one-time code). The window tests passed on Linux
       (WSL, 2026-12-16, all 651, the real-server tests among them).
 - **Safety fixes before the launch:** done ([ledger](features/2026-12-16-safety-fixes.md)), the foundations backlog's first
@@ -79,7 +92,8 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
   colour. The window tests take it away; the app is unchanged and still hands a person's own `NO_COLOR` on. The README
   pictures and the GIF were made again with colour, after the server explorer's picture was fixed (its fake server's home
   had been left empty).
-- **Next:** the short list's items 6 and 7 (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
+- **Next:** the Server Explorer's items 2 to 6 above, in order (sudo saves next); then the short list's items 6 and 7
+  (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
 
 ## Next, in order
 
@@ -132,6 +146,8 @@ The owner's order (2026-12-10): the release, then the differences from Passenger
 
 ## Done (with a ledger)
 
+- 2026-12-18 [Server Explorer: running scripts on the server](features/2026-12-18-server-scripts.md)
+- 2026-12-18 [Server Explorer: changing files on the server](features/2026-12-17-server-explorer-changes.md)
 - 2026-12-16 [Recent Files and Paste from History](features/2026-12-16-recent-files-paste-history.md)
 - 2026-12-16 [Bookmarks](features/2026-12-15-bookmarks.md)
 - 2026-12-11 [The editor's commands, tabs, Git and moving around](features/2026-12-11-editor-commands.md)

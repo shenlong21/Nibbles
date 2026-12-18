@@ -16,6 +16,7 @@ internal sealed partial class MainWindow
     private StatusItem changesStatus = null!;
     private StatusItem problemsStatus = null!;
     private StatusItem serverStatus = null!;
+    private StatusItem jobStatus = null!;
     private StatusItem modeStatus = null!;
     private StatusItem caretStatus = null!;
     private StatusItem eolStatus = null!;
@@ -31,6 +32,8 @@ internal sealed partial class MainWindow
         branchStatus = StatusBar.Add("Switch or create a branch", icon: IconKeys.Branch, click: () => scm.ShowBranches(), apart: true, goesWhole: true);
         changesStatus = StatusBar.Add("Show the changes", Shortcuts.Git, () => tools.Show(ToolWindowIds.Git), apart: true);
         problemsStatus = StatusBar.Add("Show the file's problems", Shortcuts.Problems, () => problems.ShowCurrent(), apart: true, name: "ProblemsStatus");
+        // The transfer that is running, whichever tab is in front; a click stops it. It is there only while one runs.
+        jobStatus = StatusBar.Add(ServerFilesWords.StopTransferTip, click: server.StopTransfer, name: "serverJob");
         // The server of the page or the file in front; a click logs in again where the session is gone.
         serverStatus = StatusBar.Add(ServerFilesWords.Reconnect, click: server.ReconnectFront, apart: true, name: "ServerStatus");
         modeStatus = StatusBar.Add("Editor mode: click to leave column selection and overwrite", click: () => modes.Leave());

@@ -72,7 +72,23 @@ public sealed class ConnectionTests : IDisposable
 
         IReadOnlyList<string> arguments = Ssh.Arguments(connection);
 
-        Assert.Equal(["-p", "2222", "-l", "admin", "-o", "PreferredAuthentications=password,keyboard-interactive", "--", "10.0.0.5"], arguments);
+        Assert.Equal(["-p", "2222", "-l", "admin", "-o", "ServerAliveInterval=30", "-o", "PreferredAuthentications=password,keyboard-interactive", "--", "10.0.0.5"], arguments);
+    }
+
+    [Fact]
+    public void An_old_connection_without_the_field_asks()
+    {
+        string file = Path.Combine(folder, "old.json");
+        Guid id = Guid.NewGuid();
+        string work = Rooted("work");
+        File.WriteAllText(file, "{\"" + Paths.Key(work).Replace("\\", "\\\\", StringComparison.Ordinal) + "\":[{\"Id\":\"" + id
+            + "\",\"Name\":\"web\",\"Host\":\"h\",\"Port\":22,\"User\":\"u\",\"KeyFile\":null,\"Secret\":null}]}");
+        ConnectionStore store = new(file);
+
+        Assert.False(Assert.Single(store.For(work)).RunsUnasked);
+
+        store.Save(work, Server() with { RunsUnasked = true });
+        Assert.Contains(new ConnectionStore(file).For(work), saved => saved.RunsUnasked);
     }
 
     [Theory]

@@ -408,6 +408,16 @@
   <Style Selector="ListBoxItem:selected /template/ ui|ChosenMark, TreeViewItem:selected /template/ Border#PART_LayoutRoot ui|ChosenMark">
     <Setter Property="IsVisible" Value="True" />
   </Style>
+  <!-- The row a drag is over, which the drop would go into: its hover wash and the chosen mark. -->
+  <Style Selector="ListBoxItem.dropTarget /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+  </Style>
+  <Style Selector="ListBoxItem.dropTarget /template/ ui|ChosenMark, TreeViewItem.dropTarget /template/ Border#PART_LayoutRoot ui|ChosenMark">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="TreeViewItem.dropTarget /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+  </Style>
   <!-- A tool window's header shows it while the window that holds the header has the keys. -->
   <Style Selector=".toolWindow:focus-within .toolHeader > ui|ChosenMark">
     <Setter Property="IsVisible" Value="True" />

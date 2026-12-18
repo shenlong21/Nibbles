@@ -75,8 +75,14 @@ internal sealed class ExplorerController
             },
             Edit = Rename,
             Remove = Delete,
-            Keys = Clipboard,
+            Cut = () => Take(cut: true),
+            Copy = () => Take(cut: false),
+            Paste = Paste,
         });
+        // Rows dragged out go to a server's page (its drop target takes their paths); rows of a server's page dragged in are
+        // downloaded into the folder under the pointer, which only the window can say it may take.
+        DragAndDrop.Source(tree, _ => tree.SelectedItems.OfType<ExplorerNode>().Select(node => node.Path).ToList() is { Count: > 0 } paths ? new DragItems(paths) : null);
+        DragAndDrop.Target(tree, WhatDropDoes, DroppedOnTree);
         // Filled as it opens, for the row it was asked on and what there is to paste.
         ContextMenu menu = new();
         menu.Opening += (_, _) => Fill(menu);
@@ -273,30 +279,32 @@ internal sealed class ExplorerController
         }
     }
 
-    /// <summary>Ctrl+X, C and V on the tree: files cut, copied and pasted, kept here rather than on the system's
-    /// clipboard.</summary>
-    private bool Clipboard(KeyEventArgs e)
+    /// <summary>What a drag would do over the tree: it is taken where the host takes it; the row marked is a folder's, which
+    /// the drop goes into. Over a file's row or empty room the drop goes to a folder that is not that row, so no row is marked.</summary>
+    private DropTake WhatDropDoes(DropPlace place, DragItems items)
     {
-        if (e.KeyModifiers != (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control))
+        if (!host.CanTake(items))
         {
-            return false;
+            return DropTake.None;
         }
-        switch (e.Key)
-        {
-            case Key.X:
-                Take(cut: true);
-                return true;
-            case Key.C:
-                Take(cut: false);
-                return true;
-            case Key.V:
-                Paste();
-                return true;
-            default:
-                return false;
-        }
+        return place.Item is ExplorerNode { IsFolder: true } ? DragDropEffects.Copy : DropTake.Anywhere(DragDropEffects.Copy);
     }
 
+    /// <summary>A drop on the tree: what it carries goes into the folder of the row under the pointer, a file's row meaning
+    /// its folder and empty room the open folder.</summary>
+    private void DroppedOnTree(DropPlace place, DragItems items)
+    {
+        string folder = place.Item switch
+        {
+            ExplorerNode { IsFolder: true } node => node.Path,
+            ExplorerNode node => Path.GetDirectoryName(node.Path)!,
+            _ => root.Path,
+        };
+        host.Take(items, folder);
+    }
+
+    /// <summary>Cut and Copy, by their keys and the menu: the chosen file is kept here, not on the system's clipboard, until
+    /// it is pasted.</summary>
     private void Take(bool cut)
     {
         if (tree.SelectedItem is ExplorerNode node)

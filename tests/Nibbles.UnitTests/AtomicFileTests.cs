@@ -179,4 +179,90 @@ public sealed class AtomicFileTests : IDisposable
         Assert.Equal("after", File.ReadAllText(seen));
         Assert.Equal(hardLinked ? 2 : 1, Directory.GetFiles(folder).Length);
     }
+
+    [Fact]
+    public async Task WriteAsync_streams_a_new_file_in_whole_and_leaves_nothing_beside_it()
+    {
+        string path = Path.Combine(folder, "new.bin");
+
+        await AtomicFile.WriteAsync(path, async (stream, cancel) =>
+        {
+            await stream.WriteAsync(new byte[] { 1, 2, 3 }, cancel);
+            await stream.WriteAsync(new byte[] { 4, 5 }, cancel);
+        }, replace: false);
+
+        Assert.Equal(new byte[] { 1, 2, 3, 4, 5 }, File.ReadAllBytes(path));
+        Assert.Equal([path], Directory.EnumerateFiles(folder));
+    }
+
+    [Fact]
+    public async Task WriteAsync_replaces_a_file_that_is_there_when_asked_and_keeps_its_permissions()
+    {
+        string path = Path.Combine(folder, "run.sh");
+        AtomicFile.Write(path, "before");
+        UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead;
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(path, mode);
+        }
+
+        await AtomicFile.WriteAsync(path, (stream, cancel) => stream.WriteAsync("after"u8.ToArray(), cancel).AsTask(), replace: true);
+
+        Assert.Equal("after", File.ReadAllText(path));
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.True(mode == File.GetUnixFileMode(path), $"A {mode} file became {File.GetUnixFileMode(path)}");
+        }
+    }
+
+    [Fact]
+    public async Task WriteAsync_cancelled_leaves_the_target_and_no_file_beside_it()
+    {
+        string path = Path.Combine(folder, "keep.txt");
+        AtomicFile.Write(path, "kept");
+        using CancellationTokenSource stop = new();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => AtomicFile.WriteAsync(path, async (stream, cancel) =>
+        {
+            await stream.WriteAsync("half of the new"u8.ToArray(), cancel);
+            await stop.CancelAsync();
+            cancel.ThrowIfCancellationRequested();
+        }, replace: true, stop.Token));
+
+        Assert.Equal("kept", File.ReadAllText(path));
+        Assert.Equal([path], Directory.EnumerateFiles(folder));
+    }
+
+    [Fact]
+    public async Task WriteAsync_that_fails_part_way_makes_no_file_at_all()
+    {
+        string path = Path.Combine(folder, "never.txt");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => AtomicFile.WriteAsync(path, async (stream, cancel) =>
+        {
+            await stream.WriteAsync("some"u8.ToArray(), cancel);
+            throw new InvalidOperationException("the source broke");
+        }, replace: false));
+
+        Assert.Empty(Directory.EnumerateFileSystemEntries(folder));
+    }
+
+    [Fact]
+    public async Task New_only_refuses_a_file_that_is_there_and_one_that_appeared()
+    {
+        string there = Path.Combine(folder, "there.txt");
+        AtomicFile.Write(there, "mine");
+        string appears = Path.Combine(folder, "appears.txt");
+
+        await Assert.ThrowsAnyAsync<IOException>(() => AtomicFile.WriteAsync(there, (stream, cancel) => stream.WriteAsync("new"u8.ToArray(), cancel).AsTask(), replace: false));
+        await Assert.ThrowsAnyAsync<IOException>(() => AtomicFile.WriteAsync(appears, async (stream, cancel) =>
+        {
+            await stream.WriteAsync("new"u8.ToArray(), cancel);
+            AtomicFile.Write(appears, "someone else's");
+        }, replace: false));
+
+        Assert.Equal("mine", File.ReadAllText(there));
+        Assert.Equal("someone else's", File.ReadAllText(appears));
+        Assert.Equal(2, Directory.EnumerateFileSystemEntries(folder).Count());
+    }
 }

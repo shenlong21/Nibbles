@@ -41,6 +41,9 @@ public sealed class GrammarHighlighter : IHighlighter
 
     private bool queued;
 
+    /// <summary>Another highlighter took this one's place: it no longer follows the document nor reads on.</summary>
+    private bool detached;
+
     private GrammarHighlighter(TextDocument document, IGrammar grammar, string? name)
     {
         Name = name;
@@ -67,6 +70,14 @@ public sealed class GrammarHighlighter : IHighlighter
         }
         IGrammar? grammar = Grammars.Of(language.Id);
         return grammar is null ? null : new GrammarHighlighter(document, grammar, language.Aliases?.FirstOrDefault());
+    }
+
+    /// <summary>Lets go of the document once another highlighter (or none) colours it: edits are no longer read, and work
+    /// already queued does nothing.</summary>
+    public void Detach()
+    {
+        detached = true;
+        document.ChangedFirst -= OnChanged;
     }
 
     public IReadOnlyList<SyntaxSpan> GetSpans(TextSnapshot text, int start, int length)
@@ -197,6 +208,10 @@ public sealed class GrammarHighlighter : IHighlighter
     private void Continue()
     {
         queued = false;
+        if (detached)
+        {
+            return;
+        }
         int through = Math.Min(wanted, lines.Count - 1);
         ReadThrough(through);
         if (missed < read)

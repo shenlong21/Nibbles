@@ -23,7 +23,7 @@ internal sealed record ServerStatus(string Text, string Tip, bool Working, bool 
 /// <see cref="EditorTab"/> that is never written by itself: it is saved here, safely (<see cref="SafeSave"/>), when asked,
 /// and nothing of it is kept on this computer.
 /// </summary>
-internal sealed class ServerFilesController(IServerFilesHost host)
+internal sealed partial class ServerFilesController(IServerFilesHost host)
 {
     private readonly Dictionary<Guid, PageState> pages = [];
     private readonly Dictionary<EditorTab, FileState> files = [];
@@ -93,7 +93,9 @@ internal sealed class ServerFilesController(IServerFilesHost host)
         page.UpRequested += () => Up(state);
         page.RefreshRequested += () => Refresh(state);
         page.OpenRequested += entry => OpenEntry(state, entry);
-        page.CopyPathRequested += entry => host.CopyText(entry.FullPath);
+        WireChanges(state);
+        WireTransfers(state);
+        WireModes(state);
         host.Show(page);
         host.ShowStatus();
         Observe(StartAsync(state));
@@ -173,7 +175,7 @@ internal sealed class ServerFilesController(IServerFilesHost host)
         }
     }
 
-    private void Refresh(PageState state) => Observe(ListAsync(state, state.Page.Folder, visit: false));
+    private void Refresh(PageState state) => Observe(ListAsync(state, state.Page.Folder, visit: false, keep: state.Page.ChosenNames));
 
     private void Go(PageState state, string path) => Observe(ListAsync(state, path, visit: true));
 
@@ -190,7 +192,7 @@ internal sealed class ServerFilesController(IServerFilesHost host)
         await ListAsync(state, session.Home, visit: true);
     }
 
-    private async Task ListAsync(PageState state, string path, bool visit)
+    private async Task ListAsync(PageState state, string path, bool visit, IReadOnlyCollection<string>? keep = null)
     {
         ServerPage page = state.Page;
         RemoteSession session = state.Hold.Session;
@@ -208,7 +210,8 @@ internal sealed class ServerFilesController(IServerFilesHost host)
                 return;
             }
             IReadOnlyList<RemoteEntry> sorted = RemoteListing.Sorted(entries);
-            page.ShowFolder(path, sorted, RemoteListing.Lines(sorted, names, DateTimeOffset.Now));
+            page.Login = names.Login(session.Connection.User);
+            page.ShowFolder(path, sorted, RemoteListing.Lines(sorted, names, DateTimeOffset.Now), keep);
             ShowBackup(state);
         }
         catch (RemoteFailure failed)
@@ -404,7 +407,8 @@ internal sealed class ServerFilesController(IServerFilesHost host)
         };
     }
 
-    private Connection? ConnectionOf(ITab? tab) => tab switch
+    /// <summary>The connection a page or a remote file belongs to; null for any other tab.</summary>
+    internal Connection? ConnectionOf(ITab? tab) => tab switch
     {
         ServerPage page => page.Connection,
         EditorTab editor when files.TryGetValue(editor, out FileState? file) => file.Connection,
@@ -427,6 +431,9 @@ internal sealed class ServerFilesController(IServerFilesHost host)
 
     /// <summary>The path of a remote file on its server (<c>/etc/nginx/nginx.conf</c>), or null for a tab that is not one.</summary>
     public string? RemotePathOf(ITab? tab) => tab is EditorTab editor && files.TryGetValue(editor, out FileState? file) ? file.Path : null;
+
+    /// <summary>Whether the remote file of the tab is being saved now; the tests wait on it.</summary>
+    internal bool Saving(EditorTab tab) => files.TryGetValue(tab, out FileState? file) && file.Saving;
 
     private async Task OpenFileAsync(Connection connection, RemoteEntry entry)
     {
@@ -482,6 +489,11 @@ internal sealed class ServerFilesController(IServerFilesHost host)
     /// since it was opened asks first. Nothing here is autosaved.</summary>
     public async Task SaveAsync(EditorTab tab)
     {
+        if (files.TryGetValue(tab, out FileState? gone) && gone.Gone)
+        {
+            tab.Refuse(ServerFilesWords.Gone(tab.Name, gone.Connection.Address));
+            return;
+        }
         if (!files.TryGetValue(tab, out FileState? file) || file.Saving || !tab.Dirty)
         {
             return;
@@ -690,6 +702,10 @@ internal sealed class ServerFilesController(IServerFilesHost host)
     /// was left.</summary>
     public (string Label, Action Do)[] Choices(EditorTab tab)
     {
+        if (files.TryGetValue(tab, out FileState? deleted) && deleted.Gone)
+        {
+            return [(ServerFilesWords.Close, () => host.Close(tab))];
+        }
         List<(string, Action)> choices = [(ServerFilesWords.SaveAgain, () => Observe(SaveAsync(tab))), (ServerFilesWords.ReloadFromServer, () => Reload(tab))];
         if (files.TryGetValue(tab, out FileState? file)
             && leftovers.FirstOrDefault(left => left.IsBackup && left.Connection.Id == file.Connection.Id && left.File == file.Path) is { } backup)
@@ -792,7 +808,8 @@ internal sealed class ServerFilesController(IServerFilesHost host)
 
         public Connection Connection { get; } = connection;
 
-        public string Path { get; } = path;
+        /// <summary>Where the file is on the server: it follows a rename or a move.</summary>
+        public string Path { get; set; } = path;
 
         /// <summary>When the file was last written, and its length, as they stood when it was read or last saved: a change since
         /// is another's.</summary>
@@ -801,6 +818,9 @@ internal sealed class ServerFilesController(IServerFilesHost host)
         public long Size { get; set; } = size;
 
         public bool Saving { get; set; }
+
+        /// <summary>Whether the file was deleted from the server: its tab keeps the text and is only to be closed.</summary>
+        public bool Gone { get; set; }
     }
 
     private sealed record Leftover(Connection Connection, bool IsBackup, string Path, string File);

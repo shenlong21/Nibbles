@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia.Threading;
 using Nibbles.Core.Files;
 using Nibbles.Core.Lsp;
@@ -73,7 +74,21 @@ public sealed partial class EditorTab
             reshape.Stop();
             reshape.Start();
         };
+        PropertyChanged += OnStructureNameChanged;
         Reshape();
+    }
+
+    /// <summary>A remote file renamed is coloured by its new name, so its sticky lines are made again for it.</summary>
+    private void OnStructureNameChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(Name) && IsRemote && sticky is not null)
+        {
+            int at = host.Children.IndexOf(sticky);
+            StickyLines renamed = new(Editor, gutter, Source) { Opacity = sticky.Opacity, IsHitTestVisible = sticky.IsHitTestVisible };
+            host.Children[at] = renamed;
+            sticky = renamed;
+            Reshape();
+        }
     }
 
     private void Reshape()

@@ -20,8 +20,65 @@ public static class AtomicFile
     /// <exception cref="UnauthorizedAccessException">The file is read-only, or not this user's to write.</exception>
     public static void Write(string path, ReadOnlySpan<byte> bytes, bool ownerOnly = false)
     {
+        Beside plan = Plan(path, ownerOnly, replace: true);
+        try
+        {
+            using (FileStream stream = new(plan.Temporary, plan.Options))
+            {
+                Open(stream, plan);
+                stream.Write(bytes);
+                Seal(stream, plan);
+            }
+            Attempted(() => Place(plan));
+        }
+        finally
+        {
+            Discard(plan);
+        }
+    }
+
+    /// <summary>A file written from a stream of pieces, as <see cref="Write(string, ReadOnlySpan{byte}, bool)"/> writes bytes:
+    /// beside the file first, then swapped in, so a download that is stopped or fails leaves the file as it was (or not there)
+    /// and nothing beside it.</summary>
+    /// <param name="path">The file.</param>
+    /// <param name="fill">Writes the file's bytes into the stream it is given.</param>
+    /// <param name="replace">Whether a file that is there may be replaced. Where it may not, a file there before or one that
+    /// appears while the bytes are written is never taken the place of: the move refuses.</param>
+    /// <param name="cancel">Stops the writing; the file beside is removed.</param>
+    /// <exception cref="IOException">The file is there and <paramref name="replace"/> is false, or the disk refused.</exception>
+    /// <exception cref="UnauthorizedAccessException">The file is read-only, or not this user's to write.</exception>
+    /// <exception cref="OperationCanceledException">Stopped.</exception>
+    public static async Task WriteAsync(string path, Func<Stream, CancellationToken, Task> fill, bool replace, CancellationToken cancel = default)
+    {
+        Beside plan = Plan(path, ownerOnly: false, replace);
+        try
+        {
+            await using (FileStream stream = new(plan.Temporary, plan.Options))
+            {
+                Open(stream, plan);
+                await fill(stream, cancel);
+                cancel.ThrowIfCancellationRequested();
+                Seal(stream, plan);
+            }
+            await AttemptedAsync(() => Place(plan), cancel);
+        }
+        finally
+        {
+            Discard(plan);
+        }
+    }
+
+    /// <summary>Where a file is to be written beside, and how it is to end up.</summary>
+    private sealed record Beside(string Target, bool Replace, string Temporary, FileStreamOptions Options, UnixFileMode? Mode, bool InPlace);
+
+    private static Beside Plan(string path, bool ownerOnly, bool replace)
+    {
         string target = FileLinks.End(path);
         bool exists = File.Exists(target);
+        if (exists && !replace)
+        {
+            throw new IOException($"{target} is there already.");
+        }
         if (exists)
         {
             RefuseUnwritable(target);
@@ -33,47 +90,51 @@ public static class AtomicFile
         bool inPlace = exists && FileLinks.Count(target) > 1;
 
         string temporary = $"{target}.{Guid.NewGuid():N}.tmp";
-        FileStreamOptions options = new() { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
+        FileStreamOptions options = new() { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None, Options = FileOptions.Asynchronous };
         if (mode is { } made && !OperatingSystem.IsWindows())
         {
             options.UnixCreateMode = made & OwnerOnly;
         }
-        try
+        return new Beside(target, replace, temporary, options, mode, inPlace);
+    }
+
+    private static void Open(FileStream stream, Beside plan)
+    {
+        if (plan.Mode is { } exact && !OperatingSystem.IsWindows())
         {
-            using (FileStream stream = new(temporary, options))
-            {
-                if (mode is { } exact && !OperatingSystem.IsWindows())
-                {
-                    // The create mode passes the umask; the file's own mode is set whole before a byte is in.
-                    File.SetUnixFileMode(stream.SafeFileHandle, exact);
-                }
-                stream.Write(bytes);
-                if (mode is { } again && !OperatingSystem.IsWindows())
-                {
-                    // Linux clears setuid and setgid on a write: set once more, so a file keeps them as it had them.
-                    File.SetUnixFileMode(stream.SafeFileHandle, again);
-                }
-                stream.Flush(flushToDisk: true);
-            }
-            Attempted(() =>
-            {
-                if (inPlace)
-                {
-                    // Another name sees this file: a new one swapped in under one name would leave that name on the old bytes.
-                    WriteInPlace(temporary, target, mode);
-                }
-                else
-                {
-                    SwapIn(temporary, target);
-                }
-            });
+            // The create mode passes the umask; the file's own mode is set whole before a byte is in.
+            File.SetUnixFileMode(stream.SafeFileHandle, exact);
         }
-        finally
+    }
+
+    private static void Seal(FileStream stream, Beside plan)
+    {
+        if (plan.Mode is { } again && !OperatingSystem.IsWindows())
         {
-            if (File.Exists(temporary))
-            {
-                File.Delete(temporary);
-            }
+            // Linux clears setuid and setgid on a write: set once more, so a file keeps them as it had them.
+            File.SetUnixFileMode(stream.SafeFileHandle, again);
+        }
+        stream.Flush(flushToDisk: true);
+    }
+
+    private static void Place(Beside plan)
+    {
+        if (plan.InPlace)
+        {
+            // Another name sees this file: a new one swapped in under one name would leave that name on the old bytes.
+            WriteInPlace(plan.Temporary, plan.Target, plan.Mode);
+        }
+        else
+        {
+            SwapIn(plan.Temporary, plan.Target, plan.Replace);
+        }
+    }
+
+    private static void Discard(Beside plan)
+    {
+        if (File.Exists(plan.Temporary))
+        {
+            File.Delete(plan.Temporary);
         }
     }
 
@@ -113,17 +174,24 @@ public static class AtomicFile
 
     /// <summary>Off Windows the rename takes the new file's mode, which was given it before; on Windows Replace keeps the
     /// file's attributes and creation time.</summary>
-    private static void SwapIn(string temporary, string path)
+    private static void SwapIn(string temporary, string path, bool replace)
     {
-        if (File.Exists(path))
+        if (replace && File.Exists(path))
         {
             File.Replace(temporary, path, null);
         }
         else
         {
+            if (!replace && File.Exists(path))
+            {
+                throw new Taken($"{path} is there already.");
+            }
             File.Move(temporary, path);
         }
     }
+
+    /// <summary>A file that may not be replaced is there: no attempt again will change that.</summary>
+    private sealed class Taken(string words) : IOException(words);
 
     /// <summary>Windows refuses a swap, or a write in place, while another program holds the file for a moment (Git reading
     /// it, a virus scanner, an indexer), so it is tried again for about half a second before the save is said to have
@@ -137,9 +205,26 @@ public static class AtomicFile
                 place();
                 return;
             }
-            catch (Exception held) when (held is IOException or UnauthorizedAccessException && attempt < Attempts)
+            catch (Exception held) when (held is (IOException and not Taken) or UnauthorizedAccessException && attempt < Attempts)
             {
                 Thread.Sleep(attempt * Pause);
+            }
+        }
+    }
+
+    /// <summary>The same as <see cref="Attempted"/>, waiting without holding a thread.</summary>
+    private static async Task AttemptedAsync(Action place, CancellationToken cancel)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                place();
+                return;
+            }
+            catch (Exception held) when (held is (IOException and not Taken) or UnauthorizedAccessException && attempt < Attempts)
+            {
+                await Task.Delay(attempt * Pause, cancel);
             }
         }
     }

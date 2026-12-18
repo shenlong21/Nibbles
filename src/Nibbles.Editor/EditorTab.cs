@@ -43,7 +43,8 @@ public sealed partial class EditorTab : ITab
         showInPieces = remote is not null;
         Editor = CodeEditors.Create(fontSize);
         ReadConventions();
-        gutter = new Gutter(Editor) { Runnable = remote is null && Shells.ForScript(file.Path) is not null };
+        // A local file is run here, in a shell this machine has; a remote one is run on the server, and only a script of a server's shell is.
+        gutter = new Gutter(Editor) { Runnable = remote is null ? Shells.ForScript(file.Path) is not null : Languages.Of(remote.Name)?.RunsOnServer == true };
         Changes = new ChangeColumn(Editor);
         Editor.SetGutterColumns([new BookmarkColumn(Editor), gutter], [Changes]);
         Changes.Pressed += line => ChangePressed?.Invoke(line);
@@ -358,7 +359,7 @@ public sealed partial class EditorTab : ITab
 
     private bool pinned;
 
-    public string LanguageName { get; }
+    public string LanguageName { get; private set; }
 
     /// <summary>Whether the editor holds text the file does not.</summary>
     public bool Dirty
@@ -420,6 +421,30 @@ public sealed partial class EditorTab : ITab
     /// <see cref="Encoded"/> by whoever opened it: never by autosave, by losing focus or by <see cref="Save()"/>.</summary>
     public static EditorTab OpenRemote(string name, string key, string title, string text, Encoding encoding, double fontSize) =>
         new(null, new RemoteFile(name, key, title, encoding), text, fontSize);
+
+    /// <summary>The file on the server was renamed or moved: the tab follows it, keeping its text, its edits and whether they
+    /// are saved. Its title, tip, icon, colour and highlighting come from <paramref name="name"/> from now on, and
+    /// <paramref name="key"/> is its new <c>sftp://</c> address.</summary>
+    public void RenameRemote(string name, string key, string title)
+    {
+        if (remote is null)
+        {
+            throw new InvalidOperationException("Only a remote tab is renamed this way.");
+        }
+        remote = remote with { Name = name, Key = key, Title = title };
+        Editor.Highlighter = null;
+        LanguageName = CodeEditors.Highlight(Editor, Source, Limits.Highlights(Editor.Text));
+        Editor.InvalidateMeasure();
+        Editor.InvalidateVisual();
+        foreach (string property in new[] { nameof(Path), nameof(Name), nameof(Title), nameof(Glyph), nameof(Tint), nameof(LanguageName), nameof(IsMarkdown) })
+        {
+            PropertyChanged?.Invoke(this, new(property));
+        }
+        if (Previewing && !IsMarkdown)
+        {
+            Previewing = false;
+        }
+    }
 
     /// <summary>An untitled file of this workspace: a new, empty one, or one left by the last run where <paramref name="existing"/>
     /// names its scratch file.</summary>

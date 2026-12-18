@@ -6,7 +6,9 @@ using System.Runtime.Versioning;
 using System.Text;
 using Nibbles.Core.Remote;
 using Nibbles.Core.Scripts;
+using Nibbles.Core.Transfers;
 using Nibbles.Remote;
+using Nibbles.Terminal;
 using Xunit;
 
 namespace Nibbles.Tests;
@@ -577,5 +579,332 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
         Assert.Null(outcome.Left);
         Assert.Equal("new\n", File.ReadAllText(target));
         Assert.Empty(Leftovers(work));
+    }
+
+    // ---- changing files: rename, delete, upload, download ----
+
+    private RemoteSessions Sessions() =>
+        new(new SshNetLinks(), _ => Task.FromResult<RemoteLogin?>(Login()));
+
+    private static ClashPolicy Answer(ClashChoice choice) => new(_ => Task.FromResult(new ClashAnswer(choice)));
+
+    [SshdFact]
+    public async Task Rename_refuses_a_taken_name()
+    {
+        string one = Make("one.txt", Encoding.UTF8.GetBytes("one"));
+        string two = Make("two.txt", Encoding.UTF8.GetBytes("two"));
+        string alias = Path.Combine(work, "alias.txt");
+        File.CreateSymbolicLink(alias, two);
+        using IRemoteLink link = await LinkAsync();
+
+        RemoteFailure taken = await Assert.ThrowsAsync<RemoteFailure>(() => link.RenameAsync(one, two));
+        RemoteFailure gone = await Assert.ThrowsAsync<RemoteFailure>(() => link.RenameAsync(Path.Combine(work, "nothing"), Path.Combine(work, "free")));
+        await link.RenameAsync(one, Path.Combine(work, "free.txt"));
+
+        Assert.Equal(RemoteFailureKind.Exists, taken.Kind);
+        Assert.Equal(RemoteFailureKind.NotFound, gone.Kind);
+        Assert.Equal("two", File.ReadAllText(two));
+        Assert.Equal("one", File.ReadAllText(Path.Combine(work, "free.txt")));
+        Assert.False(File.Exists(one));
+
+        // A link is renamed as a link: what it leads to stays where it is.
+        await link.RenameAsync(alias, Path.Combine(work, "alias-moved.txt"));
+
+        Assert.Equal(two, new FileInfo(Path.Combine(work, "alias-moved.txt")).LinkTarget);
+        Assert.False(File.Exists(alias) || new FileInfo(alias).LinkTarget is not null);
+        Assert.Equal("two", File.ReadAllText(two));
+    }
+
+    [SshdFact]
+    public async Task A_folder_and_what_it_holds_is_deleted_and_a_links_target_is_kept()
+    {
+        string kept = Path.Combine(work, "kept");
+        Directory.CreateDirectory(kept);
+        File.WriteAllText(Path.Combine(kept, "stays.txt"), "stays");
+        string tree = Path.Combine(work, "tree");
+        Directory.CreateDirectory(Path.Combine(tree, "deep"));
+        File.WriteAllText(Path.Combine(tree, "a.txt"), "a");
+        File.WriteAllText(Path.Combine(tree, "deep", "b.txt"), "b");
+        File.CreateSymbolicLink(Path.Combine(tree, "alias"), kept);
+        File.CreateSymbolicLink(Path.Combine(tree, "file-link"), Path.Combine(kept, "stays.txt"));
+        using RemoteSessions sessions = Sessions();
+        RemoteSession session = sessions.Acquire(sshd.Connection);
+
+        TreeCount count = await RemoteTree.CountAsync(session, tree);
+        int deleted = await RemoteTree.DeleteAsync(session, [tree], null);
+
+        Assert.Equal(new TreeCount(4, 1), count);
+        Assert.Equal(6, deleted);
+        Assert.False(Directory.Exists(tree));
+        Assert.True(File.Exists(Path.Combine(kept, "stays.txt")));
+    }
+
+    [SshdFact]
+    public async Task An_upload_is_swapped_in_whole_and_a_stopped_one_leaves_nothing()
+    {
+        string source = Path.Combine(work, "source.bin");
+        byte[] bytes = new byte[RemoteLimits.TransferPiece * 40];
+        new Random(3).NextBytes(bytes);
+        File.WriteAllBytes(source, bytes);
+        string whole = Path.Combine(work, "whole");
+        string stopped = Path.Combine(work, "stopped");
+        Directory.CreateDirectory(whole);
+        Directory.CreateDirectory(stopped);
+        using RemoteSessions sessions = Sessions();
+        RemoteSession session = sessions.Acquire(sshd.Connection);
+        using CancellationTokenSource stop = new();
+
+        TransferReport done = await Transfer.RunAsync(new LocalSide(), new RemoteSide(session), [source], whole, Answer(ClashChoice.Cancel), null);
+        TransferReport cut = await Transfer.RunAsync(new LocalSide(), new RemoteSide(session), [source], stopped, Answer(ClashChoice.Cancel),
+            new Stopper(stop, RemoteLimits.TransferPiece * 3), stop.Token);
+
+        Assert.Equal(1, done.Copied);
+        Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(whole, "source.bin")));
+        Assert.Empty(Leftovers(whole));
+        Assert.True(cut.Stopped);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(stopped));
+    }
+
+    [SshdFact]
+    public async Task A_replaced_upload_keeps_the_mode()
+    {
+        string target = Make("replaced.txt", Encoding.UTF8.GetBytes("old\n"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.SetGroup);
+        string inode = Stat("%i", target);
+        string folder = Path.Combine(work, "up");
+        Directory.CreateDirectory(folder);
+        string source = Path.Combine(folder, "replaced.txt");
+        File.WriteAllText(source, "new text\n");
+        using RemoteSessions sessions = Sessions();
+        RemoteSession session = sessions.Acquire(sshd.Connection);
+
+        TransferReport report = await Transfer.RunAsync(new LocalSide(), new RemoteSide(session), [source], work, Answer(ClashChoice.Replace), null);
+
+        Assert.Equal(1, report.Copied);
+        Assert.Equal("new text\n", File.ReadAllText(target));
+        Assert.Equal("2640", Stat("%a", target));
+        Assert.NotEqual(inode, Stat("%i", target));
+        Assert.Empty(Leftovers(work));
+    }
+
+    [SshdFact]
+    public async Task A_download_is_written_whole()
+    {
+        byte[] bytes = new byte[RemoteLimits.TransferPiece * 2 + 11];
+        new Random(5).NextBytes(bytes);
+        string remoteFile = Make("down.bin", bytes);
+        string into = Path.Combine(work, "got");
+        Directory.CreateDirectory(into);
+        using RemoteSessions sessions = Sessions();
+        RemoteSession session = sessions.Acquire(sshd.Connection);
+
+        TransferReport report = await Transfer.RunAsync(new RemoteSide(session), new LocalSide(), [remoteFile], into, Answer(ClashChoice.Cancel), null);
+
+        Assert.Equal(1, report.Copied);
+        Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(into, "down.bin")));
+        Assert.Equal([Path.Combine(into, "down.bin")], Directory.EnumerateFileSystemEntries(into));
+    }
+
+    // ---- running a script in the server's terminal (server scripts ledger, R1, R3, R4, R10) ----
+
+    /// <summary>A terminal logged in to the fixture's sshd as the app logs in (<c>ssh</c> with <see cref="Ssh.Arguments"/>, no
+    /// remote command), its passphrase and its host question answered by a helper script as the app's own helper does.</summary>
+    private sealed class TerminalLogin : IAsyncDisposable
+    {
+        private readonly SshdFixture sshd;
+        private readonly TerminalSession session = new(250, 50);
+
+        private TerminalLogin(SshdFixture sshd)
+        {
+            this.sshd = sshd;
+            session.Exited += (_, code) => ExitCode = code;
+        }
+
+        /// <summary>How the login ended, once it has.</summary>
+        public int? ExitCode { get; private set; }
+
+        public TerminalSession Session => session;
+
+        public static async Task<TerminalLogin> OpenAsync(SshdFixture sshd, string work)
+        {
+            string helper = Path.Combine(work, "askpass.sh");
+            File.WriteAllText(helper, $"#!/bin/sh\ncase \"$1\" in\n  *passphrase*) echo '{SshdFixture.Passphrase}' ;;\n  *yes/no*|*fingerprint*) echo yes ;;\n  *) echo ;;\nesac\n");
+            File.SetUnixFileMode(helper, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            TerminalLogin login = new(sshd);
+            await login.session.StartAsync(work, Ssh.Find(), Ssh.Arguments(sshd.Connection),
+                new Dictionary<string, string> { ["SSH_ASKPASS"] = helper, ["SSH_ASKPASS_REQUIRE"] = "force" });
+            Assert.True(await login.session.ReadyAsync(TimeSpan.FromMilliseconds(400), TimeSpan.FromSeconds(30)), "the login to be ready");
+            return login;
+        }
+
+        /// <summary>Everything the terminal shows, its scrollback too.</summary>
+        public string Seen() =>
+            string.Join('\n', session.Screen.Scrollback.Select(line => line.Text().TrimEnd()).Concat(session.Screen.Lines.Select(line => line.Text().TrimEnd())));
+
+        /// <summary>Waits, the window's thread free to feed the screen (the session posts its output there), until the screen
+        /// shows what the pattern finds.</summary>
+        public async Task<string> UntilAsync(string pattern, string what)
+        {
+            DateTime end = DateTime.UtcNow.AddSeconds(30);
+            System.Text.RegularExpressions.Match found = System.Text.RegularExpressions.Match.Empty;
+            while (!(found = System.Text.RegularExpressions.Regex.Match(Seen(), pattern, System.Text.RegularExpressions.RegexOptions.Multiline)).Success)
+            {
+                Assert.True(DateTime.UtcNow < end, $"Waited 30 s for {what} (running: {session.IsRunning}, exit code: {ExitCode}). The terminal showed:\n{Seen().Trim()}");
+                await Nibbles.Tests.Window.Headless.Pass(TimeSpan.FromMilliseconds(20));
+            }
+            return found.Value;
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await session.DisposeAsync();
+            // The host question was answered yes: take the entry ssh kept for this port away again.
+            if (Sshd.KeyTool is { } tool)
+            {
+                ProcessStartInfo start = new(tool) { RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false };
+                foreach (string argument in new[] { "-R", $"[127.0.0.1]:{sshd.Connection.Port}" })
+                {
+                    start.ArgumentList.Add(argument);
+                }
+                using Process? forget = Process.Start(start);
+                forget?.WaitForExit();
+            }
+        }
+    }
+
+    private string Script(string folder, string name, string body, UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute)
+    {
+        string path = Path.Combine(folder, name);
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(path, "#!/bin/sh\n" + body);
+        File.SetUnixFileMode(path, mode);
+        return path;
+    }
+
+    [SshdFact]
+    public Task A_script_runs_in_its_folder_through_its_shebang_and_shows_its_output_and_exit_code() => Nibbles.Tests.Window.Headless.Run(async () =>
+    {
+        string folder = Path.Combine(work, "job folder");
+        Script(folder, "show.sh", "pwd\necho \"zero=$0\"\nfor a in \"$@\"; do echo \"arg=[$a]\"; done\nexit 3\n");
+        await using TerminalLogin login = await TerminalLogin.OpenAsync(sshd, work);
+
+        login.Session.TypeLine(RemoteRun.Line(folder, "show.sh", "one \"two words\""));
+        await login.UntilAsync(@"\[finished with exit code \d+\]", "the script to end");
+
+        string seen = login.Seen();
+        Assert.Contains($"\n{folder}\n", "\n" + seen + "\n", StringComparison.Ordinal);
+        Assert.Contains("zero=./show.sh", seen, StringComparison.Ordinal);
+        Assert.Contains("arg=[one]", seen, StringComparison.Ordinal);
+        Assert.Contains("arg=[two words]", seen, StringComparison.Ordinal);
+        Assert.Contains("[finished with exit code 3]", seen, StringComparison.Ordinal);
+    });
+
+    [SshdFact]
+    public Task Ctrl_C_stops_the_script_and_the_shell_stays() => Nibbles.Tests.Window.Headless.Run(async () =>
+    {
+        string folder = Path.Combine(work, "wait");
+        Script(folder, "wait.sh", "echo started\nsleep 60\n");
+        await using TerminalLogin login = await TerminalLogin.OpenAsync(sshd, work);
+        login.Session.TypeLine(RemoteRun.Line(folder, "wait.sh", string.Empty));
+        await login.UntilAsync("^started$", "the script to start");
+
+        login.Session.Write("\x03");
+        // The script dies of SIGINT (128 + 2); the line's subshell outlives it and says so, which a bare typed line would
+        // not (bash drops the rest of it), and the login stays in the script's folder.
+        await login.UntilAsync(@"\[finished with exit code 130\]", "the stopped script's exit line");
+        login.Session.TypeLine("echo still-here; pwd");
+
+        await login.UntilAsync("^still-here$", "the shell to answer after Ctrl+C");
+        await login.UntilAsync($"^{System.Text.RegularExpressions.Regex.Escape(folder)}$", "the shell to be in the script's folder");
+        Assert.True(login.Session.IsRunning, "the login is still open");
+    });
+
+    [SshdFact]
+    public Task A_prompt_is_answered_through_the_terminal() => Nibbles.Tests.Window.Headless.Run(async () =>
+    {
+        string folder = Path.Combine(work, "ask");
+        Script(folder, "ask.sh", "printf 'name? '\nread -r name\necho \"hello=[$name]\"\n");
+        await using TerminalLogin login = await TerminalLogin.OpenAsync(sshd, work);
+
+        login.Session.TypeLine(RemoteRun.Line(folder, "ask.sh", string.Empty));
+        await login.UntilAsync(@"^name\?$", "the script to ask");
+        login.Session.TypeLine("web one");
+        await login.UntilAsync(@"\[finished with exit code \d+\]", "the script to end");
+
+        Assert.Contains("hello=[web one]", login.Seen(), StringComparison.Ordinal);
+        Assert.Contains("[finished with exit code 0]", login.Seen(), StringComparison.Ordinal);
+    });
+
+    [SshdFact]
+    public Task Arguments_are_expanded_by_the_servers_shell() => Nibbles.Tests.Window.Headless.Run(async () =>
+    {
+        string folder = Path.Combine(work, "args");
+        Script(folder, "args.sh", "for a in \"$@\"; do echo \"arg=[$a]\"; done\n");
+        File.WriteAllText(Path.Combine(folder, "f1"), "1");
+        File.WriteAllText(Path.Combine(folder, "f2"), "2");
+        await using TerminalLogin login = await TerminalLogin.OpenAsync(sshd, work);
+
+        login.Session.TypeLine(RemoteRun.Line(folder, "args.sh", "$HOME \"b c\" *"));
+        await login.UntilAsync(@"\[finished with exit code \d+\]", "the script to end");
+
+        string seen = login.Seen();
+        Assert.Contains($"arg=[{Environment.GetEnvironmentVariable("HOME")}]", seen, StringComparison.Ordinal);
+        Assert.Contains("arg=[b c]", seen, StringComparison.Ordinal);
+        foreach (string name in new[] { "args.sh", "f1", "f2" })
+        {
+            Assert.Contains($"arg=[{name}]", seen, StringComparison.Ordinal);
+        }
+        Assert.Contains("[finished with exit code 0]", seen, StringComparison.Ordinal);
+    });
+
+    [SshdFact]
+    public async Task Make_Executable_is_read_back_as_the_mode()
+    {
+        string plain = Make("plain.sh", [0x23], UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+        string mine = Make("mine.sh", [0x23], UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        string special = Make("special.sh", [0x23], UnixFileMode.SetUser | UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead);
+        using IRemoteLink link = await LinkAsync();
+        foreach (string path in new[] { plain, mine, special })
+        {
+            RemoteEntry before = await link.StatAsync(path, follow: false);
+            await link.SetModeAsync(path, RemoteRun.WithRun(before.Mode));
+        }
+
+        Assert.Equal("755", Stat("%a", plain));
+        Assert.Equal("700", Stat("%a", mine));
+        Assert.Equal("4750", Stat("%a", special));
+        Assert.Equal(0x1ED, (await link.StatAsync(plain, follow: false)).Mode);
+    }
+
+    [SshdFact]
+    public Task A_second_run_is_typed_into_the_same_login() => Nibbles.Tests.Window.Headless.Run(async () =>
+    {
+        string folder = Path.Combine(work, "again");
+        // The script's parent is the run's subshell, new each run; the login's shell is the subshell's parent.
+        Script(folder, "who.sh", "echo \"parent=$(ps -o ppid= -p \"$PPID\" | tr -d ' ')\"\n");
+        await using TerminalLogin login = await TerminalLogin.OpenAsync(sshd, work);
+        int? process = login.Session.ProcessId;
+
+        login.Session.TypeLine(RemoteRun.Line(folder, "who.sh", string.Empty));
+        await login.UntilAsync(@"\[finished with exit code \d+\]", "the first run");
+        login.Session.TypeLine(RemoteRun.Line(folder, "who.sh", string.Empty));
+        await login.UntilAsync(@"(?s)\[finished with exit code 0\].*\[finished with exit code 0\]", "the second run");
+
+        string[] parents = [.. System.Text.RegularExpressions.Regex.Matches(login.Seen(), @"^parent=(\d+)$", System.Text.RegularExpressions.RegexOptions.Multiline).Select(match => match.Groups[1].Value)];
+        Assert.Equal(2, parents.Length);
+        Assert.Equal(parents[0], parents[1]);
+        Assert.Equal(process, login.Session.ProcessId);
+        Assert.True(login.Session.IsRunning);
+    });
+
+    /// <summary>Stops the transfer once this many bytes have gone.</summary>
+    private sealed class Stopper(CancellationTokenSource stop, long after) : IProgress<TransferProgress>
+    {
+        public void Report(TransferProgress value)
+        {
+            if (value.BytesDone >= after)
+            {
+                stop.Cancel();
+            }
+        }
     }
 }

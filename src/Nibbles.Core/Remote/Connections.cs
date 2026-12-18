@@ -5,7 +5,9 @@ using Nibbles.Core.Files;
 namespace Nibbles.Core.Remote;
 
 /// <summary>A server to log in to. <see cref="Secret"/> says where its password, or its key file's passphrase, is kept
-/// (<see cref="Secrets"/>): encrypted by Windows, or a mark for the keyring or the owner-only file; null where none is.</summary>
+/// (<see cref="Secrets"/>): encrypted by Windows, or a mark for the keyring or the owner-only file; null where none is.
+/// <see cref="RunsUnasked"/> is the person's choice not to be asked before a script runs on it; a connection saved
+/// without it asks.</summary>
 public sealed record Connection(
     Guid Id,
     string Name,
@@ -13,7 +15,8 @@ public sealed record Connection(
     int Port,
     string User,
     string? KeyFile = null,
-    string? Secret = null)
+    string? Secret = null,
+    bool RunsUnasked = false)
 {
     [JsonIgnore]
     public bool UsesKey => KeyFile is not null;

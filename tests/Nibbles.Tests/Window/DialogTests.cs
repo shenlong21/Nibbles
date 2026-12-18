@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Nibbles.Core.State;
+using Nibbles.Ui;
 using Xunit;
 
 namespace Nibbles.Tests.Window;
@@ -72,6 +73,53 @@ public sealed class DialogTests
         asked.Close();
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
         Assert.True(File.Exists(rig.PathOf("a.txt")));
+    });
+
+    [Fact]
+    public Task A_refused_line_shows_under_the_box_and_Enter_does_nothing_until_it_is_mended() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        Task<string?> asked = Dialogs.AskAsync(rig.Window, "Arguments", "--name 'Bob",
+            line => line.Count(c => c == '\'') % 2 == 1 ? "A quote is not closed." : null, wholeSelected: true);
+        Avalonia.Controls.Window dialog = await Dialog(rig);
+        TextBox box = dialog.GetVisualDescendants().OfType<TextBox>().Single();
+        Assert.Contains(dialog.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == "A quote is not closed.");
+        Rig.Shot(dialog, "ask-refused");
+
+        Click(dialog, Named(dialog, "OK"));
+        await Headless.Pass(TimeSpan.FromMilliseconds(50));
+        Assert.False(asked.IsCompleted);
+
+        box.Text = "--name 'Bob'";
+        await Headless.Pass(TimeSpan.FromMilliseconds(50));
+        Assert.DoesNotContain(dialog.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == "A quote is not closed.");
+        Click(dialog, Named(dialog, "OK"));
+        Assert.Equal("--name 'Bob'", await asked);
+    });
+
+    [Fact]
+    public Task A_name_is_selected_without_its_extension_unless_the_whole_is_asked_for() => Headless.Run(async () =>
+    {
+        foreach ((bool whole, string selected) in new[] { (false, "run"), (true, "run.sh") })
+        {
+            using Rig rig = await Rig.Open("a.txt", "a\n");
+            Task<string?> asked = Dialogs.AskAsync(rig.Window, "Name", "run.sh", wholeSelected: whole);
+            Avalonia.Controls.Window dialog = await Dialog(rig);
+            TextBox box = dialog.GetVisualDescendants().OfType<TextBox>().Single();
+            await Headless.Pass(TimeSpan.FromMilliseconds(100));
+            Assert.Equal(selected, box.SelectedText);
+            dialog.Close();
+            Assert.Null(await asked);
+            await Headless.Until(() => rig.Window.OwnedWindows.Count == 0, "the dialog to close");
+        }
+    });
+
+    [Fact]
+    public Task Never_again_takes_the_words_it_is_given() => Headless.Run(async () =>
+    {
+        await Task.CompletedTask;
+        Assert.Equal("Don't ask again", Dialogs.NeverAgain().Content);
+        Assert.Equal("Don't ask again for web-1", Dialogs.NeverAgain("Don't ask again for web-1").Content);
     });
 
     private static TreeViewItem? Row(Rig rig) => rig.Window.GetVisualDescendants().OfType<TreeViewItem>().FirstOrDefault(row => row.IsEffectivelyVisible);

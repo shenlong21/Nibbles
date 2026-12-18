@@ -45,6 +45,9 @@ public sealed partial class TerminalSession : IAsyncDisposable
     private int posted;
     private volatile bool closed;
 
+    /// <summary>Whether the shell's end has been told, which <see cref="ReadyAsync"/> waits for.</summary>
+    private volatile bool finished;
+
     /// <summary>When output was last read (a <see cref="Stopwatch"/> timestamp), and whether reading has ended: what tells
     /// that the shell's last output is in once it has exited.</summary>
     private long lastRead;
@@ -189,6 +192,60 @@ public sealed partial class TerminalSession : IAsyncDisposable
     /// shell takes it as text and runs none of its lines).</summary>
     public void Paste(string text)
     {
+        if (Pasted(text, Screen.BracketedPaste) is { Length: > 0 } pasted)
+        {
+            Write(pasted);
+        }
+    }
+
+    /// <summary>A line typed as a paste, then Enter: the line goes in as <see cref="Paste"/> takes it, and the Enter after
+    /// it, apart, so it comes after the closing bracket and the shell runs what it was given as text.</summary>
+    public void TypeLine(string line)
+    {
+        Paste(line);
+        Write("\r");
+    }
+
+    /// <summary>Whether the shell is ready for what is typed: true once it turns bracketed paste on (mode 2004, which a
+    /// shell does as it shows its prompt), or once output has come and nothing more for <paramref name="quiet"/>, or at
+    /// <paramref name="limit"/> at the most; false when the session ends or is closed first.</summary>
+    public async Task<bool> ReadyAsync(TimeSpan quiet, TimeSpan limit, CancellationToken cancel = default)
+    {
+        long begun = Stopwatch.GetTimestamp();
+        long heard = 0;
+        void Heard(object? sender, EventArgs e) => Interlocked.Exchange(ref heard, Stopwatch.GetTimestamp());
+        Output += Heard;
+        try
+        {
+            TimeSpan step = TimeSpan.FromTicks(Math.Clamp(quiet.Ticks / 4, TimeSpan.FromMilliseconds(5).Ticks, TimeSpan.FromMilliseconds(25).Ticks));
+            while (true)
+            {
+                if (finished || closed)
+                {
+                    return false;
+                }
+                if (Screen.BracketedPaste || Stopwatch.GetElapsedTime(begun) >= limit)
+                {
+                    return true;
+                }
+                long last = Interlocked.Read(ref heard);
+                if (last != 0 && Stopwatch.GetElapsedTime(last) >= quiet)
+                {
+                    return true;
+                }
+                await Task.Delay(step, cancel);
+            }
+        }
+        finally
+        {
+            Output -= Heard;
+        }
+    }
+
+    /// <summary>What a paste writes for a text: line breaks as Enter sends them, every other control character left out,
+    /// and the whole in the bracket when <paramref name="bracketed"/>; empty where nothing is left.</summary>
+    public static string Pasted(string text, bool bracketed)
+    {
         StringBuilder kept = new(text.Length);
         for (int i = 0; i < text.Length; i++)
         {
@@ -208,9 +265,9 @@ public sealed partial class TerminalSession : IAsyncDisposable
         }
         if (kept.Length == 0)
         {
-            return;
+            return string.Empty;
         }
-        Write(Screen.BracketedPaste ? $"\x1b[200~{kept}\x1b[201~" : kept.ToString());
+        return bracketed ? $"\x1b[200~{kept}\x1b[201~" : kept.ToString();
     }
 
     public void Resize(int columns, int rows)
@@ -317,6 +374,7 @@ public sealed partial class TerminalSession : IAsyncDisposable
         {
             TakeAll();
             IsRunning = false;
+            finished = true;
             Exited?.Invoke(this, exitCode);
         }
     }

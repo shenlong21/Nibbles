@@ -34,6 +34,9 @@ public sealed record Language(string Id, string Name, IReadOnlyList<string> Exte
     /// <summary>The shell a file of it runs in (Run Script, the gutter's run mark), if it runs.</summary>
     public ShellType? Runs { get; init; }
 
+    /// <summary>Whether a file of it, on a server, is a script that can be run there as <c>./name</c>.</summary>
+    public bool RunsOnServer { get; init; }
+
     /// <summary>JSON: checked as it is typed, folded by its braces, laid out by Format JSON.</summary>
     public bool Json { get; init; }
 
@@ -55,7 +58,7 @@ public static class Languages
     [
         new("powershell", "PowerShell", [".ps1"], "PowerShell", "blue") { Server = "powershell", Runs = ShellType.PowerShell, LineComment = "#", BlockComment = ("<#", "#>"), DocComment = PowerShellDocs },
         new("powershell-module", "PowerShell Module", [".psm1", ".psd1"], "PowerShell", "blue") { Server = "powershell", ProtocolId = "powershell", LineComment = "#", BlockComment = ("<#", "#>"), DocComment = PowerShellDocs },
-        new("bash", "Shell Script", [".sh", ".bash"], "Terminal", "green") { Server = "bash", ProtocolId = "shellscript", Runs = ShellType.GitBash, LineComment = "#" },
+        new("bash", "Shell Script", [".sh", ".bash"], "Terminal", "green") { Server = "bash", ProtocolId = "shellscript", Runs = ShellType.GitBash, RunsOnServer = true, LineComment = "#" },
         new("zsh", "Zsh", [".zsh"], "Terminal", "green") { Server = "bash", ProtocolId = "shellscript", LineComment = "#" },
         new("batch", "Batch", [".cmd", ".bat"], "Terminal", "green") { LineComment = "REM" },
         new("markdown", "Markdown", [".md", ".markdown"], "Markdown", "blue") { Markdown = true, BlockComment = ("<!--", "-->") },

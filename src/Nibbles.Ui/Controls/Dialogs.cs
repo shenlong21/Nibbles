@@ -9,20 +9,42 @@ namespace Nibbles.Ui;
 
 public static class Dialogs
 {
-    /// <summary>Asks for a line of text; null when cancelled.</summary>
-    public static Task<string?> AskAsync(Window owner, string title, string value)
+    /// <summary>Asks for a line of text; null when cancelled. <paramref name="check"/> reads the text as it is typed and
+    /// answers why it will not do (shown under the box, Enter doing nothing meanwhile) or null when it will.
+    /// <paramref name="wholeSelected"/> selects all of it at first, not a name without its extension.</summary>
+    public static Task<string?> AskAsync(Window owner, string title, string value, Func<string, string?>? check = null, bool wholeSelected = false)
     {
         TextBox box = new() { Text = value };
+        TextBlock note = FormRows.Note();
+        note.IsVisible = false;
         DialogWindow dialog = Make(title);
-        Button ok = Buttons.Default(run: () => dialog.Close(box.Text?.Trim()));
-        dialog.Content = Layout(dialog, box, ok);
+        void Show()
+        {
+            string? why = check?.Invoke(box.Text?.Trim() ?? string.Empty);
+            note.Text = why;
+            note.IsVisible = why is not null;
+        }
+        Button ok = Buttons.Default(run: () =>
+        {
+            Show();
+            if (!note.IsVisible)
+            {
+                dialog.Close(box.Text?.Trim());
+            }
+        });
+        if (check is not null)
+        {
+            box.TextChanged += (_, _) => Show();
+        }
+        dialog.Content = Layout(dialog, new StackPanel { Spacing = Gaps.Normal, Children = { box, note } }, ok);
         dialog.Opened += (_, _) =>
         {
             box.Focus();
-            // The name is selected without its extension.
-            box.SelectionStart = 0;
+            // A name is selected without its extension.
             int dot = value.LastIndexOf('.');
-            box.SelectionEnd = dot > 0 ? dot : value.Length;
+            int end = !wholeSelected && dot > 0 ? dot : value.Length;
+            box.SelectionStart = 0;
+            box.SelectionEnd = end;
         };
         return dialog.ShowDialog<string?>(owner);
     }
@@ -119,7 +141,11 @@ public static class Dialogs
     }
 
     /// <summary>The box a question is given so that it need not be asked again.</summary>
-    public static CheckBox NeverAgain() => new() { Content = "Don't ask again" };
+    public static CheckBox NeverAgain(string? words = null) => new() { Content = words ?? "Don't ask again" };
+
+    /// <summary>The box of a question asked once for each of several things (a clash, a file at a time): ticked, the answer
+    /// is taken for the rest. Unticked at first.</summary>
+    public static CheckBox ForTheRest() => new() { Content = "Do this for the rest" };
 
     /// <summary>Asks whether to go on. <paramref name="affected"/> names what it would act on, listed under the question;
     /// <paramref name="never"/> is a box to tick so as not to be asked again, which the caller reads and keeps.</summary>

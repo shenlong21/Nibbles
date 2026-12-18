@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Avalonia.Platform.Storage;
+using Nibbles.App.Explorer;
 using Nibbles.App.ServerFiles;
 using Nibbles.Core.Remote;
 using Nibbles.Editor;
@@ -36,6 +38,37 @@ internal sealed partial class MainWindow : IServerFilesHost
 
     void IServerFilesHost.CopyText(string text) => CopyText(text);
 
+    Task<string?> IServerFilesHost.AskNameAsync(string title, string current) => ((IExplorerHost)this).AskNameAsync(title, current);
+
+    async Task<bool> IServerFilesHost.ConfirmDeleteAsync(string question, IReadOnlyList<string> affected) =>
+        DeleteAnswer is { } answer ? await answer(question) : await Dialogs.ConfirmAsync(this, ServerFilesWords.DeleteTitle, question, ServerFilesWords.DeleteItem, affected);
+
+    async Task<IReadOnlyList<string>> IServerFilesHost.PickFilesAsync(string title)
+    {
+        IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = title, AllowMultiple = true });
+        return [.. picked.Select(file => file.TryGetLocalPath()).OfType<string>()];
+    }
+
+    async Task<string?> IServerFilesHost.PickFolderAsync(string title)
+    {
+        IReadOnlyList<IStorageFolder> picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = title });
+        return picked.Select(folder => folder.TryGetLocalPath()).OfType<string>().FirstOrDefault();
+    }
+
+    Task IServerFilesHost.TellAsync(string title, string message) => Dialogs.TellAsync(this, title, message);
+
+    void IServerFilesHost.ShowJob(JobStatus? job)
+    {
+        jobStatus.Working = job is not null;
+        jobStatus.Text = job?.Text;
+        if (job is not null)
+        {
+            jobStatus.Tip = job.Tip;
+        }
+    }
+
+    void IServerFilesHost.Close(EditorTab tab) => tabBar.Close(tab);
+
     void IServerFilesHost.Connect(Connection connection) => connections.Connect(connection);
 
     void IServerFilesHost.Say(string text) => StatusBar.Said = text;
@@ -47,13 +80,15 @@ internal sealed partial class MainWindow : IServerFilesHost
     }
 
     /// <summary>A remote file's editor is hooked to the window by what an editor needs of it (its menu, its caret, its zoom) and
-    /// nothing a file on this disk has: no tidying on save, no running, no history, no places, no language server.</summary>
+    /// nothing a file on this disk has: no tidying on save, no history, no places, no language server. It runs only on the server,
+    /// in its terminal (<c>ServerScripts/</c>), never on this computer.</summary>
     void IServerFilesHost.Configure(EditorTab tab)
     {
         CodeEditors.Apply(tab.Editor, Look());
         tab.Editor.ZoomRequested += (_, points) => Zoom(points);
         OfferEditorMenu(tab.Editor);
         modes.Configure(tab);
+        tab.RunRequested += selection => RunTab(tab, selection);
         tab.Editor.SelectionChanged += (_, _) => ShowCaret();
         tab.PropertyChanged += (_, _) => ShowProblem();
         tab.ProblemChanged += (_, _) => ShowCaret();

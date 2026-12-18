@@ -21,8 +21,10 @@ internal sealed class ConnectionDialog : DialogWindow
     private readonly TextBox keyFile = new() { IsReadOnly = true, PlaceholderText = "No file chosen" };
     private readonly TextBox secret = new() { PasswordChar = '●' };
     private readonly CheckBox forget = new() { Content = "Remove the saved passphrase" };
+    private readonly CheckBox ask = new() { Content = ConnectionsWords.AskBeforeRunning, IsChecked = true };
     private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false };
     private readonly TextBlock kept = FormRows.Note();
+
     private readonly Connection? before;
 
     /// <param name="connection">The one to change, or null for a new one.</param>
@@ -39,6 +41,7 @@ internal sealed class ConnectionDialog : DialogWindow
             user.Text = connection.User;
             method.SelectedIndex = connection.UsesKey ? 1 : 0;
             keyFile.Text = connection.KeyFile;
+            ask.IsChecked = !connection.RunsUnasked;
         }
 
         Button browse = Buttons.Of("Browse…");
@@ -85,7 +88,7 @@ internal sealed class ConnectionDialog : DialogWindow
                 FormRows.Row("Port", port),
                 FormRows.Row("Username", user),
                 FormRows.Row("Log in with", method),
-                key, password, removal, problem),
+                key, password, removal, FormRows.Row(null, ask), problem),
             Buttons.Default("Save", Accept),
             Buttons.Of("Cancel", Close));
         Opened += (_, _) => name.Focus();
@@ -114,6 +117,6 @@ internal sealed class ConnectionDialog : DialogWindow
         string? keep = before is { HasSavedSecret: true } && before.UsesKey == byKey && forget.IsChecked != true && typed.Length == 0
             ? before.Secret
             : null;
-        Close(new ConnectionEdit(connection with { Secret = keep }, typed.Length > 0 ? typed : null));
+        Close(new ConnectionEdit(connection with { Secret = keep, RunsUnasked = ask.IsChecked != true }, typed.Length > 0 ? typed : null));
     }
 }

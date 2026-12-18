@@ -61,6 +61,9 @@ public static class Sizes
     /// <summary>The row a filter field stands in, under a tool window's header.</summary>
     public const double FilterRow = 32;
 
+    /// <summary>How far the pointer moves, pressed on a row or a tab, before it is dragging and no longer clicking.</summary>
+    public const double DragStart = 6;
+
     /// <summary>The status bar.</summary>
     public const double StatusBar = 26;
 
