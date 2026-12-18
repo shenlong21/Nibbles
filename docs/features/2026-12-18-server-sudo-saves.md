@@ -1,6 +1,6 @@
 # Server Explorer: saving files that need sudo
 
-status: refining
+status: approved
 branch: feature/server-sudo-saves
 
 ## Asks
@@ -13,10 +13,11 @@ The owner's words, as said, dated. Only ever added to.
   `2026-12-18-server-one-login.md`).
 - A3 (2026-12-19) "we can skip the server one login, what all time will it take to complete sudo saves?" (item 3 dropped,
   so the sudo command keeps its own login, Q5; Q6 is answered by it.)
+- A4 (2026-12-19) "Approve as recommended" (the Requirement, and Q1 to Q5 as recommended).
 
 ## Requirement
 
-Approved by the owner: not yet
+Approved by the owner: 2026-12-19 ("Approve as recommended", A4)
 
 How others do it: Passenger has no remote files. VS Code's Remote - SSH refuses the save ("Insufficient permissions",
 offering Retry as Sudo only on a local file). WinSCP has no sudo of its own: its documented way is to start the SFTP
@@ -51,21 +52,22 @@ SSH.NET that is a second login to the server (Q5), until item 3 (one login per s
 ## Questions
 
 - Q1 When sudo is offered — recommendation: only after a save is refused for permission (R1), not on every file in
-  `/etc` up front, and not as a setting. — answer:
+  `/etc` up front, and not as a setting. — answer: as recommended (owner, 2026-12-19)
 - Q2 The sudo password — recommendation: first try sudo without a password (`sudo -n`), so NOPASSWD logins are never
   asked. Otherwise ask once per server while the window is open, kept in memory only. It is never filled in from the
   connection's saved login password, even where the two are the same: a password goes only where the user typed it.
-  — answer:
+  — answer: as recommended (owner, 2026-12-19)
 - Q3 How the file is put in place — recommendation: the text is written by SFTP to a private copy in the user's home
   (`~/.nibbles-<random>.tmp`, mode 600). Then sudo copies it beside the target, gives the copy the target's owner, group
   and mode, and swaps it over the target in one step (`mv`). That is the same swap a normal save makes, done as root. A
-  link is written through in place, as now. — answer:
+  link is written through in place, as now. — answer: as recommended (owner, 2026-12-19)
 - Q4 Files this login cannot read at all (`/etc/shadow`, `/etc/sudoers`) — recommendation: later. This item saves files
   that can already be opened; opening a file through sudo is a feature of its own. `/etc/sudoers` stays out for good: a
-  bad save can lock the server out of sudo, and `visudo` is the safe way to change it. — answer:
+  bad save can lock the server out of sudo, and `visudo` is the safe way to change it. — answer: as recommended (owner, 2026-12-19)
 - Q5 The second login — recommendation: on SSH.NET, the sudo command runs on a second login, opened only on the first
   sudo save and held with the page, so it is one extra login a server, not one a save. Item 3 (its own ledger) then
-  moves the page, the terminal and sudo onto one login. — answer:
+  moves the page, the terminal and sudo onto one login. — answer: as recommended (owner, 2026-12-19); item 3 is dropped
+  (A3), so the second login stays.
 - Q6 Order — recommendation: build this first, as `STATUS.md` has it, then item 3. — answer: item 3 is skipped (owner,
   2026-12-19, A3); this is built alone.
 
