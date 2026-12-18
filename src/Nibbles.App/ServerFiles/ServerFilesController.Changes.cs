@@ -150,6 +150,7 @@ internal sealed partial class ServerFilesController
             return;
         }
         Follow(state.Page.Connection, from, to);
+        Moved?.Invoke(state.Page.Connection.Id, from, to);
         host.Say(ServerFilesWords.Renamed(entry.Name, name));
         await RelistAsync(state, where, [name]);
     }
@@ -365,6 +366,10 @@ internal sealed partial class ServerFilesController
                 skipped += report.Skipped;
                 failures.AddRange(report.Failed);
                 await FollowMovedAsync(state, row, folder);
+                if (report.Moved > 0)
+                {
+                    Moved?.Invoke(state.Page.Connection.Id, row.FullPath, RemotePath.Combine(folder, row.Name));
+                }
                 if (report.Stopped)
                 {
                     stopped = true;

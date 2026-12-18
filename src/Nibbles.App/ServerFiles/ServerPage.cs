@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Nibbles.Core.Files;
 using Nibbles.Core.Remote;
 using Nibbles.Core.State;
 
@@ -36,12 +37,14 @@ internal sealed class ServerPage : ITab
         Button newFolder = ToolButtons.Of(IconKeys.NewFolder, ServerFilesWords.NewFolderTip, () => NewRequested?.Invoke(true));
         Button newFile = ToolButtons.Of(IconKeys.NewFile, ServerFilesWords.NewFileTip, () => NewRequested?.Invoke(false));
         Button upload = ToolButtons.Of(IconKeys.Upload, ServerFilesWords.UploadTip, () => UploadRequested?.Invoke(false));
+        Button terminal = ToolButtons.Of(IconKeys.Terminal, ServerFilesWords.TerminalTip(connection.Name), () => TerminalRequested?.Invoke());
         DockPanel.SetDock(refresh, Dock.Right);
         DockPanel.SetDock(upload, Dock.Right);
         DockPanel.SetDock(newFolder, Dock.Right);
         DockPanel.SetDock(newFile, Dock.Right);
+        DockPanel.SetDock(terminal, Dock.Right);
         crumbs.Typing(() => folder, typed => FolderRequested?.Invoke(typed));
-        view.AddBar(new ToolbarRow { Children = { crumbs, refresh, upload, newFolder, newFile } });
+        view.AddBar(new ToolbarRow { Children = { crumbs, refresh, upload, newFolder, newFile, terminal } });
         view.Children.Add(banner);
         // The listing and what stands in its place are one place for a drop: an empty folder takes files too.
         Panel body = new() { Children = { list, note } };
@@ -110,6 +113,23 @@ internal sealed class ServerPage : ITab
     /// <summary>Files or folders of this computer dropped on the page: their paths, and the folder row they were dropped on
     /// (null where it was the page, so the folder shown takes them).</summary>
     public event Action<IReadOnlyList<string>, RemoteEntry?>? DroppedFiles;
+
+    /// <summary>Asked for the server's terminal, in the folder shown (the header's Terminal).</summary>
+    public event Action? TerminalRequested;
+
+    /// <summary>Asked to run a script of this page in the server's terminal; true where it is not executable for this login and
+    /// its run bit is to be added first (Make Executable and Run).</summary>
+    public event Action<RemoteEntry, bool>? RunRequested;
+
+    /// <summary>Asked to set the arguments a script runs with.</summary>
+    public event Action<RemoteEntry>? ArgumentsRequested;
+
+    /// <summary>Asked to add the run bits (true) or take them away (false) of the files given: the files that would change.</summary>
+    public event Action<IReadOnlyList<RemoteEntry>, bool>? ModeRequested;
+
+    /// <summary>The numbers this page's login runs as, from the server's <c>passwd</c> and <c>group</c> (null where they do not
+    /// list it): what Run is offered by. The controller sets it with each listing.</summary>
+    public LoginIds? Login { get; set; }
 
     /// <summary>What says why Paste is not offered, or null where it is: the controller knows what was cut.</summary>
     public Func<string?> PasteWhy { get; set; } = static () => ServerFilesWords.NothingCut;
@@ -285,9 +305,10 @@ internal sealed class ServerPage : ITab
         IReadOnlyList<RemoteEntry> rows = Chosen;
         string? pasteWhy = PasteWhy();
         menu.Items.Clear();
-        foreach (Control item in new Control[]
+        List<Control> top = [ListMenus.Item(ServerFilesWords.Open, OpenChosen, enabled: rows.Count == 1, why: rows.Count == 0 ? ServerFilesWords.NothingChosen : ServerFilesWords.OneRowOnly)];
+        top.AddRange(RunItems(rows));
+        foreach (Control item in top.Concat(new Control[]
         {
-            ListMenus.Item(ServerFilesWords.Open, OpenChosen, enabled: rows.Count == 1, why: rows.Count == 0 ? ServerFilesWords.NothingChosen : ServerFilesWords.OneRowOnly),
             new Separator(),
             ListMenus.Item(ServerFilesWords.NewFile, () => NewRequested?.Invoke(false)),
             ListMenus.Item(ServerFilesWords.NewFolder, () => NewRequested?.Invoke(true)),
@@ -301,12 +322,64 @@ internal sealed class ServerPage : ITab
             ListMenus.Item(ServerFilesWords.CopyPath, () => CopyPathRequested?.Invoke(rows, false)),
             ListMenus.Item(ServerFilesWords.CopyAsScp, () => CopyPathRequested?.Invoke(rows, true)),
             new Separator(),
+        }).Concat(ModeItems(rows)).Concat(new Control[]
+        {
             ListMenus.Item(ServerFilesWords.RenameItem, RenameChosen, ListKeys.EditKeys, rows.Count == 1, rows.Count == 0 ? ServerFilesWords.NothingChosen : ServerFilesWords.OneRowOnly),
             ListMenus.Item(ServerFilesWords.DeleteItem, DeleteChosen, ListKeys.RemoveKeys, rows.Count > 0, ServerFilesWords.NothingChosen),
-        })
+        }))
         {
             menu.Items.Add(item);
         }
+    }
+
+    /// <summary>Whether a row is a shell script this page may offer to run: a regular file that <see cref="Languages"/> says
+    /// runs on a server.</summary>
+    private static bool IsScript(RemoteEntry entry) => entry.Kind == RemoteKind.File && Languages.Of(entry.Name)?.RunsOnServer == true;
+
+    /// <summary>Run (where this login may run the script) or Make Executable and Run (where it may not), and Set Arguments…,
+    /// for a shell script among the rows chosen; greyed where several rows are chosen, and on a link, which is neither run nor
+    /// given a mode.</summary>
+    private IEnumerable<Control> RunItems(IReadOnlyList<RemoteEntry> rows)
+    {
+        RemoteEntry? script = rows.FirstOrDefault(IsScript);
+        RemoteEntry? link = script is null ? rows.FirstOrDefault(row => row.Kind == RemoteKind.Link && Languages.Of(row.Name)?.RunsOnServer == true) : null;
+        if (script is null && link is null)
+        {
+            yield break;
+        }
+        bool one = rows.Count == 1;
+        string? why = link is not null ? ServerFilesWords.LinkNotRun : ServerFilesWords.OneRowOnly;
+        bool enabled = one && link is null;
+        bool may = script is not null && RemoteRun.MayRun(script, Login);
+        RemoteEntry target = script ?? link!;
+        yield return may || script is null
+            ? ListMenus.Item(ServerFilesWords.Run, () => RunRequested?.Invoke(target, false), enabled: enabled, why: why)
+            : ListMenus.Item(ServerFilesWords.MakeExecutableAndRun, () => RunRequested?.Invoke(target, true), enabled: enabled, why: why);
+        yield return ListMenus.Item(ServerFilesWords.SetArguments, () => ArgumentsRequested?.Invoke(target), enabled: enabled, why: why);
+    }
+
+    /// <summary>Make Executable where a chosen file lacks a run bit it could take, Remove Executable where one has a run bit
+    /// (both for a mix, each acting on the files it changes); where neither applies, Make Executable greyed with the reason.
+    /// Folders and links are left alone.</summary>
+    private IEnumerable<Control> ModeItems(IReadOnlyList<RemoteEntry> rows)
+    {
+        RemoteEntry[] files = [.. rows.Where(row => row.Kind == RemoteKind.File)];
+        RemoteEntry[] adds = [.. files.Where(file => RemoteRun.WithRun(file.Mode) != file.Mode)];
+        RemoteEntry[] removes = [.. files.Where(file => RemoteRun.IsExecutable(file.Mode))];
+        if (adds.Length > 0)
+        {
+            yield return ListMenus.Item(ServerFilesWords.MakeExecutable, () => ModeRequested?.Invoke(adds, true));
+        }
+        if (removes.Length > 0)
+        {
+            yield return ListMenus.Item(ServerFilesWords.RemoveExecutable, () => ModeRequested?.Invoke(removes, false));
+        }
+        if (adds.Length == 0 && removes.Length == 0)
+        {
+            yield return ListMenus.Item(ServerFilesWords.MakeExecutable, () => { }, enabled: false,
+                why: rows.Count == 0 ? ServerFilesWords.NothingChosen : files.Length == 0 ? ServerFilesWords.OnlyFilesHaveModes : ServerFilesWords.NoOneMayRead);
+        }
+        yield return new Separator();
     }
 
     /// <summary>What a drag would do over a place: files of this computer (the Explorer's rows, or the system's file manager's)

@@ -95,6 +95,7 @@ internal sealed partial class ServerFilesController(IServerFilesHost host)
         page.OpenRequested += entry => OpenEntry(state, entry);
         WireChanges(state);
         WireTransfers(state);
+        WireModes(state);
         host.Show(page);
         host.ShowStatus();
         Observe(StartAsync(state));
@@ -209,6 +210,7 @@ internal sealed partial class ServerFilesController(IServerFilesHost host)
                 return;
             }
             IReadOnlyList<RemoteEntry> sorted = RemoteListing.Sorted(entries);
+            page.Login = names.Login(session.Connection.User);
             page.ShowFolder(path, sorted, RemoteListing.Lines(sorted, names, DateTimeOffset.Now), keep);
             ShowBackup(state);
         }
@@ -405,7 +407,8 @@ internal sealed partial class ServerFilesController(IServerFilesHost host)
         };
     }
 
-    private Connection? ConnectionOf(ITab? tab) => tab switch
+    /// <summary>The connection a page or a remote file belongs to; null for any other tab.</summary>
+    internal Connection? ConnectionOf(ITab? tab) => tab switch
     {
         ServerPage page => page.Connection,
         EditorTab editor when files.TryGetValue(editor, out FileState? file) => file.Connection,

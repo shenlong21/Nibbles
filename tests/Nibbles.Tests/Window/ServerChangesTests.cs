@@ -784,7 +784,7 @@ public sealed class ServerChangesTests
                 Assert.Equal(
                     [ServerFilesWords.Open, ServerFilesWords.NewFile, ServerFilesWords.NewFolder, ServerFilesWords.UploadFiles, ServerFilesWords.UploadFolder,
                         ServerFilesWords.DownloadItem, ServerFilesWords.Cut, ServerFilesWords.Paste,
-                        ServerFilesWords.CopyPath, ServerFilesWords.CopyAsScp, ServerFilesWords.RenameItem, ServerFilesWords.DeleteItem],
+                        ServerFilesWords.CopyPath, ServerFilesWords.CopyAsScp, ServerFilesWords.MakeExecutable, ServerFilesWords.RenameItem, ServerFilesWords.DeleteItem],
                     menu.Items.OfType<MenuItem>().Select(item => AutomationProperties.GetName(item)).OfType<string>().ToArray());
             }
             finally

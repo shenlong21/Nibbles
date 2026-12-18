@@ -53,7 +53,7 @@ server) moves the terminal and the page onto one session.
 - [ ] R3 (A1, A4) While it runs it can be answered (a prompt) and stopped (Ctrl+C), and when it ends its exit code is
   shown; the terminal stays logged in at the shell's prompt afterwards (A4). Arguments are expanded by the server's shell
   (O2).
-- [ ] R4 (A1, A2) Make Executable in the right-click menu adds the run bit for each of owner, group and others that may
+- [x] R4 — evidence: ServerModesTests.Make_Executable_adds_x_where_readable_for_one_and_many_and_the_column_shows_it, Remove_Executable_takes_all_three, A_mix_offers_both_and_each_changes_only_its_own, A_refusal_says_the_servers_words_and_the_rest_go_on, MakeExecutableAsync_sets_the_bit_reads_it_back_and_a_refusal_says_the_servers_words (A1, A2) Make Executable in the right-click menu adds the run bit for each of owner, group and others that may
   read the file, as `chmod +x` does (Q3), for one row or many; the permissions column shows it at once. An executable file
   offers Remove Executable instead, which takes all three away. A refusal says the server's words.
 - [ ] R5 (A1, A2) An open remote shell script runs with F5 (Run Script) and the editor's Run, as a local one does: saved
