@@ -17,6 +17,7 @@ The owner's words, as said, dated. Only ever added to.
 - A3 (2026-12-17) On the Design's O1 to O5, each as recommended: O1 "The Explorer's dialog", O2 "Fail and say why", O3
   "Up to 10 MB", O4 and O5 both chosen ("Upload Folder… menu item", "Links: follow files, skip folders"). R1's words
   amended to match O1.
+- A4 (2026-12-18) On the review's F6 (where Paste puts files on the server page): "Like the Explorer": into the chosen folder row when one is chosen, else the folder shown.
 
 ## Requirement
 
@@ -623,7 +624,7 @@ in `SafeSave`, `RemoteTree`, `RemoteSide` and the link), `TransferRulesTests` (n
 - F10 (low): Delete does not check `BeingSaved`, as Rename and Move do. Rename checks `BeingSaved` before it queues its
   step, so a save begun between the check and the step writes to the old path. Both are narrow, and neither has a test.
 
-**Fixes** (wip/sec-fix; F6 is the owner's, F9 was not asked)
+**Fixes** (wip/sec-fix; F9 was not asked)
 - F1, `b7d386e` and `f091182`: `Transfer.PlanAsync` catches a folder it cannot list and notes it as failed in the side's own
   words; the rest is planned and copied. `TransferTests.A_server_folder_that_cannot_be_read_while_planning_fails_by_itself_and_the_rest_comes_down`,
   `TransferTests.A_local_folder_that_cannot_be_read_while_planning_fails_by_itself_and_the_rest_goes_up`,
@@ -641,6 +642,8 @@ in `SafeSave`, `RemoteTree`, `RemoteSide` and the link), `TransferRulesTests` (n
 - F5, `12662fc`: a count and a delete are an `Activity` shown by the status item (ring, words, click to stop; also Stop Server
   Transfer). `ServerTransferTests.Counting_a_folder_shows_the_status_item_and_a_click_stops_it_deleting_nothing`,
   `ServerTransferTests.Stopping_a_delete_says_how_much_was_deleted_and_the_page_lists_again`.
+- F6 (A4), the commit after these: Paste goes into the chosen folder row, else the folder shown, as the Explorer's.
+  `ServerChangesTests.Paste_goes_into_the_chosen_folder_row_else_the_folder_shown`.
 - F7, `6d682e6`: `EditorTab.OnStructureNameChanged` is a named method. `RemoteTabTests.Renaming_a_remote_tab_changes_title_tip_and_colours`
   now reads the sticky lines' `Language` before and after.
 - F8, `e183c63`: `ServerChangesTests` waits with `Headless.Until` on what it checks; `Settle` stays only before a check that

@@ -333,7 +333,9 @@ internal sealed partial class ServerFilesController
             return;
         }
         cut = null;
-        await MoveAsync(state, taken.Entries, state.Page.Folder);
+        // As the Explorer's Paste: into the folder row chosen, else the folder shown (a file's row means its folder).
+        string into = state.Page.Chosen.FirstOrDefault() is { OpensAsFolder: true } row ? row.FullPath : state.Page.Folder;
+        await MoveAsync(state, taken.Entries, into);
     }
 
     /// <summary>Moves the rows into a folder of the same server, each by rename (which never replaces); a name taken asks

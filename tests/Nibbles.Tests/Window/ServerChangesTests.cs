@@ -613,6 +613,32 @@ public sealed class ServerChangesTests
     });
 
     [Fact]
+    public Task Paste_goes_into_the_chosen_folder_row_else_the_folder_shown() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open();
+        ServerPage page = await set.Explore();
+
+        // A folder row chosen: into it, though the page stays where it is.
+        await set.Pick(page, "todo.md");
+        await set.Rig.Press(PhysicalKey.X, RawInputModifiers.Control);
+        await set.Pick(page, "archive");
+        await set.Rig.Press(PhysicalKey.V, RawInputModifiers.Control);
+        await Headless.Until(() => set.Server.Exists("/home/user/archive/todo.md"), "the move into the chosen folder");
+        Assert.Equal("/home/user", page.Folder);
+
+        // A file row chosen means the folder shown, as the Explorer's does.
+        await set.Pick(page, "notes.txt");
+        await set.Rig.Press(PhysicalKey.X, RawInputModifiers.Control);
+        await set.Pick(page, "archive");
+        await set.Rig.Press(PhysicalKey.Enter);
+        await Headless.Until(() => page.Folder == "/home/user/archive" && Names(page).Contains("todo.md"), "the folder");
+        await set.Pick(page, "todo.md");
+        await set.Rig.Press(PhysicalKey.V, RawInputModifiers.Control);
+        await Headless.Until(() => set.Server.Exists("/home/user/archive/notes.txt"), "the move into the folder shown");
+        Assert.False(set.Server.Exists("/home/user/notes.txt"));
+    });
+
+    [Fact]
     public Task A_move_clash_asks() => Headless.Run(async () =>
     {
         using Setup set = Setup.Open(server =>

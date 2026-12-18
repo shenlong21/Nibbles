@@ -244,7 +244,7 @@ internal sealed class ServerPage : ITab
     }
 
     /// <summary>The rows chosen, in the order they are listed.</summary>
-    private IReadOnlyList<RemoteEntry> Chosen => [.. list.Items.OfType<ListBoxItem>().Where(item => item.IsSelected).Select(item => item.Tag).OfType<RemoteEntry>()];
+    internal IReadOnlyList<RemoteEntry> Chosen => [.. list.Items.OfType<ListBoxItem>().Where(item => item.IsSelected).Select(item => item.Tag).OfType<RemoteEntry>()];
 
     private void OpenChosen()
     {
