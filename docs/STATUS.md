@@ -58,6 +58,13 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
        file written beside and swapped in whole; a clash asks Replace, Skip or Cancel; progress, Stop and a summary in
        the status bar, on the page's one login. Checked by the owner by hand. Later: Permissions… (chmod); a drag out
        to the system's file manager.
+    - ~~Running scripts on the server~~ (asked 2026-12-18, before item 2): done 2026-12-18
+      ([ledger](features/2026-12-18-server-scripts.md)). The page's header has Terminal, one terminal a server that is
+      never logged out; a shell script's menu has Run (typed into that terminal as `cd` and `./name`, its exit code shown,
+      Ctrl+C stopping only the script) or, where this login may not run it, Make Executable and Run; Make and Remove
+      Executable for one row or many; F5 on an open remote script saves it and runs it there; arguments are set from the
+      path bar and shown over the editor with Clear; every run asks first, "Don't ask again" kept per server. Checked by
+      the owner by hand.
     2. Saving files that need sudo (most of `/etc`): write a copy we own, then swap it in through `sudo`, the password
        asked once. A command run on the server, not only SFTP, so it needs its own care.
     3. The terminal on the same login (Q3): a Connections terminal and the page share one SSH session, so a server is
@@ -139,6 +146,7 @@ The owner's order (2026-12-10): the release, then the differences from Passenger
 
 ## Done (with a ledger)
 
+- 2026-12-18 [Server Explorer: running scripts on the server](features/2026-12-18-server-scripts.md)
 - 2026-12-18 [Server Explorer: changing files on the server](features/2026-12-17-server-explorer-changes.md)
 - 2026-12-16 [Recent Files and Paste from History](features/2026-12-16-recent-files-paste-history.md)
 - 2026-12-16 [Bookmarks](features/2026-12-15-bookmarks.md)

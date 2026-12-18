@@ -1,6 +1,6 @@
 # Server Explorer: running scripts on the server, and making them executable
 
-status: building
+status: done
 branch: feature/server-scripts
 
 ## Asks
@@ -71,7 +71,7 @@ server) moves the terminal and the page onto one session.
   Executable and Run) passes them, split as the shell would. The page's menu has Set Arguments… for the same. (Q5)
 - [x] R8 — evidence: ServerScriptsTests.Double_click_and_Enter_on_a_script_open_it_and_type_nothing, RemoteRunRulesTests (the six rules, no sudo among them) (A1) Nothing runs without the user asking: no run on a double-click, which still opens the file. A script is
   never run with `sudo` here (that is the next item's).
-- [ ] R9 (A1) Window tests against the fake server, real-server tests in WSL (a script run with its output and exit code,
+- [x] R9 — evidence: ServerScriptsTests, ServerModesTests, ServerTerminalTests, TerminalTypingTests, RemoteRunTests, RemoteRunRulesTests, MenuRulesTests; RealServerTests in WSL (33/33 at `4efb462`, 27 real-server ones again on the fixes); the pictures `server-script-menu-*`, `server-run-*`, `server-page-terminal-*` looked at; a live run in the terminal checked by the owner by hand against their server (2026-12-18, "it went well") (A1) Window tests against the fake server, real-server tests in WSL (a script run with its output and exit code,
   Make Executable read back as the mode, a second run typed into the same login), a rule test where a fault could come
   again, and pictures of the menu, the header's Terminal and a run in light and Passenger dark, looked at beside the
   reference.
@@ -548,4 +548,36 @@ expected items gained Make Executable). Both are justified.
 
 ## Audit
 
-(commits, what was checked, what was not)
+**Commits** (`feature/server-scripts`, from `feature/server-explorer-changes` at `8b597c1`, which is not yet merged into
+`main`):
+- The ledger, the asks A1 to A6, the answers and the two designs: `48529b5` to `0154b8e`.
+- Wave 1, merged in `479ea75` (A, Core: `6f6b467`), `b1db2d8` (T, the terminal library: `1c950db`), `321deb6` (C, the
+  editor: `df879c5`) and `f9f2e06` (B, Ui: `6d0bb4b`).
+- Wave 2, merged in `d3f818a` (D2, modes and the page: `13f2a00`) and `fbf5f80` (D1, terminals and connections: `f242f8a`).
+- Wave 3, merged in `b5ba296` (E, running: `15eaa1a`).
+- The main session: `51a774e` (the run line's subshell outlives Ctrl+C, found by E in WSL), `e9ab9c7`, `a5a6543`,
+  `4efb462` (the real-server tests for a second run and a prompt), `bf4f55a` (R3).
+- The review `45a0be5`; its fixes `be0216b` to `d977840`, merged in `e92d7c4`; F3 (A7) in `4d05e67` and `7a6edd7`.
+
+**Checked**
+- `dotnet test Nibbles.slnx -c Release --blame-hang`, Windows: on the fixes' tip, 668 unit tests and 793 window and rule
+  tests passed, 35 skipped (the real-server tests and the README pictures); on the final commit `f81fd9f`, 668 unit tests
+  and 794 window and rule tests passed, 35 skipped, none failed, no hang and no crash of the test host.
+- `RealServerTests` against OpenSSH's `sshd` in WSL Ubuntu-24.04: 33/33 at `4efb462` (a run with its output and exit code,
+  a prompt answered, Ctrl+C printing exit code 130 with the shell staying in the script's folder, arguments expanded by
+  the server's shell, Make Executable read back as the mode, a second run typed into the same login); the 27 real-server
+  tests again on the review's fixes.
+- Pictures looked at: the script menu (light, dark), the nudge and the refused arguments (Passenger dark after F2), the
+  arguments notice with the path bar's button, the header's Terminal with its tip under the button.
+- Checked by the owner by hand against their own server (2026-12-18): "it went well".
+
+**Not checked**
+- A server whose login shell is fish or csh: the line is sh's syntax (the Design's risk, shown by the terminal).
+- `ReadyAsync`'s quiet as a guess where the shell asks no bracketed paste (bash 5.0 and older, dash) with a slow banner.
+- macOS, and a Linux desktop's own `ssh` beyond WSL's tests.
+- A two-factor login (it asks once a terminal, not once a run).
+
+**Left, for later**
+- An ended server terminal that was moved to the tab bar is reopened in the panel, the ended tab left beside it.
+- The page's `RunRequested` event still carries a flag its handler no longer reads (F5's fix reads the mode fresh).
+- Runs and the page share one login once the Server Explorer's item 3 lands; until then a run's terminal is a second login.
