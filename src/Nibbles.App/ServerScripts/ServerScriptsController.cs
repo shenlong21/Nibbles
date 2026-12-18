@@ -40,7 +40,7 @@ internal sealed class ServerScriptsController
         files.TerminalRequested += Terminal;
         files.RunRequested += (connection, entry, make) => Observe(RunEntryAsync(connection, entry, make));
         files.ArgumentsRequested += (connection, entry) => Observe(SetArgumentsAsync(connection, entry.FullPath));
-        files.Moved += Followed;
+        files.Moved += (connection, from, to, went) => Observe(FollowedAsync(connection, from, to, went));
     }
 
     /// <summary>A test's hook: answers the question before a run (what it asked, and Run or Cancel with the box) in place of
@@ -214,16 +214,20 @@ internal sealed class ServerScriptsController
     }
 
     /// <summary>The script a file or folder held was renamed or moved on the page: the arguments follow it.</summary>
-    private void Followed(Guid connection, string from, string to)
+    private async Task FollowedAsync(Guid connection, string from, string to, Func<string, Task<bool>> went)
     {
-        List<(Guid Connection, string Path)> moved = [.. arguments.Keys.Where(key => key.Connection == connection && RemotePath.Within(key.Path, from))];
-        foreach ((Guid Connection, string Path) key in moved)
+        List<(Guid Connection, string Path)> candidates = [.. arguments.Keys.Where(key => key.Connection == connection && RemotePath.Within(key.Path, from))];
+        int moved = 0;
+        foreach ((Guid Connection, string Path) key in candidates)
         {
-            string set = arguments[key];
-            arguments.Remove(key);
+            if (!await went(key.Path) || !arguments.Remove(key, out string? set))
+            {
+                continue;
+            }
             arguments[(key.Connection, RemotePath.Rebase(key.Path, from, to))] = set;
+            moved++;
         }
-        if (moved.Count > 0)
+        if (moved > 0)
         {
             host.ShowArgumentsNotice();
         }

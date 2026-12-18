@@ -1,6 +1,9 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Nibbles.App.ServerFiles;
@@ -8,6 +11,7 @@ using Nibbles.App.ServerScripts;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Remote;
 using Nibbles.Core.Scripts;
+using Nibbles.Core.Transfers;
 using Nibbles.Editor;
 using Nibbles.Testing;
 using Nibbles.Ui;
@@ -598,6 +602,78 @@ public sealed class ServerScriptsTests
         await run.Set.Rig.Press(PhysicalKey.F2);
         await Headless.Until(() => run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/tools/job.sh") == "-v", "the folder's arguments to follow");
         Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/bin/job.sh"));
+    });
+
+    [Fact]
+    public Task Arguments_follow_a_script_dragged_onto_a_folder() => Headless.Run(async () =>
+    {
+        using Run run = Open();
+        ServerPage page = await run.Set.Explore();
+        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("-v");
+        await run.Scripts.SetArgumentsAsync(run.Set.Connection, "/home/user/mine.sh");
+        await run.Set.Pick(page, "mine.sh");
+
+        ListBox list = ServerChangesTests.Setup.ListOf(page);
+        ListBoxItem target = list.Items.OfType<ListBoxItem>().First(item => (item.Tag as RemoteEntry)?.Name == "bin");
+        Avalonia.Point at = target.TranslatePoint(new Avalonia.Point(target.Bounds.Width / 2, target.Bounds.Height / 2), run.Set.Rig.Window)!.Value;
+        DataTransfer data = new();
+        data.Add(DataTransferItem.Create(DragAndDrop.Format, new DragItems([], new ServerDrag(run.Set.Connection.Id, [page.Entries.First(entry => entry.Name == "mine.sh")]))));
+        run.Set.Rig.Window.DragDrop(at, RawDragEventType.DragOver, data, DragDropEffects.Move, RawInputModifiers.None);
+        run.Set.Rig.Window.DragDrop(at, RawDragEventType.Drop, data, DragDropEffects.Move, RawInputModifiers.None);
+
+        await Headless.Until(() => run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/bin/mine.sh") == "-v", "the arguments to follow the drag");
+        Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/mine.sh"));
+    });
+
+    [Fact]
+    public Task Arguments_follow_a_script_cut_and_pasted() => Headless.Run(async () =>
+    {
+        using Run run = Open();
+        ServerPage page = await run.Set.Explore();
+        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("-v");
+        await run.Scripts.SetArgumentsAsync(run.Set.Connection, "/home/user/mine.sh");
+
+        await run.Set.Pick(page, "mine.sh");
+        await run.Set.Rig.Press(PhysicalKey.X, RawInputModifiers.Control);
+        await run.Set.Pick(page, "bin");
+        await run.Set.Rig.Press(PhysicalKey.Enter);
+        await Headless.Until(() => page.Folder == "/home/user/bin" && page.Entries.Any(entry => entry.Name == "job.sh"), "the folder");
+        await run.Set.Rig.Press(PhysicalKey.V, RawInputModifiers.Control);
+
+        await Headless.Until(() => run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/bin/mine.sh") == "-v", "the arguments to follow the paste");
+        Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/mine.sh"));
+    });
+
+    [Fact]
+    public Task A_folder_moved_only_in_part_takes_only_the_arguments_of_the_files_that_went() => Headless.Run(async () =>
+    {
+        using Run run = Open(server =>
+        {
+            server.AddFile("/home/user/bin/new.sh", "#!/bin/sh\n", Executable);
+            server.AddFolder("/home/user/other");
+            server.AddFolder("/home/user/other/bin");
+            server.AddFile("/home/user/other/bin/job.sh", "#!/bin/sh\n# there\n", Executable);
+        });
+        ServerPage page = await run.Set.Explore();
+        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("-a");
+        await run.Scripts.SetArgumentsAsync(run.Set.Connection, "/home/user/bin/job.sh");
+        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("-b");
+        await run.Scripts.SetArgumentsAsync(run.Set.Connection, "/home/user/bin/new.sh");
+
+        // job.sh has its name taken in the folder merged into, and is skipped: it stays where it was.
+        run.Set.Work.ClashAnswer = _ => Task.FromResult(new ClashAnswer(ClashChoice.Skip));
+        await run.Set.Pick(page, "bin");
+        await run.Set.Rig.Press(PhysicalKey.X, RawInputModifiers.Control);
+        await run.Set.Pick(page, "other");
+        await run.Set.Rig.Press(PhysicalKey.Enter);
+        await Headless.Until(() => page.Folder == "/home/user/other", "the folder");
+        await run.Set.Rig.Press(PhysicalKey.V, RawInputModifiers.Control);
+
+        await Headless.Until(() => run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/other/bin/new.sh") == "-b", "new.sh's arguments to follow");
+        Assert.True(run.Set.Server.Exists("/home/user/bin/job.sh"));
+        Assert.Equal("-a", run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/bin/job.sh"));
+        Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/other/bin/job.sh"));
+        Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/bin/new.sh"));
     });
 
     // ---- R8: nothing runs unasked ----

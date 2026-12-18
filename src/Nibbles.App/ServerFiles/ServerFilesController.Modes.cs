@@ -21,9 +21,10 @@ internal sealed partial class ServerFilesController
     /// <summary>Set Arguments… was asked on a row of a page: the connection and the row.</summary>
     public event Action<Connection, RemoteEntry>? ArgumentsRequested;
 
-    /// <summary>A file or folder was renamed or moved on a server: the connection's id, where it was and where it is. Whatever
-    /// is kept by path (the arguments of a script) follows it.</summary>
-    public event Action<Guid, string, string>? Moved;
+    /// <summary>A file or folder was renamed or moved on a server: the connection's id, where it was and where it is, and a
+    /// question for a path that was under where it was: whether that one went with it (a folder moved only in part leaves
+    /// some behind). Whatever is kept by path (the arguments of a script) follows what went.</summary>
+    public event Action<Guid, string, string, Func<string, Task<bool>>>? Moved;
 
     private void WireModes(PageState state)
     {
