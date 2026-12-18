@@ -43,6 +43,9 @@ public sealed class StickyLines : Border
         DetachedFromVisualTree += (_, _) => EditorTheme.Changed -= Recolour;
     }
 
+    /// <summary>The language the heading lines are coloured in, from the name of the file (its extension, without the dot).</summary>
+    public string Language => language;
+
     private void Recolour()
     {
         shown = string.Empty;

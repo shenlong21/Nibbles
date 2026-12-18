@@ -2,6 +2,7 @@ using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.VisualTree;
 using Nibbles.App;
 using Nibbles.Core.Text;
 using Nibbles.Editor;
@@ -184,6 +185,7 @@ public sealed class RemoteTabTests
             List<string> raised = [];
             tab.PropertyChanged += (_, e) => raised.Add(e.PropertyName!);
 
+            Assert.Equal("yaml", Assert.Single(window.GetVisualDescendants().OfType<StickyLines>()).Language);
             string before = tab.LanguageName;
             const string NewKey = "sftp://user@host/srv/notes.json";
             tab.RenameRemote("notes.json", NewKey, "notes.json — user@host");
@@ -202,6 +204,9 @@ public sealed class RemoteTabTests
             Assert.Contains(nameof(EditorTab.Title), raised);
             Assert.Contains(nameof(EditorTab.Glyph), raised);
             Assert.Contains(nameof(EditorTab.Tint), raised);
+
+            // The sticky lines follow the new language, and there is still one set of them.
+            Assert.Equal("json", Assert.Single(window.GetVisualDescendants().OfType<StickyLines>()).Language);
 
             // The edits and what is unsaved stay; nothing was written.
             Assert.Equal(typed, tab.Editor.Text);
