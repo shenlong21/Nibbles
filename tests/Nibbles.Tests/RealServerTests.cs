@@ -863,7 +863,8 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
     public Task A_second_run_is_typed_into_the_same_login() => Nibbles.Tests.Window.Headless.Run(async () =>
     {
         string folder = Path.Combine(work, "again");
-        Script(folder, "who.sh", "echo \"parent=$PPID\"\n");
+        // The script's parent is the run's subshell, new each run; the login's shell is the subshell's parent.
+        Script(folder, "who.sh", "echo \"parent=$(ps -o ppid= -p \"$PPID\" | tr -d ' ')\"\n");
         await using TerminalLogin login = await TerminalLogin.OpenAsync(sshd, work);
         int? process = login.Session.ProcessId;
 
