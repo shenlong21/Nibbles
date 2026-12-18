@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.1.5 (2026-12-18)
+
+For Windows and Linux (x64). The same downloads as 0.1.4; an installed 0.1.4 offers this one by itself.
+
+### New since 0.1.4
+
+- **Server Explorer: change files on the server.**
+  - New File, New Folder, Rename (F2) and Delete. Delete asks first, and a folder is counted before it goes.
+  - Move with Cut and Paste, which goes into the folder shown, or by dragging rows onto a folder row.
+  - Copy Path of one row or many, and Copy as `user@host:/path`.
+  - Upload and download by dragging between Nibbles' Explorer, or your file manager, and the page, or from the menu
+    (Upload Files…, Upload Folder…, Download…). Each file is written beside its place and swapped in whole, and uploads
+    are read back.
+  - A file that is already there asks Replace, Skip or Cancel, with "Do this for the rest".
+  - The status bar shows the files and bytes as they go; a click stops the transfer. Closing the window during one asks
+    first and leaves nothing half-written behind.
+- **Server Explorer: run scripts on the server.**
+  - Terminal in the page's header opens one terminal on that server, in the folder shown. It stays logged in, and a
+    second click takes it to the folder the page shows.
+  - A shell script's menu has Run, typed into that terminal (`cd` to its folder, then `./name`), so you can answer its
+    questions and stop it with Ctrl+C. Its exit code shows when it ends.
+  - A script this login may not run offers Make Executable and Run instead. Make Executable and Remove Executable work
+    on one row or many, as `chmod +x` does.
+  - F5 on an open remote script saves it to the server and runs it there.
+  - Arguments are set once, from the button at the right of the path bar, and shown over the editor with Clear. The
+    server's shell expands them.
+  - Every run asks first, naming the server. "Don't ask again for this server" stops that, and the connection's settings
+    turn it back on. A terminal you open from Connections is never typed into.
+
+### Fixed
+
+- A save follows a symbolic link instead of replacing it, keeps the file's permissions (setuid too) off Windows, writes a
+  hard-linked file in place, and refuses a read-only file at once.
+- Local History's copies are readable by you alone.
+- A file with a byte order mark followed by bytes not of its encoding opens as "not text" instead of crashing.
+- A language server message that cannot be read ends that server and goes to the crash log, instead of leaving requests
+  waiting.
+
+### Known to be wrong
+
+- The palette can run the wrong command when Enter follows the letters at once: it picks before it filters.
+- The Server Explorer: after Escape in a typed path, the page has no keyboard focus until a click; file times show in
+  your time zone, not the server's.
+- Running a script assumes the server's login shell reads sh's syntax (bash, sh, zsh): under fish or csh the exit line,
+  or a name with a `'`, may come out wrong.
+
 ## 0.1.4 (2026-12-16)
 
 For Windows and Linux (x64). The same downloads as 0.1.3; an installed 0.1.3 offers this one by itself.
