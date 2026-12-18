@@ -456,7 +456,7 @@ public sealed class ServerModesTests
         using ServerChangesTests.Setup set = Scripts();
         ServerPage page = await set.Explore();
         List<(Guid, string, string)> moved = [];
-        set.Work.Moved += (id, from, to) => moved.Add((id, from, to));
+        set.Work.Moved += (id, from, to, _) => moved.Add((id, from, to));
 
         await set.Pick(page, "mine.sh");
         set.NameAnswer = "yours.sh";

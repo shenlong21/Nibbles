@@ -23,6 +23,11 @@ public static class RemoteRun
     public const string BackslashWhy = "It ends in a backslash.";
     public const string CommentWhy = "A # here starts a comment: quote it ('#') to pass it.";
     public const string BracketWhy = "A ( or ) is not matched: quote it ('(') to pass it.";
+    public const string BacktickWhy = "A backtick is not closed: quote it ('`') to pass it.";
+    public const string HereDocumentWhy = "A << starts a here-document that waits for more lines: quote it ('<<') to pass it.";
+
+    /// <summary>What <see cref="CheckArguments"/> keeps on its stack for an open double quote and an open backtick.</summary>
+    private const char DoubleQuote = '"', Backtick = '`';
 
     /// <summary>Text in single quotes, a <c>'</c> inside as <c>'\''</c>: one word to an sh-reading shell, whatever it holds.</summary>
     public static string Quote(string text) => "'" + text.Replace("'", "'\\''", StringComparison.Ordinal) + "'";
@@ -64,12 +69,14 @@ public static class RemoteRun
     }
 
     /// <summary>Why arguments would leave the shell waiting for more or lose the exit line, or null. Only sh's quoting is
-    /// read, nothing is expanded: <c>;</c>, <c>|</c>, <c>$HOME</c> and <c>*</c> pass as typed. An unmatched bracket is
-    /// refused: the line's subshell (<see cref="Line"/>) would end early or never.</summary>
+    /// read, nothing is expanded: <c>;</c>, <c>|</c>, <c>$HOME</c> and <c>*</c> pass as typed. What nests is followed:
+    /// <c>'..'</c>, <c>$'..'</c> (where <c>\'</c> does not close), <c>".."</c>, <c>$(..)</c> and backticks inside double
+    /// quotes too. An unmatched bracket, an open backtick and a here-document (<c>&lt;&lt;</c>) are refused: the line's
+    /// subshell (<see cref="Line"/>) would end early or never, or the shell would ask for more at its <c>&gt;</c> prompt.</summary>
     public static string? CheckArguments(string arguments)
     {
-        bool single = false, doubled = false, wordStart = true;
-        int depth = 0;
+        Stack<char> open = new();
+        bool single = false, ansi = false, wordStart = true, dollar = false;
         for (int i = 0; i < arguments.Length; i++)
         {
             char c = arguments[i];
@@ -81,47 +88,115 @@ public static class RemoteRun
             {
                 return ControlWhy;
             }
-            if (single)
+            if (single || (ansi && c != '\\'))
             {
-                single = c != '\'';
+                single = single && c != '\'';
+                ansi = ansi && c != '\'';
                 continue;
             }
+            bool dollared = dollar;
+            dollar = false;
             if (c == '\\')
             {
                 if (i + 1 == arguments.Length)
                 {
-                    return doubled ? QuoteWhy : BackslashWhy;
+                    return open.Contains(DoubleQuote) ? QuoteWhy : BackslashWhy;
                 }
                 i++;
+                if (arguments[i] is '\n' or '\r')
+                {
+                    return LineBreakWhy;
+                }
                 wordStart = false;
                 continue;
             }
-            if (doubled)
+            bool inDouble = open.Count > 0 && open.Peek() == DoubleQuote;
+            if (inDouble)
             {
-                doubled = c != '"';
+                if (c == '"')
+                {
+                    open.Pop();
+                }
+                else if (c == '`')
+                {
+                    open.Push(Backtick);
+                }
+                else if (c == '$' && i + 1 < arguments.Length && arguments[i + 1] == '(')
+                {
+                    open.Push('(');
+                    i++;
+                }
                 continue;
             }
             switch (c)
             {
                 case '\'':
-                    single = true;
+                    if (dollared)
+                    {
+                        ansi = true;
+                    }
+                    else
+                    {
+                        single = true;
+                    }
                     wordStart = false;
                     break;
                 case '"':
-                    doubled = true;
+                    open.Push(DoubleQuote);
+                    wordStart = false;
+                    break;
+                case '`':
+                    if (open.Count > 0 && open.Peek() == Backtick)
+                    {
+                        open.Pop();
+                    }
+                    else
+                    {
+                        open.Push(Backtick);
+                    }
+                    wordStart = false;
+                    break;
+                case '$':
+                    dollar = true;
                     wordStart = false;
                     break;
                 case '#' when wordStart:
                     return CommentWhy;
-                case ')' when depth == 0:
-                    return BracketWhy;
+                case '<' when i + 1 < arguments.Length && arguments[i + 1] == '<':
+                    if (i + 2 < arguments.Length && arguments[i + 2] == '<')
+                    {
+                        i += 2;
+                        wordStart = true;
+                        break;
+                    }
+                    return HereDocumentWhy;
+                case '(':
+                    open.Push('(');
+                    wordStart = true;
+                    break;
+                case ')':
+                    if (open.Count == 0 || open.Peek() != '(')
+                    {
+                        return BracketWhy;
+                    }
+                    open.Pop();
+                    wordStart = true;
+                    break;
                 default:
-                    depth += c switch { '(' => 1, ')' => -1, _ => 0 };
-                    wordStart = char.IsWhiteSpace(c) || c is ';' or '&' or '|' or '(' or ')' or '<' or '>';
+                    wordStart = char.IsWhiteSpace(c) || c is ';' or '&' or '|' or '<' or '>';
                     break;
             }
         }
-        return single || doubled ? QuoteWhy : depth != 0 ? BracketWhy : null;
+        if (single || ansi)
+        {
+            return QuoteWhy;
+        }
+        return open.Count == 0 ? null : open.Peek() switch
+        {
+            DoubleQuote => QuoteWhy,
+            Backtick => BacktickWhy,
+            _ => BracketWhy,
+        };
     }
 
     /// <summary>Whether this login may run the file, as the kernel's check does: the first class that matches alone counts

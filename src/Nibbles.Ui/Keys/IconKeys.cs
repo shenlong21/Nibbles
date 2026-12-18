@@ -6,7 +6,7 @@ public static class IconKeys
 {
     public const string Add = "Icon.Add";
     public const string Arguments = "Icon.Arguments";
-    public const string ArrowDown ="Icon.ArrowDown";
+    public const string ArrowDown = "Icon.ArrowDown";
     public const string ArrowUp = "Icon.ArrowUp";
     public const string Back = "Icon.Back";
     public const string Bookmark = "Icon.Bookmark";

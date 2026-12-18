@@ -150,7 +150,7 @@ internal sealed partial class ServerFilesController
             return;
         }
         Follow(state.Page.Connection, from, to);
-        Moved?.Invoke(state.Page.Connection.Id, from, to);
+        Moved?.Invoke(state.Page.Connection.Id, from, to, _ => Task.FromResult(true));
         host.Say(ServerFilesWords.Renamed(entry.Name, name));
         await RelistAsync(state, where, [name]);
     }
@@ -306,6 +306,11 @@ internal sealed partial class ServerFilesController
         }
     }
 
+    /// <summary>Whether what was at <paramref name="path"/>, under <paramref name="from"/>, is now at the same place under
+    /// <paramref name="to"/>: gone from the old one and there at the new.</summary>
+    private static async Task<bool> WentAsync(RemoteSession session, string path, string from, string to) =>
+        !await ExistsAsync(session, path) && await ExistsAsync(session, RemotePath.Rebase(path, from, to));
+
     private static async Task<bool> ExistsAsync(RemoteSession session, string path)
     {
         try
@@ -368,7 +373,8 @@ internal sealed partial class ServerFilesController
                 await FollowMovedAsync(state, row, folder);
                 if (report.Moved > 0)
                 {
-                    Moved?.Invoke(state.Page.Connection.Id, row.FullPath, RemotePath.Combine(folder, row.Name));
+                    string to = RemotePath.Combine(folder, row.Name);
+                    Moved?.Invoke(state.Page.Connection.Id, row.FullPath, to, path => WentAsync(state.Hold.Session, path, row.FullPath, to));
                 }
                 if (report.Stopped)
                 {

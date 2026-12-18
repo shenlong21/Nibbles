@@ -38,9 +38,9 @@ internal sealed class ServerScriptsController
         this.files = files;
         this.connections = connections;
         files.TerminalRequested += Terminal;
-        files.RunRequested += (connection, entry, make) => Observe(RunEntryAsync(connection, entry, make));
+        files.RunRequested += (connection, entry, _) => Observe(RunEntryAsync(connection, entry));
         files.ArgumentsRequested += (connection, entry) => Observe(SetArgumentsAsync(connection, entry.FullPath));
-        files.Moved += Followed;
+        files.Moved += (connection, from, to, went) => Observe(FollowedAsync(connection, from, to, went));
     }
 
     /// <summary>A test's hook: answers the question before a run (what it asked, and Run or Cancel with the box) in place of
@@ -65,9 +65,15 @@ internal sealed class ServerScriptsController
 
     // ---- running ----
 
-    /// <summary>Runs a script a page's row names (its Run, or Make Executable and Run).</summary>
-    public async Task RunEntryAsync(Connection connection, RemoteEntry entry, bool makeExecutable) =>
-        await RunAsync(connection, entry.FullPath, entry, makeExecutable);
+    /// <summary>Runs a script a page's row names (its Run, or Make Executable and Run). Its mode is read fresh, not taken from
+    /// the listing: whether the run bit is added first is decided by what the server has now.</summary>
+    public async Task RunEntryAsync(Connection connection, RemoteEntry entry)
+    {
+        if (await files.StatForRunAsync(connection, entry.FullPath) is { } now)
+        {
+            await RunAsync(connection, entry.FullPath, now);
+        }
+    }
 
     /// <summary>Runs the remote script of an open tab (F5, the editor's Run): saved first, its mode read fresh. Nothing runs
     /// where the file is not saved, is being saved or was deleted, and the status bar says why.</summary>
@@ -81,12 +87,12 @@ internal sealed class ServerScriptsController
         {
             return;
         }
-        await RunAsync(connection, path, now, false);
+        await RunAsync(connection, path, now);
     }
 
     /// <summary>The order every run goes through, after the file was saved (for a tab) and its mode read: the question, the
     /// run bit where it is asked for, then the line typed into the server's terminal.</summary>
-    private async Task RunAsync(Connection listed, string path, RemoteEntry entry, bool makeExecutable)
+    private async Task RunAsync(Connection listed, string path, RemoteEntry entry)
     {
         string name = RemotePath.Name(path);
         string folder = RemotePath.Parent(path);
@@ -98,7 +104,7 @@ internal sealed class ServerScriptsController
         // What was kept (Don't ask again) may be newer than the connection the page holds.
         Connection connection = connections.Current(listed.Id) ?? listed;
         LoginIds? login = await files.LoginOf(connection);
-        bool make = makeExecutable || !RemoteRun.MayRun(entry, login);
+        bool make = !RemoteRun.MayRun(entry, login);
         string typed = ArgumentsOf(connection, path) ?? string.Empty;
         if (RemoteRun.CheckArguments(typed) is { } refused)
         {
@@ -150,7 +156,7 @@ internal sealed class ServerScriptsController
             : ServerScriptsWords.NotExecutable(ask.Name, ask.Connection.User, before, after);
         CheckBox? never = ask.CanTurnOff ? Dialogs.NeverAgain(ServerScriptsWords.DontAskAgain) : null;
         bool go = await Dialogs.ConfirmAsync(host.Owner, ask.CanTurnOff ? ServerScriptsWords.NudgeTitle : ServerScriptsWords.MakeTitle, message,
-            ask.MakesExecutable ? ServerScriptsWords.MakeExecutableAndRun : ServerScriptsWords.Run, never: never);
+            ask.MakesExecutable ? ServerFilesWords.MakeExecutableAndRun : ServerFilesWords.Run, never: never);
         return new RunReply(go, go && never?.IsChecked == true);
     }
 
@@ -214,16 +220,20 @@ internal sealed class ServerScriptsController
     }
 
     /// <summary>The script a file or folder held was renamed or moved on the page: the arguments follow it.</summary>
-    private void Followed(Guid connection, string from, string to)
+    private async Task FollowedAsync(Guid connection, string from, string to, Func<string, Task<bool>> went)
     {
-        List<(Guid Connection, string Path)> moved = [.. arguments.Keys.Where(key => key.Connection == connection && RemotePath.Within(key.Path, from))];
-        foreach ((Guid Connection, string Path) key in moved)
+        List<(Guid Connection, string Path)> candidates = [.. arguments.Keys.Where(key => key.Connection == connection && RemotePath.Within(key.Path, from))];
+        int moved = 0;
+        foreach ((Guid Connection, string Path) key in candidates)
         {
-            string set = arguments[key];
-            arguments.Remove(key);
+            if (!await went(key.Path) || !arguments.Remove(key, out string? set))
+            {
+                continue;
+            }
             arguments[(key.Connection, RemotePath.Rebase(key.Path, from, to))] = set;
+            moved++;
         }
-        if (moved.Count > 0)
+        if (moved > 0)
         {
             host.ShowArgumentsNotice();
         }

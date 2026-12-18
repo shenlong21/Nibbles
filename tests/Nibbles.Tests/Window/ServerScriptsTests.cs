@@ -1,6 +1,9 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Nibbles.App.ServerFiles;
@@ -8,6 +11,7 @@ using Nibbles.App.ServerScripts;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Remote;
 using Nibbles.Core.Scripts;
+using Nibbles.Core.Transfers;
 using Nibbles.Editor;
 using Nibbles.Testing;
 using Nibbles.Ui;
@@ -40,6 +44,7 @@ public sealed class ServerScriptsTests
                     Launches.Add((title, command));
                 }
             };
+            Terminals.LoginReady = _ => Task.FromResult(true);
             Terminals.Typed = (handle, line) => Typed.Add((handle, line));
             Terminals.Alive = handle => !Ended.Contains(handle);
             set.Rig.Window.ConnectionWork.FindSsh = () => SshPath;
@@ -236,7 +241,7 @@ public sealed class ServerScriptsTests
         ServerPage page = await run.Set.Explore();
         RemoteEntry sealedEntry = page.Entries.Single(entry => entry.Name == "sealed.sh");
 
-        await run.Scripts.RunEntryAsync(run.Set.Connection, sealedEntry, true);
+        await run.Scripts.RunEntryAsync(run.Set.Connection, sealedEntry);
 
         Assert.Equal("sealed.sh still cannot be run by user: ---------.", Said(run.Set));
         Assert.Empty(run.Typed);
@@ -288,7 +293,7 @@ public sealed class ServerScriptsTests
         Assert.Contains(LineOf("/home/user", "plain.sh"), words, StringComparison.Ordinal);
         Assert.Contains("Its run bit is added first: rw-r--r-- becomes rwxr-xr-x.", words, StringComparison.Ordinal);
         Assert.Equal(ServerScriptsWords.DontAskAgain, dialog.GetVisualDescendants().OfType<CheckBox>().Single().Content);
-        Button go = Named(dialog, ServerScriptsWords.MakeExecutableAndRun);
+        Button go = Named(dialog, ServerFilesWords.MakeExecutableAndRun);
         Assert.Contains(dialog.GetVisualDescendants().OfType<Button>(), button => Equals(button.Content, "Cancel"));
         Press(go);
 
@@ -346,7 +351,7 @@ public sealed class ServerScriptsTests
 
         Assert.Equal(ServerScriptsWords.MakeTitle, dialog.Title);
         Assert.Empty(dialog.GetVisualDescendants().OfType<CheckBox>());
-        Press(Named(dialog, ServerScriptsWords.MakeExecutableAndRun));
+        Press(Named(dialog, ServerFilesWords.MakeExecutableAndRun));
         await Headless.Until(() => run.Typed.Count == 1, "the line");
     });
 
@@ -600,6 +605,99 @@ public sealed class ServerScriptsTests
         Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/bin/job.sh"));
     });
 
+    [Fact]
+    public Task Arguments_follow_a_script_dragged_onto_a_folder() => Headless.Run(async () =>
+    {
+        using Run run = Open();
+        ServerPage page = await run.Set.Explore();
+        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("-v");
+        await run.Scripts.SetArgumentsAsync(run.Set.Connection, "/home/user/mine.sh");
+        await run.Set.Pick(page, "mine.sh");
+
+        ListBox list = ServerChangesTests.Setup.ListOf(page);
+        ListBoxItem target = list.Items.OfType<ListBoxItem>().First(item => (item.Tag as RemoteEntry)?.Name == "bin");
+        Avalonia.Point at = target.TranslatePoint(new Avalonia.Point(target.Bounds.Width / 2, target.Bounds.Height / 2), run.Set.Rig.Window)!.Value;
+        DataTransfer data = new();
+        data.Add(DataTransferItem.Create(DragAndDrop.Format, new DragItems([], new ServerDrag(run.Set.Connection.Id, [page.Entries.First(entry => entry.Name == "mine.sh")]))));
+        run.Set.Rig.Window.DragDrop(at, RawDragEventType.DragOver, data, DragDropEffects.Move, RawInputModifiers.None);
+        run.Set.Rig.Window.DragDrop(at, RawDragEventType.Drop, data, DragDropEffects.Move, RawInputModifiers.None);
+
+        await Headless.Until(() => run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/bin/mine.sh") == "-v", "the arguments to follow the drag");
+        Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/mine.sh"));
+    });
+
+    [Fact]
+    public Task Arguments_follow_a_script_cut_and_pasted() => Headless.Run(async () =>
+    {
+        using Run run = Open();
+        ServerPage page = await run.Set.Explore();
+        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("-v");
+        await run.Scripts.SetArgumentsAsync(run.Set.Connection, "/home/user/mine.sh");
+
+        await run.Set.Pick(page, "mine.sh");
+        await run.Set.Rig.Press(PhysicalKey.X, RawInputModifiers.Control);
+        await run.Set.Pick(page, "bin");
+        await run.Set.Rig.Press(PhysicalKey.Enter);
+        await Headless.Until(() => page.Folder == "/home/user/bin" && page.Entries.Any(entry => entry.Name == "job.sh"), "the folder");
+        await run.Set.Rig.Press(PhysicalKey.V, RawInputModifiers.Control);
+
+        await Headless.Until(() => run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/bin/mine.sh") == "-v", "the arguments to follow the paste");
+        Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/mine.sh"));
+    });
+
+    [Fact]
+    public Task A_folder_moved_only_in_part_takes_only_the_arguments_of_the_files_that_went() => Headless.Run(async () =>
+    {
+        using Run run = Open(server =>
+        {
+            server.AddFile("/home/user/bin/new.sh", "#!/bin/sh\n", Executable);
+            server.AddFolder("/home/user/other");
+            server.AddFolder("/home/user/other/bin");
+            server.AddFile("/home/user/other/bin/job.sh", "#!/bin/sh\n# there\n", Executable);
+        });
+        ServerPage page = await run.Set.Explore();
+        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("-a");
+        await run.Scripts.SetArgumentsAsync(run.Set.Connection, "/home/user/bin/job.sh");
+        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("-b");
+        await run.Scripts.SetArgumentsAsync(run.Set.Connection, "/home/user/bin/new.sh");
+
+        // job.sh has its name taken in the folder merged into, and is skipped: it stays where it was.
+        run.Set.Work.ClashAnswer = _ => Task.FromResult(new ClashAnswer(ClashChoice.Skip));
+        await run.Set.Pick(page, "bin");
+        await run.Set.Rig.Press(PhysicalKey.X, RawInputModifiers.Control);
+        await run.Set.Pick(page, "other");
+        await run.Set.Rig.Press(PhysicalKey.Enter);
+        await Headless.Until(() => page.Folder == "/home/user/other", "the folder");
+        await run.Set.Rig.Press(PhysicalKey.V, RawInputModifiers.Control);
+
+        await Headless.Until(() => run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/other/bin/new.sh") == "-b", "new.sh's arguments to follow");
+        Assert.True(run.Set.Server.Exists("/home/user/bin/job.sh"));
+        Assert.Equal("-a", run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/bin/job.sh"));
+        Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/other/bin/job.sh"));
+        Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/bin/new.sh"));
+    });
+
+    [Fact]
+    public Task A_run_from_a_row_goes_by_the_mode_the_server_has_now_not_the_listings() => Headless.Run(async () =>
+    {
+        using Run run = Open();
+        ServerPage page = await run.Set.Explore();
+        await Show(run.Set, page);
+
+        // Listed not runnable, made runnable since: Make Executable and Run only runs.
+        run.Set.Server.Chmod("/home/user/plain.sh", Executable);
+        Click(Item(await MenuFor(run.Set, page, "plain.sh"), ServerFilesWords.MakeExecutableAndRun));
+        await Headless.Until(() => run.Typed.Count == 1, "the line");
+        Assert.False(run.Asked[0].MakesExecutable);
+
+        // Listed runnable, made not runnable since: Run makes it executable first, and says so.
+        run.Set.Server.Chmod("/home/user/mine.sh", Plain);
+        Click(Item(await MenuFor(run.Set, page, "mine.sh"), ServerFilesWords.Run));
+        await Headless.Until(() => run.Typed.Count == 2, "the second line");
+        Assert.True(run.Asked[1].MakesExecutable);
+        Assert.Equal(Executable, run.Set.Server.ModeOf("/home/user/mine.sh"));
+    });
+
     // ---- R8: nothing runs unasked ----
 
     [Fact]
@@ -716,11 +814,12 @@ public sealed class ServerScriptsTests
 
         foreach ((Avalonia.Styling.ThemeVariant variant, string name) in Looks)
         {
+            // The theme is set before the dialog shows (as LookTests does): a window set after it is drawn keeps its first look.
+            Avalonia.Application.Current!.RequestedThemeVariant = variant;
             run.Set.Rig.Window.RequestedThemeVariant = variant;
             await Headless.Pass(TimeSpan.FromMilliseconds(100));
             Click(Item(await MenuFor(run.Set, page, "plain.sh"), ServerFilesWords.MakeExecutableAndRun));
             Avalonia.Controls.Window ask = await Dialog(run.Set);
-            ask.RequestedThemeVariant = variant;
             await Headless.Pass(TimeSpan.FromMilliseconds(150));
             Rig.Shot(ask, $"server-run-nudge-{name}");
             Press(Named(ask, "Cancel"));
@@ -746,8 +845,9 @@ public sealed class ServerScriptsTests
             run.Set.Rig.Shot($"server-run-arguments-{name}");
         }
 
-        // The dialog that sets them, with a line it refuses.
-        await run.Set.Rig.Click(ArgumentsButton(run.Set));
+        // The dialog that sets them, with a line it refuses: drawn in Passenger dark, the theme set before it shows.
+        Avalonia.Application.Current!.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
+        run.Set.Rig.Window.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
         run.Scripts.ArgumentsAnswer = null;
         await run.Set.Rig.Click(ArgumentsButton(run.Set));
         Avalonia.Controls.Window dialog = await Dialog(run.Set);
@@ -770,6 +870,8 @@ public sealed class ServerScriptsTests
         {
             run.Set.Rig.Window.RequestedThemeVariant = variant;
             await Headless.Pass(TimeSpan.FromMilliseconds(150));
+            // A tip is placed at the pointer: it is put over the button first, or the tip opens at the window's corner.
+            run.Set.Rig.Window.MouseMove(terminal.TranslatePoint(new Point(terminal.Bounds.Width / 2, terminal.Bounds.Height / 2), run.Set.Rig.Window)!.Value);
             ToolTip.SetIsOpen(terminal, true);
             await Headless.Pass(TimeSpan.FromMilliseconds(100));
             run.Set.Rig.Shot($"server-page-terminal-{name}");

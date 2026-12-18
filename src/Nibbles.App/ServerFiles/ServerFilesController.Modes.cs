@@ -21,9 +21,10 @@ internal sealed partial class ServerFilesController
     /// <summary>Set Arguments… was asked on a row of a page: the connection and the row.</summary>
     public event Action<Connection, RemoteEntry>? ArgumentsRequested;
 
-    /// <summary>A file or folder was renamed or moved on a server: the connection's id, where it was and where it is. Whatever
-    /// is kept by path (the arguments of a script) follows it.</summary>
-    public event Action<Guid, string, string>? Moved;
+    /// <summary>A file or folder was renamed or moved on a server: the connection's id, where it was and where it is, and a
+    /// question for a path that was under where it was: whether that one went with it (a folder moved only in part leaves
+    /// some behind). Whatever is kept by path (the arguments of a script) follows what went.</summary>
+    public event Action<Guid, string, string, Func<string, Task<bool>>>? Moved;
 
     private void WireModes(PageState state)
     {
@@ -130,17 +131,25 @@ internal sealed partial class ServerFilesController
             host.Say(ServerFilesWords.RunGone(tab.Name));
             return null;
         }
-        if (SessionOf(file.Connection) is not { } session)
+        return await StatForRunAsync(file.Connection, file.Path);
+    }
+
+    /// <summary>A file's entry as the server has it now, read on the connection's page session: what a run from a page's row
+    /// goes by, not what the listing showed (the mode may have changed since). Null, with the status bar saying why, where the
+    /// file is gone or the server cannot be asked.</summary>
+    public async Task<RemoteEntry?> StatForRunAsync(Connection connection, string path)
+    {
+        if (SessionOf(connection) is not { } session)
         {
             return null;
         }
         try
         {
-            return await session.RunAsync(link => link.StatAsync(file.Path, follow: true));
+            return await session.RunAsync(link => link.StatAsync(path, follow: true));
         }
         catch (RemoteFailure failed)
         {
-            host.Say(failed.Kind == RemoteFailureKind.NotFound ? ServerFilesWords.RunGone(tab.Name) : failed.Message);
+            host.Say(failed.Kind == RemoteFailureKind.NotFound ? ServerFilesWords.RunGone(RemotePath.Name(path)) : failed.Message);
             return null;
         }
     }

@@ -297,8 +297,8 @@ a run configuration, chosen in Edit Configurations and saved with the solution. 
    are not saved with the folder, as Passenger's run configurations are; a script on a server has no solution to hold them.
 2. **A run is a line typed into the server's one terminal, not a process Nibbles starts.** Each server has one such terminal
    (a login as a Connections terminal makes it); the first run opens it and waits for the login, a later one is typed into
-   it, whatever runs there (the owner, A5). Passenger has no counterpart; the line (`cd '<folder>' && ./'<name>' <arguments>;
-   echo "[finished with exit code $?]"`) is made in Core's `RemoteRun`, and only the one controller that runs scripts builds
+   it, whatever runs there (the owner, A5). Passenger has no counterpart; the line (`cd '<folder>' && (trap : INT; ./'<name>' <arguments>;
+   echo "[finished with exit code $?]")`: the subshell outlives Ctrl+C, so a stopped script still says how it ended) is made in Core's `RemoteRun`, and only the one controller that runs scripts builds
    or sends it (`RemoteRunRulesTests`).
 3. **Every run asks first, naming the server, until turned off for it** (the owner, A3): the script runs on the server, not on
    this computer. Passenger's runs are local and ask nothing.
