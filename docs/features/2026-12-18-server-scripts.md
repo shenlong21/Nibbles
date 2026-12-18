@@ -43,12 +43,12 @@ Script) in a terminal; a Connections terminal logs in with the system's `ssh`. S
 own SFTP login, so running one is a second login however it is done, until the Server Explorer's item 3 (one login per
 server) moves the terminal and the page onto one session.
 
-- [ ] R1 (A1, A2) A shell script on the page (what `Languages` names a shell script: `.sh`, `.bash`) that is executable
+- [x] R1 — evidence: ServerScriptsTests.Run_on_a_script_this_login_may_run_opens_the_servers_terminal_and_types_the_line, A_script_in_another_folder_is_run_in_its_own_folder_and_a_name_with_a_quote_is_quoted, ServerModesTests.Run_follows_this_logins_bits, Links_offer_neither_Run_nor_the_modes, RealServerTests.A_script_runs_in_its_folder_through_its_shebang_and_shows_its_output_and_exit_code (A1, A2) A shell script on the page (what `Languages` names a shell script: `.sh`, `.bash`) that is executable
   has Run as an item of its right-click (context) menu (A3). It runs on the server in the server's terminal (R10), in the
   script's folder, as `./name`, so its first line (`#!`) chooses the interpreter: `cd '<folder>' && ./'<name>' <arguments>`
   is typed into it, so the command line itself shows what ran. "Executable" means this login may run it (O3), from the
   server's `/etc/passwd` and `/etc/group`; a login they do not list counts any run bit. A link offers no Run (O4).
-- [ ] R2 (A2, A3) A shell script that is not executable has no Run: its right-click (context) menu has Make Executable
+- [x] R2 — evidence: ServerScriptsTests.A_script_this_login_may_not_run_offers_Make_Executable_and_Run_which_sets_the_mode_then_runs, A_refused_mode_types_nothing, Still_not_runnable_after_the_change_types_nothing (A2, A3) A shell script that is not executable has no Run: its right-click (context) menu has Make Executable
   and Run in Run's place, which adds the run bit (as R4) and then runs it as R1. (Q2)
 - [ ] R3 (A1, A4) While it runs it can be answered (a prompt) and stopped (Ctrl+C), and when it ends its exit code is
   shown; the terminal stays logged in at the shell's prompt afterwards (A4). Arguments are expanded by the server's shell
@@ -56,24 +56,24 @@ server) moves the terminal and the page onto one session.
 - [x] R4 — evidence: ServerModesTests.Make_Executable_adds_x_where_readable_for_one_and_many_and_the_column_shows_it, Remove_Executable_takes_all_three, A_mix_offers_both_and_each_changes_only_its_own, A_refusal_says_the_servers_words_and_the_rest_go_on, MakeExecutableAsync_sets_the_bit_reads_it_back_and_a_refusal_says_the_servers_words (A1, A2) Make Executable in the right-click menu adds the run bit for each of owner, group and others that may
   read the file, as `chmod +x` does (Q3), for one row or many; the permissions column shows it at once. An executable file
   offers Remove Executable instead, which takes all three away. A refusal says the server's words.
-- [ ] R5 (A1, A2) An open remote shell script runs with F5 (Run Script) and the editor's Run, as a local one does: saved
+- [x] R5 — evidence: ServerScriptsTests.F5_on_a_remote_script_saves_then_runs, An_unsaved_or_refused_save_runs_nothing, F5_on_a_script_that_is_not_executable_asks_once_with_Make_Executable_and_Run, The_gutters_Run_shows_on_a_remote_script_and_runs_the_whole_file_even_with_a_selection, F5_on_the_page_still_refreshes, MenuRulesTests.Run_Script_and_Refresh_Folder_share_F5_and_are_never_both_able_to_run (A1, A2) An open remote shell script runs with F5 (Run Script) and the editor's Run, as a local one does: saved
   to the server first, and an unsaved or refused save does not run the old file. One that is not executable asks to make
   it so first, as R2. Run Selection is not offered for a remote file. (Q4)
-- [ ] R6 (A2, A3) Every run of a remote script (the page's Run and Make Executable and Run, F5, the editor's Run) first
+- [x] R6 — evidence: ServerScriptsTests.Every_run_asks_naming_the_server_and_Cancel_types_nothing, The_nudge_is_a_dialog_naming_the_server_and_the_line_with_its_box_and_Run_goes_on, Dont_ask_again_is_kept_with_the_connection_and_the_next_run_is_not_asked, A_run_the_server_does_not_ask_about_still_asks_to_make_it_executable_alone, Where_the_question_is_off_the_alone_question_is_a_dialog_without_the_box, ServerTerminalTests.Dont_ask_again_is_kept_with_the_connection_and_read_back_by_a_new_store, The_connection_dialog_asks_by_default_and_carries_the_choice_through_an_edit (A2, A3) Every run of a remote script (the page's Run and Make Executable and Run, F5, the editor's Run) first
   tells the user it runs on the server (named), not on this computer, and asks Run or Cancel, with "Don't ask again for
   this server". That choice is kept with the connection (across restarts) and can be turned back on in the connection's
   settings.
-- [ ] R7 (A2) Arguments are set, not asked at each run: a button at the right of a remote script's path bar (above the
+- [x] R7 — evidence: ServerScriptsTests.The_path_bars_button_sets_arguments_shown_in_the_notice_and_Clear_takes_them_away, Arguments_are_kept_per_file_and_server_and_reach_every_run, A_refused_line_shows_under_the_box, Set_Arguments_on_the_page_is_the_same_as_the_path_bars, Arguments_follow_a_rename (A2) Arguments are set, not asked at each run: a button at the right of a remote script's path bar (above the
   editor) sets them in one line, kept for that file on that server while the window is open. While any are set, a notice
   over the editor says "Runs with arguments: …" with a Clear button. Every run of that file (the page's menu, F5, Make
   Executable and Run) passes them, split as the shell would. The page's menu has Set Arguments… for the same. (Q5)
-- [ ] R8 (A1) Nothing runs without the user asking: no run on a double-click, which still opens the file. A script is
+- [x] R8 — evidence: ServerScriptsTests.Double_click_and_Enter_on_a_script_open_it_and_type_nothing, RemoteRunRulesTests (the six rules, no sudo among them) (A1) Nothing runs without the user asking: no run on a double-click, which still opens the file. A script is
   never run with `sudo` here (that is the next item's).
 - [ ] R9 (A1) Window tests against the fake server, real-server tests in WSL (a script run with its output and exit code,
   Make Executable read back as the mode, a second run typed into the same login), a rule test where a fault could come
   again, and pictures of the menu, the header's Terminal and a run in light and Passenger dark, looked at beside the
   reference.
-- [ ] R10 (A4, A5) The page's header has Terminal beside New File and New Folder. Each server has one such terminal tab:
+- [x] R10 — evidence: ServerScriptsTests.Terminal_with_none_open_logs_in_and_types_cd_to_the_pages_folder, Terminal_with_one_open_brings_it_forward_and_types_cd, A_later_run_is_typed_into_the_open_terminal_whatever_runs_there, An_ended_terminal_is_opened_afresh_for_the_next_run_and_nothing_types_exit, ServerTerminalTests.A_terminal_moved_to_the_tab_bar_is_found_and_brought_forward_there, Each_server_has_its_own_terminal_and_a_Connections_terminal_is_never_typed_into, RealServerTests.A_second_run_is_typed_into_the_same_login (A4, A5) The page's header has Terminal beside New File and New Folder. Each server has one such terminal tab:
   with none open, Terminal opens one logged in to the connection (as a Connections terminal is) in the folder the page
   shows; with one open, it is brought forward and `cd '<folder>'` is typed into it. Run (R1, R2, R5) uses the same
   terminal: the first run opens it and runs there; a later run types into it while it is open and logged in, whatever is

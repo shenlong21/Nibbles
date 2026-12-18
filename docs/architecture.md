@@ -29,7 +29,7 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
 | `Text/` | a file's text and encoding (`TextFile`), very long lines (`LargeText`), folds, JSON, problems (`Diagnostics`) |
 | `Files/` | the one whole-file writer (`AtomicFile`), the folder's files (`Workspace`), find in files (`Search`), the kinds of file (`Languages`: each one's name, extensions, icon and colour, language server, the shell it runs in, and whether it is JSON or Markdown; the one place an extension is read) |
 | `SourceControl/` | Git, through the person's `git` |
-| `Remote/` | saved connections, SSH and its password helper, the private clipboard, a server's session and the safe save, the tree steps (count, delete, move) |
+| `Remote/` | saved connections, SSH and its password helper, the private clipboard, a server's session and the safe save, the tree steps (count, delete, move), and `RemoteRun`: the line that runs a script on a server (quoting, the arguments' checks, whether a login may run a file, the run bits' arithmetic) |
 | `Transfers/` | copying files and folders between this computer and a server: `Transfer.RunAsync` over two `ITransferSide`s (`LocalSide` written through `AtomicFile` alone, `RemoteSide` over a `RemoteSession`, a piece a step), the clash and its answers (`ClashPolicy`), the report |
 | `Scripts/` | the shells a script or a terminal runs in |
 | `History/` | the versions Local History keeps (`FileHistory`) |
@@ -79,10 +79,11 @@ The window does none of a feature's work. A feature that is only a view (`Welcom
 | Folder | Controller | Seam | Holds |
 |---|---|---|---|
 | `SourceControl/` | `SourceControlController` | `ISourceControlHost` | the Source Control view (`GitPanel`, its `ChangesPage` and `StashesPage`, as Passenger's Commit window), diffs, branches |
-| `Terminals/` | `TerminalsController` | `ITerminalsHost` | the terminals of the bottom panel, running a script, a login's terminal |
+| `Terminals/` | `TerminalsController` | `ITerminalsHost` | the terminals of the bottom panel, running a script, a login's terminal, and each server's one terminal for the Server Explorer (found again by its connection, typed into through `TerminalsController.Type`, the only caller of `TerminalSession.TypeLine`) |
 | `Problems/` | `ProblemsController` | `IProblemsHost` | the open files' problems (a `ProblemList` in Core), the Problems window (`ProblemsView`), the status bar's count |
 | `Connections/` | `ConnectionsController` | `IConnectionsHost` | saved servers, logging in, a password on the clipboard |
 | `ServerFiles/` | `ServerFilesController` | `IServerFilesHost` | a server's folders in a page (`ServerPage`) and its files as remote editor tabs, one SSH session a connection (`Nibbles.Remote`'s `SshNetLinks` over Core's `RemoteSessions`), the safe save, the status bar's session; its changes (`ServerFilesController.Changes.cs`: new, rename, delete, move, Copy Path) and its transfers (`ServerFilesController.Transfers.cs`: upload and download as jobs on the thread pool, each holding the session of its own and using it a piece at a time, queued per server, one status item, Stop, the end's report and banner; the Explorer takes a page's rows dropped on it through `IExplorerHost.CanTake` and `Take`, never seeing a server type) |
+| `ServerScripts/` | `ServerScriptsController` | `IServerScriptsHost` | running a script of a server in the server's one terminal: the order every run goes through (save, a fresh read of the mode, the question, the run bit, then `RemoteRun.Line` typed through `ConnectionsController.ToServerTerminal`), the page's Terminal (`RemoteRun.CdLine`), the arguments kept for each script by connection and path while the window is open (they follow a rename), and the notice that shows them. It takes the page's controller (which only raises what was asked and reads the server) and Connections, never a page's or a terminal's controls |
 | `FindInFiles/` | `SearchController` | `ISearchHost` | find in files |
 | `Results/` | `ResultsController` | `IResultsHost` | the Find window: kept searches and usages |
 | `Structure/` | `StructureController` | `IStructureHost` | the Structure window |

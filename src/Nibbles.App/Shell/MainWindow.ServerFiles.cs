@@ -87,6 +87,7 @@ internal sealed partial class MainWindow : IServerFilesHost
         tab.Editor.ZoomRequested += (_, points) => Zoom(points);
         OfferEditorMenu(tab.Editor);
         modes.Configure(tab);
+        tab.RunRequested += selection => RunTab(tab, selection);
         tab.Editor.SelectionChanged += (_, _) => ShowCaret();
         tab.PropertyChanged += (_, _) => ShowProblem();
         tab.ProblemChanged += (_, _) => ShowCaret();

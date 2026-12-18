@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Avalonia.Input.Platform;
 using Avalonia.Threading;
 using Nibbles.App.ServerFiles;
+using Nibbles.App.ServerScripts;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Remote;
 using Nibbles.Core.State;
@@ -180,7 +181,7 @@ internal sealed class ConnectionsController
         });
         if (logged && !typed)
         {
-            host.Say($"The login to {connection.Name} ended before it was ready; nothing was typed.");
+            host.Say(ServerScriptsWords.LoginEnded(connection.Name));
         }
         return typed;
     }
