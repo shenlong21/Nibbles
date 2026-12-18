@@ -1,6 +1,6 @@
 # Server Explorer: one login per server
 
-status: refining
+status: done
 branch: feature/server-one-login
 
 ## Asks
@@ -13,10 +13,13 @@ The owner's words, as said, dated. Only ever added to.
 - A2 (2026-12-17) "we are going to complete the connections and server explorer ones," (item 3 of the "Next for it" list
   in `docs/STATUS.md`: a Connections terminal and the page share one SSH session, so a server is exactly one login).
 - A3 (2026-12-18) "lets go for the next ones".
+- A4 (2026-12-19) "we can skip the server one login" (after the finding below: SSH.NET cannot share a login).
 
 ## Requirement
 
-Approved by the owner: not yet
+Approved by the owner: not built. Dropped by the owner, 2026-12-19 (A4): a server stays two logins (the page's SFTP, and
+each terminal through `ssh`), and a sudo save adds its own (the sudo saves ledger, Q5). The finding below is kept for when
+it comes up again.
 
 How it stands now: the page and its files are one SSH.NET login (SFTP). The page's Terminal, and each Connections
 terminal, is another login through Windows' `ssh`. A sudo save (its own ledger) would add one more.
@@ -30,20 +33,22 @@ an SFTP client (`OpenSftpClientAsync`), runs commands (`ExecuteAsync`) and opens
 keyboard-interactive logins (one-time codes) and Pageant, reads only OpenSSH keys (no PuTTY `.ppk`), and is still 0.x.
 Running two channels at once on one client is not stated in its docs and must be proved.
 
-- [ ] R1 (A1, A2) A server is one login while the window is open: the page, its files, its Terminal, every Connections
+- [x] ~~R1 (A1, A2) A server is one login while the window is open: the page, its files, its Terminal, every Connections
   terminal to that connection, and sudo saves all share it. A real-server test counts exactly one authentication over a
-  page, a listing, an opened and saved file, two terminals and a sudo save.
-- [ ] R2 (A2) A terminal on the shared login behaves as a terminal through `ssh` does now: colours, resizing, Ctrl+C,
+  page, a listing, an opened and saved file, two terminals and a sudo save.~~ — dropped: owner, 2026-12-19 (A4)
+- [x] ~~R2 (A2) A terminal on the shared login behaves as a terminal through `ssh` does now: colours, resizing, Ctrl+C,
   full-screen programs (`nano`, `top`, `htop`), the exit code and the server's own prompt. A test or a by-hand check
-  holds each.
-- [ ] R3 (A1) Closing the page does not log a terminal out, and closing a terminal does not drop the page. The login
-  closes when the last page, file and terminal of that server close.
-- [ ] R4 (A1) A drop ends every part of that server at once and says so in each (the page, the files, the terminals). One
-  Reconnect is one login, and nothing reconnects by itself (R11 of the first ledger still holds).
-- [ ] R5 (A2) The host key check, the saved secret and the "asked once" unknown key work as they do now (R12 of the first
-  ledger), and a login the new way refuses (a one-time code, a PuTTY key) says why plainly and offers the old way (Q2).
-- [ ] R6 (A2) Window tests, real-server tests in WSL (R1's count, R2's behaviours, R4's drop) and the scripts and changes
-  ledgers' tests all still passing on the new login.
+  holds each.~~ — dropped: owner, 2026-12-19 (A4)
+- [x] ~~R3 (A1) Closing the page does not log a terminal out, and closing a terminal does not drop the page. The login
+  closes when the last page, file and terminal of that server close.~~ — dropped: owner, 2026-12-19 (A4)
+- [x] ~~R4 (A1) A drop ends every part of that server at once and says so in each (the page, the files, the terminals). One
+  Reconnect is one login, and nothing reconnects by itself (R11 of the first ledger still holds).~~ — dropped: owner,
+  2026-12-19 (A4)
+- [x] ~~R5 (A2) The host key check, the saved secret and the "asked once" unknown key work as they do now (R12 of the first
+  ledger), and a login the new way refuses (a one-time code, a PuTTY key) says why plainly and offers the old way (Q2).~~
+  — dropped: owner, 2026-12-19 (A4)
+- [x] ~~R6 (A2) Window tests, real-server tests in WSL (R1's count, R2's behaviours, R4's drop) and the scripts and changes
+  ledgers' tests all still passing on the new login.~~ — dropped: owner, 2026-12-19 (A4)
 
 ## Questions
 
@@ -74,4 +79,5 @@ Running two channels at once on one client is not stated in its docs and must be
 
 ## Audit
 
-(commits, what was checked, what was not)
+Nothing was built. Dropped by the owner at refinement (2026-12-19, A4). Kept in this ledger: the finding that SSH.NET
+cannot share a login, and Tmds.Ssh as the way if one login is asked for again.

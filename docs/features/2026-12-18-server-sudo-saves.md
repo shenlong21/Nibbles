@@ -11,6 +11,8 @@ The owner's words, as said, dated. Only ever added to.
   it" list in `docs/STATUS.md`, whose item 2 is this: saving files that need sudo, most of `/etc`).
 - A2 (2026-12-18) "lets go for the next ones" (items 2 and 3 of that list; item 3 has its own ledger,
   `2026-12-18-server-one-login.md`).
+- A3 (2026-12-19) "we can skip the server one login, what all time will it take to complete sudo saves?" (item 3 dropped,
+  so the sudo command keeps its own login, Q5; Q6 is answered by it.)
 
 ## Requirement
 
@@ -64,7 +66,8 @@ SSH.NET that is a second login to the server (Q5), until item 3 (one login per s
 - Q5 The second login — recommendation: on SSH.NET, the sudo command runs on a second login, opened only on the first
   sudo save and held with the page, so it is one extra login a server, not one a save. Item 3 (its own ledger) then
   moves the page, the terminal and sudo onto one login. — answer:
-- Q6 Order — recommendation: build this first, as `STATUS.md` has it, then item 3. — answer:
+- Q6 Order — recommendation: build this first, as `STATUS.md` has it, then item 3. — answer: item 3 is skipped (owner,
+  2026-12-19, A3); this is built alone.
 
 ## Design
 
