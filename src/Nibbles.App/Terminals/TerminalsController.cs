@@ -118,6 +118,76 @@ internal sealed class TerminalsController
         panel.OpenConnection(server, ssh, arguments, variables, askPass);
     }
 
+    /// <summary>A test's hook: the tab is made and its command recorded (its title, command and variables), and nothing is started.</summary>
+    internal Action<string, LaunchCommand, Dictionary<string, string>>? Launching
+    {
+        get => panel.Launching;
+        set => panel.Launching = value;
+    }
+
+    /// <summary>A test's hook: the lines typed into a server's terminal are recorded, not written.</summary>
+    internal Action<TerminalHandle, string>? Typed { get; set; }
+
+    /// <summary>Whether a terminal is logged in: its <c>ssh</c> runs. A test may say otherwise.</summary>
+    internal Func<TerminalHandle, bool> Alive { get; set; } = handle => handle.Session.IsRunning;
+
+    /// <summary>How long a login may be quiet before it is taken to be ready, where the shell asks no bracketed paste.</summary>
+    internal static readonly TimeSpan LoginQuiet = TimeSpan.FromMilliseconds(400);
+
+    /// <summary>The longest wait for a login before the first line is typed anyway.</summary>
+    internal static readonly TimeSpan LoginLimit = TimeSpan.FromSeconds(20);
+
+    /// <summary>The terminal of a server (a connection's id) opened for the Server Explorer, in the panel or moved to the
+    /// tab bar: a running one first, else an ended one, else null. A Connections terminal is never one.</summary>
+    public TerminalHandle? ServerTerminal(Guid id)
+    {
+        List<TerminalHandle> found = [.. panel.Handles.Concat(host.OpenTabs.OfType<TerminalTab>().Select(tab => tab.Handle))
+            .Where(handle => handle.ServerTerminalOf == id)];
+        return found.FirstOrDefault(Alive) ?? found.FirstOrDefault();
+    }
+
+    /// <summary>Brings a terminal forward where it is: its tab in the panel (shown), or the editor's tab bar's.</summary>
+    public void Bring(TerminalHandle handle)
+    {
+        if (host.OpenTabs.OfType<TerminalTab>().FirstOrDefault(tab => tab.Handle == handle) is { } tab)
+        {
+            host.Activate(tab);
+        }
+        else
+        {
+            host.ShowPanel();
+            panel.Show(handle);
+        }
+        handle.Focus();
+    }
+
+    /// <summary>Types a line, with Enter, into a terminal: the one place a line is sent to one.</summary>
+    public void Type(TerminalHandle handle, string line)
+    {
+        if (Typed is { } recorded)
+        {
+            recorded(handle, line);
+            return;
+        }
+        handle.Session.TypeLine(line);
+    }
+
+    /// <summary>Logs in to a server in a new terminal for the Server Explorer (in the place of an ended one, <paramref name="replacing"/>),
+    /// waits until the login is ready, and types <paramref name="firstLine"/>; false, typing nothing, where the login ended first.</summary>
+    public async Task<bool> OpenServer(Connection server, string ssh, IReadOnlyList<string> arguments,
+        Dictionary<string, string> variables, IDisposable askPass, string firstLine, TerminalHandle? replacing = null)
+    {
+        host.ShowPanel();
+        TerminalHandle handle = panel.OpenServer(server, ssh, arguments, variables, askPass, replacing);
+        // A test's launch starts nothing, so there is no login to wait for.
+        if (Launching is null && !(await handle.Session.ReadyAsync(LoginQuiet, LoginLimit) && Alive(handle)))
+        {
+            return false;
+        }
+        Type(handle, firstLine);
+        return true;
+    }
+
     /// <summary>Ends every terminal, the panel's and the tab bar's, and clears what running a selection wrote.</summary>
     public void Shutdown()
     {

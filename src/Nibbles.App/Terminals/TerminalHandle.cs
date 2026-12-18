@@ -53,6 +53,10 @@ internal sealed class TerminalHandle
     /// <summary>The server this terminal is logged in to, if it is one's.</summary>
     public Connection? Server { get; set; }
 
+    /// <summary>For the terminal the Server Explorer opens, the id of its connection: found again to be typed into. A
+    /// Connections terminal leaves it unset and is never typed into.</summary>
+    public Guid? ServerTerminalOf { get; set; }
+
     /// <summary>What answers ssh's questions while the terminal lives.</summary>
     public IDisposable? Helper { get; set; }
 
