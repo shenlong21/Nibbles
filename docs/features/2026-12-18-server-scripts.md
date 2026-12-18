@@ -37,8 +37,8 @@ server) moves the terminal and the page onto one session.
   has Run as an item of its right-click (context) menu (A3). It runs on the server in a terminal tab logged in to the connection, as a Connections
   terminal is, in the script's folder, as `./name`, so its first line (`#!`) chooses the interpreter. What ran (folder,
   command, arguments) is shown before its output.
-- [ ] R2 (A2) A shell script that is not executable has no Run: it has Make Executable and Run instead, which adds the run
-  bit (as R4) and then runs it as R1. (Q2)
+- [ ] R2 (A2, A3) A shell script that is not executable has no Run: its right-click (context) menu has Make Executable
+  and Run in Run's place, which adds the run bit (as R4) and then runs it as R1. (Q2)
 - [ ] R3 (A1) While it runs it can be answered (a prompt) and stopped (Ctrl+C), and when it ends its exit code is shown;
   the output stays until the tab is closed.
 - [ ] R4 (A1, A2) Make Executable in the right-click menu adds the run bit for each of owner, group and others that may
