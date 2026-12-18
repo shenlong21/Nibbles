@@ -22,13 +22,16 @@ public static class RemoteRun
     public const string QuoteWhy = "A quote is not closed.";
     public const string BackslashWhy = "It ends in a backslash.";
     public const string CommentWhy = "A # here starts a comment: quote it ('#') to pass it.";
+    public const string BracketWhy = "A ( or ) is not matched: quote it ('(') to pass it.";
 
     /// <summary>Text in single quotes, a <c>'</c> inside as <c>'\''</c>: one word to an sh-reading shell, whatever it holds.</summary>
     public static string Quote(string text) => "'" + text.Replace("'", "'\\''", StringComparison.Ordinal) + "'";
 
     /// <summary>The line that runs a script in its folder, then says how it ended:
-    /// <c>cd '/srv/app' &amp;&amp; ./'deploy.sh' a "b c"; echo "[finished with exit code $?]"</c>. The arguments are typed as
-    /// written, for the server's shell to expand.</summary>
+    /// <c>cd '/srv/app' &amp;&amp; (trap : INT; ./'deploy.sh' a "b c"; echo "[finished with exit code $?]")</c>. The arguments
+    /// are typed as written, for the server's shell to expand. The script and the exit line run in a subshell that outlives
+    /// Ctrl+C (<c>trap : INT</c>, which the script does not inherit): an interactive bash drops the rest of a typed line when
+    /// its job dies of SIGINT, so without it a stopped script would say nothing of how it ended. The <c>cd</c> stays.</summary>
     /// <exception cref="ArgumentException">The folder, the name or the arguments are ones <see cref="CheckWord"/> or
     /// <see cref="CheckArguments"/> refuse.</exception>
     public static string Line(string folder, string name, string arguments)
@@ -39,12 +42,12 @@ public static class RemoteRun
             throw new ArgumentException(why);
         }
         StringBuilder line = new();
-        line.Append(CdLine(folder)).Append(" && ./").Append(Quote(name));
+        line.Append(CdLine(folder)).Append(" && (trap : INT; ./").Append(Quote(name));
         if (arguments.Trim().Length > 0)
         {
             line.Append(' ').Append(arguments.TrimStart());
         }
-        return line.Append("; echo \"").Append(Shells.FinishedLine).Append("$?]\"").ToString();
+        return line.Append("; echo \"").Append(Shells.FinishedLine).Append("$?]\")").ToString();
     }
 
     /// <summary>The line that moves a shell to a folder: <c>cd '/srv/app'</c>.</summary>
@@ -61,10 +64,12 @@ public static class RemoteRun
     }
 
     /// <summary>Why arguments would leave the shell waiting for more or lose the exit line, or null. Only sh's quoting is
-    /// read, nothing is expanded: <c>;</c>, <c>|</c>, <c>$HOME</c> and <c>*</c> pass as typed.</summary>
+    /// read, nothing is expanded: <c>;</c>, <c>|</c>, <c>$HOME</c> and <c>*</c> pass as typed. An unmatched bracket is
+    /// refused: the line's subshell (<see cref="Line"/>) would end early or never.</summary>
     public static string? CheckArguments(string arguments)
     {
         bool single = false, doubled = false, wordStart = true;
+        int depth = 0;
         for (int i = 0; i < arguments.Length; i++)
         {
             char c = arguments[i];
@@ -108,12 +113,15 @@ public static class RemoteRun
                     break;
                 case '#' when wordStart:
                     return CommentWhy;
+                case ')' when depth == 0:
+                    return BracketWhy;
                 default:
+                    depth += c switch { '(' => 1, ')' => -1, _ => 0 };
                     wordStart = char.IsWhiteSpace(c) || c is ';' or '&' or '|' or '(' or ')' or '<' or '>';
                     break;
             }
         }
-        return single || doubled ? QuoteWhy : null;
+        return single || doubled ? QuoteWhy : depth != 0 ? BracketWhy : null;
     }
 
     /// <summary>Whether this login may run the file, as the kernel's check does: the first class that matches alone counts

@@ -164,7 +164,7 @@ public sealed class ServerScriptsTests
         Assert.Equal(SshPath, command.Program);
         Assert.Equal(Ssh_Arguments(run.Set.Connection), command.Arguments);
         Assert.Equal(LineOf("/home/user", "mine.sh"), run.Typed[0].Line);
-        Assert.Equal("cd '/home/user' && ./'mine.sh'; echo \"[finished with exit code $?]\"", run.Typed[0].Line);
+        Assert.Equal("cd '/home/user' && (trap : INT; ./'mine.sh'; echo \"[finished with exit code $?]\")", run.Typed[0].Line);
         Assert.Equal(run.Set.Connection.Id, run.Typed[0].Handle.ServerTerminalOf);
         // The script's own folder, whatever folder the page shows.
         Assert.Equal(0, run.Set.Server.Count("mode"));
@@ -184,7 +184,7 @@ public sealed class ServerScriptsTests
         Click(Item(await MenuFor(run.Set, page, "it's.sh"), ServerFilesWords.Run));
         await Headless.Until(() => run.Typed.Count == 1, "the line");
 
-        Assert.Equal("cd '/home/user/bin' && ./'it'\\''s.sh'; echo \"[finished with exit code $?]\"", run.Typed[0].Line);
+        Assert.Equal("cd '/home/user/bin' && (trap : INT; ./'it'\\''s.sh'; echo \"[finished with exit code $?]\")", run.Typed[0].Line);
     });
 
     // ---- R2: Make Executable and Run ----
@@ -532,7 +532,7 @@ public sealed class ServerScriptsTests
 
         Assert.Equal(LineOf("/home/user", "mine.sh", "one \"two three\" $HOME"), run.Typed[0].Line);
         Assert.Equal(run.Typed[0].Line, run.Typed[1].Line);
-        Assert.Equal("cd '/home/user' && ./'plain.sh' --yes; echo \"[finished with exit code $?]\"", run.Typed[2].Line);
+        Assert.Equal("cd '/home/user' && (trap : INT; ./'plain.sh' --yes; echo \"[finished with exit code $?]\")", run.Typed[2].Line);
         Assert.False(tab.Dirty);
     });
 

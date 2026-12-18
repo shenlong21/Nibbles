@@ -22,11 +22,11 @@ public sealed class RemoteRunTests
     [Fact]
     public void Line_cds_runs_and_says_how_it_ended()
     {
-        Assert.Equal("cd '/srv/app' && ./'deploy.sh'; echo \"[finished with exit code $?]\"",
+        Assert.Equal("cd '/srv/app' && (trap : INT; ./'deploy.sh'; echo \"[finished with exit code $?]\")",
             RemoteRun.Line("/srv/app", "deploy.sh", string.Empty));
-        Assert.Equal("cd '/srv/app' && ./'deploy.sh' a \"b c\" $HOME; echo \"[finished with exit code $?]\"",
+        Assert.Equal("cd '/srv/app' && (trap : INT; ./'deploy.sh' a \"b c\" $HOME; echo \"[finished with exit code $?]\")",
             RemoteRun.Line("/srv/app", "deploy.sh", "  a \"b c\" $HOME"));
-        Assert.Equal("cd '/a'\\''b' && ./'-x'; echo \"" + Shells.FinishedLine + "$?]\"", RemoteRun.Line("/a'b", "-x", "   "));
+        Assert.Equal("cd '/a'\\''b' && (trap : INT; ./'-x'; echo \"" + Shells.FinishedLine + "$?]\")", RemoteRun.Line("/a'b", "-x", "   "));
     }
 
     [Fact]
@@ -69,6 +69,10 @@ public sealed class RemoteRunTests
     [InlineData("a\nb", RemoteRun.LineBreakWhy)]
     [InlineData("a\rb", RemoteRun.LineBreakWhy)]
     [InlineData("a\u0001b", RemoteRun.ControlWhy)]
+    [InlineData("a)", RemoteRun.BracketWhy)]
+    [InlineData("(a", RemoteRun.BracketWhy)]
+    [InlineData("a ) (", RemoteRun.BracketWhy)]
+    [InlineData("$(date) \")\" ')' \\)", null)]
     public void CheckArguments_refuses_only_what_leaves_the_terminal_stuck_or_loses_the_exit_line(string arguments, string? why) =>
         Assert.Equal(why, RemoteRun.CheckArguments(arguments));
 

@@ -808,9 +808,9 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
         await login.UntilAsync("^started$", "the script to start");
 
         login.Session.Write("\x03");
-        // Bash drops the rest of a typed line when its foreground job dies of SIGINT, so the line's closing echo does not
-        // run: the prompt comes back in the script's folder and the login stays (the ledger's R3 asks for the exit line too).
-        await login.UntilAsync(@"^\^C$", "Ctrl+C to be echoed");
+        // The script dies of SIGINT (128 + 2); the line's subshell outlives it and says so, which a bare typed line would
+        // not (bash drops the rest of it), and the login stays in the script's folder.
+        await login.UntilAsync(@"\[finished with exit code 130\]", "the stopped script's exit line");
         login.Session.TypeLine("echo still-here; pwd");
 
         await login.UntilAsync("^still-here$", "the shell to answer after Ctrl+C");
