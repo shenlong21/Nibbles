@@ -27,6 +27,8 @@ The owner's words, as said, dated. Only ever added to.
   out) then execute in that only by cd and ./name. Clicking on the terminal option will open the terminal in the place by
   cd from the last place. What you think?" On O2: "Let the server's shell expand". On O3: "Runnable by this login". On
   O4: "Neither".
+- A5 (2026-12-18) On whether a later run types into the server's open terminal even when something may be running in
+  it: "Type into it". R1, R3 and R9 amended, R10 added.
 
 ## Requirement
 
@@ -40,13 +42,15 @@ own SFTP login, so running one is a second login however it is done, until the S
 server) moves the terminal and the page onto one session.
 
 - [ ] R1 (A1, A2) A shell script on the page (what `Languages` names a shell script: `.sh`, `.bash`) that is executable
-  has Run as an item of its right-click (context) menu (A3). It runs on the server in a terminal tab logged in to the connection, as a Connections
-  terminal is, in the script's folder, as `./name`, so its first line (`#!`) chooses the interpreter. What ran (folder,
-  command, arguments) is shown before its output.
+  has Run as an item of its right-click (context) menu (A3). It runs on the server in the server's terminal (R10), in the
+  script's folder, as `./name`, so its first line (`#!`) chooses the interpreter: `cd '<folder>' && ./'<name>' <arguments>`
+  is typed into it, so the command line itself shows what ran. "Executable" means this login may run it (O3), from the
+  server's `/etc/passwd` and `/etc/group`; a login they do not list counts any run bit. A link offers no Run (O4).
 - [ ] R2 (A2, A3) A shell script that is not executable has no Run: its right-click (context) menu has Make Executable
   and Run in Run's place, which adds the run bit (as R4) and then runs it as R1. (Q2)
-- [ ] R3 (A1) While it runs it can be answered (a prompt) and stopped (Ctrl+C), and when it ends its exit code is shown;
-  the output stays until the tab is closed.
+- [ ] R3 (A1, A4) While it runs it can be answered (a prompt) and stopped (Ctrl+C), and when it ends its exit code is
+  shown; the terminal stays logged in at the shell's prompt afterwards (A4). Arguments are expanded by the server's shell
+  (O2).
 - [ ] R4 (A1, A2) Make Executable in the right-click menu adds the run bit for each of owner, group and others that may
   read the file, as `chmod +x` does (Q3), for one row or many; the permissions column shows it at once. An executable file
   offers Remove Executable instead, which takes all three away. A refusal says the server's words.
@@ -64,8 +68,14 @@ server) moves the terminal and the page onto one session.
 - [ ] R8 (A1) Nothing runs without the user asking: no run on a double-click, which still opens the file. A script is
   never run with `sudo` here (that is the next item's).
 - [ ] R9 (A1) Window tests against the fake server, real-server tests in WSL (a script run with its output and exit code,
-  Make Executable read back as the mode), a rule test where a fault could come again, and pictures of the menu and a run
-  in light and Passenger dark, looked at beside the reference.
+  Make Executable read back as the mode, a second run typed into the same login), a rule test where a fault could come
+  again, and pictures of the menu, the header's Terminal and a run in light and Passenger dark, looked at beside the
+  reference.
+- [ ] R10 (A4, A5) The page's header has Terminal beside New File and New Folder. Each server has one such terminal tab:
+  with none open, Terminal opens one logged in to the connection (as a Connections terminal is) in the folder the page
+  shows; with one open, it is brought forward and `cd '<folder>'` is typed into it. Run (R1, R2, R5) uses the same
+  terminal: the first run opens it and runs there; a later run types into it while it is open and logged in, whatever is
+  running in it (A5); a closed or logged-out one is opened afresh. It is never logged out by Nibbles.
 
 ## Questions
 
