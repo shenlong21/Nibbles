@@ -119,6 +119,7 @@ internal sealed partial class MainWindow
         {
             // A file on a server runs there, if it is a script that runs on a server (Languages says); Shells is asked of a local one.
             Can = () => w.Active is { } tab && (tab.IsRemote ? w.scripts.IsScript(tab) : Shells.ForScript(tab.Path) is not null),
+            Named = () => w.Active is { IsRemote: true } ? ServerScriptsWords.RunScript : null,
             SharesKeys = true,
         };
 

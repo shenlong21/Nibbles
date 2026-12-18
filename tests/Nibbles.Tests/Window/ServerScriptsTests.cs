@@ -375,6 +375,22 @@ public sealed class ServerScriptsTests
     });
 
     [Fact]
+    public Task Run_Script_is_named_for_the_whole_file_while_a_remote_script_is_in_front() => Headless.Run(async () =>
+    {
+        // F3: on a server only the whole file runs, so the command does not promise a selection there.
+        using Run run = Open();
+        ServerPage page = await run.Set.Explore();
+        AppAction command = run.Set.Rig.Window.Commands.Single(action => action.Keys == Nibbles.App.Shortcuts.RunScript && action.Name.StartsWith("Run Script", StringComparison.Ordinal));
+
+        await OpenTab(run, page, "mine.sh");
+
+        Assert.Equal(ServerScriptsWords.RunScript, command.Name);
+        string[] items = [.. run.Set.Rig.Window.EditorMenu().Items.OfType<MenuItem>().Select(item => AutomationProperties.GetName(item) ?? string.Empty)];
+        Assert.Contains(ServerScriptsWords.RunScript, items);
+        Assert.DoesNotContain(items, words => words.Contains("Selection", StringComparison.Ordinal));
+    });
+
+    [Fact]
     public Task An_unsaved_or_refused_save_runs_nothing() => Headless.Run(async () =>
     {
         using Run run = Open();

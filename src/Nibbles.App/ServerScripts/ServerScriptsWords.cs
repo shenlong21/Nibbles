@@ -14,6 +14,10 @@ internal static class ServerScriptsWords
 
     public const string SetArgumentsAction = "Set Script Arguments";
 
+    /// <summary>Run Script's name while a file on a server is in front: the whole file runs there, never a selection (R5,
+    /// F3).</summary>
+    public const string RunScript = "Run Script";
+
     public const string SetArgumentsWhy = "no script on a server is in front";
 
     public const string Clear = "Clear";

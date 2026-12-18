@@ -10,7 +10,13 @@ internal sealed class AppAction(string name, string? keys, Action run)
     private KeyChord? chord;
     private KeyGesture? also;
 
-    public string Name { get; } = name;
+    /// <summary>Its name as the menu, the palette and the tips show it now: <see cref="Named"/>'s where it has one.</summary>
+    public string Name => Named?.Invoke() ?? name;
+
+    /// <summary>A name that follows what is in front, where the fixed one would promise what cannot be done there ("Run
+    /// Script", not "Run Script or Selection", for a file on a server). The menus and the palette are made as they open, so
+    /// each shows the name of that moment. Null from it is the fixed name.</summary>
+    public Func<string?>? Named { get; init; }
 
     public string? Keys { get; } = keys;
 
