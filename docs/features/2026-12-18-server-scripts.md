@@ -99,308 +99,348 @@ server) moves the terminal and the page onto one session.
 
 ## Design
 
+Second version, after the owner's answers to the first one's O1 to O4 (A4, A5). The one-shot `ssh -t <command>` run is
+gone: every run, and the page's Terminal, go through one terminal a server.
+
 **Read this first: what is taken another way, or found missing**
-- No ask is missing from the Requirement. A2's "nudge the user once" is replaced by A3's "every time, off per server",
-  which R6 says.
-- R1's "as `./name`, so its first line chooses the interpreter" holds only where the server's login shell reads single
-  quotes as sh does (sh, bash, dash, zsh, ksh: Ubuntu's and nearly every server's). A login shell of fish or csh reads a
-  backslash or a newline in single quotes another way, so an argument or a folder holding one may not arrive as typed
-  there. The fixed part of the command is written with no `'` and no backslash, so it runs under any of them (Risks).
-- R7 "split as the shell would": the line is split by sh's rules (spaces, `'…'`, `"…"`, `\`), and **not expanded**
-  (`$HOME`, `~`, `*` reach the script as typed). For the owner, O2.
-- R2/R4 "executable": SFTP gives the file's owner number but not the login's, so "executable" is read as **any** run bit
-  set (`mode & 0o111`). A file whose only run bit is someone else's shows Run, and the terminal shows the server's
-  "Permission denied". For the owner, O3.
+- No ask is missing from the Requirement. A2's "nudge the user once" is replaced by A3's "every time, off per server"
+  (R6).
+- R1 says `cd '<folder>' && ./'<name>' <arguments>` is typed, and R3 that the exit code is shown. In a shell the person
+  can type into, only the typed line can show it, so the line typed is R1's followed by
+  `; echo "[finished with exit code $?]"` (the words a local run ends with). The whole line shows at the prompt.
+- R1, R3 and R10 hold where the server's login shell reads sh's syntax (sh, bash, dash, zsh, ksh: Ubuntu's and nearly
+  every server's). Under fish or csh `$?` is not the exit code and `'\''` is read another way, so the exit line, and a
+  folder or name holding `'`, may come out wrong there. Nothing tries to tell the shell (Risks).
+- O2 "the server's shell expands": the arguments are typed as written. Refused before anything is typed is only what
+  would leave the terminal stuck or lose the exit line: a line break or other control character, an unclosed quote and a
+  trailing backslash (each leaves the shell at its `>` prompt waiting for more), and an unquoted `#` starting a word (it
+  would comment the exit line away; the refusal says to quote it). `;`, `|`, `$HOME`, `*` and the rest reach the shell as
+  typed: the owner's choice.
+- A5 "type into it": a later run is typed whatever the terminal is doing. If a program runs there (an editor, a pager,
+  the last script still waiting), the line goes to that program, not the shell. Nothing checks for it, as A5 says.
 - R5 with R6: a remote script that is not executable would ask twice (make it executable? runs on the server?). Where
   both apply they are **one** question, whose button is Make Executable and Run.
 - Passenger keeps a program's arguments in a run configuration (from the launch profile's arguments, changed in Edit
-  Configurations, saved with the solution). Only its README could be read here (it names run configurations from launch
-  profiles and no arguments field), so this is not checked line by line. Nibbles follows the owner (A2): the
-  arguments are kept per file per server for the window's life, set from the path bar, shown in a notice with Clear. The
-  worker of group E writes that in `docs/passenger-decisions.md`. Passenger runs nothing over SSH.
+  Configurations, saved with the solution). Only its README could be read here, so this is not checked line by line.
+  Nibbles follows the owner (A2): arguments kept per file per server for the window's life, set from the path bar, shown
+  in a notice with Clear. Passenger runs nothing over SSH, so the server's one terminal, typed into, is Nibbles' own. The
+  worker of group E writes both in `docs/passenger-decisions.md`.
 
 **How it works, as seen**
+- **The page's header** has **Terminal** (`IconKeys.Terminal`, tip "Terminal on web-1") beside New File and New Folder
+  (R10):
+  - With no terminal of this server open (or its login ended), a terminal tab opens in the bottom panel, titled as a
+    Connections terminal is (the connection's name). It logs in as that does (the system's `ssh`, the saved password
+    given once, other questions asked). Once the login is ready, `cd '/srv/app'` (the folder the page shows) is typed and
+    runs.
+  - With one open and logged in, it is brought forward (in the panel, or in the editor's tab bar where it was moved) and
+    `cd '/srv/app'` is typed with Enter.
+  - It stays logged in. Nibbles never types `exit` nor ends it; it goes when its tab or the window is closed, as any
+    terminal, or when the server logs it out.
 - **The page's menu**, for one chosen row that is a shell script (`Languages` says it runs on a server: `.sh`, `.bash`):
   - Open
-  - **Run** where it is executable, else **Make Executable and Run** (R1, R2); **Set Arguments…** (R7).
+  - **Run** where this login may run it (O3), else **Make Executable and Run** (R1, R2); **Set Arguments…** (R7).
   - New File… … Download…, Cut, Paste, Copy Path… (as now)
   - **Make Executable** or **Remove Executable** (R4), for any regular file, one row or many
   - Rename…, Delete
   Run and Set Arguments… are there only for a script, and greyed with "One row only" where several rows are chosen.
-  Make Executable is shown where any chosen file lacks a run bit it could take, and Remove Executable where any has one.
-  With a mix, both are shown, each acting on the files it changes. Folders and links are skipped and greyed, saying why
-  (O4). Double-click and Enter still open (R8).
-- **Running** (R1, R3): a terminal tab in the bottom panel, "Run: deploy.sh — user@host". It logs in as the
-  Connections terminal does (the system's `ssh`, the saved password given once, other prompts asked). Then it prints
-  what ran, `user@host:/srv/app$ ./deploy.sh 'a b' c`, a blank line, and the script's output, live. Prompts can be
-  answered, Ctrl+C stops the script, and the end says `[finished with exit code 130]`, the same words as a local run.
-  The login then ends and the tab stays with its output until it is closed (O1). The next run of the same file takes
-  that tab over, as a local run does. Copy password shows on it, as on a Connections terminal.
+  Make Executable is shown where any chosen file lacks a run bit it could take, and Remove Executable where any has one;
+  with a mix both show, each acting on the files it changes. Folders and links offer neither Run nor the modes (O4); a
+  link is greyed, saying why. Double-click and Enter still open (R8).
+- **Running** (R1, R3, R10), after the nudge: the server's terminal is brought forward and
+  `cd '/srv/app' && ./'deploy.sh' a "b c"; echo "[finished with exit code $?]"` is typed with Enter. With none open, or
+  its login ended, one is opened (an ended tab is replaced in its place) and the line is typed once the login is ready.
+  The output is live, prompts are answered there, Ctrl+C stops the script (the interactive shell gives it its own process
+  group, so the shell stays), the end says `[finished with exit code 130]`, and the shell's prompt comes back in the
+  script's folder, still logged in. A later run is typed into the same terminal (A5).
 - **The nudge** (R6), before every run (page Run, Make Executable and Run, F5, the gutter's Run), unless turned off for
   the server:
   - title "Run on the Server?"
-  - "deploy.sh runs on web-1 (user@host), not on this computer." and the line that will run
+  - "deploy.sh runs on web-1 (user@host), in its terminal, not on this computer." and the line that will be typed
   - buttons Run and Cancel, and a tick box "Don't ask again for this server".
-  Where the file is not executable, its button is Make Executable and Run, and it adds "Its run bit is added first:
-  rw-r--r-- becomes rwxr-xr-x." Run with the box ticked keeps the choice with the connection. Cancel keeps nothing.
-  The connection's dialog (Edit Connection) has a tick box, "Ask before running a script on this server", which turns it
-  back on.
+  Where the file is not executable for this login, its button is Make Executable and Run, and it adds "Its run bit is
+  added first: rw-r--r-- becomes rwxr-xr-x." Run with the box ticked keeps the choice with the connection; Cancel keeps
+  nothing. The connection's dialog (Edit Connection) has a tick box, "Ask before running a script on this server", which
+  turns it back on.
 - **Arguments** (R7):
   - A button at the right of the path bar, an icon with the tip "Set Arguments…", shows while the active tab is a remote
     shell script.
-  - It opens a one-line dialog with the arguments set now, all of it selected. An unclosed quote is refused under the
-    box, and an empty line clears.
-  - While any are set, the notice over the editor says "Runs with arguments: 'a b' c" with **Clear**. A remote save
-    problem shows in its place first, and the notice comes back after.
+  - It opens a one-line dialog with the arguments set now, all of it selected. A refusal (above) shows under the box, and
+    an empty line clears.
+  - While any are set, the notice over the editor says "Runs with arguments: a "b c"" (as typed) with **Clear**. A
+    remote save problem shows in its place first, and the notice comes back after.
   - The page's Set Arguments… sets the same, for that file on that server.
-  - They are kept per connection and path for the window's life, and follow the file when it is renamed or moved on
-    the page.
+  - They are kept per connection and path for the window's life, and follow the file when it is renamed or moved on the
+    page.
 - **F5 and the gutter's Run** on a remote script (R5): it is saved first, through the safe save. Then:
   - Unsaved, refused, being saved, or deleted: nothing runs, and the status bar says why.
-  - Its mode is read fresh. If it is not executable, the question above asks (the nudge, or where the nudge is off, the
-    executable question alone).
+  - Its mode is read fresh. If this login may not run it, the question above asks (the nudge, or where the nudge is off,
+    the executable question alone).
   - Then it runs as on the page.
   - Run Selection is not offered: F5 runs the whole file, and the editor's menu item keeps its name.
   - On the page itself, F5 stays Refresh: the two actions share the key, and only one can run at a time.
 
-**The exact command** (Core, `Remote/RemoteRun.Command`). ssh is started with `Ssh.RunArguments(connection, command)`.
-That is today's `Ssh.Arguments` with `-t` before `--` (a terminal on the server, so prompts, colours and Ctrl+C work), and
-the command as **one** argument after the host:
-```
-sh -c 'trap : INT; printf "%s\n\n" "$1"; cd -- "$2" && { n=$3; shift 3; "./$n" "$@"; }; printf "\n[finished with exit code %s]\n" "$?"' nibbles '<shown>' '<folder>' '<name>' '<arg1>' '<arg2>' …
-```
-- Each value word (`shown`, the folder, the name, each argument) is quoted by `RemoteRun.Quote`: in single quotes, each
-  `'` written as `'\''`. Nothing a value holds is read as code by the login shell or by `sh`. The values come in as
-  `$1…`, never as part of the script's text.
-- The fixed part is a constant holding no `'` and no backslash outside `printf`'s formats, so any login shell passes it
-  through.
-- `trap : INT` lets `sh` outlive Ctrl+C, so the exit line is still printed. The trap is caught, not ignored, so the
-  script still gets SIGINT, its default coming back at exec.
-- `"./$n"` makes the kernel read the `#!` line. A script without one falls back to `sh`, as a shell does.
-- A `cd` that fails prints the server's words and its exit code.
-- `shown` is made by `RemoteRun.Shown(address, folder, name, args)`: the arguments quoted only where they need it, so
-  the person sees how they were split.
-- A name, folder or argument holding a newline or NUL is refused before anything runs, saying so: a single-line form
-  is all that crosses every login shell.
-- `RemoteRun.Split(line)` gives the words, or why not (an unclosed quote). Inside double quotes `\` escapes only
-  `$ \` " newline`, as sh's rules say.
-- On Windows the argument list reaches `ssh.exe` through the terminal's `WindowsCommandLine`, which a unit test round
-  trips (below).
-
-**Mode arithmetic** (Core, `RemoteRun`; R4):
-- `IsExecutable(mode) = (mode & 0o111) != 0`.
-- `WithRun(mode) = mode | ((mode & 0o444) >> 2)`: a run bit for each of owner, group and others that may read it.
-  `rw-r--r--` becomes `rwxr-xr-x`, and `rw-------` becomes `rwx------`.
-- `WithoutRun(mode) = mode & ~0o111`.
-- setuid, setgid and sticky are kept: `SetModeAsync` sets the whole mode.
-- A file no one may read gains nothing, so Make Executable is greyed for it, saying "No one may read it, so nothing can
-  run it."
-- Many rows: each file is checked with a fresh `StatAsync(follow: false)` and set with `SetModeAsync`, one
-  `RunAsync` each on the page's session (no new login). The ones that would not change are skipped.
-- Then the page lists again, keeping the chosen rows, so the permissions column shows it.
-- A refusal goes on to the rest, and the status bar says "Made 3 of 4 executable. deploy.sh: Permission denied" (the
-  server's words), as the page's changes do.
+**How the code does it**
+- **Open and logged in** = the terminal's `ssh` process is alive (`TerminalSession.IsRunning`, false once `Exited` is
+  told). `ssh` ends when the server logs the shell out (`exit`, `TMOUT`, an idle `ClientAliveInterval`), when the tab is
+  closed, or when the connection drops. So that a dropped network is seen too, `Ssh.Arguments` gains
+  `-o ServerAliveInterval=30` (`ssh` ends after about 90 s with no answer). A logout that exits 0 closes the tab, as a
+  Connections terminal's does; any other end leaves it saying the code. Either way the next Terminal or run finds it not
+  running and opens afresh, in the ended tab's place where it is still there.
+- **Found again per connection**: `TerminalHandle.ServerTerminalOf` (`Guid?`, the connection's id), set only on the
+  page's terminal. `TerminalsController.ServerTerminal(id)` looks through the panel's handles and the tab bar's
+  `TerminalTab`s (a terminal may be moved there), a running one first. A Connections terminal (`Connect`) leaves it unset
+  and is never typed into (O5).
+- **Typing** is the terminal's own input path, as a paste: new `TerminalSession.TypeLine(line)` is `Paste(line)` and then
+  `Write("\r")`. Paste already drops control characters and brackets the text (`ESC[200~…ESC[201~`) where the program
+  asked (`Screen.BracketedPaste`, mode 2004: bash 5.1 and later, zsh, fish), so the shell takes the line as text (no
+  history expansion of a `!`, nothing run part-way), and the Enter written after the bracket runs it. Where the shell did
+  not ask, it goes as typed keys. The line holds no line break (refused above), so both run the same. Paste's filtering
+  becomes a static `TerminalSession.Pasted(text, bracketed)`, which `Paste` and `TypeLine` share and a test reads.
+- **The first run waits for the login, then types**, rather than `ssh -t host "cd … && ./name args; exec $SHELL -l"`:
+  - that runs the first script under a non-interactive `sh -c`, with no job control: Ctrl+C reaches the shell too, which
+    then ends, and the login with it (against R3 and A4), unless a `trap` that only sh reads;
+  - its environment differs from the later runs' (no `.bashrc`, so no aliases or `PATH` additions), so a script could
+    behave one way the first time and another after;
+  - waiting makes Terminal, the first run and the later runs one path: open, wait, type.
+  New `TerminalSession.ReadyAsync(quiet, limit)`: true when the shell turns bracketed paste on, or once output has come
+  and nothing more for `quiet` (400 ms), or at `limit` (20 s); false if the session ends first (nothing is typed, and the
+  status bar says the login ended). Typing early is harmless: `SSH_ASKPASS_REQUIRE=force` sends every question of
+  `ssh` to the askpass dialog, never to the typed text, and the server's terminal holds text typed ahead until the shell
+  reads it; at worst the line shows twice (echoed before the prompt and again after it).
+- **The line** (Core, `RemoteRun`): `Line(folder, name, arguments)` gives
+  `cd '<folder>' && ./'<name>' <arguments>; echo "<Shells.FinishedLine>$?]"`, and `CdLine(folder)` gives `cd '<folder>'`.
+  Folder and name are quoted by `Quote` (in single quotes, each `'` as `'\''`); the arguments are not. A folder or name
+  holding a line break or control character is refused (`CheckWord`); `CheckArguments(line)` reads sh's quoting alone
+  (no expansion) for the refusals above, and gives why or null. `./` keeps a name starting with `-` from being an option;
+  a server's paths are absolute, so `cd` never takes one.
+- **Executable for this login** (O3, Core):
+  - `UserNames` also keeps each user's main group (passwd's fourth field) and each group's members (group's fourth).
+    `UserNames.Login(user)` gives `LoginIds(Uid, Gid, Groups)` (its main group and every group listing it), or null where
+    passwd does not list it (a directory service's user).
+  - `RemoteRun.MayRun(entry, login)`: no login, or uid 0, any run bit; the file's owner, the owner's read and run bits;
+    else in the file's group, the group's; else the others'. The first class that matches alone counts, as the kernel's
+    check does; read is needed too, since the interpreter reads the script.
+  - The page already reads both files (`RemoteSession.NamesAsync`): no command, no new read. The page's state keeps the
+    `LoginIds` beside its `UserNames`.
+- **Mode arithmetic** (Core, `RemoteRun`; R4):
+  - `IsExecutable(mode) = (mode & 0o111) != 0` (whether Remove Executable is offered).
+  - `WithRun(mode) = mode | ((mode & 0o444) >> 2)`: `rw-r--r--` becomes `rwxr-xr-x`, `rw-------` becomes `rwx------`.
+  - `WithoutRun(mode) = mode & ~0o111`. setuid, setgid and sticky are kept: `SetModeAsync` sets the whole mode.
+  - A file no one may read gains nothing, so Make Executable is greyed for it: "No one may read it, so nothing can run it."
+  - Many rows: each file gets a fresh `StatAsync(follow: false)` and `SetModeAsync`, one `RunAsync` each on the page's
+    session (no new login); those that would not change are skipped. The page lists again, keeping the chosen rows.
+  - A refusal goes on to the rest; the status bar says "Made 3 of 4 executable. deploy.sh: Permission denied".
+  - After Make Executable and Run, `MayRun` is asked again on a fresh stat. Where this login still may not run it (a
+    file it may change but not read), it says so with the mode and types nothing.
 
 **Shared parts, made or extended first**
-- Core `Remote/RemoteRun.cs` (new, no Avalonia): `Split`, `Quote`, `Shown`, `Command`, `IsExecutable`, `WithRun`,
-  `WithoutRun`, `CheckWord` (newline or NUL).
-- Core `Remote/Ssh.RunArguments(connection, command)` beside `Arguments`, one list builder for both.
+- Core `Remote/RemoteRun.cs` (new, no Avalonia): `Quote`, `Line`, `CdLine`, `CheckWord`, `CheckArguments`, `MayRun`,
+  `IsExecutable`, `WithRun`, `WithoutRun`.
+- Core `Remote/UserNames.cs`: `LoginIds` and `Login(user)`.
+- Core `Remote/Ssh.Arguments`: `-o ServerAliveInterval=30`.
 - Core `Remote/Connection` gains `bool RunsUnasked = false` (last, with a default, so an old `connections.json` reads as
   "asks").
 - Core `Files/Languages`: `Language.RunsOnServer` (init), set on the `bash` entry alone. A script on the page is
-  `Languages.Of(name)?.RunsOnServer == true`, never an extension read (the `GetExtension` rule holds).
-- Core `Scripts/Shells`: the exit line's words become one constant, `Shells.FinishedLine` (`[finished with exit code `),
-  used by `Shells.Run` and `RemoteRun.Command`.
-- Ui `Dialogs`:
-  - `AskAsync(owner, title, value, Func<string, string?>? check = null, bool wholeSelected = false)`: the refusal shows
-    under the box (a `FormRows.Note`), and Enter does nothing while there is one. A later name dialog can use `check`
-    too.
-  - `NeverAgain(string? words = null)`, so "Don't ask again for this server" is the same box.
-- Ui `IconKeys.Arguments` and `Icons.axaml` (codicon `symbol-parameter`), for the path bar's button (`ToolButtons.Of`).
-  The Run item takes no icon, as the menu's items have none.
-- Editor `EditorTab`: the gutter is `Runnable` for a remote file whose language `RunsOnServer`. The run button's
-  `RunRequested` is unchanged, and the window sends a remote tab's run elsewhere.
+  `Languages.Of(name)?.RunsOnServer == true`, never an extension read.
+- Core `Scripts/Shells`: the exit line's words become one constant, `Shells.FinishedLine`, used by `Shells.Run` and
+  `RemoteRun.Line`.
+- Terminal `TerminalSession`: `TypeLine`, `Pasted`, `ReadyAsync`. Anything later that sends a command to a terminal (a
+  task, a selection run in an open shell) uses them; the waits are named constants there.
+- Ui `Dialogs`: `AskAsync(owner, title, value, Func<string, string?>? check = null, bool wholeSelected = false)` (the
+  refusal under the box as a `FormRows.Note`, Enter doing nothing while there is one; a later name dialog can use it),
+  and `NeverAgain(string? words = null)`.
+- Ui `IconKeys.Arguments` and `Icons.axaml` (codicon `symbol-parameter`) for the path bar's button. The header's
+  Terminal takes the existing `IconKeys.Terminal`.
+- Editor `EditorTab`: the gutter is `Runnable` for a remote file whose language `RunsOnServer`; `RunRequested` is
+  unchanged, and the window sends a remote tab's run elsewhere.
 - App `Terminals/`:
-  - `TerminalsController.RunRemote(server, ssh, arguments, variables, askPass, runKey, title)` and
-    `TerminalPanel.RunRemote`. The latter is a run tab (`RunKey` = the file's `sftp://` key, so the next run takes it
-    over), with `Server` and `Helper` set, and `CloseOnExit` false.
-  - Test hook `TerminalsController.Launching` (`Action<string title, LaunchCommand, Dictionary<string,string>>?`). Where
-    it is set, the tab is made and the command recorded, and nothing is started.
+  - `TerminalHandle.ServerTerminalOf`.
+  - `TerminalPanel.OpenServer(server, ssh, arguments, variables, helper, replacing)`: like `OpenConnection`
+    (`CloseOnExit` true), put in the ended tab's place where one is given.
+  - `TerminalsController`: `ServerTerminal(id)`, `Bring(handle)` (the panel's tab shown, or a tab bar's through new
+    `ITerminalsHost.Activate(ITab)`, answered in `Shell/MainWindow.Terminals.cs`), `Type(handle, line)` (the one caller
+    of `TypeLine`), and `OpenServer(…, string firstLine)`, which awaits `ReadyAsync` and types it.
+  - Test hooks: `Launching` (`Action<string title, LaunchCommand, Dictionary<string,string>>?`: the tab is made and the
+    command recorded, nothing started), `Typed` (`Action<TerminalHandle, string>?`: lines recorded, not written), and
+    `Alive` (`Func<TerminalHandle, bool>`, default `Session.IsRunning`).
 - App `Connections/ConnectionsController`:
   - `Connect` is split into one private `LoginAsync(connection, Action<string ssh, AskPass, IReadOnlyDictionary<…>> start)`:
     reveal, find ssh, askpass and the failure words, unchanged.
-  - `Connect` and the new `RunOnServer(connection, command, runKey, title)` both call it.
-  - `Current(id)` (the saved connection, fresh) and `KeepRunsUnasked(connection)` (saved through `connectionStore`).
-  - Test hook `FindSsh` (default `Ssh.Find`).
-  - `ConnectionDialog` gets the tick box (`FormRows.Row(null, CheckBox)`), and carries `RunsUnasked` through `with`, so
+  - New `ToServerTerminal(connection, line)`: a running server terminal is brought forward and the line typed; else
+    `LoginAsync` and `terminals.OpenServer(…, line)`. `Connect` and it are the only callers of `Ssh.Arguments`.
+  - `Current(id)` (the saved connection, fresh), `KeepRunsUnasked(connection)` (through `connectionStore`), test hook
+    `FindSsh` (default `Ssh.Find`).
+  - `ConnectionDialog` gets the tick box (`FormRows.Row(null, CheckBox)`) and carries `RunsUnasked` through `with`, so
     editing a connection never resets it.
 
 **The feature (App): `ServerScripts/`** (a folder of its own: running is not the page's work, and it joins three
 controllers)
 - `ServerScriptsController` takes `ServerFilesController`, `ConnectionsController` and `TerminalsController`. It holds:
-  - the arguments, `Dictionary<(Guid, string), string[]>` keyed by connection and path (`StringComparer.Ordinal`: a
-    server's paths keep their case);
+  - the arguments, `Dictionary<(Guid, string), string>` (the line as typed) keyed by connection and path
+    (`StringComparer.Ordinal`: a server's paths keep their case);
+  - `Terminal(connection, folder)` → `ToServerTerminal(connection, RemoteRun.CdLine(folder))`;
   - `RunEntry(connection, entry, makeExecutable)`, `RunTab(tab)`, `SetArgumentsAsync(connection, path)`,
     `ClearArguments`, `ArgumentsOf`;
-  - the nudge, and the order every run goes through:
-    1. save, for a tab;
-    2. a fresh stat;
-    3. the question;
-    4. `MakeExecutableAsync` where asked;
-    5. `RunOnServer`.
+  - the order every run goes through: 1. save, for a tab; 2. a fresh stat and `MayRun`; 3. the question; 4.
+    `MakeExecutableAsync` and `MayRun` again, where asked; 5. `ToServerTerminal(connection, RemoteRun.Line(…))`.
   - It follows `ServerFilesController.Moved` to rebase the arguments.
   - Test hooks `RunAnswer` (Run, Make Executable and Run, Cancel; the box) and `ArgumentsAnswer`.
 - `IServerScriptsHost` (in `Shell/MainWindow.ServerScripts.cs`): `Owner`, `Say`, `Active`, `ShowArgumentsNotice()`.
-- `ServerScriptsWords`: every word (menu, tips, the nudge, the box, the notice, the dialog, the refusals, the tab's
-  title, the connection dialog's box).
-- `ServerFiles/`:
-  - `ServerPage` gains the items above, `PageScripts` (whether a row runs, from `Languages`), and the events
-    `RunRequested(entry, makeExecutable)`, `ArgumentsRequested(entry)` and `ModeRequested(entries, add)`.
-  - New `ServerFilesController.Modes.cs`: `ChangeModeAsync(state, entries, add)`, `MakeExecutableAsync(connection,
-    path)`, `StatForRunAsync(tab)`, and `SaveForRunAsync(tab)`. The last gives true only when the tab is clean and not
-    gone. A file being saved is refused, never waited on blindly.
+- `ServerScriptsWords`: every word (the menu, the header's tip, the nudge, the box, the notice, the dialog, the refusals,
+  the connection dialog's box).
+- `ServerFiles/` (raised only; E answers):
+  - `ServerPage` gains the header's Terminal and the menu items above, and its events `TerminalRequested`,
+    `RunRequested(entry, makeExecutable)`, `ArgumentsRequested(entry)`, `ModeRequested(entries, add)`. Whether a row
+    runs comes from `Languages` and `RemoteRun.MayRun` with the page's `LoginIds`.
+  - `ServerFilesController` passes them on as its own events with the connection (`TerminalRequested(connection,
+    folder)`, `RunRequested(connection, entry, make)`, `ArgumentsRequested(connection, entry)`), so `ServerScripts`
+    never touches the page.
+  - New `ServerFilesController.Modes.cs`: `ChangeModeAsync(state, entries, add)`, `MakeExecutableAsync(connection, path)`,
+    `StatForRunAsync(tab)`, `LoginOf(connection)` and `SaveForRunAsync(tab)`, which gives true only when the tab is clean
+    and not gone; a file being saved is refused, never waited on blindly.
   - `ServerFilesController.Changes.cs` raises `Moved(connectionId, from, to)` after a rename or move.
-  - `ServerFilesWords`: the mode words.
 - `Shell/`:
-  - `MainWindow.Actions.cs`:
-    - `RunScript`'s `Can` = a local tab as now, or a remote tab whose language `RunsOnServer`. Its run is
-      `w.RunTab(tab, selection)`.
-    - New `SetScriptArguments` (palette, no key; `Can` = a remote script in front; `Why` otherwise), which the path
-      bar's button runs. One `AppAction`, so the button, the palette and its tip read one thing.
+  - `MainWindow.Actions.cs`: `RunScript`'s `Can` = a local tab as now, or a remote tab whose language `RunsOnServer`;
+    its run is `w.RunTab(tab, selection)`. New `SetScriptArguments` (palette, no key; `Can` = a remote script in front;
+    `Why` otherwise), which the path bar's button runs.
   - `MainWindow.ServerScripts.cs`: `RunTab(tab, selection)` is `tab.IsRemote ? scripts.RunTab(tab) :
-    terminal.Run(tab, selection)`, used by the action and by `MainWindow.Tabs.cs`'s `RunRequested`. The window does no
-    run work.
-  - `MainWindow.axaml.cs`:
-    - The arguments button (from `ActionButtons`, for `SetScriptArguments`) is put into `PathRow`, docked right, and
-      shown where the action can run.
-    - `ShowProblem` gains, after a remote problem and before a language server's notice, `scripts.ArgumentsNotice(tab)`
-      → `Notice.Show(text, BannerKind.Notice, (Clear, …))`.
+    terminal.Run(tab, selection)`, used by the action and by `MainWindow.Tabs.cs`'s `RunRequested`.
+  - `MainWindow.axaml.cs`: the arguments button (`ActionButtons`, for `SetScriptArguments`) docked right in `PathRow`,
+    shown where the action can run; `ShowProblem` gains, after a remote problem and before a language server's notice,
+    `scripts.ArgumentsNotice(tab)` → `Notice.Show(text, BannerKind.Notice, (Clear, …))`.
 
 **Threading and failure words**
-- Everything runs on the UI thread as `async` (`UnawaitedWork.Observe` for the fire-and-forget event handlers). Each
-  server step is one `RemoteSession.RunAsync` on the page's session; the terminal's ssh is its own process (a second
-  login, as Q1 says). Nothing blocks the window; no `Task.Run` is needed.
+- Everything runs on the UI thread as `async` (`UnawaitedWork.Observe` for event handlers). Each server step is one
+  `RemoteSession.RunAsync` on the page's session; the terminal's `ssh` is its own process (a second login, as Q1 says).
+  `ReadyAsync` waits on the session's output and `Exited`, never blocking the window. Typed text goes out on the
+  session's own writer thread, so a terminal whose program reads nothing never holds the window.
 - Words (each in `ServerScriptsWords`):
   - "deploy.sh was not run: it is not saved." / "… is being saved. Run it again when it is." / "… was deleted from the
     server."
   - "Could not make deploy.sh executable: <server's words>"; nothing runs after.
-  - "Arguments not set: a quote is not closed." (under the box)
+  - "deploy.sh still cannot be run by user: rwxr-x---."
+  - Under the box: "A quote is not closed." / "It ends in a backslash." / "A # here starts a comment: quote it ('#') to
+    pass it." / "It holds a line break."
   - "deploy.sh cannot be run: its name holds a line break."
-  - ssh missing, or a saved password that cannot be read: the Connections terminal's own words, from the shared
-    `LoginAsync`.
+  - "The login to web-1 ended before it was ready; nothing was typed."
+  - ssh missing, or a saved password that cannot be read: the Connections terminal's own words, from `LoginAsync`.
   - The session down: the page's own dropped-session words.
 
-**R item → proof** (window tests in a new `tests/Nibbles.Tests/Window/ServerScriptsTests.cs`, against `FakeServer`, with
-`TerminalsController.Launching` recording what would start and `ConnectionsController.FindSsh` giving a fixed path; the
-real run is `RealServerTests`, in WSL)
-- R1: `Run_on_an_executable_script_starts_ssh_with_t_and_the_command_in_its_folder` checks the recorded program,
-  `-t`, `--`, the host, and the command equal to `RemoteRun.Command`. Also
-  `Run_is_offered_only_for_a_shell_script_and_greyed_for_several_rows`, and
-  `The_next_run_of_the_same_file_takes_its_tab_over`.
-  - Unit `RemoteRunTests`: `Command` (quotes, `'\''`, the order of `$1…`), `Shown`.
-  - Real `A_script_runs_in_its_folder_through_its_shebang_and_shows_what_ran_then_its_output_and_exit_code` runs
-    `/usr/bin/ssh` with `Ssh.RunArguments` and `-tt`, `SSH_ASKPASS` a fixture script giving the key's passphrase, and
-    the fixture's known hosts. The script prints `pwd`, `$0` and each argument on a line, and exits 3.
-- R2: `A_script_that_is_not_executable_offers_Make_Executable_and_Run_which_sets_the_mode_then_runs` (the fake's mode
-  is 0755 before the launch is recorded); `A_refused_mode_runs_nothing`.
-- R3: real `Ctrl_C_reaches_the_script_and_the_exit_code_is_still_shown` writes `\x03` to ssh's input under `-tt` while
-  the script sleeps, and reads `[finished with exit code 130]`. `Arguments_arrive_as_typed` uses spaces, quotes, `$HOME`,
-  `*`, a `'` and an empty `''`. The terminal's live output and its staying are the existing run tab's; the owner looks at
-  a live run (Not checked).
-- R4:
-  - `Make_Executable_adds_x_where_readable_for_one_and_many_and_the_column_shows_it`.
-  - `Remove_Executable_takes_all_three`.
-  - `A_mix_offers_both_and_each_changes_only_its_own`.
-  - `A_refusal_says_the_servers_words_and_the_rest_go_on`.
-  - Unit `RemoteRunTests.WithRun_WithoutRun_keep_the_special_bits`.
-  - Real `Make_Executable_is_read_back_as_the_mode` (0644 → 0755, 0600 → 0700, 04640 → 04750).
-- R5:
-  - `F5_on_a_remote_script_saves_then_runs`.
-  - `An_unsaved_or_refused_save_runs_nothing` (the fake refuses the write; no launch).
-  - `F5_on_a_script_that_is_not_executable_asks_once_with_Make_Executable_and_Run`.
-  - `The_gutters_Run_shows_on_a_remote_script_and_runs_the_whole_file_even_with_a_selection`.
-  - `F5_on_the_page_still_refreshes`.
-  - `MenuRulesTests`: `RunScript` and `RefreshFolder` share F5 and are never both able to run.
-- R6:
-  - `Every_run_asks_naming_the_server_and_Cancel_runs_nothing` (page Run, Make Executable and Run, F5, the gutter).
-  - `Dont_ask_again_is_kept_with_the_connection_and_read_back_after_a_restart` (a new `ConnectionStore` on the same
-    file).
-  - `The_connection_dialog_turns_it_back_on_and_editing_keeps_it_otherwise`.
-  - Unit `ConnectionTests.An_old_connection_without_the_field_asks`.
-  - Shot `server-run-nudge` (light and Passenger dark).
-- R7:
-  - `The_path_bars_button_sets_arguments_shown_in_the_notice_and_Clear_takes_them_away`.
-  - `Arguments_are_kept_per_file_and_server_and_reach_every_run` (the recorded command holds them, for page Run, F5 and
-    Make Executable and Run).
-  - `An_unclosed_quote_is_refused_in_the_dialog`.
-  - `Set_Arguments_on_the_page_is_the_same_as_the_path_bars`.
-  - `Arguments_follow_a_rename`.
-  - Unit `RemoteRunTests.Split` (sh's rules, the refusals).
-  - `DialogTests`: `AskAsync`'s check and its whole selection.
-  - Shots `server-run-arguments` (the button and the notice; light and dark).
-- R8: `Double_click_and_Enter_on_a_script_open_it_and_start_nothing` (no launch recorded). Rule test
-  `RemoteRunRulesTests`:
-  - `Ssh.RunArguments` is called only in `ConnectionsController`.
-  - `RemoteRun.Command` is called only in `ServerScriptsController`.
-  - No `sudo` in `RemoteRun.cs` or `ServerScripts/`.
-  - `SetModeAsync` is called only in `SafeSave.cs` and `ServerFilesController.Modes.cs`.
-- R9: the tests above; `RealServerTests` in WSL Ubuntu-24.04 (four new); the rule tests (`RemoteRunRulesTests`, and
-  `KeyRulesTests` for the icon, `MenuRulesTests`, `DesignRulesTests`, `LayeringTests` as always). A unit test
-  `WindowsCommandLineTests.The_ssh_run_arguments_round_trip` joins the list and splits it back with
-  `CommandLineToArgvW` on Windows. Shots `server-script-menu` (a `.sh` row: Run, Set Arguments…, Make Executable, in
-  light and dark), `server-run-nudge`, and `server-run-arguments`. All are looked at beside the Explorer's menu, the
-  dialogs and the reference. A live run tab (what ran, the output, the exit code) is pictured by the main session in
-  the running app against WSL's sshd (`app_screenshot`): headless starts no ssh.
+**R item → proof** (window tests in a new `tests/Nibbles.Tests/Window/ServerScriptsTests.cs` against `FakeServer`, with
+`TerminalsController.Launching`, `Typed` and `Alive` recording and `ConnectionsController.FindSsh` giving a fixed path; the
+real runs are `RealServerTests`, in WSL, driving a `TerminalSession` on `/usr/bin/ssh` with `Ssh.Arguments`, an
+`SSH_ASKPASS` fixture giving the key's passphrase and the fixture's known hosts)
+- R1:
+  - `Run_on_a_script_this_login_may_run_opens_the_servers_terminal_and_types_the_line` (the launch is `ssh` with
+    `Ssh.Arguments` and no remote command; the typed line equals `RemoteRun.Line`).
+  - `Run_follows_this_logins_bits` (owner, group member, other, root, a login passwd lacks) and
+    `Links_offer_neither_Run_nor_the_modes`; `Run_is_offered_only_for_a_shell_script_and_greyed_for_several_rows`.
+  - Unit `RemoteRunTests`: `Line`, `CdLine`, `Quote` (`'\''`), `MayRun`'s table; `UserNamesTests.Login` (main group,
+    other groups, a user not listed, comment and short lines).
+  - Real `A_script_runs_in_its_folder_through_its_shebang_and_shows_its_output_and_exit_code` (it prints `pwd`, `$0` and
+    each argument on a line, and exits 3).
+- R2: `A_script_this_login_may_not_run_offers_Make_Executable_and_Run_which_sets_the_mode_then_runs` (the fake's mode is
+  0755 before the line is typed); `A_refused_mode_types_nothing`; `Still_not_runnable_after_the_change_types_nothing`.
+- R3: real `Ctrl_C_stops_the_script_and_the_shell_stays` (`\x03` while the script sleeps; `[finished with exit code
+  130]`; then `echo still-here` typed and read back). Real `Arguments_are_expanded_by_the_servers_shell` (`$HOME`
+  becomes the home folder, `"b c"` one word, `*` the folder's names). Unit `RemoteRunTests.CheckArguments` (each refusal,
+  and `'#'`, `a#b`, `;` passed). Unit `TerminalTypingTests` (in `tests/Nibbles.Tests`): `Pasted` brackets only when
+  asked, drops control characters, and `TypeLine`'s Enter comes after the closing bracket.
+- R4: `Make_Executable_adds_x_where_readable_for_one_and_many_and_the_column_shows_it`, `Remove_Executable_takes_all_three`,
+  `A_mix_offers_both_and_each_changes_only_its_own`, `A_refusal_says_the_servers_words_and_the_rest_go_on`; unit
+  `RemoteRunTests.WithRun_WithoutRun_keep_the_special_bits`; real `Make_Executable_is_read_back_as_the_mode` (0644 →
+  0755, 0600 → 0700, 04640 → 04750).
+- R5: `F5_on_a_remote_script_saves_then_runs`, `An_unsaved_or_refused_save_runs_nothing`,
+  `F5_on_a_script_that_is_not_executable_asks_once_with_Make_Executable_and_Run`,
+  `The_gutters_Run_shows_on_a_remote_script_and_runs_the_whole_file_even_with_a_selection`, `F5_on_the_page_still_refreshes`;
+  `MenuRulesTests`: `RunScript` and `RefreshFolder` share F5 and are never both able to run.
+- R6: `Every_run_asks_naming_the_server_and_Cancel_types_nothing` (page Run, Make Executable and Run, F5, the gutter);
+  `Dont_ask_again_is_kept_with_the_connection_and_read_back_after_a_restart` (a new `ConnectionStore` on the same file);
+  `The_connection_dialog_turns_it_back_on_and_editing_keeps_it_otherwise`; unit
+  `ConnectionTests.An_old_connection_without_the_field_asks`; shot `server-run-nudge` (light and Passenger dark).
+- R7: `The_path_bars_button_sets_arguments_shown_in_the_notice_and_Clear_takes_them_away`,
+  `Arguments_are_kept_per_file_and_server_and_reach_every_run` (the typed line holds them, for page Run, F5 and Make
+  Executable and Run), `A_refused_line_shows_under_the_box`, `Set_Arguments_on_the_page_is_the_same_as_the_path_bars`,
+  `Arguments_follow_a_rename`; `DialogTests`: `AskAsync`'s check and whole selection; shot `server-run-arguments`.
+- R8: `Double_click_and_Enter_on_a_script_open_it_and_type_nothing`. Rule test `RemoteRunRulesTests`:
+  - `TerminalSession.TypeLine` is called only in `TerminalsController`, and `Ssh.Arguments` only in
+    `ConnectionsController`;
+  - `RemoteRun.Line` and `ConnectionsController.ToServerTerminal` with a run line only in `ServerScriptsController`;
+  - no `sudo` in `RemoteRun.cs` or `ServerScripts/`;
+  - `SetModeAsync` only in `SafeSave.cs` and `ServerFilesController.Modes.cs`.
+- R9: the tests above; `RealServerTests` in WSL Ubuntu-24.04 (five new, the second-run one below among them); the rule
+  tests (`RemoteRunRulesTests`, `KeyRulesTests` for the icon, `MenuRulesTests`, `DesignRulesTests`, `LayeringTests`).
+  Shots `server-script-menu` (a `.sh` row: Run, Set Arguments…, Make Executable), `server-page-terminal` (the header
+  with Terminal beside New File and New Folder, its tip shown), `server-run-nudge` and `server-run-arguments`, each in
+  light and Passenger dark, looked at beside the Explorer's header and menu, the dialogs and the reference. A live run in
+  the server's terminal (the typed line, the output, the exit line, a second run in the same tab) is pictured by the main
+  session in the running app against WSL's sshd (`app_screenshot`): headless starts no `ssh`.
+- R10:
+  - `Terminal_with_none_open_logs_in_and_types_cd_to_the_pages_folder`;
+  - `Terminal_with_one_open_brings_it_forward_and_types_cd` (in the panel, and moved to the tab bar);
+  - `A_later_run_is_typed_into_the_open_terminal_whatever_runs_there` (one launch for two runs);
+  - `An_ended_terminal_is_opened_afresh_in_its_place`;
+  - `Each_server_has_its_own_terminal_and_a_Connections_terminal_is_never_typed_into`;
+  - `Nothing_types_exit_or_ends_it` (after runs and Terminal the handle is not ended and no line holds `exit`);
+  - real `A_second_run_is_typed_into_the_same_login`: the script prints `$PPID` (the login's shell); two runs typed into
+    one session print the same number, and the session's `ProcessId` is unchanged.
 
 **Risks**
-- Each run is a new login (until the Server Explorer's item 3), so a server with two-factor asks each time, and a strict
-  `MaxStartups` or fail2ban may count them.
-- A login shell of fish or csh: a backslash or newline in a value may not arrive as typed. Newlines are refused; a
-  backslash is not. If it matters, the values can go base64-encoded, decoded by `base64 -d` on the server.
-- "Executable" by any run bit (O3) can show Run for a file the login cannot run. The terminal shows the server's refusal.
-- The gutter's `Runnable` is set when a tab opens, so a remote file renamed to `.sh` shows the gutter's Run only once it
-  is opened again. F5 and the menu follow the new name at once.
-- `ssh -t` under Windows' ConPTY is what the Connections terminal already does interactively. A run with a remote
-  command is checked live on Windows by the owner, not headless.
+- The server's terminal is a second login beside the page's SFTP (until the Server Explorer's item 3); a server with
+  two-factor asks once a terminal, not once a run, now that it stays.
+- A login shell of fish or csh: the exit line and a quoted `'` may come out wrong (above). Shown by the terminal, not
+  hidden.
+- Typed into whatever runs (A5): a line typed while a program reads the terminal goes to it. With bracketed paste on, an
+  editor inserts it as text; without, it acts as keys.
+- `ReadyAsync`'s quiet is a guess where the shell asks no bracketed paste (bash 5.0 and older, dash): a slow banner may
+  make the line show twice. A server that asks something of its own after login (a password change) would take the
+  typed line as its answer; that server's login is broken for any terminal, and the answer fails.
+- A network drop is seen only after about 90 s (`ServerAliveInterval`); a run in that time is typed into a terminal that
+  will end, and the next run opens afresh.
+- "Executable for this login" reads passwd and group as the page has them: a login's groups from a directory service, or
+  ACLs, are not seen, so a file may show Make Executable and Run where Run would work, or Run where the server refuses
+  (its words show in the terminal).
+- The gutter's `Runnable` is set when a tab opens, so a remote file renamed to `.sh` shows the gutter's Run once opened
+  again; F5 and the menu follow the new name at once.
+- `ssh` with typed input under Windows' ConPTY, and the wait for the login there, are checked live on Windows by the
+  owner, not headless.
 
 **Plan-ready groups** (no file in two groups)
-- **A. Core** (wave 1): `Core/Remote/RemoteRun.cs` (new), `Ssh.cs`, `Connections.cs`; `Core/Files/Languages.cs`;
-  `Core/Scripts/Shells.cs`. Unit `RemoteRunTests` (new), `ConnectionTests`, `LanguagesTests`, `ShellsTests`,
-  `WindowsCommandLineTests`. `tests/Nibbles.Tests/RealServerTests.cs` (the four real tests, the askpass fixture
-  script). New `tests/Nibbles.Tests/RemoteRunRulesTests.cs`.
+- **A. Core** (wave 1): `Core/Remote/RemoteRun.cs` (new), `UserNames.cs`, `Ssh.cs`, `Connections.cs`;
+  `Core/Files/Languages.cs`; `Core/Scripts/Shells.cs`. Unit `RemoteRunTests` (new), `UserNamesTests`, `ConnectionTests`,
+  `LanguagesTests`, `ShellsTests`, and the `Ssh` arguments test that names `ServerAliveInterval`.
+- **T. Terminal library** (wave 1): `src/Nibbles.Terminal/TerminalSession.cs` (`Pasted`, `TypeLine`, `ReadyAsync`);
+  `tests/Nibbles.Tests/TerminalTypingTests.cs` (new).
 - **B. Ui** (wave 1): `Controls/Dialogs.cs`, `Keys/IconKeys.cs`, `Icons.axaml`; `DialogTests`.
-- **C. Editor** (wave 1): `src/Nibbles.Editor/EditorTab.cs` (gutter `Runnable` for a remote script); `RemoteTabTests`.
-- **D1. Terminals and Connections** (wave 2): `Terminals/TerminalsController.cs`, `TerminalPanel.cs`;
-  `Connections/ConnectionsController.cs`, `ConnectionDialog.cs`. Tests for the dialog's box, and that `Connect` is
-  unchanged (`ConnectionsTests` window file).
-- **D2. Modes on the page** (wave 2, beside D1): `ServerFiles/ServerPage.cs`, `ServerFilesController.cs`,
-  `ServerFilesController.Modes.cs` (new), `ServerFilesController.Changes.cs` (`Moved`), `ServerFilesWords.cs`,
-  `IServerFilesHost.cs`, `Shell/MainWindow.ServerFiles.cs`. The R4 tests go in a new `ServerModesTests.cs`. D2 also
-  adds the page's Run, Make Executable and Run and Set Arguments… items and events (raised only), so that E does not
-  touch `ServerPage.cs`.
+- **C. Editor** (wave 1): `src/Nibbles.Editor/EditorTab.cs`; `RemoteTabTests`.
+- **D1. Terminals and Connections** (wave 2, after A and T): `Terminals/TerminalsController.cs`, `TerminalPanel.cs`,
+  `TerminalHandle.cs`, `ITerminalsHost.cs`, `Shell/MainWindow.Terminals.cs`; `Connections/ConnectionsController.cs`,
+  `ConnectionDialog.cs`. Window tests for the dialog's box, `Connect` unchanged (`ConnectionsTests`), and a new
+  `ServerTerminalTests.cs` (open, find again across panel and tab bar, ended tab replaced, typed through the hook).
+- **D2. Modes and the page** (wave 2, beside D1): `ServerFiles/ServerPage.cs`, `ServerFilesController.cs`,
+  `ServerFilesController.Modes.cs` (new), `ServerFilesController.Changes.cs`, `ServerFilesWords.cs`,
+  `IServerFilesHost.cs`, `Shell/MainWindow.ServerFiles.cs`. The R4 tests in a new `ServerModesTests.cs`. D2 adds the
+  header's Terminal, the Run, Make Executable and Run and Set Arguments… items, and their events, raised only.
 - **E. Running** (wave 3, after D1 and D2): `ServerScripts/` (new: controller, host, words);
   `Shell/MainWindow.ServerScripts.cs` (new), `MainWindow.Actions.cs`, `MainWindow.Tabs.cs`, `MainWindow.axaml.cs`;
-  `ServerScriptsTests.cs`, `MenuRulesTests.cs`; the shots; `docs/look.md` (the path row's button, the script items,
-  the nudge), `docs/architecture.md` (the ServerScripts row, `RemoteRun` in Remote), `docs/passenger-decisions.md`.
+  `ServerScriptsTests.cs`, `MenuRulesTests.cs`, `RemoteRunRulesTests.cs` (new), `RealServerTests.cs` (the five real tests,
+  the askpass fixture script); the shots; `docs/look.md` (the header's Terminal, the path row's button, the script items,
+  the nudge), `docs/architecture.md` (the ServerScripts row, `RemoteRun` in Remote, the server's terminal),
+  `docs/passenger-decisions.md`.
 
 **For the owner**
-- O1 (R3) When the script ends. Recommendation: the exit code is printed, the login ends, and the tab stays with the
-  output until closed, so no idle login is left on the server. The other way, as a local run does: a shell on the
-  server opens in the script's folder after it, and stays logged in. — answer: neither as put; a Terminal button on the
-  page, and runs typed into that terminal (A4); the shape is put back to the owner before the design is changed
-- O2 (R7) Arguments. Recommendation: split as sh would and passed exactly, **not expanded** (`$HOME`, `~`, `*` reach
-  the script as typed), so what the notice shows is what the script gets, and no typed `;` runs a second command. The
-  other way: the line handed to the server's shell, which expands it as at a prompt. — answer: the server's shell
-  expands it (owner, 2026-12-18, A4)
-- O3 (R2, R4) What "executable" means. Recommendation: any run bit set, since SFTP does not say who the login is. The
-  other way: ask the server for the login's id once a session (`id -u` over a command), and offer Run only where the
-  login's own bit is set. That costs a command per session and adds a step to the page's login. — answer: runnable by
-  this login (owner, 2026-12-18, A4). Note: no command is needed: the page already reads `/etc/passwd` and `/etc/group`
-  over SFTP for the names, which give the login's uid, its main group and its other groups.
-- O4 (R1, R4) Links on the page. Recommendation: a link offers neither Run nor Make or Remove Executable (its listed mode
-  is the link's own, and a chmod through it changes a file that may be elsewhere). Open the file it points to, or run it
-  from its own folder. The other way: follow the link with a stat, and offer both for a link to a file. — answer: as
-  recommended (owner, 2026-12-18)
+- O5 (R10) A terminal opened from Connections (its Connect) for the same server. Recommendation: it stays its own and is
+  never typed into; the page's Terminal and runs use the page's terminal only, so a shell the person opened for other
+  work is never sent a script's line. The other way: any open terminal of that server counts as its one terminal, and
+  the first found is typed into.
+
+**The first version's points, answered** (kept for the record)
+- O1 (R3) When the script ends. — answer: a Terminal button on the page, and runs typed into that terminal (A4, R10).
+- O2 (R7) Arguments. — answer: the server's shell expands them (A4).
+- O3 (R2, R4) What "executable" means. — answer: runnable by this login (A4), from the server's `/etc/passwd` and
+  `/etc/group`, which the page already reads.
+- O4 (R1, R4) Links on the page. — answer: neither Run nor Make or Remove Executable (A4).
 
 ## Plan
 
