@@ -819,6 +819,22 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
     });
 
     [SshdFact]
+    public Task A_prompt_is_answered_through_the_terminal() => Nibbles.Tests.Window.Headless.Run(async () =>
+    {
+        string folder = Path.Combine(work, "ask");
+        Script(folder, "ask.sh", "printf 'name? '\nread -r name\necho \"hello=[$name]\"\n");
+        await using TerminalLogin login = await TerminalLogin.OpenAsync(sshd, work);
+
+        login.Session.TypeLine(RemoteRun.Line(folder, "ask.sh", string.Empty));
+        await login.UntilAsync(@"name\? ", "the script to ask");
+        login.Session.TypeLine("web one");
+        await login.UntilAsync(@"\[finished with exit code \d+\]", "the script to end");
+
+        Assert.Contains("hello=[web one]", login.Seen(), StringComparison.Ordinal);
+        Assert.Contains("[finished with exit code 0]", login.Seen(), StringComparison.Ordinal);
+    });
+
+    [SshdFact]
     public Task Arguments_are_expanded_by_the_servers_shell() => Nibbles.Tests.Window.Headless.Run(async () =>
     {
         string folder = Path.Combine(work, "args");
