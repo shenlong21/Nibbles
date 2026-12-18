@@ -33,22 +33,20 @@ an SFTP client (`OpenSftpClientAsync`), runs commands (`ExecuteAsync`) and opens
 keyboard-interactive logins (one-time codes) and Pageant, reads only OpenSSH keys (no PuTTY `.ppk`), and is still 0.x.
 Running two channels at once on one client is not stated in its docs and must be proved.
 
-- [x] ~~R1 (A1, A2) A server is one login while the window is open: the page, its files, its Terminal, every Connections
+- [x] dropped: owner, 2026-12-19 (A4) — ~~R1 (A1, A2) A server is one login while the window is open: the page, its files, its Terminal, every Connections
   terminal to that connection, and sudo saves all share it. A real-server test counts exactly one authentication over a
-  page, a listing, an opened and saved file, two terminals and a sudo save.~~ — dropped: owner, 2026-12-19 (A4)
-- [x] ~~R2 (A2) A terminal on the shared login behaves as a terminal through `ssh` does now: colours, resizing, Ctrl+C,
+  page, a listing, an opened and saved file, two terminals and a sudo save.~~
+- [x] dropped: owner, 2026-12-19 (A4) — ~~R2 (A2) A terminal on the shared login behaves as a terminal through `ssh` does now: colours, resizing, Ctrl+C,
   full-screen programs (`nano`, `top`, `htop`), the exit code and the server's own prompt. A test or a by-hand check
-  holds each.~~ — dropped: owner, 2026-12-19 (A4)
-- [x] ~~R3 (A1) Closing the page does not log a terminal out, and closing a terminal does not drop the page. The login
-  closes when the last page, file and terminal of that server close.~~ — dropped: owner, 2026-12-19 (A4)
-- [x] ~~R4 (A1) A drop ends every part of that server at once and says so in each (the page, the files, the terminals). One
-  Reconnect is one login, and nothing reconnects by itself (R11 of the first ledger still holds).~~ — dropped: owner,
-  2026-12-19 (A4)
-- [x] ~~R5 (A2) The host key check, the saved secret and the "asked once" unknown key work as they do now (R12 of the first
+  holds each.~~
+- [x] dropped: owner, 2026-12-19 (A4) — ~~R3 (A1) Closing the page does not log a terminal out, and closing a terminal does not drop the page. The login
+  closes when the last page, file and terminal of that server close.~~
+- [x] dropped: owner, 2026-12-19 (A4) — ~~R4 (A1) A drop ends every part of that server at once and says so in each (the page, the files, the terminals). One
+  Reconnect is one login, and nothing reconnects by itself (R11 of the first ledger still holds).~~
+- [x] dropped: owner, 2026-12-19 (A4) — ~~R5 (A2) The host key check, the saved secret and the "asked once" unknown key work as they do now (R12 of the first
   ledger), and a login the new way refuses (a one-time code, a PuTTY key) says why plainly and offers the old way (Q2).~~
-  — dropped: owner, 2026-12-19 (A4)
-- [x] ~~R6 (A2) Window tests, real-server tests in WSL (R1's count, R2's behaviours, R4's drop) and the scripts and changes
-  ledgers' tests all still passing on the new login.~~ — dropped: owner, 2026-12-19 (A4)
+- [x] dropped: owner, 2026-12-19 (A4) — ~~R6 (A2) Window tests, real-server tests in WSL (R1's count, R2's behaviours, R4's drop) and the scripts and changes
+  ledgers' tests all still passing on the new login.~~
 
 ## Questions
 
