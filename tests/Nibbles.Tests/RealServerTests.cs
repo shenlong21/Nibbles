@@ -826,7 +826,7 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
         await using TerminalLogin login = await TerminalLogin.OpenAsync(sshd, work);
 
         login.Session.TypeLine(RemoteRun.Line(folder, "ask.sh", string.Empty));
-        await login.UntilAsync(@"name\? ", "the script to ask");
+        await login.UntilAsync(@"^name\?$", "the script to ask");
         login.Session.TypeLine("web one");
         await login.UntilAsync(@"\[finished with exit code \d+\]", "the script to end");
 
