@@ -24,6 +24,14 @@ public sealed class LanguagesTests
     [InlineData("README", null)]
     public void AFileIsKnownByItsNameThenItsExtension(string path, string? id) => Assert.Equal(id, Languages.Of(path)?.Id);
 
+    [Theory]
+    [InlineData("deploy.sh", true)]
+    [InlineData("/srv/a/Run.BASH", true)]
+    [InlineData("tool.zsh", false)]
+    [InlineData("build.ps1", false)]
+    [InlineData("README", false)]
+    public void OnlyAShellScriptRunsOnAServer(string path, bool runs) => Assert.Equal(runs, Languages.Of(path)?.RunsOnServer == true);
+
     [Fact]
     public void EachShellRunsOneLanguageWhoseScriptsItWrites()
     {

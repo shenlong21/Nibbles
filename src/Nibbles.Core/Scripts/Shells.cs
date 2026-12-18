@@ -15,6 +15,9 @@ public sealed record LaunchCommand(string Program, IReadOnlyList<string> Argumen
 /// <summary>Where the shells are, and how a script is run in one.</summary>
 public static class Shells
 {
+    /// <summary>The words that begin the line a run ends with, before the exit code and a closing bracket.</summary>
+    public const string FinishedLine = "[finished with exit code ";
+
     /// <summary>The shell's name as the user knows it: bash is Git's on Windows, the system's elsewhere.</summary>
     public static string Name(ShellType type) =>
         type == ShellType.PowerShell ? "PowerShell" : OperatingSystem.IsWindows() ? "Git Bash" : "Bash";
@@ -57,7 +60,7 @@ public static class Shells
         ? null
         : new LaunchCommand(program, type == ShellType.PowerShell
             ? ["-NoLogo", "-NoExit", "-File", script]
-            : ["--login", "-c", "bash \"$1\"; echo; echo \"[finished with exit code $?]\"; exec bash -i", "nibbles", script]);
+            : ["--login", "-c", $"bash \"$1\"; echo; echo \"{FinishedLine}$?]\"; exec bash -i", "nibbles", script]);
 
     /// <summary>Writes a selection out as a script of its own, for <see cref="Run"/>.</summary>
     public static string WriteSelection(ShellType type, string folder, string text)

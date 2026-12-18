@@ -34,6 +34,16 @@ public sealed class ShellsTests : IDisposable
         Assert.Equal([0xEF, 0xBB, 0xBF], File.ReadAllBytes(path)[..3]);
     }
 
+    [Fact]
+    public void A_bash_run_ends_with_the_finished_line()
+    {
+        Assert.Equal("[finished with exit code ", Shells.FinishedLine);
+        if (Shells.Run(ShellType.GitBash, "/x/a.sh") is { } command)
+        {
+            Assert.Contains($"echo \"{Shells.FinishedLine}$?]\"", command.Arguments[2], StringComparison.Ordinal);
+        }
+    }
+
     /// <summary>Runs the real shells (without their interactive part), on a path full of characters a shell would read.</summary>
     [Theory]
     [InlineData(ShellType.PowerShell, ".ps1", "'ran-ok'")]
