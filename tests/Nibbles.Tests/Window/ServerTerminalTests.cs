@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Nibbles.App.Connections;
 using Nibbles.App.Terminals;
+using Nibbles.App.ServerScripts;
 using Nibbles.Core.Remote;
 using Nibbles.Core.Scripts;
 using Nibbles.Core.State;
@@ -207,7 +208,7 @@ public sealed class ServerTerminalTests
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
         CheckBox box = Ask(fresh);
         Assert.Equal(true, box.IsChecked);
-        Assert.Equal(ConnectionDialog.AskWords, box.Content);
+        Assert.Equal(ServerScriptsWords.AskBeforeRunning, box.Content);
 
         // An edit that leaves it alone keeps what the connection had.
         Task<ConnectionEdit?> kept = Show(rig, new ConnectionDialog(unasked, SecretPlace.Keyring), out ConnectionDialog editing);
@@ -252,7 +253,7 @@ public sealed class ServerTerminalTests
     }
 
     private static CheckBox Ask(ConnectionDialog dialog) =>
-        dialog.GetVisualDescendants().OfType<CheckBox>().Single(box => Equals(box.Content, ConnectionDialog.AskWords));
+        dialog.GetVisualDescendants().OfType<CheckBox>().Single(box => Equals(box.Content, ServerScriptsWords.AskBeforeRunning));
 
     private static void Save(ConnectionDialog dialog)
     {

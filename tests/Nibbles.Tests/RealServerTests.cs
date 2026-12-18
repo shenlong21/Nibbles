@@ -8,6 +8,7 @@ using Nibbles.Core.Remote;
 using Nibbles.Core.Scripts;
 using Nibbles.Core.Transfers;
 using Nibbles.Remote;
+using Nibbles.Terminal;
 using Xunit;
 
 namespace Nibbles.Tests;
@@ -702,6 +703,181 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
         Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(into, "down.bin")));
         Assert.Equal([Path.Combine(into, "down.bin")], Directory.EnumerateFileSystemEntries(into));
     }
+
+    // ---- running a script in the server's terminal (server scripts ledger, R1, R3, R4, R10) ----
+
+    /// <summary>A terminal logged in to the fixture's sshd as the app logs in (<c>ssh</c> with <see cref="Ssh.Arguments"/>, no
+    /// remote command), its passphrase and its host question answered by a helper script as the app's own helper does.</summary>
+    private sealed class TerminalLogin : IAsyncDisposable
+    {
+        private readonly SshdFixture sshd;
+        private readonly TerminalSession session = new(250, 50);
+
+        private TerminalLogin(SshdFixture sshd)
+        {
+            this.sshd = sshd;
+            session.Exited += (_, code) => ExitCode = code;
+        }
+
+        /// <summary>How the login ended, once it has.</summary>
+        public int? ExitCode { get; private set; }
+
+        public TerminalSession Session => session;
+
+        public static async Task<TerminalLogin> OpenAsync(SshdFixture sshd, string work)
+        {
+            string helper = Path.Combine(work, "askpass.sh");
+            File.WriteAllText(helper, $"#!/bin/sh\ncase \"$1\" in\n  *passphrase*) echo '{SshdFixture.Passphrase}' ;;\n  *yes/no*|*fingerprint*) echo yes ;;\n  *) echo ;;\nesac\n");
+            File.SetUnixFileMode(helper, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            TerminalLogin login = new(sshd);
+            await login.session.StartAsync(work, Ssh.Find(), Ssh.Arguments(sshd.Connection),
+                new Dictionary<string, string> { ["SSH_ASKPASS"] = helper, ["SSH_ASKPASS_REQUIRE"] = "force" });
+            Assert.True(await login.session.ReadyAsync(TimeSpan.FromMilliseconds(400), TimeSpan.FromSeconds(30)), "the login to be ready");
+            return login;
+        }
+
+        /// <summary>Everything the terminal shows, its scrollback too.</summary>
+        public string Seen() =>
+            string.Join('\n', session.Screen.Scrollback.Select(line => line.Text().TrimEnd()).Concat(session.Screen.Lines.Select(line => line.Text().TrimEnd())));
+
+        /// <summary>Waits, the window's thread free to feed the screen (the session posts its output there), until the screen
+        /// shows what the pattern finds.</summary>
+        public async Task<string> UntilAsync(string pattern, string what)
+        {
+            DateTime end = DateTime.UtcNow.AddSeconds(30);
+            System.Text.RegularExpressions.Match found = System.Text.RegularExpressions.Match.Empty;
+            while (!(found = System.Text.RegularExpressions.Regex.Match(Seen(), pattern, System.Text.RegularExpressions.RegexOptions.Multiline)).Success)
+            {
+                Assert.True(DateTime.UtcNow < end, $"Waited 30 s for {what} (running: {session.IsRunning}, exit code: {ExitCode}). The terminal showed:\n{Seen().Trim()}");
+                await Nibbles.Tests.Window.Headless.Pass(TimeSpan.FromMilliseconds(20));
+            }
+            return found.Value;
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await session.DisposeAsync();
+            // The host question was answered yes: take the entry ssh kept for this port away again.
+            if (Sshd.KeyTool is { } tool)
+            {
+                ProcessStartInfo start = new(tool) { RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false };
+                foreach (string argument in new[] { "-R", $"[127.0.0.1]:{sshd.Connection.Port}" })
+                {
+                    start.ArgumentList.Add(argument);
+                }
+                using Process? forget = Process.Start(start);
+                forget?.WaitForExit();
+            }
+        }
+    }
+
+    private string Script(string folder, string name, string body, UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute)
+    {
+        string path = Path.Combine(folder, name);
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(path, "#!/bin/sh\n" + body);
+        File.SetUnixFileMode(path, mode);
+        return path;
+    }
+
+    [SshdFact]
+    public Task A_script_runs_in_its_folder_through_its_shebang_and_shows_its_output_and_exit_code() => Nibbles.Tests.Window.Headless.Run(async () =>
+    {
+        string folder = Path.Combine(work, "job folder");
+        Script(folder, "show.sh", "pwd\necho \"zero=$0\"\nfor a in \"$@\"; do echo \"arg=[$a]\"; done\nexit 3\n");
+        await using TerminalLogin login = await TerminalLogin.OpenAsync(sshd, work);
+
+        login.Session.TypeLine(RemoteRun.Line(folder, "show.sh", "one \"two words\""));
+        await login.UntilAsync(@"\[finished with exit code \d+\]", "the script to end");
+
+        string seen = login.Seen();
+        Assert.Contains($"\n{folder}\n", "\n" + seen + "\n", StringComparison.Ordinal);
+        Assert.Contains("zero=./show.sh", seen, StringComparison.Ordinal);
+        Assert.Contains("arg=[one]", seen, StringComparison.Ordinal);
+        Assert.Contains("arg=[two words]", seen, StringComparison.Ordinal);
+        Assert.Contains("[finished with exit code 3]", seen, StringComparison.Ordinal);
+    });
+
+    [SshdFact]
+    public Task Ctrl_C_stops_the_script_and_the_shell_stays() => Nibbles.Tests.Window.Headless.Run(async () =>
+    {
+        string folder = Path.Combine(work, "wait");
+        Script(folder, "wait.sh", "echo started\nsleep 60\n");
+        await using TerminalLogin login = await TerminalLogin.OpenAsync(sshd, work);
+        login.Session.TypeLine(RemoteRun.Line(folder, "wait.sh", string.Empty));
+        await login.UntilAsync("^started$", "the script to start");
+
+        login.Session.Write("\x03");
+        // Bash drops the rest of a typed line when its foreground job dies of SIGINT, so the line's closing echo does not
+        // run: the prompt comes back in the script's folder and the login stays (the ledger's R3 asks for the exit line too).
+        await login.UntilAsync(@"^\^C$", "Ctrl+C to be echoed");
+        login.Session.TypeLine("echo still-here; pwd");
+
+        await login.UntilAsync("^still-here$", "the shell to answer after Ctrl+C");
+        await login.UntilAsync($"^{System.Text.RegularExpressions.Regex.Escape(folder)}$", "the shell to be in the script's folder");
+        Assert.True(login.Session.IsRunning, "the login is still open");
+    });
+
+    [SshdFact]
+    public Task Arguments_are_expanded_by_the_servers_shell() => Nibbles.Tests.Window.Headless.Run(async () =>
+    {
+        string folder = Path.Combine(work, "args");
+        Script(folder, "args.sh", "for a in \"$@\"; do echo \"arg=[$a]\"; done\n");
+        File.WriteAllText(Path.Combine(folder, "f1"), "1");
+        File.WriteAllText(Path.Combine(folder, "f2"), "2");
+        await using TerminalLogin login = await TerminalLogin.OpenAsync(sshd, work);
+
+        login.Session.TypeLine(RemoteRun.Line(folder, "args.sh", "$HOME \"b c\" *"));
+        await login.UntilAsync(@"\[finished with exit code \d+\]", "the script to end");
+
+        string seen = login.Seen();
+        Assert.Contains($"arg=[{Environment.GetEnvironmentVariable("HOME")}]", seen, StringComparison.Ordinal);
+        Assert.Contains("arg=[b c]", seen, StringComparison.Ordinal);
+        foreach (string name in new[] { "args.sh", "f1", "f2" })
+        {
+            Assert.Contains($"arg=[{name}]", seen, StringComparison.Ordinal);
+        }
+        Assert.Contains("[finished with exit code 0]", seen, StringComparison.Ordinal);
+    });
+
+    [SshdFact]
+    public async Task Make_Executable_is_read_back_as_the_mode()
+    {
+        string plain = Make("plain.sh", [0x23], UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+        string mine = Make("mine.sh", [0x23], UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        string special = Make("special.sh", [0x23], UnixFileMode.SetUser | UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead);
+        using IRemoteLink link = await LinkAsync();
+        foreach (string path in new[] { plain, mine, special })
+        {
+            RemoteEntry before = await link.StatAsync(path, follow: false);
+            await link.SetModeAsync(path, RemoteRun.WithRun(before.Mode));
+        }
+
+        Assert.Equal("755", Stat("%a", plain));
+        Assert.Equal("700", Stat("%a", mine));
+        Assert.Equal("4750", Stat("%a", special));
+        Assert.Equal(0x1ED, (await link.StatAsync(plain, follow: false)).Mode);
+    }
+
+    [SshdFact]
+    public Task A_second_run_is_typed_into_the_same_login() => Nibbles.Tests.Window.Headless.Run(async () =>
+    {
+        string folder = Path.Combine(work, "again");
+        Script(folder, "who.sh", "echo \"parent=$PPID\"\n");
+        await using TerminalLogin login = await TerminalLogin.OpenAsync(sshd, work);
+        int? process = login.Session.ProcessId;
+
+        login.Session.TypeLine(RemoteRun.Line(folder, "who.sh", string.Empty));
+        await login.UntilAsync(@"\[finished with exit code \d+\]", "the first run");
+        login.Session.TypeLine(RemoteRun.Line(folder, "who.sh", string.Empty));
+        await login.UntilAsync(@"(?s)\[finished with exit code 0\].*\[finished with exit code 0\]", "the second run");
+
+        string[] parents = [.. System.Text.RegularExpressions.Regex.Matches(login.Seen(), @"^parent=(\d+)$", System.Text.RegularExpressions.RegexOptions.Multiline).Select(match => match.Groups[1].Value)];
+        Assert.Equal(2, parents.Length);
+        Assert.Equal(parents[0], parents[1]);
+        Assert.Equal(process, login.Session.ProcessId);
+        Assert.True(login.Session.IsRunning);
+    });
 
     /// <summary>Stops the transfer once this many bytes have gone.</summary>
     private sealed class Stopper(CancellationTokenSource stop, long after) : IProgress<TransferProgress>

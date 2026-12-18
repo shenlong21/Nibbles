@@ -287,6 +287,23 @@ Passenger's `AtomicFile` keeps a replaced file's mode, owner, group, ACL and ext
 2. **Issues only, no pull requests yet** (the owner, A3); Passenger takes pull requests.
 3. **No GitHub Discussions** for now (A9).
 
+## Running a script on a server (2026-12-18, `docs/features/2026-12-18-server-scripts.md`)
+
+Passenger runs nothing over SSH and has no remote files; its README (the only part read here) keeps a program's arguments in
+a run configuration, chosen in Edit Configurations and saved with the solution. Not read line by line.
+
+1. **Arguments are kept per script and server for the window's life, set from a button in the path bar.** Nibbles follows the
+   owner (A2): one line, shown over the editor as "Runs with arguments: …" with Clear, passed by every run of that file. They
+   are not saved with the folder, as Passenger's run configurations are; a script on a server has no solution to hold them.
+2. **A run is a line typed into the server's one terminal, not a process Nibbles starts.** Each server has one such terminal
+   (a login as a Connections terminal makes it); the first run opens it and waits for the login, a later one is typed into
+   it, whatever runs there (the owner, A5). Passenger has no counterpart; the line (`cd '<folder>' && ./'<name>' <arguments>;
+   echo "[finished with exit code $?]"`) is made in Core's `RemoteRun`, and only the one controller that runs scripts builds
+   or sends it (`RemoteRunRulesTests`).
+3. **Every run asks first, naming the server, until turned off for it** (the owner, A3): the script runs on the server, not on
+   this computer. Passenger's runs are local and ask nothing.
+4. **No `sudo`.** A script is run as the login that is open; running as another user is the next item's.
+
 ## Proposed order
 
 1. The headless harness with `--screenshot` and `--hover`, and a test for each fault already found by hand.

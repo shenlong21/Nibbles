@@ -5,9 +5,11 @@ using Nibbles.App.Bookmarks;
 using Nibbles.App.PasteHistory;
 using Nibbles.App.RecentFiles;
 using Nibbles.App.ServerFiles;
+using Nibbles.App.ServerScripts;
 using Nibbles.App.Docking;
 using Nibbles.App.Terminals;
 using Nibbles.Editor.LanguageServers;
+using Passenger.Core;
 using Passenger.Editor;
 using Nibbles.Core.Scripts;
 
@@ -113,11 +115,20 @@ internal sealed partial class MainWindow
         private bool Repository => w.scm.Repository is not null;
 
         // The file shown.
-        public AppAction RunScript { get; } = new("Run Script or Selection", Shortcuts.RunScript, () => w.terminal.Run(w.Active!, w.Active!.Selection))
+        public AppAction RunScript { get; } = new("Run Script or Selection", Shortcuts.RunScript, () => w.RunTab(w.Active!, w.Active!.Selection))
         {
-            // A file on a server is never run here: Shells is not asked about its name.
-            Can = () => w.Active is { IsRemote: false } tab && Shells.ForScript(tab.Path) is not null,
+            // A file on a server runs there, if it is a script that runs on a server (Languages says); Shells is asked of a local one.
+            Can = () => w.Active is { } tab && (tab.IsRemote ? w.scripts.IsScript(tab) : Shells.ForScript(tab.Path) is not null),
             SharesKeys = true,
+        };
+
+        // The path bar's button for a script on a server: its arguments are set there, not asked at each run.
+        public AppAction SetScriptArguments { get; } = new(ServerFilesWords.SetArguments, null, () => UnawaitedWork.Observe(w.scripts.SetArgumentsAsync(w.Active!)))
+        {
+            Can = () => w.scripts.IsScript(w.Active),
+            Why = ServerScriptsWords.SetArgumentsWhy,
+            Palette = ServerScriptsWords.SetArgumentsAction,
+            PaletteOnly = true,
         };
 
         // The server's page: its folders. The page has its own buttons and keys, so none is in a menu; the palette lists those
@@ -655,7 +666,7 @@ internal sealed partial class MainWindow
         /// <summary>Every command, the palette's order.</summary>
         public IReadOnlyList<AppAction> All => all ??=
         [
-            RunScript, RefreshFolder, FolderUp, TypePath, Reconnect, StopServerTransfer, MarkdownPreview, FormatJson, Back, Forward, GoToSymbol, FindUsages, GoToDefinition, RenameSymbol, FormatDocument,
+            RunScript, SetScriptArguments, RefreshFolder, FolderUp, TypePath, Reconnect, StopServerTransfer, MarkdownPreview, FormatJson, Back, Forward, GoToSymbol, FindUsages, GoToDefinition, RenameSymbol, FormatDocument,
             GoToFile, RecentFiles, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewUntitled, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, CloseToLeft, ReopenClosed, CompareFiles,
             CopyPath, ShowInFileManager, TerminalHere,
             SidePanel, MaximisePanel, HideAllPanels, ResetLayout, Terminal, Problems, NewTerminal, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,

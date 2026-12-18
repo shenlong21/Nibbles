@@ -23,7 +23,7 @@ internal sealed partial class MainWindow : ITabsHost
         navigation.Watch(tab);
         tab.Editor.SelectionChanged += (_, _) => ShowCaret();
         tab.PropertyChanged += (_, _) => ShowProblem();
-        tab.RunRequested += selection => terminal.Run(tab, selection);
+        tab.RunRequested += selection => RunTab(tab, selection);
         tab.FileRequested += OpenFile;
         tab.ProblemChanged += (_, _) => ShowCaret();
     }

@@ -1,7 +1,10 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Nibbles.App.ServerFiles;
+using Nibbles.App.ServerScripts;
 using Nibbles.App.Shell;
 using Nibbles.App.SourceControl;
+using Nibbles.Editor;
 using Nibbles.Tests.Window;
 using Nibbles.Ui;
 using Xunit;
@@ -44,11 +47,11 @@ public sealed class MenuRulesTests
     public Task Stop_Server_Transfer_is_palette_only_and_offered_only_while_a_transfer_runs() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "a\n");
-        AppAction stop = rig.Window.Commands.Single(action => action.Name == Nibbles.App.ServerFiles.ServerFilesWords.StopTransfer);
+        AppAction stop = rig.Window.Commands.Single(action => action.Name == ServerFilesWords.StopTransfer);
 
         Assert.True(stop.PaletteOnly, "a transfer is stopped by the status bar's click or the palette, never a menu's item");
         Assert.False(stop.Can(), "nothing runs, so there is nothing to stop");
-        Assert.Equal(Nibbles.App.ServerFiles.ServerFilesWords.StopTransferWhy, stop.Why);
+        Assert.Equal(ServerFilesWords.StopTransferWhy, stop.Why);
     });
 
     [Fact]
@@ -76,6 +79,44 @@ public sealed class MenuRulesTests
             faults.Add($"the palette lists {same.Key} {same.Count()} times");
         }
         Assert.True(faults.Count == 0, string.Join(Environment.NewLine, faults));
+    });
+
+    [Fact]
+    public Task Run_Script_and_Refresh_Folder_share_F5_and_are_never_both_able_to_run() => Headless.Run(async () =>
+    {
+        using ServerChangesTests.Setup set = ServerChangesTests.Setup.Open(server =>
+        {
+            server.AddFile("/home/user/run.sh", "#!/bin/sh\n", 0x1ED);
+        });
+        MainWindow window = set.Rig.Window;
+        AppAction run = window.Commands.Single(action => action.Name == "Run Script or Selection");
+        AppAction refresh = window.Commands.Single(action => action.Name == ServerFilesWords.RefreshFolder);
+        AppAction arguments = window.Commands.Single(action => action.Name == ServerFilesWords.SetArguments);
+        Assert.True(run.SharesKeys && refresh.SharesKeys);
+        Assert.Equal(run.Keys, refresh.Keys);
+        Assert.True(arguments.PaletteOnly);
+        Assert.Null(arguments.Keys);
+
+        ServerPage page = await set.Explore();
+        window.ShowTab(page);
+        await Headless.Until(() => refresh.Can(), "the page to be in front");
+        Assert.False(run.Can(), "on the page F5 refreshes");
+        Assert.False(arguments.Can());
+
+        EditorTab script = await set.Open(page, "run.sh");
+        window.ShowTab(script);
+        await Headless.Until(() => run.Can(), "the script to be in front");
+        Assert.False(refresh.Can(), "in a script F5 runs");
+        Assert.True(arguments.Can());
+
+        window.ShowTab(page);
+        await Headless.Until(() => refresh.Can(), "the page again");
+        EditorTab notes = await set.Open(page, "notes.txt");
+        window.ShowTab(notes);
+        await Headless.Until(() => !run.Can(), "a file that is no script");
+        Assert.False(refresh.Can());
+        Assert.False(arguments.Can());
+        Assert.Equal(ServerScriptsWords.SetArgumentsWhy, arguments.Why);
     });
 
     /// <summary>Keys as what they press: the modifiers and key of each gesture, so "Ctrl+Add" and "Control+Add" are one.</summary>

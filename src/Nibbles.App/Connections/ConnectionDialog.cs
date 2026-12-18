@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Nibbles.App.ServerScripts;
 using Nibbles.Core.Remote;
 
 namespace Nibbles.App.Connections;
@@ -21,11 +22,9 @@ internal sealed class ConnectionDialog : DialogWindow
     private readonly TextBox keyFile = new() { IsReadOnly = true, PlaceholderText = "No file chosen" };
     private readonly TextBox secret = new() { PasswordChar = '●' };
     private readonly CheckBox forget = new() { Content = "Remove the saved passphrase" };
-    private readonly CheckBox ask = new() { Content = AskWords, IsChecked = true };
+    private readonly CheckBox ask = new() { Content = ServerScriptsWords.AskBeforeRunning, IsChecked = true };
     private readonly TextBlock problem = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false };
     private readonly TextBlock kept = FormRows.Note();
-    /// <summary>The words of the box that asks before a script runs on the server.</summary>
-    internal const string AskWords = "Ask before running a script on this server";
 
     private readonly Connection? before;
 
