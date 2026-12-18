@@ -38,7 +38,7 @@ internal sealed class ServerScriptsController
         this.files = files;
         this.connections = connections;
         files.TerminalRequested += Terminal;
-        files.RunRequested += (connection, entry, make) => Observe(RunEntryAsync(connection, entry, make));
+        files.RunRequested += (connection, entry, _) => Observe(RunEntryAsync(connection, entry));
         files.ArgumentsRequested += (connection, entry) => Observe(SetArgumentsAsync(connection, entry.FullPath));
         files.Moved += (connection, from, to, went) => Observe(FollowedAsync(connection, from, to, went));
     }
@@ -65,9 +65,15 @@ internal sealed class ServerScriptsController
 
     // ---- running ----
 
-    /// <summary>Runs a script a page's row names (its Run, or Make Executable and Run).</summary>
-    public async Task RunEntryAsync(Connection connection, RemoteEntry entry, bool makeExecutable) =>
-        await RunAsync(connection, entry.FullPath, entry, makeExecutable);
+    /// <summary>Runs a script a page's row names (its Run, or Make Executable and Run). Its mode is read fresh, not taken from
+    /// the listing: whether the run bit is added first is decided by what the server has now.</summary>
+    public async Task RunEntryAsync(Connection connection, RemoteEntry entry)
+    {
+        if (await files.StatForRunAsync(connection, entry.FullPath) is { } now)
+        {
+            await RunAsync(connection, entry.FullPath, now);
+        }
+    }
 
     /// <summary>Runs the remote script of an open tab (F5, the editor's Run): saved first, its mode read fresh. Nothing runs
     /// where the file is not saved, is being saved or was deleted, and the status bar says why.</summary>
@@ -81,12 +87,12 @@ internal sealed class ServerScriptsController
         {
             return;
         }
-        await RunAsync(connection, path, now, false);
+        await RunAsync(connection, path, now);
     }
 
     /// <summary>The order every run goes through, after the file was saved (for a tab) and its mode read: the question, the
     /// run bit where it is asked for, then the line typed into the server's terminal.</summary>
-    private async Task RunAsync(Connection listed, string path, RemoteEntry entry, bool makeExecutable)
+    private async Task RunAsync(Connection listed, string path, RemoteEntry entry)
     {
         string name = RemotePath.Name(path);
         string folder = RemotePath.Parent(path);
@@ -98,7 +104,7 @@ internal sealed class ServerScriptsController
         // What was kept (Don't ask again) may be newer than the connection the page holds.
         Connection connection = connections.Current(listed.Id) ?? listed;
         LoginIds? login = await files.LoginOf(connection);
-        bool make = makeExecutable || !RemoteRun.MayRun(entry, login);
+        bool make = !RemoteRun.MayRun(entry, login);
         string typed = ArgumentsOf(connection, path) ?? string.Empty;
         if (RemoteRun.CheckArguments(typed) is { } refused)
         {

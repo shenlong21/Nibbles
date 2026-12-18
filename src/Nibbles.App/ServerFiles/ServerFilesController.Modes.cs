@@ -131,17 +131,25 @@ internal sealed partial class ServerFilesController
             host.Say(ServerFilesWords.RunGone(tab.Name));
             return null;
         }
-        if (SessionOf(file.Connection) is not { } session)
+        return await StatForRunAsync(file.Connection, file.Path);
+    }
+
+    /// <summary>A file's entry as the server has it now, read on the connection's page session: what a run from a page's row
+    /// goes by, not what the listing showed (the mode may have changed since). Null, with the status bar saying why, where the
+    /// file is gone or the server cannot be asked.</summary>
+    public async Task<RemoteEntry?> StatForRunAsync(Connection connection, string path)
+    {
+        if (SessionOf(connection) is not { } session)
         {
             return null;
         }
         try
         {
-            return await session.RunAsync(link => link.StatAsync(file.Path, follow: true));
+            return await session.RunAsync(link => link.StatAsync(path, follow: true));
         }
         catch (RemoteFailure failed)
         {
-            host.Say(failed.Kind == RemoteFailureKind.NotFound ? ServerFilesWords.RunGone(tab.Name) : failed.Message);
+            host.Say(failed.Kind == RemoteFailureKind.NotFound ? ServerFilesWords.RunGone(RemotePath.Name(path)) : failed.Message);
             return null;
         }
     }

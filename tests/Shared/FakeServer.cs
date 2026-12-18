@@ -228,6 +228,15 @@ public sealed class FakeServer : IRemoteLinks
         }
     }
 
+    /// <summary>Changes a file's mode behind the page's back, as another login would.</summary>
+    public void Chmod(string path, int mode)
+    {
+        lock (gate)
+        {
+            nodes[path].Mode = mode;
+        }
+    }
+
     public int ModeOf(string path)
     {
         lock (gate)

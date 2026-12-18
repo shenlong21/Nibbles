@@ -240,7 +240,7 @@ public sealed class ServerScriptsTests
         ServerPage page = await run.Set.Explore();
         RemoteEntry sealedEntry = page.Entries.Single(entry => entry.Name == "sealed.sh");
 
-        await run.Scripts.RunEntryAsync(run.Set.Connection, sealedEntry, true);
+        await run.Scripts.RunEntryAsync(run.Set.Connection, sealedEntry);
 
         Assert.Equal("sealed.sh still cannot be run by user: ---------.", Said(run.Set));
         Assert.Empty(run.Typed);
@@ -674,6 +674,27 @@ public sealed class ServerScriptsTests
         Assert.Equal("-a", run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/bin/job.sh"));
         Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/other/bin/job.sh"));
         Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/bin/new.sh"));
+    });
+
+    [Fact]
+    public Task A_run_from_a_row_goes_by_the_mode_the_server_has_now_not_the_listings() => Headless.Run(async () =>
+    {
+        using Run run = Open();
+        ServerPage page = await run.Set.Explore();
+        await Show(run.Set, page);
+
+        // Listed not runnable, made runnable since: Make Executable and Run only runs.
+        run.Set.Server.Chmod("/home/user/plain.sh", Executable);
+        Click(Item(await MenuFor(run.Set, page, "plain.sh"), ServerFilesWords.MakeExecutableAndRun));
+        await Headless.Until(() => run.Typed.Count == 1, "the line");
+        Assert.False(run.Asked[0].MakesExecutable);
+
+        // Listed runnable, made not runnable since: Run makes it executable first, and says so.
+        run.Set.Server.Chmod("/home/user/mine.sh", Plain);
+        Click(Item(await MenuFor(run.Set, page, "mine.sh"), ServerFilesWords.Run));
+        await Headless.Until(() => run.Typed.Count == 2, "the second line");
+        Assert.True(run.Asked[1].MakesExecutable);
+        Assert.Equal(Executable, run.Set.Server.ModeOf("/home/user/mine.sh"));
     });
 
     // ---- R8: nothing runs unasked ----
