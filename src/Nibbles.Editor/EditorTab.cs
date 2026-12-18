@@ -43,7 +43,8 @@ public sealed partial class EditorTab : ITab
         showInPieces = remote is not null;
         Editor = CodeEditors.Create(fontSize);
         ReadConventions();
-        gutter = new Gutter(Editor) { Runnable = remote is null && Shells.ForScript(file.Path) is not null };
+        // A local file is run here, in a shell this machine has; a remote one is run on the server, and only a script of a server's shell is.
+        gutter = new Gutter(Editor) { Runnable = remote is null ? Shells.ForScript(file.Path) is not null : Languages.Of(remote.Name)?.RunsOnServer == true };
         Changes = new ChangeColumn(Editor);
         Editor.SetGutterColumns([new BookmarkColumn(Editor), gutter], [Changes]);
         Changes.Pressed += line => ChangePressed?.Invoke(line);
