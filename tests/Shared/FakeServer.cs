@@ -20,6 +20,7 @@ public sealed class FakeServer : IRemoteLinks
     private readonly List<FakeLink> links = [];
     private readonly HashSet<string> deniedReads = new(StringComparer.Ordinal);
     private readonly HashSet<string> deniedWrites = new(StringComparer.Ordinal);
+    private readonly HashSet<string> crashing = new(StringComparer.Ordinal);
     private readonly HashSet<string> unwritableFolders = new(StringComparer.Ordinal);
     private readonly List<Func<string, bool>> badReads = [];
     private readonly List<string> secrets = [];
@@ -28,6 +29,8 @@ public sealed class FakeServer : IRemoteLinks
     private bool dropOverFileOnly;
     private int? shortWrite;
     private TaskCompletionSource<bool>? held;
+    private TaskCompletionSource<bool>? listGate;
+    private int listingsToPass;
     private TaskCompletionSource<bool>? pieceGate;
     private int? dropAfterPieces;
 
@@ -278,6 +281,15 @@ public sealed class FakeServer : IRemoteLinks
         }
     }
 
+    /// <summary>Looking at the path fails with a fault nobody expected (not a <c>RemoteFailure</c>), as a bug would.</summary>
+    public void Crash(string path)
+    {
+        lock (gate)
+        {
+            crashing.Add(path);
+        }
+    }
+
     /// <summary>The file may not be written to.</summary>
     public void DenyWrite(string path)
     {
@@ -363,6 +375,29 @@ public sealed class FakeServer : IRemoteLinks
         {
             pieceGate?.TrySetResult(true);
             pieceGate = null;
+        }
+    }
+
+    /// <summary>Whether a listing is waiting at the gate <see cref="HoldListing"/> shut.</summary>
+    public bool ListingWaiting { get; private set; }
+
+    /// <summary>After <paramref name="after"/> more listings, every listing of a folder waits, inside the call, until
+    /// <see cref="ReleaseListing"/> (or its caller stops it).</summary>
+    public void HoldListing(int after = 0)
+    {
+        lock (gate)
+        {
+            listingsToPass = after;
+            listGate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+    }
+
+    public void ReleaseListing()
+    {
+        lock (gate)
+        {
+            listGate?.TrySetResult(true);
+            listGate = null;
         }
     }
 
@@ -555,7 +590,37 @@ public sealed class FakeServer : IRemoteLinks
             }
         }
 
-        public Task<IReadOnlyList<RemoteEntry>> ListAsync(string folder, CancellationToken cancel = default) => Run(() =>
+        public async Task<IReadOnlyList<RemoteEntry>> ListAsync(string folder, CancellationToken cancel = default)
+        {
+            Task? wait;
+            lock (server.gate)
+            {
+                wait = server.listGate?.Task;
+                if (wait is not null && server.listingsToPass > 0)
+                {
+                    server.listingsToPass--;
+                    wait = null;
+                }
+                server.ListingWaiting = wait is not null;
+            }
+            if (wait is not null)
+            {
+                try
+                {
+                    await wait.WaitAsync(cancel);
+                }
+                finally
+                {
+                    lock (server.gate)
+                    {
+                        server.ListingWaiting = false;
+                    }
+                }
+            }
+            return await ListNowAsync(folder);
+        }
+
+        private Task<IReadOnlyList<RemoteEntry>> ListNowAsync(string folder) => Run(() =>
         {
             server.Listings++;
             server.Record("list " + folder);
@@ -577,6 +642,10 @@ public sealed class FakeServer : IRemoteLinks
         {
             server.Stats++;
             server.Record("stat " + path);
+            if (server.crashing.Contains(path))
+            {
+                throw new InvalidOperationException("The fake server was told to fault on " + path);
+            }
             (string Path, Node Node) at = server.Resolve(path, follow) ?? throw NotFound(path);
             return server.Entry(path, at.Node) with { Name = RemotePath.Name(path), FullPath = path };
         });

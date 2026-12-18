@@ -24,7 +24,7 @@ public sealed class DragAndDropTests
     }
 
     /// <summary>Shows a list that takes drops and runs the check on it, closing the window in a finally.</summary>
-    private static async Task With(Func<Avalonia.Controls.Window, ListBox, Seen, Task> check, DragDropEffects allow = DragDropEffects.Copy)
+    private static async Task With(Func<Avalonia.Controls.Window, ListBox, Seen, Task> check, DragDropEffects allow = DragDropEffects.Copy, bool markRow = true)
     {
         Seen seen = new();
         ListBox list = new() { ItemsSource = Rows };
@@ -33,7 +33,7 @@ public sealed class DragAndDropTests
             (place, _) =>
             {
                 seen.Overs.Add(place);
-                return allow;
+                return new DropTake(allow, markRow);
             },
             (place, items) => seen.Drops.Add((place.Item, items)));
         Avalonia.Controls.Window window = new() { Width = 300, Height = 200, Content = list };
@@ -92,6 +92,19 @@ public sealed class DragAndDropTests
             Assert.DoesNotContain(rows, Marked);
         });
     });
+
+    [Fact]
+    public Task A_target_that_takes_the_drop_as_a_whole_marks_no_row_and_still_gets_the_drop() => Headless.Run(() => With((window, list, seen) =>
+    {
+        DataTransfer data = Own("/x");
+
+        Over(window, Middle(window, list, 1), data);
+        Assert.DoesNotContain(list.GetVisualDescendants().OfType<ListBoxItem>(), Marked);
+        Over(window, Middle(window, list, 1), data, RawDragEventType.Drop);
+
+        Assert.Equal("beta", Assert.Single(seen.Drops).Item);
+        return Task.CompletedTask;
+    }, markRow: false));
 
     [Fact]
     public Task A_drop_gives_the_feature_its_own_payload_and_the_row_and_clears_the_mark() => Headless.Run(() => With((window, list, seen) =>

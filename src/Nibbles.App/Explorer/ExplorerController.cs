@@ -82,7 +82,7 @@ internal sealed class ExplorerController
         // Rows dragged out go to a server's page (its drop target takes their paths); rows of a server's page dragged in are
         // downloaded into the folder under the pointer, which only the window can say it may take.
         DragAndDrop.Source(tree, _ => tree.SelectedItems.OfType<ExplorerNode>().Select(node => node.Path).ToList() is { Count: > 0 } paths ? new DragItems(paths) : null);
-        DragAndDrop.Target(tree, (_, items) => host.CanTake(items) ? DragDropEffects.Copy : DragDropEffects.None, DroppedOnTree);
+        DragAndDrop.Target(tree, WhatDropDoes, DroppedOnTree);
         // Filled as it opens, for the row it was asked on and what there is to paste.
         ContextMenu menu = new();
         menu.Opening += (_, _) => Fill(menu);
@@ -277,6 +277,17 @@ internal sealed class ExplorerController
         {
             menu.Items.Add(item);
         }
+    }
+
+    /// <summary>What a drag would do over the tree: it is taken where the host takes it; the row marked is a folder's, which
+    /// the drop goes into. Over a file's row or empty room the drop goes to a folder that is not that row, so no row is marked.</summary>
+    private DropTake WhatDropDoes(DropPlace place, DragItems items)
+    {
+        if (!host.CanTake(items))
+        {
+            return DropTake.None;
+        }
+        return place.Item is ExplorerNode { IsFolder: true } ? DragDropEffects.Copy : DropTake.Anywhere(DragDropEffects.Copy);
     }
 
     /// <summary>A drop on the tree: what it carries goes into the folder of the row under the pointer, a file's row meaning

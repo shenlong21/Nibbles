@@ -429,6 +429,9 @@ internal sealed partial class ServerFilesController(IServerFilesHost host)
     /// <summary>The path of a remote file on its server (<c>/etc/nginx/nginx.conf</c>), or null for a tab that is not one.</summary>
     public string? RemotePathOf(ITab? tab) => tab is EditorTab editor && files.TryGetValue(editor, out FileState? file) ? file.Path : null;
 
+    /// <summary>Whether the remote file of the tab is being saved now; the tests wait on it.</summary>
+    internal bool Saving(EditorTab tab) => files.TryGetValue(tab, out FileState? file) && file.Saving;
+
     private async Task OpenFileAsync(Connection connection, RemoteEntry entry)
     {
         string key = ServerFilesWords.Key(connection, entry.FullPath);

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Nibbles.Core.Remote;
@@ -123,13 +124,29 @@ internal sealed partial class ServerFilesController
             host.Say(ServerFilesWords.BeingSaved(saving));
             return;
         }
+        // A save may begin while the step waits its turn on the session: it is asked again when the step runs.
+        IReadOnlyList<FileState> beneath = StatesUnder(state, from);
+        bool refused = false;
         try
         {
-            await state.Hold.Session.RunAsync(link => link.RenameAsync(from, to));
+            await state.Hold.Session.RunAsync(async link =>
+            {
+                if (beneath.Any(file => file.Saving))
+                {
+                    refused = true;
+                    return;
+                }
+                await link.RenameAsync(from, to);
+            });
         }
         catch (RemoteFailure failed)
         {
             host.Say(failed.Kind == RemoteFailureKind.Exists ? ServerFilesWords.NameTaken(name) : ServerFilesWords.CouldNotRename(entry.Name, failed.Message));
+            return;
+        }
+        if (refused)
+        {
+            host.Say(ServerFilesWords.BeingSaved(BeingSaved(state, from) ?? entry.Name));
             return;
         }
         Follow(state.Page.Connection, from, to);
@@ -143,6 +160,10 @@ internal sealed partial class ServerFilesController
         .Where(pair => pair.Value.Saving && pair.Value.Connection.Id == state.Page.Connection.Id && RemotePath.Within(pair.Value.Path, path))
         .Select(pair => pair.Key.Name)
         .FirstOrDefault();
+
+    /// <summary>The state of each open file of this page's server at or under <paramref name="path"/>.</summary>
+    private List<FileState> StatesUnder(PageState state, string path) => [.. files.Values
+        .Where(file => file.Connection.Id == state.Page.Connection.Id && RemotePath.Within(file.Path, path))];
 
     /// <summary>The open files at or under what was renamed or moved follow it: the tab keeps its text and its edits and takes
     /// the new name and address, and what a save left behind for it is named by the new path too.</summary>
@@ -173,22 +194,36 @@ internal sealed partial class ServerFilesController
     {
         string where = state.Page.Folder;
         RemoteSession session = state.Hold.Session;
+        if (SavingUnder(state, rows) is { } busy)
+        {
+            host.Say(ServerFilesWords.BeingSaved(busy));
+            return;
+        }
         TreeCount held = default;
         TreeCount? first = null;
-        try
+        using (Activity counting = Begin(ServerFilesWords.Counting(rows[0].Name)))
         {
-            foreach (RemoteEntry folder in rows.Where(row => row.Kind == RemoteKind.Folder))
+            try
             {
-                host.Say(ServerFilesWords.Counting(folder.Name));
-                TreeCount count = await RemoteTree.CountAsync(session, folder.FullPath);
-                first ??= count;
-                held = held.Plus(count);
+                foreach (RemoteEntry folder in rows.Where(row => row.Kind == RemoteKind.Folder))
+                {
+                    host.Say(ServerFilesWords.Counting(folder.Name));
+                    counting.Say(ServerFilesWords.Counting(folder.Name));
+                    TreeCount count = await RemoteTree.CountAsync(session, folder.FullPath, counting.Cancel.Token);
+                    first ??= count;
+                    held = held.Plus(count);
+                }
             }
-        }
-        catch (RemoteFailure failed)
-        {
-            host.Say(ServerFilesWords.CouldNotDelete(rows[0].Name, failed.Message));
-            return;
+            catch (RemoteFailure failed)
+            {
+                host.Say(ServerFilesWords.CouldNotDelete(rows[0].Name, failed.Message));
+                return;
+            }
+            catch (OperationCanceledException)
+            {
+                host.Say(ServerFilesWords.CountStopped(rows[0].Name));
+                return;
+            }
         }
         string question = rows.Count == 1 ? ServerFilesWords.DeleteQuestion(rows[0], first) : ServerFilesWords.DeleteQuestion(rows.Count, held);
         IReadOnlyList<string> affected = rows.Count == 1 ? [] : [.. rows.Select(row => row.Name)];
@@ -196,28 +231,61 @@ internal sealed partial class ServerFilesController
         {
             return;
         }
-        Deletion done = new();
-        try
+        // A save may have begun while the question was open.
+        if (SavingUnder(state, rows) is { } saving)
         {
-            await RemoteTree.DeleteAsync(session, [.. rows.Select(row => row.FullPath)], done);
-            await MarkGoneAsync(state, rows, certain: true);
-            host.Say(rows.Count == 1 ? ServerFilesWords.Deleted(rows[0].Name) : ServerFilesWords.DeletedMany(rows.Count));
+            host.Say(ServerFilesWords.BeingSaved(saving));
+            return;
         }
-        catch (RemoteFailure failed)
+        string label = rows.Count == 1 ? rows[0].Name : ServerFilesWords.Items(rows.Count);
+        using (Activity deleting = Begin(ServerFilesWords.Deleting(label, 0)))
         {
-            host.Say(done.Count == 0 ? ServerFilesWords.CouldNotDelete(rows[0].Name, failed.Message) : ServerFilesWords.DeletedSome(done.Count, failed.Message));
-            // What was reached is gone, and the page shows what is left.
-            await MarkGoneAsync(state, rows, certain: false);
+            Deletion done = new(count => deleting.Say(ServerFilesWords.Deleting(label, count)));
+            try
+            {
+                await RemoteTree.DeleteAsync(session, [.. rows.Select(row => row.FullPath)], done, deleting.Cancel.Token);
+                await MarkGoneAsync(state, rows, certain: true);
+                host.Say(rows.Count == 1 ? ServerFilesWords.Deleted(rows[0].Name) : ServerFilesWords.DeletedMany(rows.Count));
+            }
+            catch (RemoteFailure failed)
+            {
+                host.Say(done.Count == 0 ? ServerFilesWords.CouldNotDelete(rows[0].Name, failed.Message) : ServerFilesWords.DeletedSome(done.Count, failed.Message));
+                // What was reached is gone, and the page shows what is left.
+                await MarkGoneAsync(state, rows, certain: false);
+            }
+            catch (OperationCanceledException)
+            {
+                host.Say(ServerFilesWords.DeleteStopped(done.Count));
+                await MarkGoneAsync(state, rows, certain: false);
+            }
         }
         await RelistAsync(state, where, state.Page.ChosenNames);
     }
 
+    /// <summary>The name of an open file at or under one of the rows that is being saved, or null: a delete does not take a
+    /// file away from under its save.</summary>
+    private string? SavingUnder(PageState state, IReadOnlyList<RemoteEntry> rows) =>
+        rows.Select(row => BeingSaved(state, row.FullPath)).FirstOrDefault(name => name is not null);
+
     /// <summary>How many entries a delete has removed so far, which a failure half-way can say.</summary>
-    private sealed class Deletion : IProgress<int>
+    private sealed class Deletion(Action<int> show) : IProgress<int>
     {
+        private readonly Stopwatch clock = Stopwatch.StartNew();
+        private TimeSpan? last;
+
         public int Count { get; private set; }
 
-        public void Report(int value) => Count = value;
+        /// <summary>Takes the count, and has it shown at most once every <see cref="Timing.ProgressShown"/>, on the window's thread.</summary>
+        public void Report(int value)
+        {
+            Count = value;
+            if (last is { } before && clock.Elapsed - before < Timing.ProgressShown)
+            {
+                return;
+            }
+            last = clock.Elapsed;
+            Dispatcher.UIThread.Post(() => show(value));
+        }
     }
 
     /// <summary>Marks the open files at or under the deleted rows as gone: each keeps its tab and its text, with its banner
@@ -265,7 +333,9 @@ internal sealed partial class ServerFilesController
             return;
         }
         cut = null;
-        await MoveAsync(state, taken.Entries, state.Page.Folder);
+        // As the Explorer's Paste: into the folder row chosen, else the folder shown (a file's row means its folder).
+        string into = state.Page.Chosen.FirstOrDefault() is { OpensAsFolder: true } row ? row.FullPath : state.Page.Folder;
+        await MoveAsync(state, taken.Entries, into);
     }
 
     /// <summary>Moves the rows into a folder of the same server, each by rename (which never replaces); a name taken asks

@@ -247,6 +247,8 @@ internal static class ServerFilesWords
 
     public static string Deleted(string name) => $"Deleted {name}";
 
+    public static string Items(int rows) => $"{rows} items";
+
     public static string DeletedMany(int rows) => $"Deleted {rows} items";
 
     public static string DeletedSome(int done, string why) => $"Deleted {done} {(done == 1 ? "entry" : "entries")}, then it stopped: {why}";
@@ -306,6 +308,15 @@ internal static class ServerFilesWords
     public const string DownloadTitle = "Download To";
 
     public const string StopTransferTip = "Click to stop the transfer";
+
+    public const string StopWorkTip = "Click to stop";
+
+    /// <summary>The status item while a folder is deleted: how many entries are gone so far.</summary>
+    public static string Deleting(string name, int done) => $"Deleting {name}… {done.ToString("N0", CultureInfo.InvariantCulture)} deleted";
+
+    public static string CountStopped(string name) => $"Stopped counting what is in {name}: nothing was deleted.";
+
+    public static string DeleteStopped(int done) => $"Stopped: deleted {done.ToString("N0", CultureInfo.InvariantCulture)} {(done == 1 ? "entry" : "entries")}; the rest is left.";
 
     public const string StopTransfer = "Stop Server Transfer";
 

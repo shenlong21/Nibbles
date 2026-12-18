@@ -113,6 +113,8 @@ public sealed class ServerChangesTests
             await Headless.Pass(TimeSpan.FromMilliseconds(30));
         }
 
+        /// <summary>A moment for something that must not happen to not happen; what is to happen is waited for with
+        /// <see cref="Headless.Until"/>.</summary>
         public async Task Settle() => await Headless.Pass(TimeSpan.FromMilliseconds(150));
 
         public async Task<MenuItem> Item(ServerPage page, string name)
@@ -171,7 +173,7 @@ public sealed class ServerChangesTests
 
         set.NameAnswer = "made";
         set.Rig.Window.ShowTab(page);
-        await set.Settle();
+        await Headless.Until(() => page.View.IsEffectivelyVisible && page.View.Bounds.Height > 0, "the page to show");
         Button bar = page.View.GetVisualDescendants().OfType<Button>().First(button => ToolTip.GetTip(button) as string == ServerFilesWords.NewFolderTip);
         await set.Rig.Click(bar);
         await Headless.Until(() => set.Server.Exists("/home/user/made"), "the new folder");
@@ -192,7 +194,7 @@ public sealed class ServerChangesTests
 
         set.NameAnswer = "notes.txt";
         Setup.Click(await set.Item(page, ServerFilesWords.NewFile));
-        await set.Settle();
+        await Headless.Until(() => Said(set)?.Contains(ServerFilesWords.NameTaken("notes.txt"), StringComparison.Ordinal) == true, "the refusal");
 
         Assert.Equal(before, set.Server.Bytes("/home/user/notes.txt"));
         Assert.Equal(writes, set.Server.Writes);
@@ -201,14 +203,12 @@ public sealed class ServerChangesTests
 
         set.NameAnswer = "docs";
         Setup.Click(await set.Item(page, ServerFilesWords.NewFolder));
-        await set.Settle();
-        Assert.Contains(ServerFilesWords.NameTaken("docs"), Said(set));
+        await Headless.Until(() => Said(set)?.Contains(ServerFilesWords.NameTaken("docs"), StringComparison.Ordinal) == true, "the refusal");
 
         int made = set.Server.Count("create") + set.Server.Count("mkdir");
         set.NameAnswer = "a/b";
         Setup.Click(await set.Item(page, ServerFilesWords.NewFile));
-        await set.Settle();
-        Assert.Equal(RemotePath.CheckName("a/b"), Said(set));
+        await Headless.Until(() => Said(set) == RemotePath.CheckName("a/b"), "the refusal");
         Assert.Equal(made, set.Server.Count("create") + set.Server.Count("mkdir"));
     });
 
@@ -233,7 +233,7 @@ public sealed class ServerChangesTests
         await set.Pick(page, "notes.txt");
         set.NameAnswer = "done.md";
         await set.Rig.Press(PhysicalKey.F2);
-        await set.Settle();
+        await Headless.Until(() => Said(set)?.Contains(ServerFilesWords.NameTaken("done.md"), StringComparison.Ordinal) == true, "the refusal");
 
         Assert.Contains(ServerFilesWords.NameTaken("done.md"), Said(set));
         Assert.Equal("# todo\n", set.Server.Text("/home/user/done.md"));
@@ -310,14 +310,81 @@ public sealed class ServerChangesTests
         set.Work.ChoiceAnswer = (_, _, _) => gate.Task;
 
         Task saving = set.Work.SaveAsync(tab);
-        await set.Settle();
+        await Headless.Until(() => set.Work.Saving(tab), "the save to begin");
         await set.Rig.Press(PhysicalKey.F2);
-        await set.Settle();
+        await Headless.Until(() => Said(set) == ServerFilesWords.BeingSaved("notes.txt"), "the refusal");
 
         Assert.Equal(ServerFilesWords.BeingSaved("notes.txt"), Said(set));
         Assert.Equal(0, set.Server.Count("rename"));
         gate.SetResult(ServerFilesWords.Overwrite);
         await saving;
+        Assert.True(set.Server.Exists("/home/user/notes.txt"));
+        Assert.False(set.Server.Exists("/home/user/other.txt"));
+        Assert.Equal("notes.txt", tab.Name);
+    });
+
+    [Fact]
+    public Task A_file_being_saved_refuses_a_delete() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open();
+        ServerPage page = await set.Explore();
+        EditorTab tab = await set.Open(page, "notes.txt");
+        tab.Editor.Focus();
+        await set.Rig.Type("x");
+        set.Rig.Window.ShowTab(page);
+        await set.Pick(page, "notes.txt");
+        set.Server.Change("/home/user/notes.txt", "changed elsewhere\n");
+        TaskCompletionSource<string?> gate = new();
+        set.Work.ChoiceAnswer = (_, _, _) => gate.Task;
+
+        Task saving = set.Work.SaveAsync(tab);
+        try
+        {
+            await Headless.Until(() => set.Work.Saving(tab), "the save to begin");
+            await set.Rig.Press(PhysicalKey.Delete);
+            await Headless.Until(() => Said(set) == ServerFilesWords.BeingSaved("notes.txt"), "the refusal");
+            Assert.Empty(set.Questions);
+        }
+        finally
+        {
+            gate.SetResult(ServerFilesWords.Overwrite);
+            await saving;
+        }
+        Assert.True(set.Server.Exists("/home/user/notes.txt"));
+    });
+
+    [Fact]
+    public Task A_save_that_begins_while_a_rename_waits_its_turn_refuses_the_rename_when_it_runs() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open();
+        ServerPage page = await set.Explore();
+        EditorTab tab = await set.Open(page, "notes.txt");
+        tab.Editor.Focus();
+        await set.Rig.Type("x");
+        set.Rig.Window.ShowTab(page);
+        await set.Pick(page, "notes.txt");
+        set.NameAnswer = "other.txt";
+
+        // A listing holds the session, so the rename's step waits behind it; the save begins after the rename was asked.
+        set.Server.HoldListing();
+        Task saving;
+        try
+        {
+            await set.Rig.Press(PhysicalKey.F5);
+            await Headless.Until(() => set.Server.ListingWaiting, "the listing to wait");
+            await set.Rig.Press(PhysicalKey.F2);
+            await Headless.Until(() => set.Names.Count > 0, "the rename to be asked");
+            Assert.False(set.Work.Saving(tab));
+            saving = set.Work.SaveAsync(tab);
+            Assert.True(set.Work.Saving(tab));
+        }
+        finally
+        {
+            set.Server.ReleaseListing();
+        }
+
+        await Headless.Until(() => saving.IsCompleted, "the save to end");
+        Assert.Equal(0, set.Server.Count("rename"));
         Assert.True(set.Server.Exists("/home/user/notes.txt"));
         Assert.False(set.Server.Exists("/home/user/other.txt"));
         Assert.Equal("notes.txt", tab.Name);
@@ -334,7 +401,7 @@ public sealed class ServerChangesTests
 
         set.Deletes = false;
         await set.Rig.Press(PhysicalKey.Delete);
-        await set.Settle();
+        await Headless.Until(() => set.Questions.Count > 0, "the question");
 
         Assert.Equal([ServerFilesWords.DeleteQuestion(page.Entries.First(entry => entry.Name == "notes.txt"), null)], set.Questions);
         Assert.Contains("notes.txt", set.Questions[0]);
@@ -435,7 +502,7 @@ public sealed class ServerChangesTests
         await set.Pick(page, "notes.txt", "todo.md");
 
         Setup.Click(await set.Item(page, ServerFilesWords.CopyPath));
-        await set.Settle();
+        await Headless.Until(() => set.Copies.Count > 0, "the copy");
 
         Assert.Equal("/home/user/notes.txt\n/home/user/todo.md", set.Copies.First());
     });
@@ -448,7 +515,7 @@ public sealed class ServerChangesTests
         await set.Pick(page, "notes.txt", "docs");
 
         Setup.Click(await set.Item(page, ServerFilesWords.CopyAsScp));
-        await set.Settle();
+        await Headless.Until(() => set.Copies.Count > 0, "the copy");
 
         Assert.Equal("user@example.test:/home/user/docs\nuser@example.test:/home/user/notes.txt", set.Copies.First());
     });
@@ -472,8 +539,9 @@ public sealed class ServerChangesTests
         Assert.Equal(["extra"], page.ChosenNames);
 
         await set.Pick(page, "notes.txt", "todo.md");
+        ListBoxItem listed = Setup.ListOf(page).Items.OfType<ListBoxItem>().First();
         await set.Rig.Press(PhysicalKey.F5);
-        await set.Settle();
+        await Headless.Until(() => !ReferenceEquals(Setup.ListOf(page).Items.OfType<ListBoxItem>().FirstOrDefault(), listed), "the page to list again");
         Assert.Equal(["notes.txt", "todo.md"], page.ChosenNames.Order(StringComparer.Ordinal).ToArray());
     });
 
@@ -488,7 +556,7 @@ public sealed class ServerChangesTests
         set.NameAnswer = "renamed.txt";
 
         await set.Rig.Press(PhysicalKey.F2);
-        await set.Settle();
+        await Headless.Until(() => Said(set)?.Contains(FakeServer.DeniedWords, StringComparison.Ordinal) == true, "the refusal");
 
         Assert.Contains(FakeServer.DeniedWords, Said(set));
         Assert.Equal(names, Names(page));
@@ -545,6 +613,32 @@ public sealed class ServerChangesTests
     });
 
     [Fact]
+    public Task Paste_goes_into_the_chosen_folder_row_else_the_folder_shown() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open();
+        ServerPage page = await set.Explore();
+
+        // A folder row chosen: into it, though the page stays where it is.
+        await set.Pick(page, "todo.md");
+        await set.Rig.Press(PhysicalKey.X, RawInputModifiers.Control);
+        await set.Pick(page, "archive");
+        await set.Rig.Press(PhysicalKey.V, RawInputModifiers.Control);
+        await Headless.Until(() => set.Server.Exists("/home/user/archive/todo.md"), "the move into the chosen folder");
+        Assert.Equal("/home/user", page.Folder);
+
+        // A file row chosen means the folder shown, as the Explorer's does.
+        await set.Pick(page, "notes.txt");
+        await set.Rig.Press(PhysicalKey.X, RawInputModifiers.Control);
+        await set.Pick(page, "archive");
+        await set.Rig.Press(PhysicalKey.Enter);
+        await Headless.Until(() => page.Folder == "/home/user/archive" && Names(page).Contains("todo.md"), "the folder");
+        await set.Pick(page, "todo.md");
+        await set.Rig.Press(PhysicalKey.V, RawInputModifiers.Control);
+        await Headless.Until(() => set.Server.Exists("/home/user/archive/notes.txt"), "the move into the folder shown");
+        Assert.False(set.Server.Exists("/home/user/notes.txt"));
+    });
+
+    [Fact]
     public Task A_move_clash_asks() => Headless.Run(async () =>
     {
         using Setup set = Setup.Open(server =>
@@ -567,7 +661,7 @@ public sealed class ServerChangesTests
 
         await set.Rig.Press(PhysicalKey.V, RawInputModifiers.Control);
         await Headless.Until(() => asked.Count == 2, "both to be asked");
-        await set.Settle();
+        await Headless.Until(() => set.Server.Exists("/home/user/archive/notes.txt") && !set.Server.Exists("/home/user/notes.txt"), "the moves");
 
         Assert.Equal(["notes.txt", "todo.md"], asked.Select(clash => clash.Name).ToArray());
         Assert.Equal("one\ntwo\n", set.Server.Text("/home/user/archive/notes.txt"));
@@ -598,6 +692,8 @@ public sealed class ServerChangesTests
         await Headless.Until(() => page.Folder == "/home/user/archive", "the folder");
 
         await set.Rig.Press(PhysicalKey.V, RawInputModifiers.Control);
+        await Headless.Until(() => asks > 0, "the clash to be asked");
+        // That nothing more is asked or moved is a check of what did not happen: it is given a moment to.
         await set.Settle();
 
         Assert.Equal(1, asks);
@@ -619,6 +715,7 @@ public sealed class ServerChangesTests
 
         await set.Rig.Press(PhysicalKey.C, RawInputModifiers.Control);
         await set.Rig.Press(PhysicalKey.V, RawInputModifiers.Control);
+        // Nothing is to happen, which is given a moment to not happen.
         await set.Settle();
         Assert.Equal(0, set.Server.Count("rename"));
 
@@ -642,7 +739,7 @@ public sealed class ServerChangesTests
         await Headless.Until(() => page.Folder == "/home/user/docs" && Names(page).Contains("deep"), "docs");
 
         await set.Rig.Press(PhysicalKey.V, RawInputModifiers.Control);
-        await set.Settle();
+        await Headless.Until(() => Said(set)?.Contains("cannot be moved into itself", StringComparison.Ordinal) == true, "the refusal");
 
         Assert.Contains("cannot be moved into itself", Said(set));
         Assert.Equal(0, set.Server.Count("rename"));
@@ -658,6 +755,7 @@ public sealed class ServerChangesTests
         set.Rig.Window.DragDrop(at, RawDragEventType.DragOver, data, DragDropEffects.Move, RawInputModifiers.None);
         Assert.DoesNotContain(StyleClasses.DropTarget, deep.Classes);
         set.Rig.Window.DragDrop(at, RawDragEventType.Drop, data, DragDropEffects.Move, RawInputModifiers.None);
+        // A drop that is not taken does nothing, which is given a moment to not happen.
         await set.Settle();
         Assert.Equal(0, set.Server.Count("rename"));
     });

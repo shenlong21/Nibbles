@@ -6,6 +6,7 @@ using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
+using Nibbles.App.Crashes;
 using Nibbles.App.Explorer;
 using Nibbles.App.ServerFiles;
 using Nibbles.App.Shell;
@@ -14,6 +15,7 @@ using Nibbles.Core.Transfers;
 using Nibbles.Editor;
 using Nibbles.Testing;
 using Nibbles.Ui;
+using Passenger.Core;
 using Xunit;
 using Setup = Nibbles.Tests.Window.ServerChangesTests.Setup;
 
@@ -155,6 +157,29 @@ public sealed class ServerTransferTests
     });
 
     [Fact]
+    public Task Files_dragged_over_a_file_row_mark_no_row_and_go_to_the_folder_shown() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open();
+        using Scratch local = new();
+        string file = local.File("c.txt", "gamma\n");
+        ServerPage page = await set.Explore();
+        ListBoxItem notes = RowOf(page, "notes.txt");
+        ListBoxItem folder = RowOf(page, "archive");
+        DataTransfer data = Dragged(file);
+
+        set.Rig.Window.DragDrop(Middle(set, notes), RawDragEventType.DragOver, data, DragDropEffects.Copy, RawInputModifiers.None);
+        Assert.DoesNotContain(page.View.GetVisualDescendants().OfType<ListBoxItem>(), row => row.Classes.Contains(StyleClasses.DropTarget));
+        set.Rig.Window.DragDrop(Middle(set, folder), RawDragEventType.DragOver, data, DragDropEffects.Copy, RawInputModifiers.None);
+        Assert.Contains(StyleClasses.DropTarget, folder.Classes);
+        set.Rig.Window.DragDrop(Middle(set, notes), RawDragEventType.DragOver, data, DragDropEffects.Copy, RawInputModifiers.None);
+        Assert.DoesNotContain(StyleClasses.DropTarget, folder.Classes);
+        set.Rig.Window.DragDrop(Middle(set, notes), RawDragEventType.Drop, data, DragDropEffects.Copy, RawInputModifiers.None);
+        await Ended(set);
+
+        Assert.Equal("gamma\n", set.Server.Text("/home/user/c.txt"));
+    });
+
+    [Fact]
     public Task System_files_dropped_on_the_page_upload() => Headless.Run(async () =>
     {
         using Setup set = Setup.Open();
@@ -245,8 +270,9 @@ public sealed class ServerTransferTests
         using Setup set = Setup.Open();
         ServerPage page = await set.Explore();
         Directory.CreateDirectory(set.Rig.PathOf("sub"));
+        File.WriteAllText(set.Rig.PathOf("plain.txt"), "plain\n");
         ((Nibbles.App.SourceControl.ISourceControlHost)set.Rig.Window).Refresh();
-        await Headless.Until(() => set.Rig.Window.GetVisualDescendants().OfType<TreeViewItem>().Any(row => (row.DataContext as ExplorerNode)?.Name == "sub" && row.Bounds.Height > 0), "the folder in the tree");
+        await Headless.Until(() => set.Rig.Window.GetVisualDescendants().OfType<TreeViewItem>().Count(row => (row.DataContext as ExplorerNode)?.Name is "sub" or "plain.txt" && row.Bounds.Height > 0) == 2, "the folder and the file in the tree");
         TreeViewItem sub = ExplorerRow(set, "sub");
         Point at = Middle(set, sub);
         DataTransfer data = DraggedRows(set, page, "notes.txt", "docs");
@@ -258,6 +284,12 @@ public sealed class ServerTransferTests
 
         Assert.Equal("one\ntwo\n", File.ReadAllText(set.Rig.PathOf(Path.Combine("sub", "notes.txt"))));
         Assert.Equal("x\n", File.ReadAllText(set.Rig.PathOf(Path.Combine("sub", "docs", "deep", "x.txt"))));
+        Assert.DoesNotContain(StyleClasses.DropTarget, sub.Classes);
+
+        // Over a file's row the drop goes to its folder, so the file's row is not marked.
+        TreeViewItem file = ExplorerRow(set, "plain.txt");
+        set.Rig.Window.DragDrop(Middle(set, file), RawDragEventType.DragOver, data, DragDropEffects.Copy, RawInputModifiers.None);
+        Assert.DoesNotContain(StyleClasses.DropTarget, file.Classes);
         Assert.DoesNotContain(StyleClasses.DropTarget, sub.Classes);
 
         // Empty room in the tree is the open folder; a drag that is not a page's is not taken at all.
@@ -626,5 +658,150 @@ public sealed class ServerTransferTests
         Assert.Contains(page.View.GetVisualDescendants().OfType<Button>(), button => Equals(button.Content, ServerFilesWords.ShowAll));
         dismiss.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.Null(page.Notice);
+    });
+
+    // ---- the review's fixes ----
+
+    [Fact]
+    public Task A_server_folder_that_cannot_be_read_while_planning_still_ends_with_the_summary() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open(server =>
+        {
+            server.AddFolder("/home/user/logs");
+            server.AddFile("/home/user/logs/a.log", "fine");
+            server.AddFolder("/home/user/logs/secret");
+            server.DenyRead("/home/user/logs/secret");
+        });
+        using Scratch local = new();
+        ServerPage page = await set.Explore();
+
+        set.Work.Download(new ServerDrag(set.Connection.Id, [.. page.Entries.Where(entry => entry.Name == "logs")]), local.Folder);
+        await Ended(set);
+
+        Assert.Equal("Downloaded 1 file to " + local.Folder + " from user@example.test: 1 failed.", Said(set));
+        Assert.Equal("fine", File.ReadAllText(Path.Combine(local.Folder, "logs", "a.log")));
+        Assert.StartsWith("secret was not copied", page.Notice);
+        Assert.False(JobItem(set).IsVisible);
+    });
+
+    [Fact]
+    public Task A_job_that_faults_does_not_jam_the_one_behind_it() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open(server => server.Crash("/home/user/crash.txt"));
+        using Scratch local = new();
+        string crash = local.File("crash.txt", "x");
+        string fine = local.File("fine.txt", "fine");
+        ServerPage page = await set.Explore();
+        List<Exception> reported = [];
+        UnawaitedWork.Install((error, _) => reported.Add(error));
+        try
+        {
+            set.Work.Upload(set.Connection, [crash], "/home/user");
+            set.Work.Upload(set.Connection, [fine], "/home/user");
+            await Ended(set);
+            await Headless.Until(() => Said(set) is { } said && said.StartsWith("Uploaded 1 file", StringComparison.Ordinal), "the second job's end words");
+        }
+        finally
+        {
+            UnawaitedWork.Install((error, at) => CrashHandler.Record(at, error, endsProcess: false));
+        }
+
+        Assert.Equal("fine", set.Server.Text("/home/user/fine.txt"));
+        Assert.Single(reported);
+        Assert.False(JobItem(set).IsVisible);
+        Assert.False(set.Work.Transferring);
+        Assert.NotNull(page);
+    });
+
+    [Fact]
+    public Task Counting_a_folder_shows_the_status_item_and_a_click_stops_it_deleting_nothing() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open();
+        ServerPage page = await set.Explore();
+        await set.Pick(page, "docs");
+
+        set.Server.HoldListing();
+        try
+        {
+            await set.Rig.Press(PhysicalKey.Delete);
+            await Headless.Until(() => set.Server.ListingWaiting, "the count to wait");
+            Assert.True(JobItem(set).IsVisible);
+            Assert.Equal(ServerFilesWords.Counting("docs"), JobItem(set).Text);
+            Assert.True(set.Work.CanStop);
+
+            JobItem(set).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Headless.Until(() => !JobItem(set).IsVisible, "the status item to go");
+        }
+        finally
+        {
+            set.Server.ReleaseListing();
+        }
+
+        Assert.Equal(ServerFilesWords.CountStopped("docs"), Said(set));
+        Assert.Empty(set.Questions);
+        Assert.True(set.Server.Exists("/home/user/docs/deep/x.txt"));
+        Assert.False(set.Work.CanStop);
+    });
+
+    [Fact]
+    public Task Stopping_a_delete_says_how_much_was_deleted_and_the_page_lists_again() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open(server => server.AddFolder("/home/user/aaa"));
+        ServerPage page = await set.Explore();
+        await set.Pick(page, "aaa", "docs");
+        string[] all = ["/home/user/aaa", "/home/user/docs/deep/x.txt", "/home/user/docs/deep", "/home/user/docs/readme.md", "/home/user/docs"];
+
+        // The count passes; the delete then waits at its third listing, having removed what came before.
+        set.DeletesWhenAsked = () => set.Server.HoldListing(after: 2);
+        try
+        {
+            await set.Rig.Press(PhysicalKey.Delete);
+            await Headless.Until(() => set.Server.ListingWaiting, "the delete to wait");
+            Assert.StartsWith("Deleting ", JobItem(set).Text, StringComparison.Ordinal);
+
+            JobItem(set).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Headless.Until(() => !JobItem(set).IsVisible, "the status item to go");
+        }
+        finally
+        {
+            set.Server.ReleaseListing();
+        }
+
+        int gone = all.Count(path => !set.Server.Exists(path));
+        Assert.InRange(gone, 1, all.Length - 1);
+        await Headless.Until(() => Said(set) == ServerFilesWords.DeleteStopped(gone), "the stopped words");
+        await Headless.Until(() => page.Entries.Select(entry => entry.Name).Order().SequenceEqual(set.Server.Names("/home/user").Order()), "the page to list again");
+        Assert.Single(set.Questions);
+    });
+
+    [Fact]
+    public Task Stop_and_Close_waits_for_the_stopped_transfer_to_take_its_temporary_file_away() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open();
+        using Scratch local = new();
+        string big = local.File("big.bin", Pattern(ThreePieces));
+        ServerPage page = await set.Explore();
+
+        set.Server.HoldPiece();
+        try
+        {
+            Drop(set, Room(set, Setup.ListOf(page)), Dragged(big));
+            await Headless.Until(() => set.Server.PieceWaiting, "the first piece to wait");
+            Assert.Contains(".nibbles-", string.Join(' ', set.Server.Names("/home/user")));
+            Assert.True(set.Work.Transferring);
+
+            Task stopping = set.Work.StopAllAndWaitAsync(TimeSpan.FromSeconds(30));
+            Assert.False(set.Work.Transferring);
+            await Headless.Until(() => stopping.IsCompleted, "the stop to end");
+        }
+        finally
+        {
+            set.Server.ReleasePiece();
+        }
+
+        // What the window closes on: nothing is left running, and nothing is left on the server.
+        Assert.Equal(0, set.Work.Jobs);
+        Assert.True(NoTemporaries(set.Server, "/home/user"));
+        Assert.False(set.Server.Exists("/home/user/big.bin"));
     });
 }
