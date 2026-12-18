@@ -68,6 +68,9 @@ internal sealed class TerminalPanel : BottomView
     /// <summary>Raised as a tab is dragged, and with null when it is let go or lost.</summary>
     public event Action<TerminalHandle, PointerEventArgs?, bool>? Dragged;
 
+    /// <summary>A test's hook: given the tab's title, its command and variables, nothing is started.</summary>
+    internal Action<string, LaunchCommand, Dictionary<string, string>>? Launching { get; set; }
+
     /// <summary>The folder new terminals start in.</summary>
     public string Folder { get; set; } = string.Empty;
 
@@ -103,6 +106,40 @@ internal sealed class TerminalPanel : BottomView
         TerminalHandle handle = new(server.Name, null, look) { Server = server, Helper = helper, CloseOnExit = true };
         Add(handle, tabs.Count);
         Start(handle, new LaunchCommand(ssh, arguments), variables);
+    }
+
+    /// <summary>Opens the terminal of a server, as <see cref="OpenConnection"/> does but found again by the connection's id,
+    /// in the place of <paramref name="replacing"/> (an ended one of the panel) where one is given.</summary>
+    public TerminalHandle OpenServer(Connection server, string ssh, IReadOnlyList<string> arguments,
+        Dictionary<string, string> variables, IDisposable helper, TerminalHandle? replacing = null)
+    {
+        TerminalHandle handle = new(server.Name, null, look)
+        {
+            Server = server,
+            Helper = helper,
+            CloseOnExit = true,
+            ServerTerminalOf = server.Id,
+        };
+        Tab? before = replacing is null ? null : tabs.FirstOrDefault(tab => tab.Handle == replacing);
+        Add(handle, before is null ? tabs.Count : tabs.IndexOf(before));
+        if (before is not null)
+        {
+            // Closed once the new tab is there: closing the last tab would hide the panel.
+            Close(before);
+        }
+        Start(handle, new LaunchCommand(ssh, arguments), variables);
+        return handle;
+    }
+
+    /// <summary>Shows a terminal of the panel; false where it is not one of its.</summary>
+    public bool Show(TerminalHandle handle)
+    {
+        if (tabs.FirstOrDefault(tab => tab.Handle == handle) is not { } tab)
+        {
+            return false;
+        }
+        Show(tab);
+        return true;
     }
 
     /// <summary>Opens a shell, in <paramref name="folder"/> or else the open folder.</summary>
@@ -192,6 +229,12 @@ internal sealed class TerminalPanel : BottomView
         if (command is null)
         {
             handle.Session.Say($"{handle.Title} was not found on this computer.\r\n");
+            return;
+        }
+        if (Launching is { } recorded)
+        {
+            // A test's: the command is recorded and nothing is started.
+            recorded(handle.Title, command, extra ?? []);
             return;
         }
         try

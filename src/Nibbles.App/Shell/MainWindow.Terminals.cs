@@ -15,6 +15,11 @@ internal sealed partial class MainWindow : ITerminalsHost
 
     IEnumerable<ITab> ITerminalsHost.OpenTabs => tabBar.All;
 
+    /// <summary>The window's terminals, which the tests read.</summary>
+    internal TerminalsController TerminalWork => terminal;
+
+    void ITerminalsHost.Activate(ITab tab) => tabBar.Show(tab);
+
     void ITerminalsHost.ShowPanel() => tools.Place(ToolWindowIds.Terminal, true);
 
     void ITerminalsHost.TogglePanel() => tools.Toggle(ToolWindowIds.Terminal);

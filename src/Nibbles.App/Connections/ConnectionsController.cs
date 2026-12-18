@@ -139,7 +139,56 @@ internal sealed class ConnectionsController
     }
 
     /// <summary>Logs in to a server in a new terminal, giving ssh the saved password once and asking for the rest.</summary>
-    public async void Connect(Connection connection)
+    public async void Connect(Connection connection) =>
+        await LoginAsync(connection, (ssh, arguments, variables, askPass) =>
+        {
+            terminals.OpenConnection(connection, ssh, arguments, variables, askPass);
+            return Task.FromResult(true);
+        });
+
+    /// <summary>The saved connection of an id as it stands now, or null where it was deleted.</summary>
+    public Connection? Current(Guid id) => Saved().FirstOrDefault(saved => saved.Id == id);
+
+    /// <summary>Remembers that scripts run on a server without asking first, with the connection (across restarts).</summary>
+    public Task KeepRunsUnasked(Connection connection)
+    {
+        string folder = host.Folder;
+        Connection saved = (Current(connection.Id) ?? connection) with { RunsUnasked = true };
+        return ChangeConnections(() => connectionStore.Save(folder, saved));
+    }
+
+    /// <summary>A test's hook: where ssh is found.</summary>
+    internal Func<string?> FindSsh { get; set; } = Ssh.Find;
+
+    /// <summary>Types a line into the server's terminal of the Server Explorer: a running one is brought forward and given it;
+    /// else a login opens one (in an ended one's place), and the line is typed once it is ready. True where it was typed;
+    /// a Connections terminal of the same server is never used.</summary>
+    public async Task<bool> ToServerTerminal(Connection connection, string line)
+    {
+        if (terminals.ServerTerminal(connection.Id) is { } found && terminals.Alive(found))
+        {
+            terminals.Bring(found);
+            terminals.Type(found, line);
+            return true;
+        }
+        TerminalHandle? ended = terminals.ServerTerminal(connection.Id);
+        bool typed = false;
+        bool logged = await LoginAsync(connection, async (ssh, arguments, variables, askPass) =>
+        {
+            typed = await terminals.OpenServer(connection, ssh, arguments, variables, askPass, line, ended);
+            return true;
+        });
+        if (logged && !typed)
+        {
+            host.Say($"The login to {connection.Name} ended before it was ready; nothing was typed.");
+        }
+        return typed;
+    }
+
+    /// <summary>Reveals the saved password, finds ssh and makes what answers its questions, then lets
+    /// <paramref name="start"/> open the terminal; false where it could not be begun (said in a dialog).</summary>
+    private async Task<bool> LoginAsync(Connection connection,
+        Func<string, IReadOnlyList<string>, Dictionary<string, string>, IDisposable, Task<bool>> start)
     {
         string? secret = null;
         try
@@ -149,14 +198,14 @@ internal sealed class ConnectionsController
         catch (CryptographicException failed)
         {
             await Dialogs.TellAsync(host.Owner, "Connections", $"{failed.Message} Edit the connection and enter it again.");
-            return;
+            return false;
         }
-        if (Ssh.Find() is not { } ssh || Environment.ProcessPath is not { } helper)
+        if (FindSsh() is not { } ssh || Environment.ProcessPath is not { } helper)
         {
             await Dialogs.TellAsync(host.Owner, "Connections", OperatingSystem.IsWindows()
                 ? "Windows' OpenSSH client (ssh.exe) was not found. It can be added in Windows' optional features."
                 : "ssh was not found. Install your system's OpenSSH client (the openssh-client package, or openssh).");
-            return;
+            return false;
         }
 
         bool given = false;
@@ -177,12 +226,13 @@ internal sealed class ConnectionsController
 
         try
         {
-            terminals.OpenConnection(connection, ssh, Ssh.Arguments(connection), askPass.Variables(helper), askPass);
+            return await start(ssh, Ssh.Arguments(connection), askPass.Variables(helper), askPass);
         }
         catch (Exception failed) when (failed is Win32Exception or IOException)
         {
             askPass.Dispose();
             await Dialogs.TellAsync(host.Owner, "Connections", failed.Message);
+            return false;
         }
     }
 

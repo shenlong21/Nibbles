@@ -20,6 +20,9 @@ internal interface ITerminalsHost
     /// <summary>Shows the terminal panel at a terminal, or puts it away, as its stripe button does.</summary>
     void TogglePanel();
 
+    /// <summary>Brings a tab of the editor's tab bar forward (a terminal moved there).</summary>
+    void Activate(ITab tab);
+
     /// <summary>Gives the keys back to the editor in front.</summary>
     void FocusEditor();
 
