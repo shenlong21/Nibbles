@@ -1,6 +1,6 @@
 # Server Explorer: changing files on the server
 
-status: review
+status: done
 branch: feature/server-explorer-changes
 
 ## Asks
@@ -676,4 +676,41 @@ in `SafeSave`, `RemoteTree`, `RemoteSide` and the link), `TransferRulesTests` (n
 
 ## Audit
 
-(commits, what was checked, what was not)
+**Commits** (`feature/server-explorer-changes`, from `main` at `52b4f24`):
+- The ledger, the asks, the answers, the design and the plan: `8f9c014` to `280b92d`.
+- Wave 1, merged in `94fec37`, `9177cac` and `1bde5b6`:
+  - group C, the editor: `106d72a`, and the main session's `4cdf244` (window tests run what they left queued; a replaced
+    highlighter lets go of its document), with the lesson `f98ec9a`;
+  - group B, Ui: `658607d`;
+  - group A, Core and `Nibbles.Remote`: `5c08397` to `4b98f71`.
+- Wave 2, D1, the page's changes: `75f884b`, `8b0f7c5`, `a88a177`, merged in `7b065be` and `7f33d8b`; the menu test made
+  as `ContextMenuTests`' in `3f24f83`; the evidence moved in `431a118`.
+- Wave 3, D2, transfers: `0c9c793`, `4a7b24d`, merged in `a3ff973`; R11 ticked in `3b3281f`.
+- The review `6fcf2dd`; its findings fixed in `b7d386e` to `2b518d1`, merged in `3d67d14`; Paste into the folder shown
+  (A5) in `ed0f795`.
+
+**Checked**
+- `dotnet test Nibbles.slnx -c Release --blame-hang` on `ed0f795`, Windows: 603 unit tests and 711 window and rule tests
+  passed, 29 skipped (the real-server tests and the README pictures, as meant). No hang and no crash of the test host.
+- The 21 `RealServerTests` against OpenSSH's `sshd` in WSL Ubuntu-24.04: all passed, twice by group A on `wip/sec-a` and once
+  by the reviewer on a fresh clone of `3b3281f`. Later commits did not change Core's remote code.
+- Pictures looked at by the main session: `server-page-menu` light and dark, `server-clash` dark, `server-transfer-status`
+  dark; the reviewer looked at `server-clash-light` and `drop-target-marked` too. All in line with the Explorer's menu and
+  the dialogs.
+- Checked by the owner by hand (2026-12-18): "all worked": the drags between the Explorer and the page both ways and from
+  the system's file manager, the clash question, the progress and Stop, Stop and Close, and Paste into the folder shown.
+- Found on the way and fixed for every test: work a window test left queued crashed the test host in Avalonia's reset
+  (a Windows dialog on the owner's screen); `Headless.Run` now runs it before the test ends (`docs/lessons.md`).
+
+**Not checked**
+- Drops from a Linux file manager (XDND), and macOS.
+- Speed with gigabytes or thousands of files; the piece size (`RemoteLimits.TransferPiece`) is one constant to tune.
+- The 5-second bound of Stop and Close's wait has no test; the dialog itself is checked by hand only.
+- A save that begins after a rename's step has begun is not refused (a narrow gap, F10).
+- `SourceControlTests.A_stash_opens_to_its_files_and_pops` timed out once in a full run on `3d67d14` and passed alone, in
+  its class and in the next two full runs: taken as a slow machine, not this branch, which changes nothing it uses.
+
+**Left, for later**
+- F9: a drag from the page out to the system's file manager (no item asks it).
+- Permissions… (chmod), Q5: not chosen now.
+- Cut rows are not dimmed.
