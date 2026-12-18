@@ -211,6 +211,53 @@ internal static class ServerFilesWords
 
     public static string Counting(string name) => $"Counting what is in {name}…";
 
+    // ---- scripts: the terminal, the run items, the run bits ----
+
+    public const string Run = "Run";
+
+    public const string MakeExecutableAndRun = "Make Executable and Run";
+
+    public const string SetArguments = "Set Arguments…";
+
+    public const string MakeExecutable = "Make Executable";
+
+    public const string RemoveExecutable = "Remove Executable";
+
+    /// <summary>Why Run and Set Arguments… are greyed on a link: a link is neither run nor given a mode here.</summary>
+    public const string LinkNotRun = "a link is not run here: open the file it leads to";
+
+    /// <summary>Why the run bit is not set where only folders and links are chosen.</summary>
+    public const string OnlyFilesHaveModes = "only a file's run bit is set here";
+
+    public const string NoOneMayRead = "No one may read it, so nothing can run it.";
+
+    /// <summary>The tip of the page's Terminal button.</summary>
+    public static string TerminalTip(string name) => $"Terminal on {name}";
+
+    public static string CouldNotMakeExecutable(string name, string why) => $"Could not make {name} executable: {why}";
+
+    /// <summary>What the status bar says after the run bits were changed: <paramref name="done"/> of <paramref name="wanted"/>
+    /// files were, and the first refusal is named with the server's words.</summary>
+    public static string ModeChanged(bool add, string firstName, int done, int wanted, string? failedName, string? why)
+    {
+        string verb = add ? "executable" : "not executable";
+        if (failedName is null)
+        {
+            return wanted == 1 ? $"Made {firstName} {verb}" : $"Made {wanted.ToString(CultureInfo.InvariantCulture)} files {verb}";
+        }
+        return wanted == 1
+            ? (add ? CouldNotMakeExecutable(failedName, why ?? string.Empty) : $"Could not take the run bit from {failedName}: {why}")
+            : $"Made {done.ToString(CultureInfo.InvariantCulture)} of {wanted.ToString(CultureInfo.InvariantCulture)} {verb}. {failedName}: {why}";
+    }
+
+    public static string NothingToChange(bool add) => add ? "Nothing to make executable here." : "Nothing here is executable.";
+
+    public static string RunNotSaved(string name) => $"{name} was not run: it is not saved.";
+
+    public static string RunWhileSaving(string name) => $"{name} was not run: it is being saved. Run it again when it is.";
+
+    public static string RunGone(string name) => $"{name} was not run: it was deleted from the server.";
+
 
     /// <summary>The count of what a folder holds, as it is said in the question.</summary>
     public static string Holding(TreeCount count)
