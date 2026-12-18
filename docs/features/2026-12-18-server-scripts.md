@@ -11,6 +11,13 @@ The owner's words, as said, dated. Only ever added to.
   get the output, so in context menu for .sh files a run option can be there, also a way to make them to make the file
   with +x permission to be able to make executable." ("that" is the Server Explorer's next item, saving files that need
   sudo; this comes first.)
+- A2 (2026-12-18) On Q1 to Q5. Q1: "In a terminal tab". Q2: "if the file does not have executable permissions then run
+  option will not be available, the option will be add +x permission and then run". Q3: "+x where readable". Q4 and Q5:
+  "For the F5, nudge the user ones that the script will run on the server not on his local machine. For the arguments,
+  asking argument everytime is bad UX, user should be able to add the arguments. There can be one option to add argument
+  on the top right of the editor in page breadcrum, and when any arguements are set, then there will be a info for user
+  that the script will run with the arguemnts: Arguemtns and a clear button too." (with "F5 on an open remote script" and
+  "Run with Arguments…" both chosen).
 
 ## Requirement
 
@@ -23,20 +30,30 @@ Script) in a terminal; a Connections terminal logs in with the system's `ssh`. S
 own SFTP login, so running one is a second login however it is done, until the Server Explorer's item 3 (one login per
 server) moves the terminal and the page onto one session.
 
-- [ ] R1 (A1) A shell script on the page (what `Languages` names a shell script: `.sh`, `.bash`) has Run in its
-  right-click menu. It runs on the server, in the script's folder, as Q1 settles, and its output shows as it comes.
-- [ ] R2 (A1) A script that is executable runs as `./name`, so its first line (`#!`) chooses the interpreter; one that is
-  not runs as Q2 settles. What ran is shown before its output, so it is never a guess.
+- [ ] R1 (A1, A2) A shell script on the page (what `Languages` names a shell script: `.sh`, `.bash`) that is executable
+  has Run in its right-click menu. It runs on the server in a terminal tab logged in to the connection, as a Connections
+  terminal is, in the script's folder, as `./name`, so its first line (`#!`) chooses the interpreter. What ran (folder,
+  command, arguments) is shown before its output.
+- [ ] R2 (A2) A shell script that is not executable has no Run: it has Make Executable and Run instead, which adds the run
+  bit (as R4) and then runs it as R1. (Q2)
 - [ ] R3 (A1) While it runs it can be answered (a prompt) and stopped (Ctrl+C), and when it ends its exit code is shown;
-  the output stays until closed.
-- [ ] R4 (A1) Make Executable in the right-click menu adds the run bit as `chmod +x` does (Q3), for one row or many; the
-  permissions column shows it at once. An executable file offers Remove Executable instead. A refusal says the server's
-  words.
-- [ ] R5 (A1) An open remote shell script runs with F5 (Run Script) and the editor's Run, as a local one does: it is
-  saved to the server first, and an unsaved or refused save does not run the old file. (Q4)
-- [ ] R6 (A1) Nothing runs without the user asking: no run on a double-click, which still opens the file. A script is
+  the output stays until the tab is closed.
+- [ ] R4 (A1, A2) Make Executable in the right-click menu adds the run bit for each of owner, group and others that may
+  read the file, as `chmod +x` does (Q3), for one row or many; the permissions column shows it at once. An executable file
+  offers Remove Executable instead, which takes all three away. A refusal says the server's words.
+- [ ] R5 (A1, A2) An open remote shell script runs with F5 (Run Script) and the editor's Run, as a local one does: saved
+  to the server first, and an unsaved or refused save does not run the old file. One that is not executable asks to make
+  it so first, as R2. Run Selection is not offered for a remote file. (Q4)
+- [ ] R6 (A2) The first time F5 (or the editor's Run) runs a remote script, the user is told once that it runs on the
+  server (named), not on this computer, and chooses Run or Cancel; after a Run it is not asked again. Run from the page's
+  menu says where it runs in its own words and is not asked.
+- [ ] R7 (A2) Arguments are set, not asked at each run: a button at the right of a remote script's path bar (above the
+  editor) sets them in one line, kept for that file on that server while the window is open. While any are set, a notice
+  over the editor says "Runs with arguments: …" with a Clear button. Every run of that file (the page's menu, F5, Make
+  Executable and Run) passes them, split as the shell would. The page's menu has Set Arguments… for the same. (Q5)
+- [ ] R8 (A1) Nothing runs without the user asking: no run on a double-click, which still opens the file. A script is
   never run with `sudo` here (that is the next item's).
-- [ ] R7 (A1) Window tests against the fake server, real-server tests in WSL (a script run with its output and exit code,
+- [ ] R9 (A1) Window tests against the fake server, real-server tests in WSL (a script run with its output and exit code,
   Make Executable read back as the mode), a rule test where a fault could come again, and pictures of the menu and a run
   in light and Passenger dark, looked at beside the reference.
 
@@ -47,16 +64,18 @@ server) moves the terminal and the page onto one session.
   The output is live, it can be answered and stopped, colours show, and it is the same place a local script runs. It is
   a second login to the server, as opening the connection's terminal is today; the Server Explorer's item 3 will put both
   on the page's one login. The other way, a command over a second SSH.NET login with its output in a read-only panel,
-  can neither be answered nor show colours, and is a second login too. — answer:
+  can neither be answered nor show colours, and is a second login too. — answer: as recommended (owner, 2026-12-18)
 - Q2 A script that is not executable — recommendation: run with `bash ./name` and say so on the line shown first, rather
-  than refusing or making it executable unasked. — answer:
+  than refusing or making it executable unasked. — answer: no Run for it; Make Executable and Run instead (A2, R2)
 - Q3 What Make Executable sets — recommendation: the run bit for each of owner, group and others that may read the file
   (a file `rw-r--r--` becomes `rwxr-xr-x`, `rw-------` becomes `rwx------`), as `chmod +x` does under the usual mask.
-  Remove Executable takes all three away. — answer:
+  Remove Executable takes all three away. — answer: as recommended (owner, 2026-12-18)
 - Q4 A remote script open in the editor — recommendation: F5 and the editor's Run run it on the server (saved first). Run
-  Selection is not offered for a remote file: it would have to write the selection to a file on the server. — answer:
+  Selection is not offered for a remote file: it would have to write the selection to a file on the server. — answer: yes, with a
+  nudge the first time that it runs on the server (A2, R5, R6)
 - Q5 Arguments — recommendation: Run, and Run with Arguments… beside it, which asks one line (the same dialog as a name)
-  and passes it to the script as the shell would split it. — answer:
+  and passes it to the script as the shell would split it. — answer: not asked at each run; set from a button in the
+  path bar, shown in a notice with Clear while set (A2, R7)
 
 ## Design
 
