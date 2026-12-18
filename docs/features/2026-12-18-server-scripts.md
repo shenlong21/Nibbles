@@ -21,6 +21,12 @@ The owner's words, as said, dated. Only ever added to.
 - A3 (2026-12-18) On R1 to R9: "R1 the run and the make executable and run, those are context menu items. the nudge is
   for the remote scripts everytime, and user can disable those per server. Approve with these changes." R1, R2 and R6
   amended to match.
+- A4 (2026-12-18) On the Design's O1 (what happens when a script ends): "Along with the new file and new folder, we can
+  also give the terminal option there, which will open a ssh terminal session for the server and execute the output in
+  the first run and keeps it open (dont logs out) and if there is second run, and the terminal still open (not auto logged
+  out) then execute in that only by cd and ./name. Clicking on the terminal option will open the terminal in the place by
+  cd from the last place. What you think?" On O2: "Let the server's shell expand". On O3: "Runnable by this login". On
+  O4: "Neither".
 
 ## Requirement
 
@@ -370,16 +376,21 @@ real run is `RealServerTests`, in WSL)
 **For the owner**
 - O1 (R3) When the script ends. Recommendation: the exit code is printed, the login ends, and the tab stays with the
   output until closed, so no idle login is left on the server. The other way, as a local run does: a shell on the
-  server opens in the script's folder after it, and stays logged in.
+  server opens in the script's folder after it, and stays logged in. — answer: neither as put; a Terminal button on the
+  page, and runs typed into that terminal (A4); the shape is put back to the owner before the design is changed
 - O2 (R7) Arguments. Recommendation: split as sh would and passed exactly, **not expanded** (`$HOME`, `~`, `*` reach
   the script as typed), so what the notice shows is what the script gets, and no typed `;` runs a second command. The
-  other way: the line handed to the server's shell, which expands it as at a prompt.
+  other way: the line handed to the server's shell, which expands it as at a prompt. — answer: the server's shell
+  expands it (owner, 2026-12-18, A4)
 - O3 (R2, R4) What "executable" means. Recommendation: any run bit set, since SFTP does not say who the login is. The
   other way: ask the server for the login's id once a session (`id -u` over a command), and offer Run only where the
-  login's own bit is set. That costs a command per session and adds a step to the page's login.
+  login's own bit is set. That costs a command per session and adds a step to the page's login. — answer: runnable by
+  this login (owner, 2026-12-18, A4). Note: no command is needed: the page already reads `/etc/passwd` and `/etc/group`
+  over SFTP for the names, which give the login's uid, its main group and its other groups.
 - O4 (R1, R4) Links on the page. Recommendation: a link offers neither Run nor Make or Remove Executable (its listed mode
   is the link's own, and a chmod through it changes a file that may be elsewhere). Open the file it points to, or run it
-  from its own folder. The other way: follow the link with a stat, and offer both for a link to a file.
+  from its own folder. The other way: follow the link with a stat, and offer both for a link to a file. — answer: as
+  recommended (owner, 2026-12-18)
 
 ## Plan
 
