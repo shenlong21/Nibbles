@@ -1,6 +1,6 @@
 # Server Explorer: running scripts on the server, and making them executable
 
-status: approved
+status: building
 branch: feature/server-scripts
 
 ## Asks
@@ -29,6 +29,8 @@ The owner's words, as said, dated. Only ever added to.
   O4: "Neither".
 - A5 (2026-12-18) On whether a later run types into the server's open terminal even when something may be running in
   it: "Type into it". R1, R3 and R9 amended, R10 added.
+- A6 (2026-12-18) On the Design's O5 (whether a terminal opened from Connections for the same server is typed into):
+  "Keep them separate".
 
 ## Requirement
 
@@ -433,7 +435,7 @@ real runs are `RealServerTests`, in WSL, driving a `TerminalSession` on `/usr/bi
 - O5 (R10) A terminal opened from Connections (its Connect) for the same server. Recommendation: it stays its own and is
   never typed into; the page's Terminal and runs use the page's terminal only, so a shell the person opened for other
   work is never sent a script's line. The other way: any open terminal of that server counts as its one terminal, and
-  the first found is typed into.
+  the first found is typed into. — answer: "Keep them separate" (owner, 2026-12-18, A6)
 
 **The first version's points, answered** (kept for the record)
 - O1 (R3) When the script ends. — answer: a Terminal button on the page, and runs typed into that terminal (A4, R10).
@@ -444,7 +446,18 @@ real runs are `RealServerTests`, in WSL, driving a `TerminalSession` on `/usr/bi
 
 ## Plan
 
-(main session: file-level steps, one group a worker, no file in two groups)
+The Design's plan-ready groups, as written there, one worker a group, each in its own worktree on a `wip/ss-<group>`
+branch made from `feature/server-scripts`, merged by the main session after each wave:
+
+- Wave 1, side by side: **A** Core (`wip/ss-a`), **T** the terminal library (`wip/ss-t`), **B** Ui (`wip/ss-b`),
+  **C** Editor (`wip/ss-c`).
+- Wave 2, after wave 1 is merged, side by side: **D1** Terminals and Connections (`wip/ss-d1`), **D2** modes and the
+  page (`wip/ss-d2`).
+- Wave 3, after wave 2 is merged: **E** running, the rule and real-server tests, the pictures and the docs (`wip/ss-e`).
+
+Each worker runs its own tests and the whole suite (`dotnet test Nibbles.slnx -c Release`) before its last commit, never
+re-runs a test that crashes the test host in a loop (`docs/lessons.md`), and ticks only the R items its group proves.
+Then the reviewer, the fixes, the owner's check by hand and the audit.
 
 ## Review
 
