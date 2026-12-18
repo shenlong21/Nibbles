@@ -716,11 +716,12 @@ public sealed class ServerScriptsTests
 
         foreach ((Avalonia.Styling.ThemeVariant variant, string name) in Looks)
         {
+            // The theme is set before the dialog shows (as LookTests does): a window set after it is drawn keeps its first look.
+            Avalonia.Application.Current!.RequestedThemeVariant = variant;
             run.Set.Rig.Window.RequestedThemeVariant = variant;
             await Headless.Pass(TimeSpan.FromMilliseconds(100));
             Click(Item(await MenuFor(run.Set, page, "plain.sh"), ServerFilesWords.MakeExecutableAndRun));
             Avalonia.Controls.Window ask = await Dialog(run.Set);
-            ask.RequestedThemeVariant = variant;
             await Headless.Pass(TimeSpan.FromMilliseconds(150));
             Rig.Shot(ask, $"server-run-nudge-{name}");
             Press(Named(ask, "Cancel"));
@@ -746,8 +747,9 @@ public sealed class ServerScriptsTests
             run.Set.Rig.Shot($"server-run-arguments-{name}");
         }
 
-        // The dialog that sets them, with a line it refuses.
-        await run.Set.Rig.Click(ArgumentsButton(run.Set));
+        // The dialog that sets them, with a line it refuses: drawn in Passenger dark, the theme set before it shows.
+        Avalonia.Application.Current!.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
+        run.Set.Rig.Window.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
         run.Scripts.ArgumentsAnswer = null;
         await run.Set.Rig.Click(ArgumentsButton(run.Set));
         Avalonia.Controls.Window dialog = await Dialog(run.Set);
