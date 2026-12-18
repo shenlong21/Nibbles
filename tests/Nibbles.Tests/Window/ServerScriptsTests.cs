@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Nibbles.App.ServerFiles;
 using Nibbles.App.ServerScripts;
+using Nibbles.App.Shell;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Remote;
 using Nibbles.Core.Scripts;
