@@ -6,3 +6,6 @@
 *.png binary
 *.gif binary
 *.zip binary
+
+# The sudo test setup is run by bash on Linux (also from a Windows checkout, through WSL): it is never CRLF.
+tests/RealServer/* text eol=lf

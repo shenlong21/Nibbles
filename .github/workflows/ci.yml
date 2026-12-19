@@ -34,6 +34,12 @@ jobs:
       - name: Install an SSH server for the remote tests
         if: runner.os == 'Linux'
         run: sudo apt-get install -y --no-install-recommends openssh-server
+      # SudoServerTests save files with the machine's real sudo as three test users this makes (and root-owned files under
+      # /srv/nibbles-sudo); they are skipped, saying so, where it has not been run. Read tests/RealServer/sudo-setup.sh first:
+      # it never writes /etc/sudoers.
+      - name: Set up the real-server sudo tests
+        if: runner.os == 'Linux'
+        run: sudo bash tests/RealServer/sudo-setup.sh
       # Warnings are errors (Directory.Build.props), the code style's included.
       - name: Build
         run: dotnet build Nibbles.slnx -c Release --no-restore

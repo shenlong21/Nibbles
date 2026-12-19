@@ -180,4 +180,75 @@ public sealed class RemoteSessionsTests : IDisposable
 
         Assert.Equal("1000", names.User(1000));
     }
+
+    [Fact]
+    public async Task The_command_login_is_made_once_on_first_use_and_shared_by_every_call()
+    {
+        RemoteSession session = sessions.Acquire(ServerRig.Box);
+        await session.Ready;
+        Assert.Equal(0, Server.CommandLogins);
+
+        await session.RunWithCommandsAsync((_, commands) => commands.RunAsync(SudoCommand.Probe(), default, 100));
+        await session.RunWithCommandsAsync((_, commands) => commands.RunAsync(SudoCommand.Probe(), default, 100));
+
+        Assert.Equal(1, Server.CommandLogins);
+        Assert.Equal(1, Server.Logins);
+        // The sessions' one login to SFTP, and one more for the commands: two alerts, never one a call.
+        Assert.Equal(2, Server.Authentications);
+    }
+
+    [Fact]
+    public async Task A_refused_command_login_fails_that_call_and_leaves_the_page_connected_and_never_retries()
+    {
+        RemoteSession session = sessions.Acquire(ServerRig.Box);
+        await session.Ready;
+        Server.RefuseLogin = "Permission denied (publickey).";
+
+        RemoteFailure failed = await Assert.ThrowsAsync<RemoteFailure>(() => session.RunWithCommandsAsync((_, commands) => commands.RunAsync(SudoCommand.Probe(), default, 100)));
+
+        Assert.Equal(RemoteFailureKind.Refused, failed.Kind);
+        Assert.Equal(RemoteState.Connected, session.State);
+        await session.RunAsync(link => link.ListAsync("/home/user"));
+        Assert.Equal(0, Server.CommandLogins);
+    }
+
+    [Fact]
+    public async Task A_drop_of_either_login_is_the_sessions_drop_and_Reconnect_logs_in_sftp_alone()
+    {
+        RemoteSession session = sessions.Acquire(ServerRig.Box);
+        await session.Ready;
+        await session.RunWithCommandsAsync((_, commands) => commands.RunAsync(SudoCommand.Probe(), default, 100));
+
+        Server.Drop();
+
+        await session.ReconnectAsync();
+        Assert.Equal(RemoteState.Connected, session.State);
+        Assert.Equal(2, Server.Logins);
+        Assert.Equal(1, Server.CommandLogins);
+        await session.RunWithCommandsAsync((_, commands) => commands.RunAsync(SudoCommand.Probe(), default, 100));
+        Assert.Equal(2, Server.CommandLogins);
+    }
+
+    [Fact]
+    public async Task Close_wipes_the_sudo_password_a_drop_keeps_it()
+    {
+        RemoteSession session = sessions.Acquire(ServerRig.Box);
+        await session.Ready;
+        SudoPassword password = new("hunter2");
+        session.Sudo.Hold(password);
+        session.Sudo.NoPassword = false;
+        await session.RunWithCommandsAsync((_, commands) => commands.RunAsync(SudoCommand.Probe(), default, 100));
+
+        Server.Drop();
+        await session.ReconnectAsync();
+
+        Assert.True(session.Sudo.HasPassword);
+        Assert.False(password.IsWiped);
+
+        sessions.Release(session);
+
+        Assert.False(session.Sudo.HasPassword);
+        Assert.True(password.IsWiped);
+        Assert.Null(session.Sudo.NoPassword);
+    }
 }

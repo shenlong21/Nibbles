@@ -1,0 +1,165 @@
+#!/bin/bash
+# nibbles-sudo-fixture: the root half of Nibbles' sudo tests (tests/Nibbles.Tests/SudoServerTests.cs).
+#
+# tests/RealServer/sudo-setup.sh installs this as /usr/local/sbin/nibbles-sudo-fixture (root-owned, so the user who runs the
+# tests cannot change it) and lets that one user run it with sudo, without a password. It does only the fixed things below and
+# takes nothing else: no path, no command, no shell. Arguments are checked before they are used.
+#
+#   check                      says "ok": the tests use it to see that the setup is there.
+#   reset                      lays out the test files again (see below).
+#   sshd <user> <port> <key>   starts an sshd on 127.0.0.1:<port> that lets <user> in with the public key <key> (one ssh-ed25519
+#                              line), and prints the server's public host key. <user> is one of the three test users.
+#   stop <port>                stops the sshd started for that port; stop-all stops every one this helper started.
+#   show <name>                prints a test file, for the tests to compare: app, secret, real or sudoers.
+#
+# What reset lays out:
+#   /srv/nibbles-sudo/app.conf      root:adm 0640, a byte order mark and CRLF line ends
+#   /srv/nibbles-sudo/secret.conf   root:root 0600
+#   /srv/nibbles-sudo/second/real.conf   root:root 0644, and /srv/nibbles-sudo/link.conf -> it
+#   /etc/sudoers.d/nibbles-test     root:root 0440, one harmless line, checked with visudo before it is put in place,
+#                                   and /srv/nibbles-sudo/sudoers-link -> it
+# It never writes /etc/sudoers.
+
+set -eu
+umask 022
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+root=/srv/nibbles-sudo
+run=/run/nibbles-sudo
+fragment=/etc/sudoers.d/nibbles-test
+
+die() {
+    echo "nibbles-sudo-fixture: $*" >&2
+    exit 1
+}
+
+[ "$(id -u)" -eq 0 ] || die "run it with sudo"
+
+is_user() {
+    case "$1" in
+        nibbles-nopw | nibbles-pw | nibbles-nosudo) return 0 ;;
+    esac
+    return 1
+}
+
+is_port() {
+    case "$1" in
+        '' | *[!0-9]*) return 1 ;;
+    esac
+    [ "$1" -ge 20000 ] && [ "$1" -le 65000 ]
+}
+
+stop_port() {
+    local pidfile="$run/$1/pid"
+    if [ -f "$pidfile" ]; then
+        kill "$(cat "$pidfile")" 2>/dev/null || true
+    fi
+    rm -rf "${run:?}/$1"
+}
+
+stop_all() {
+    local dir
+    for dir in "$run"/*; do
+        [ -d "$dir" ] || continue
+        stop_port "$(basename "$dir")"
+    done
+}
+
+reset() {
+    install -d -o root -g root -m 0755 "$root" "$root/second"
+    # What an earlier run left beside the files.
+    find "$root" -name '.*.nibbles-*' -delete
+    find /etc/sudoers.d -maxdepth 1 -name '.*nibbles-*' -delete
+    find /home/nibbles-nopw /home/nibbles-pw /home/nibbles-nosudo -maxdepth 1 -name '.nibbles-*' -delete 2>/dev/null || true
+
+    printf '\357\273\277key=old\r\nname=app\r\n' >"$root/app.conf"
+    chown root:adm "$root/app.conf"
+    chmod 0640 "$root/app.conf"
+
+    printf 'secret=old\n' >"$root/secret.conf"
+    chown root:root "$root/secret.conf"
+    chmod 0600 "$root/secret.conf"
+
+    printf 'real=old\n' >"$root/second/real.conf"
+    chown root:root "$root/second/real.conf"
+    chmod 0644 "$root/second/real.conf"
+    ln -sfn "$root/second/real.conf" "$root/link.conf"
+
+    # A name with a dot is one sudo never reads, so a half-made file can never take effect; it is checked, then moved.
+    local made="/etc/sudoers.d/.nibbles-test.new"
+    printf 'Defaults:nibbles-nosudo !lecture\n' >"$made"
+    chown root:root "$made"
+    chmod 0440 "$made"
+    if ! visudo -c -f "$made" >/dev/null; then
+        rm -f "$made"
+        die "visudo did not accept the test fragment, so it was not installed"
+    fi
+    mv -f "$made" "$fragment"
+    ln -sfn "$fragment" "$root/sudoers-link"
+}
+
+start_sshd() {
+    local user=$1 port=$2 key=$3
+    is_user "$user" || die "not a test user: $user"
+    is_port "$port" || die "not a port in 20000 to 65000: $port"
+    [[ $key =~ ^ssh-ed25519\ [A-Za-z0-9+/=]+(\ [A-Za-z0-9@._-]+)?$ ]] || die "not one ssh-ed25519 public key line"
+    stop_port "$port"
+    install -d -o root -g root -m 0755 "$run" "$run/$port" /run/sshd
+    local dir="$run/$port"
+    ssh-keygen -q -t ed25519 -N '' -f "$dir/host"
+    printf '%s\n' "$key" >"$dir/authorized"
+    cat >"$dir/config" <<EOF
+Port $port
+ListenAddress 127.0.0.1
+HostKey $dir/host
+PidFile $dir/pid
+AuthorizedKeysFile $dir/authorized
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+UsePAM no
+StrictModes no
+AllowUsers $user
+LogLevel VERBOSE
+Subsystem sftp internal-sftp
+EOF
+    # It forks and ends this command; its output must not hold the caller's pipe open.
+    /usr/sbin/sshd -f "$dir/config" -E "$dir/log" </dev/null >/dev/null 2>&1
+    cat "$dir/host.pub"
+}
+
+[ $# -ge 1 ] || die "a verb is needed"
+case "$1" in
+    check)
+        echo ok
+        ;;
+    reset)
+        reset
+        ;;
+    sshd)
+        [ $# -eq 4 ] || die "sshd <user> <port> <key>"
+        start_sshd "$2" "$3" "$4"
+        ;;
+    stop-all)
+        stop_all
+        ;;
+    stop)
+        [ $# -eq 2 ] || die "stop <port>"
+        is_port "$2" || die "not a port in 20000 to 65000: $2"
+        stop_port "$2"
+        ;;
+    show)
+        [ $# -eq 2 ] || die "show <name>"
+        case "$2" in
+            app) cat "$root/app.conf" ;;
+            secret) cat "$root/secret.conf" ;;
+            real) cat "$root/second/real.conf" ;;
+            sudoers) cat "$fragment" ;;
+            *) die "not a test file: $2" ;;
+        esac
+        ;;
+    *)
+        die "unknown verb: $1"
+        ;;
+esac
