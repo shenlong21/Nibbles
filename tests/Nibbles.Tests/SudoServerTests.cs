@@ -423,3 +423,82 @@ public sealed class SudoServerTests : IClassFixture<SudoServers>, IDisposable
         Assert.Empty(LeftIn(Folder));
     }
 }
+
+/// <summary>The command login over SSH.NET against OpenSSH's own sshd as the current user (no sudo setup needed): what the
+/// sudo save stands on, that a command's input is closed so it sees the end of input, and that its bytes come back whole.</summary>
+[UnsupportedOSPlatform("windows")]
+public sealed class SshNetCommandsTests(SshdFixture sshd) : IClassFixture<SshdFixture>, IDisposable
+{
+    private readonly string work = Directory.CreateTempSubdirectory("nibbles-commands-").FullName;
+
+    public void Dispose() => Directory.Delete(work, recursive: true);
+
+    private async Task<IRemoteCommands> ConnectAsync()
+    {
+        IRemoteCommands commands = new SshNetLinks().MakeCommands(sshd.Connection);
+        await commands.ConnectAsync(new RemoteLogin(sshd.Connection, SshdFixture.Passphrase, _ => Task.FromResult<string?>(null),
+            _ => Task.FromResult(true), new KnownHosts([Path.Combine(work, "known_hosts")], []), RemoteTiming.KeepAlive));
+        return commands;
+    }
+
+    private static Task<RemoteCommandResult> RunAsync(IRemoteCommands commands, string line, string input = "", long most = 1024) =>
+        commands.RunAsync(line, Encoding.UTF8.GetBytes(input), most).WaitAsync(TimeSpan.FromSeconds(30));
+
+    [SshdFact]
+    public async Task Input_is_closed_so_a_command_that_reads_to_the_end_ends()
+    {
+        using IRemoteCommands commands = await ConnectAsync();
+
+        RemoteCommandResult read = await RunAsync(commands, "cat | wc -c", "hello\n");
+        RemoteCommandResult none = await RunAsync(commands, "cat | wc -c");
+
+        Assert.Equal(0, read.Exit);
+        Assert.Equal("6", Encoding.UTF8.GetString(read.Output).Trim());
+        Assert.Equal("0", Encoding.UTF8.GetString(none.Output).Trim());
+    }
+
+    [SshdFact]
+    public async Task Sudo_reading_a_password_from_standard_input_sees_the_end_of_it()
+    {
+        using IRemoteCommands commands = await ConnectAsync();
+
+        // Whether this user needs a password or not, sudo -S with one line (and the end of input) ends and says why.
+        RemoteCommandResult result = await RunAsync(commands, SudoCommand.Cat(password: true, "/etc/hostname"), "not the password\n");
+
+        SudoReply reply = SudoCommand.Read(result.Exit, result.Errors);
+        Assert.True(reply.Answer is SudoAnswer.Done or SudoAnswer.WrongPassword or SudoAnswer.NotAllowed or SudoAnswer.NoSudo, $"{reply.Answer}: {result.Errors}");
+    }
+
+    [SshdFact]
+    public async Task Bytes_exit_status_and_errors_come_back_whole_and_a_long_output_is_refused()
+    {
+        using IRemoteCommands commands = await ConnectAsync();
+
+        RemoteCommandResult bytes = await RunAsync(commands, "printf '\\377\\376a'");
+        RemoteCommandResult failing = await RunAsync(commands, "echo oops >&2; exit 3");
+        RemoteFailure tooLarge = await Assert.ThrowsAsync<RemoteFailure>(() => RunAsync(commands, "head -c 5000 /dev/zero", most: 100));
+
+        Assert.Equal([0xFF, 0xFE, (byte)'a'], bytes.Output);
+        Assert.Equal(3, failing.Exit);
+        Assert.Equal("oops", failing.Errors.Trim());
+        Assert.Equal(RemoteFailureKind.TooLarge, tooLarge.Kind);
+    }
+
+    [SshdFact]
+    public async Task The_command_login_holds_no_secret_and_a_host_that_is_not_trusted_is_refused()
+    {
+        using (IRemoteCommands commands = await ConnectAsync())
+        {
+            foreach (System.Reflection.FieldInfo field in commands.GetType().GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic))
+            {
+                Assert.False(field.GetValue(commands) is RemoteLogin { Secret: not null }, $"{field.Name} holds the login's secret");
+            }
+        }
+        using IRemoteCommands refused = new SshNetLinks().MakeCommands(sshd.Connection);
+
+        RemoteFailure failed = await Assert.ThrowsAsync<RemoteFailure>(() => refused.ConnectAsync(new RemoteLogin(sshd.Connection, SshdFixture.Passphrase,
+            _ => Task.FromResult<string?>(null), _ => Task.FromResult(false), new KnownHosts([Path.Combine(work, "known_hosts_two")], []), RemoteTiming.KeepAlive)));
+
+        Assert.Equal(RemoteFailureKind.HostUnknownDeclined, failed.Kind);
+    }
+}
