@@ -449,8 +449,8 @@ public sealed class SshNetCommandsTests(SshdFixture sshd) : IClassFixture<SshdFi
     {
         using IRemoteCommands commands = await ConnectAsync();
 
-        RemoteCommandResult read = await RunAsync(commands, "cat | wc -c", "hello\n");
-        RemoteCommandResult none = await RunAsync(commands, "cat | wc -c");
+        RemoteCommandResult read = await RunAsync(commands, "wc -c", "hello\n");
+        RemoteCommandResult none = await RunAsync(commands, "wc -c");
 
         Assert.Equal(0, read.Exit);
         Assert.Equal("6", Encoding.UTF8.GetString(read.Output).Trim());

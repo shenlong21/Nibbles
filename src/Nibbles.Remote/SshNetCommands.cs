@@ -10,7 +10,8 @@ namespace Nibbles.Remote;
 /// One SSH login that runs commands, over SSH.NET's <see cref="SshClient"/>: the second login that sudo needs, since the SFTP
 /// login cannot run one. Every failure leaves as a <see cref="RemoteFailure"/>. A command's input goes through
 /// <see cref="SshCommand.CreateInputStream"/>, which is closed so the command sees the end of input; SSH.NET sends that end only
-/// after a byte was written, so a command with no input is told to read none (<c>&lt;/dev/null</c>). SSH.NET's logging is never
+/// after a byte was written, so a command with no input is told to read none (<c>&lt;/dev/null</c> on its end, so the line is
+/// one simple command, as every sudo line is). SSH.NET's logging is never
 /// set up, so no input can reach one.
 /// </summary>
 public sealed class SshNetCommands(Connection connection) : IRemoteCommands

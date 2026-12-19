@@ -137,7 +137,7 @@ public interface IRemoteCommands : IDisposable
     Task ConnectAsync(RemoteLogin login, CancellationToken cancel = default);
 
     /// <summary>Runs one command line and gives what it said. <paramref name="input"/> is its standard input, then the end of
-    /// input; where it is empty the command has no input at all. <see cref="RemoteFailureKind.TooLarge"/> where the output is
+    /// input; where it is empty the command has no input at all (the line is one simple command, which has the input of /dev/null added). <see cref="RemoteFailureKind.TooLarge"/> where the output is
     /// longer than <paramref name="most"/>.</summary>
     Task<RemoteCommandResult> RunAsync(string line, ReadOnlyMemory<byte> input, long most, CancellationToken cancel = default);
 }
