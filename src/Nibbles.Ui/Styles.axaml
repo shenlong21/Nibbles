@@ -192,6 +192,16 @@
     <Setter Property="BorderThickness" Value="{StaticResource Hairline.Round}" />
     <Setter Property="BorderBrush" Value="{DynamicResource PopupBorderBrush}" />
   </Style>
+  <!-- A state in words (Tags.Word): the key chip's box, its words in the accent. -->
+  <Style Selector="Border.wordChip">
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.Small}" />
+    <Setter Property="Padding" Value="{StaticResource Inset.Chip}" />
+    <Setter Property="BorderThickness" Value="{StaticResource Hairline.Round}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PopupBorderBrush}" />
+  </Style>
+  <Style Selector="Border.wordChip TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+  </Style>
   <!-- Flat buttons for the title bar, the strip and tabs. -->
   <Style Selector="Button.flat">
     <Setter Property="Background" Value="Transparent" />
