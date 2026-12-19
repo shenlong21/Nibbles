@@ -14,6 +14,9 @@ The owner's words, as said, dated. Only ever added to.
 - A3 (2026-12-19) "we can skip the server one login, what all time will it take to complete sudo saves?" (item 3 dropped,
   so the sudo command keeps its own login, Q5; Q6 is answered by it.)
 - A4 (2026-12-19) "Approve as recommended" (the Requirement, and Q1 to Q5 as recommended).
+- A5 (2026-12-19) On why sudoers files were kept out (Q4), and the offer to check them as `visudo` does: "can be used
+  with visudo, also notify user if they try with sudo for sudoers file that editing sudoers file is allowed only with
+  visudo." Q4 amended for sudoers; R9 added.
 
 ## Requirement
 
@@ -48,6 +51,12 @@ SSH.NET that is a second login to the server (Q5), until item 3 (one login per s
 - [ ] R8 (A1) Window tests against the fake server, real-server tests in WSL (a file in a root-owned folder saved with
   sudo, its owner, group and mode read back, a wrong password, a NOPASSWD login, a login with no sudo), and pictures of
   the offer and the password dialog in light and Passenger dark, looked at beside the reference.
+- [ ] R9 (A5) A sudoers file (`/etc/sudoers`, anything in `/etc/sudoers.d/`, and a link that leads to one, found as root
+  on the server) is saved with sudo only through `visudo`'s check: the copy is checked with `visudo -c -f` before it is
+  put in place, and given root:root and mode 0440. A copy that fails the check is never put in place: the server's
+  check message (with its line) is shown, the edits stay in the tab, and sudo keeps working. When the user chooses
+  Save with sudo on such a file, they are told first that a sudoers file is saved only after `visudo` checks it. A
+  real-server test saves a good sudoers file and has a bad one refused, with sudo still working after.
 
 ## Questions
 
@@ -63,7 +72,8 @@ SSH.NET that is a second login to the server (Q5), until item 3 (one login per s
   link is written through in place, as now. — answer: as recommended (owner, 2026-12-19)
 - Q4 Files this login cannot read at all (`/etc/shadow`, `/etc/sudoers`) — recommendation: later. This item saves files
   that can already be opened; opening a file through sudo is a feature of its own. `/etc/sudoers` stays out for good: a
-  bad save can lock the server out of sudo, and `visudo` is the safe way to change it. — answer: as recommended (owner, 2026-12-19)
+  bad save can lock the server out of sudo, and `visudo` is the safe way to change it. — answer: as recommended (owner, 2026-12-19); amended for sudoers (A5): a
+  sudoers file can be saved with sudo through `visudo`'s check (R9). Opening files this login cannot read is still later.
 - Q5 The second login — recommendation: on SSH.NET, the sudo command runs on a second login, opened only on the first
   sudo save and held with the page, so it is one extra login a server, not one a save. Item 3 (its own ledger) then
   moves the page, the terminal and sudo onto one login. — answer: as recommended (owner, 2026-12-19); item 3 is dropped
@@ -110,12 +120,13 @@ from then on saves with sudo and asks nothing (the password is held for the serv
 - Not in sudoers: the server's own line ("user is not in the sudoers file.") in the banner, and the edits kept.
 - `requiretty`: "sudo on user@host needs a terminal, so Nibbles cannot save with it. Your edits are kept."
 - No `sudo` on the server: "user@host has no sudo."
-- `/etc/sudoers` and `/etc/sudoers.d/*`: refused for good (Q4): "Change sudoers with visudo, which checks it before saving."
+- ~~`/etc/sudoers` and `/etc/sudoers.d/*`: refused for good (Q4)~~ Amended by A5 and R9: a sudoers file is saved through
+  `visudo -c -f` on the copy before the swap; the design of that step is added below (R9 amendment).
 
 **The order of a sudo save** (Core `Remote/SudoSave`, over the SFTP link and the command login):
 1. Look at the target over SFTP: `StatAsync(follow: false)` for its kind, and `follow: true` for the uid, gid, mode and
    size it must keep. A path holding a control character (a newline) is refused, saying so, since no shell can be trusted
-   to quote it. Sudoers is refused.
+   to quote it. A sudoers file is not refused: it takes the checked swap of the R9 amendment below.
 2. The private copy: `~/.nibbles-<12 hex>.tmp`, through `SafeSave.CreateTemporaryAsync`'s naming made general for a
    name with no file in front. It is an exclusive `CreateNewAsync` in `Home`, then `SetModeAsync(0600)` before a byte
    goes in, then `WriteNewAsync`, the size checked, read back and compared (SafeSave's helpers, made `internal` for it).
@@ -165,6 +176,78 @@ How sudo's answers are read: `SudoCommand.Read(exit, stderr)` gives a `SudoAnswe
 - Our step codes: StepFailed (step, words).
 - Anything else: Failed, with the last `sudo:` line, or the last line of stderr. sudo's lecture text is never shown.
 
+**R9 amendment: sudoers files, saved only through `visudo`'s check**
+- **Who decides it is sudoers.** The root script decides, every time. Its first step resolves the target:
+  - `real=$(readlink -f -- "$target")`, or `realpath` where that fails. A target that cannot be resolved exits with the
+    `Resolve` step and is not saved.
+  - `case "$real" in /etc/sudoers|/etc/sudoers.d/*)` then takes the checked branch, before any branch is chosen. The App
+    cannot steer around it: no builder has a parameter that skips the check.
+  - The App knows a sudoers file earlier, but only to tell the person: `SudoCommand.IsSudoersName(path)` for
+    `/etc/sudoers` and `/etc/sudoers.d/*`. For a target SFTP shows as a link, the first Save with sudo first runs
+    `SudoCommand.Resolve`: one `sudo … readlink -f -- <target>`, whose output is the real path. That lets the notice come
+    before anything is written. `Refuses(path)` is gone: nothing is refused for being sudoers.
+- **The checked branch** (always a swap, at the real path, never in place, even through a link). `beside` is made in the
+  real file's folder, under the name the App chose. A name with a dot is one sudo never reads from `sudoers.d`, so a
+  half-made copy can never take effect.
+  1. `command -v visudo >/dev/null || exit $NoVisudo`.
+  2. `cat` the copy into `beside`, then `chown 0:0` and `chmod 0440` (R9), whatever the file had before.
+  3. `cmp -s` the copy against it.
+  4. `visudo -c -f "$beside" >/dev/null || { rm -f "$beside"; exit $Check; }`. Without `-q`, so visudo's message and its
+     line reach stderr.
+  5. `mv -f -- "$beside" "$real"`.
+  Step 4 is always before step 5 in the one script line. On any failure `beside` is removed (the trap of the swap), and
+  the target is never touched. sudo itself keeps working, since nothing it reads has changed.
+- **Exit codes.** `SudoStep` gains `Resolve`, `Check` and `NoVisudo`. `SudoCommand.Read` gives two new answers:
+  - `CheckFailed(words)`: visudo's stderr, the copy's path replaced by the target's, so the line reads
+    `/etc/sudoers.d/web:3:12: syntax error`. The banner shows it, prefixed "visudo refused the file; it was not saved.
+    Your edits are kept."
+  - `NoVisudo`: "user@host has no visudo, so a sudoers file cannot be checked and is not saved. Your edits are kept."
+  `Resolve` failing gives StepFailed with its words. The private copy is removed as in every case.
+- **Telling first (R9).** The line is "A sudoers file is saved only after visudo checks it; a file that fails the check
+  is not saved." It goes, with no new look:
+  - in the refusal banner's text, where the name shows a sudoers file;
+  - in the password dialog's question;
+  - in a `Dialogs.ConfirmAsync`, with the action "Check and Save", shown once a tab where neither showed it before the
+    write: a link resolved after the click, or a login with NOPASSWD.
+  The read-back and the stamp follow as for any sudo save. Later saves of the tab are checked the same way, without the
+  line.
+- **Rule test.** `SudoRulesTests` gains (f): in `SudoCommand`'s constant script, the sudoers `case` comes before the
+  choice of swap or in place, and inside it `visudo -c -f` comes before its `mv`. It gains (g): no `SudoCommand` or
+  `SudoSave` member takes a parameter that names a check, visudo or sudoers, by reflection, so the check cannot be
+  skipped by a caller.
+- **Tests.**
+  - Fake: `FakeServer`'s root steps follow the script's branches. A fake `visudo` refuses a text holding a marker line
+    and answers `…:<line>:<col>: syntax error` in sudo 1.9's form. A switch, `NoVisudo`, takes it away.
+  - Unit `SudoSaveTests`:
+    - `A_sudoers_file_is_checked_before_the_swap_and_given_root_0440`.
+    - `A_bad_sudoers_file_is_never_moved_and_the_copy_removed`.
+    - `A_link_to_sudoers_is_resolved_and_swapped_at_its_target_after_the_check` (the link stays a link).
+    - `No_visudo_refuses_and_changes_nothing`.
+  - Unit `SudoCommandTests`: `Read_gives_CheckFailed_with_visudos_line_on_the_targets_name`, and `IsSudoersName`.
+  - Window:
+    - `A_sudoers_file_says_first_that_visudo_checks_it` (the banner, the dialog, and the confirm for a NOPASSWD link).
+    - `A_bad_sudoers_file_shows_visudos_line_and_keeps_the_edits`.
+  - Real, `SudoServerTests`, as `nibbles-nopw`:
+    - `A_good_sudoers_fragment_is_saved_root_0440_after_visudo`.
+    - `A_bad_one_is_refused_with_visudos_line_and_sudo_still_works` (after it, `sudo -n true` still exits 0).
+    - `A_link_to_the_sudoers_fragment_is_checked`.
+    A guard in the test class fails any test that names a path under `/etc` other than `/etc/sudoers.d/nibbles-test`.
+    The real `/etc/sudoers` is never a target.
+  - Shot: `server-sudo-sudoers`, the banner with the line, in light and Passenger dark.
+- **WSL setup.** `sudo-setup.sh` and the helper's `reset` also lay out:
+  - `/etc/sudoers.d/nibbles-test` (root:root 0440, one harmless line, `Defaults:nibbles-nosudo !lecture`);
+  - `/srv/nibbles-sudo/sudoers-link -> /etc/sudoers.d/nibbles-test`.
+  The test users' own rules go in a separate file, `/etc/sudoers.d/nibbles-users`, which no test writes. The setup never
+  writes `/etc/sudoers`. If a fault ever let a bad fragment through, sudo in the distro would stop. The way back is
+  `wsl -d Ubuntu-24.04 -u root rm /etc/sudoers.d/nibbles-test`, written in the script's header.
+- **Risks of it.**
+  - `visudo -c -f` checks the file alone, its syntax and its own includes. It cannot know whether the rules still give the
+    person sudo: a valid file can still take their rights away.
+  - Sudoers at other places (`/usr/local/etc/sudoers` on the BSDs, or an `@includedir` elsewhere) is not recognised. It is
+    saved as any root file, with no check.
+  - `readlink -f` and `realpath` are on every Linux and BSD served. A server with neither cannot save any file with sudo
+    (the `Resolve` step), which is said.
+
 **Shared parts, made or extended first**
 - Core `Remote/PosixShell.Quote`: single quotes, a `'` written as `'\''`. Moved from `RemoteRun.Quote` with the
   `dotnet:csharp-refactoring` skill; the scripts call the new home.
@@ -184,7 +267,7 @@ How sudo's answers are read: `SudoCommand.Read(exit, stderr)` gives a `SudoAnswe
   `ToString()` gives "(hidden)". Its bytes are reachable only through `internal Input()` (the bytes and a newline), which
   only `SudoSave` calls.
 - Core `Remote/SudoCommand`: the constant script, the line builders (`Probe`, `Put(swap | inPlace, …)`, `Cat`, `Remove`),
-  `SudoStep`, `Read`, and `Refuses(path)` (sudoers). No builder takes the password.
+  `SudoStep`, `Read`, `Resolve` and `IsSudoersName(path)` (R9 amendment). No builder takes the password.
 - Core `Remote/SudoSave`: the order above. It returns `SaveOutcome` with a new `Sudo` flag. It throws `SaveFailure`, which
   gains `Sudo` (a root-owned backup or temporary file is left) and `SudoFailure(answer, words)` for the controller's words
   and its re-ask.
@@ -277,7 +360,7 @@ How sudo's answers are read: `SudoCommand.Read(exit, stderr)` gives a `SudoAnswe
     - `Read_back_over_SFTP_else_through_sudo_cat`.
     - `A_read_back_that_differs_keeps_the_edits_and_an_in_place_backup`.
     - `A_link_is_written_in_place_never_emptied_with_a_backup_removed_after_the_match` (the length history).
-    - `Sudoers_and_control_characters_are_refused`.
+    - `A_path_with_a_control_character_is_refused` (sudoers is the R9 amendment's).
   - `SudoCommandTests`: quoting of spaces, `'`, `$`, `` ` ``, `*` and a leading `-`; the script constant; `env LC_ALL=C`;
     `-n` against `-S -p ''`.
   - Window: `A_read_back_that_differs_keeps_the_tab_dirty_and_says_so_with_sudo`.
@@ -313,6 +396,8 @@ How sudo's answers are read: `SudoCommand.Read(exit, stderr)` gives a `SudoAnswe
     the banner and dialogs of the first ledger and `reference/passenger-look.png`, the comparison written as evidence.
   - Rule tests: `DesignRulesTests`, `KeyRulesTests` (`wordChip`), `MenuRulesTests` (`SaveWithSudo` `PaletteOnly`),
     `LayeringTests`.
+- R9: every test, the rule (f) and (g), the WSL fixture and the shot `server-sudo-sudoers`, all named in the R9
+  amendment above.
 
 **Risks**
 - A home on NFS with `root_squash`: root cannot read the 0600 copy. The step fails with the server's words (`cat:
@@ -324,7 +409,6 @@ How sudo's answers are read: `SudoCommand.Read(exit, stderr)` gives a `SudoAnswe
   password. The second login is one more login alert (A4 of the first ledger), as Q5 accepted.
 - The swap loses ACLs, extended attributes and a hard link, as Q13 accepted. The new file takes the folder's default
   SELinux label.
-- A link to sudoers cannot be seen (SSH.NET reads no link targets, D4).
 - The password's bytes are wiped. The `TextBox`'s string and SSH.NET's send buffers stay until the GC reclaims them.
 - `SshCommand.CreateInputStream` must close stdin for sudo to see the end of input. If it does not, `-S` hangs. The
   worker proves it against WSL first.
