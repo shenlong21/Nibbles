@@ -199,8 +199,9 @@
     <Setter Property="BorderThickness" Value="{StaticResource Hairline.Round}" />
     <Setter Property="BorderBrush" Value="{DynamicResource PopupBorderBrush}" />
   </Style>
+  <!-- The accent as a link's words are, not AccentTextBrush (the words on an accent fill, white in light). -->
   <Style Selector="Border.wordChip TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
   </Style>
   <!-- Flat buttons for the title bar, the strip and tabs. -->
   <Style Selector="Button.flat">

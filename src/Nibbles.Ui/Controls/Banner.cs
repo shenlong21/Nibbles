@@ -17,7 +17,8 @@ public enum BannerKind
 public sealed class Banner : Border
 {
     private readonly TextBlock words = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-    private readonly StackPanel actions = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small };
+    // Kept apart from the words by a gap: wrapped words otherwise ran into the first button.
+    private readonly StackPanel actions = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Margin = new Avalonia.Thickness(Gaps.Wide, 0, 0, 0) };
 
     public Banner()
     {

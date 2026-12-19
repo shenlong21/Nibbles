@@ -11,10 +11,10 @@ public sealed class WordChipTests
     private const string Words = "Saved with sudo";
     private const string Tip = "Saved with sudo: the file keeps its owner";
 
-    private static async Task<(Avalonia.Controls.Window Window, Border Chip)> Host()
+    private static async Task<(Avalonia.Controls.Window Window, Border Chip)> Host(string appearance = "Dark")
     {
         Nibbles.App.Themes.Load();
-        new Nibbles.App.Settings { Theme = "Passenger", Appearance = "Dark" }.ApplyTheme(Avalonia.Application.Current!);
+        new Nibbles.App.Settings { Theme = "Passenger", Appearance = appearance }.ApplyTheme(Avalonia.Application.Current!);
         Border chip = Tags.Word(Words, Tip);
         Border key = Tags.Key("Ctrl+S");
         Avalonia.Controls.Window window = new()
@@ -41,6 +41,30 @@ public sealed class WordChipTests
             Assert.NotEqual(0, chip.BorderThickness.Left);
             Assert.NotNull(chip.BorderBrush);
             Rig.Shot(window, "word-chip");
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    // Found in review: the words took AccentTextBrush (the words on an accent fill), white on white in light.
+    [Theory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    public Task A_word_chips_words_stand_out_from_the_panel_in_each_appearance(string appearance) => Headless.Run(async () =>
+    {
+        (Avalonia.Controls.Window window, Border chip) = await Host(appearance);
+        try
+        {
+            TextBlock words = chip.GetVisualDescendants().OfType<TextBlock>().Single();
+            Avalonia.Media.Color text = Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(words.Foreground).Color;
+            Avalonia.Application app = Avalonia.Application.Current!;
+            Assert.True(app.TryFindResource(Nibbles.Core.Theming.BrushKeys.Panel, app.ActualThemeVariant, out object? found));
+            Avalonia.Media.Color panel = Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(found).Color;
+            int distance = Math.Abs(text.R - panel.R) + Math.Abs(text.G - panel.G) + Math.Abs(text.B - panel.B);
+            Assert.True(distance > 150, $"The chip's words ({text}) are too near the panel ({panel}) in {appearance}.");
+            Rig.Shot(window, $"word-chip-{appearance.ToLowerInvariant()}");
         }
         finally
         {
