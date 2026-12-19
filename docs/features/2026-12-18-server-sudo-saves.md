@@ -67,7 +67,7 @@ SSH.NET that is a second login to the server (Q5), until item 3 (one login per s
   the offer and the password dialog in light and Passenger dark, looked at beside the reference.
   - Group A: the fake and the real-server tests are in place (`SudoServerTests`, skipped saying so until the owner runs `sudo bash tests/RealServer/sudo-setup.sh`; CI runs it). Not run against real sudo yet. Window tests and pictures are group C.
   - Group C: the window tests (`ServerSudoTests`, 24) and the pictures `server-sudo-offer`, `-password`, `-saved`, `-sudoers` (`-sudoers-refused` too), light and Passenger dark, are made and looked at. **Open:** (1) the real-server run (the owner has not run `tests/RealServer/sudo-setup.sh`); (2) the light picture `server-sudo-saved-light`, whose chip text cannot be read (see R2).
-- [ ] R9 (A5) A sudoers file (`/etc/sudoers`, anything in `/etc/sudoers.d/`, and a link that leads to one, found as root
+- [x] R9 (A5) A sudoers file (`/etc/sudoers`, anything in `/etc/sudoers.d/`, and a link that leads to one, found as root — evidence: SudoServerTests (WSL, real sudo, 2026-12-19, at c1721c7) A_good_sudoers_fragment_is_saved_root_0440_after_visudo, A_bad_one_is_refused_with_visudos_line_and_sudo_still_works, A_link_to_the_sudoers_fragment_is_checked; the window tests, rules (f) and (g) and the shot server-sudo-sudoers (more below)
   on the server) is saved with sudo only through `visudo`'s check: the copy is checked with `visudo -c -f` before it is
   put in place, and given root:root and mode 0440. A copy that fails the check is never put in place: the server's
   check message (with its line) is shown, the edits stay in the tab, and sudo keeps working. When the user chooses
