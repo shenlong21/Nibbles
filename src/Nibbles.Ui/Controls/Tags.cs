@@ -47,6 +47,20 @@ public static class Tags
         Child = new TextBlock { Text = keys, Classes = { StyleClasses.Small }, Opacity = Fades.Soft },
     };
 
+    /// <summary>A word in a chip, for a tab's or a bar's state ("Saved with sudo", "Read only"); <paramref name="tip"/> is
+    /// its tip, when it has one.</summary>
+    public static Border Word(string text, string? tip = null)
+    {
+        Border chip = new()
+        {
+            Classes = { StyleClasses.WordChip },
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock { Text = text, Classes = { StyleClasses.Small } },
+        };
+        Tips.Text(chip, tip);
+        return chip;
+    }
+
     private static TextBlock Letters(string text) => new()
     {
         Text = text,

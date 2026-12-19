@@ -78,4 +78,5 @@ public static class StyleClasses
     public const string WelcomeSection = "welcomeSection";
     public const string WelcomeTitle = "welcomeTitle";
     public const string Widget = "widget";
+    public const string WordChip = "wordChip";
 }
