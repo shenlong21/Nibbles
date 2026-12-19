@@ -38,26 +38,33 @@ SSH.NET that is a second login to the server (Q5), until item 3 (one login per s
 - [ ] R3 (A1) The sudo password is asked once per server while the window is open, in a password dialog that names the
   server and the user. It is kept in memory only: never written to disk, a command line, a log or the crash log. Where
   sudo needs no password (NOPASSWD), nothing is asked (Q2).
+  - Group A: the holder: `SudoPasswordTests`, `RemoteSessionsTests.Close_wipes_the_sudo_password_a_drop_keeps_it`, `SudoSaveTests.The_password_is_asked_once_for_two_saves_of_one_state`, `A_NOPASSWD_login_is_asked_nothing_and_given_no_input`. The dialog and the window tests are group C.
 - [ ] R4 (A1) A wrong password says so and asks again. Nothing is ever retried by itself. A login that may not use sudo
   at all ("not in the sudoers file") says the server's words and keeps the edits.
+  - Group A: `SudoSaveTests.A_wrong_password_asks_again_and_nothing_retries_by_itself`, `Cancel_keeps_the_file_and_the_edits_and_tries_nothing`, `A_login_that_may_not_use_sudo_gets_the_servers_words`, `No_sudo_and_requiretty_are_named`, `SudoCommandTests.Read_*`. The window tests are group C.
 - [ ] R5 (A1) A sudo save never corrupts the file. The text goes first to a private copy (mode 600) that this login
   owns, then one sudo command puts it in place (Q3). The file keeps its owner, group and mode, and its bytes keep the
   encoding, byte order mark and line endings as read (R17 of the first ledger). The file is read back and compared, as
   every save is, and a difference keeps the edits and says so. The private copy is removed whether the save worked or
   not.
+  - Group A: `SudoSaveTests.Swap_keeps_owner_group_mode_and_setuid_bytes_for_bytes_with_a_new_inode`, `The_private_copy_is_ours_0600_before_a_byte_and_removed_after_success_and_every_failure`, `A_copy_that_differs_is_never_swapped_in`, `Read_back_over_SFTP_else_through_sudo_cat`, `A_read_back_that_differs_keeps_the_edits_and_an_in_place_backup`, `A_link_is_written_in_place_never_emptied_with_a_backup_removed_after_the_match`, `A_path_with_a_control_character_is_refused`; `SudoScriptTests` (the real script under sh: swap, in place, steps). The window test is group C.
 - [ ] R6 (A1) A drop in the middle of a sudo save leaves the file whole, either as it was or as it was meant to be, never
   cut short. The edits stay in the tab, and Reconnect lets the save be made again.
+  - Group A: `SudoSaveTests.A_drop_before_the_command_leaves_the_file_and_names_the_copy`, `A_drop_after_the_command_started_finishes_on_the_server`, `A_drop_in_place_names_the_backup_as_root_owned`, `RemoteSessionsTests.A_drop_of_either_login_is_the_sessions_drop_and_Reconnect_logs_in_sftp_alone`. The window test is group C.
 - [ ] R7 (A1) The sudo password is never typed into a terminal and never sent anywhere but to `sudo`'s standard input on
   that server. No script is ever run with sudo (R8 of the scripts ledger still holds). A rule test holds both.
+  - Group A: `SudoSaveTests.The_password_goes_only_to_standard_input` and `SshNetCommandsTests.Sudo_reading_a_password_from_standard_input_sees_the_end_of_it` (real sshd and sudo -S in WSL). The rule test (a) to (e) is group C.
 - [ ] R8 (A1) Window tests against the fake server, real-server tests in WSL (a file in a root-owned folder saved with
   sudo, its owner, group and mode read back, a wrong password, a NOPASSWD login, a login with no sudo), and pictures of
   the offer and the password dialog in light and Passenger dark, looked at beside the reference.
+  - Group A: the fake and the real-server tests are in place (`SudoServerTests`, skipped saying so until the owner runs `sudo bash tests/RealServer/sudo-setup.sh`; CI runs it). Not run against real sudo yet. Window tests and pictures are group C.
 - [ ] R9 (A5) A sudoers file (`/etc/sudoers`, anything in `/etc/sudoers.d/`, and a link that leads to one, found as root
   on the server) is saved with sudo only through `visudo`'s check: the copy is checked with `visudo -c -f` before it is
   put in place, and given root:root and mode 0440. A copy that fails the check is never put in place: the server's
   check message (with its line) is shown, the edits stay in the tab, and sudo keeps working. When the user chooses
   Save with sudo on such a file, they are told first that a sudoers file is saved only after `visudo` checks it. A
   real-server test saves a good sudoers file and has a bad one refused, with sudo still working after.
+  - Group A (Core, script, fake, real): not ticked until group C and the real-server run. Done: `SudoSaveTests.A_sudoers_file_is_checked_before_the_swap_and_given_root_0440`, `A_bad_sudoers_file_is_never_moved_and_the_copy_removed`, `A_link_to_sudoers_is_resolved_and_swapped_at_its_target_after_the_check`, `No_visudo_refuses_and_changes_nothing`, `SudoCommandTests.Read_gives_CheckFailed_with_visudos_line_on_the_targets_name`, `IsSudoersName`, `SudoScriptTests.A_link_to_a_sudoers_file_takes_the_checked_branch_whatever_kind_is_asked` and `The_sudoers_case_comes_before_the_choice_and_the_check_before_the_move` (the real script under sh, in WSL). Written, not run (needs the setup): `SudoServerTests.A_good_sudoers_fragment_is_saved_root_0440_after_visudo`, `A_bad_one_is_refused_with_visudos_line_and_sudo_still_works`, `A_link_to_the_sudoers_fragment_is_checked`. Left for C: the notice, the window tests, rule (g), the shot.
 
 ## Questions
 
