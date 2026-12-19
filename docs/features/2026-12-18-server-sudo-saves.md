@@ -73,7 +73,288 @@ SSH.NET that is a second login to the server (Q5), until item 3 (one login per s
 
 ## Design
 
-(architect)
+**Read this first: what cannot be met exactly as written, or is read one way**
+- R3 "asked once per server while the window is open" against the brief's "cleared at session close": the session closes
+  when the server's last page and file close, so reopening the page later would ask again. The design clears the password
+  when the session closes (and on a wrong password), and keeps it across a drop and Reconnect, since the session object
+  lives on. O1 asks the owner to choose.
+- R5 "one sudo command puts it in place" holds for both kinds of save. The in-place kind (a link) needs a second sudo command
+  to remove its root-owned backup once the read-back matches. A file this login cannot read back over SFTP needs one more
+  (`cat` as root). The private copy is ours, so it is removed by SFTP with no sudo.
+- R5 "the private copy is removed whether the save worked or not": a drop makes that impossible. As with R16's temporary
+  file, the copy is named in the message and removed after Reconnect.
+- R6 "never cut short" for a link written in place: the root script ignores HUP and PIPE and writes nothing to its output
+  until it ends, so a drop after it starts does not stop it. The server finishes the save; a drop before it starts leaves
+  the file as it was. A server that kills a closed login's processes (systemd-logind `KillUserProcesses=yes`) could stop
+  an in-place write partway through. The backup, made first in the same script, is then named and offered for restore, as
+  R17 does. A swap is always whole (`mv`).
+- R7 "never sent anywhere but sudo's standard input": the password is typed into an Avalonia `TextBox`, whose string cannot
+  be wiped. From there it is held as bytes and wiped on close. It is never put in a command line, a file, a log or an
+  exception.
+- R8: the existing `sshd` runs as the WSL user and can only log in as that user. Three sudo kinds of user and a root-owned
+  folder need a one-time setup with root (O2).
+- Q5's second login asks again for an SSH password or passphrase that is not saved, as Reconnect does, because the login
+  secret is never held (F10 of the first ledger). O3.
+- No ask is missing from the Requirement. Passenger has no remote files, so nothing goes in `passenger-decisions.md`.
+
+**How it works, as seen.** Ctrl+S on `/etc/nginx/nginx.conf` makes the normal safe save. The server refuses it, and the
+banner over the editor says, as today, "You may not write nginx.conf on user@host (Permission denied). Your edits are
+kept." Its first button is now **Save with sudo…**, beside Save Again and Reload from Server. Nothing is written with sudo
+until it is clicked (it is also the palette's "Save with Sudo"). A click opens the window's secret dialog
+(`Dialogs.AskSecretAsync`, no new look). Its title is "Save with sudo" and it asks "Password for sudo on user@host (the
+password of user):". A login with NOPASSWD sees no dialog. The status bar then says "Saved nginx.conf with sudo", and the
+path bar ends in a small chip, "Saved with sudo", whose tip says later saves of this tab use sudo while it is open. Ctrl+S
+from then on saves with sudo and asks nothing (the password is held for the server, O1). The answers:
+- A wrong password: the same dialog again, its first line "The password was not accepted." Cancel keeps the edits and the
+  offer.
+- Not in sudoers: the server's own line ("user is not in the sudoers file.") in the banner, and the edits kept.
+- `requiretty`: "sudo on user@host needs a terminal, so Nibbles cannot save with it. Your edits are kept."
+- No `sudo` on the server: "user@host has no sudo."
+- `/etc/sudoers` and `/etc/sudoers.d/*`: refused for good (Q4): "Change sudoers with visudo, which checks it before saving."
+
+**The order of a sudo save** (Core `Remote/SudoSave`, over the SFTP link and the command login):
+1. Look at the target over SFTP: `StatAsync(follow: false)` for its kind, and `follow: true` for the uid, gid, mode and
+   size it must keep. A path holding a control character (a newline) is refused, saying so, since no shell can be trusted
+   to quote it. Sudoers is refused.
+2. The private copy: `~/.nibbles-<12 hex>.tmp`, through `SafeSave.CreateTemporaryAsync`'s naming made general for a
+   name with no file in front. It is an exclusive `CreateNewAsync` in `Home`, then `SetModeAsync(0600)` before a byte
+   goes in, then `WriteNewAsync`, the size checked, read back and compared (SafeSave's helpers, made `internal` for it).
+3. Probe once a session: `env LC_ALL=C sudo -n -- true`. Exit 0 means no password is needed; the answer is kept. "a
+   password is required" means ask for the held password or the dialog. Any other answer is classified as below, and the
+   save stops.
+4. One root command, its script a constant and every path an argument:
+   `env LC_ALL=C sudo {-n | -S -p ''} -- sh -c '<script>' nibbles-sudo <copy> <target> <beside> <uid:gid> <mode> <length>`.
+   Each argument goes through `PosixShell.Quote` (moved out of `RemoteRun.Quote`, which calls it).
+   - `env` makes it work under any login shell, csh and fish too.
+   - `LC_ALL=C` keeps sudo's words readable.
+   - `<beside>` is `.name.nibbles-<12 hex>.tmp`, or `.bak` for the in-place kind, chosen here.
+   - With a password, the input is the password's bytes and one newline, then the end of input. So sudo makes exactly one
+     try, never three. Without one, the input is empty.
+   The script, one line (csh needs that):
+   - `trap '' HUP PIPE; exec </dev/null >/dev/null; umask 077; set -C`: it finishes after a drop, reads no leftover
+     password, and makes every file it creates new and exclusive, never through a link left in its way.
+   - **Swap** (a plain file):
+     1. `cat -- "$copy" > "$beside"`.
+     2. `chown uid:gid`, then `chmod mode` on it. This order matters: chown clears setuid. Numbers from step 1, not
+        `--reference`, which BusyBox and the BSDs lack.
+     3. `cmp -s` the copy against it.
+     4. `mv -f -- "$beside" "$target"`: one rename in the same folder, the same swap a normal save makes.
+     5. On any failure, `rm -f "$beside"`.
+   - **In place** (a link, Q3; writes through it as now):
+     1. The backup beside the link: `cat` the target into `.bak`, with its owner and mode.
+     2. `cmp -s`: a backup that differs stops the save before the file is touched.
+     3. `dd if="$copy" of="$target" conv=notrunc`, then `dd if=/dev/null of="$target" bs=1 seek=$length`: written over,
+        never emptied first, then cut to length (R17, all POSIX).
+   - Each step that fails exits with a code of its own (`SudoStep`: copy, owner, mode, compare, swap, backup, write,
+     length) and the failing command's own words on stderr. sudo's own refusals are exit 1 with `sudo:` lines. So the two
+     are never confused.
+5. Read back: over SFTP where the login can read the target, else `sudo … cat -- target` (its output capped at
+   `RemoteLimits.LargestFile`). Compared byte for byte (`SafeSave.FirstDifference`). A difference keeps the edits, says
+   so in the existing words, and keeps an in-place backup, named.
+6. In place, on a match: `sudo … rm -f -- <bak>`.
+7. Always (`finally`): the private copy is deleted over SFTP. A drop names it, and the existing Reconnect sweep removes
+   it.
+
+How sudo's answers are read: `SudoCommand.Read(exit, stderr)` gives a `SudoAnswer`. Exit 0 is Done. Otherwise the
+`sudo:` lines are matched in the C locale:
+- "a password is required": NeedsPassword.
+- "incorrect password attempt" or "Sorry, try again": WrongPassword.
+- "not in the sudoers file" or "may not run sudo" or "not allowed to execute": NotAllowed, with the server's line.
+- "must have a tty": NeedsTty.
+- Exit 127 or "sudo: not found": NoSudo.
+- Our step codes: StepFailed (step, words).
+- Anything else: Failed, with the last `sudo:` line, or the last line of stderr. sudo's lecture text is never shown.
+
+**Shared parts, made or extended first**
+- Core `Remote/PosixShell.Quote`: single quotes, a `'` written as `'\''`. Moved from `RemoteRun.Quote` with the
+  `dotnet:csharp-refactoring` skill; the scripts call the new home.
+- Core `IRemoteCommands` (in `IRemoteLink.cs`): one SSH login with a command channel. It has `ConnectAsync(RemoteLogin)`,
+  `RunAsync(line, input, most) → RemoteCommandResult(Exit, Output, Errors)`, `Dropped` and `Dispose`. `IRemoteLinks`
+  gains `MakeCommands(connection)`. It is general, but a rule test keeps its callers to the sudo save (below).
+- Core `RemoteSession`:
+  - `RunWithCommandsAsync((link, commands) => …)` runs under the same one-at-a-time lock. It logs in the command channel on
+    its first use with the same `loginFor`: the saved secret read again, the same `RemoteLogin.AcceptHostAsync` against
+    `known_hosts`, and the keep-alive. That is one login, never retried by itself. A refused command login fails that save
+    and leaves the page connected; the next "Save with sudo…" is the person asking again.
+  - A drop of either login is the session's drop, and both close. Reconnect logs in SFTP alone; the next sudo save opens
+    the command login again.
+  - `Close` disposes both, and wipes the password.
+  - The session also holds `Sudo`: the probe's answer and the `SudoPassword`.
+- Core `Remote/SudoPassword`: the typed text as UTF-8 bytes, `IDisposable`, wiped by `CryptographicOperations.ZeroMemory`.
+  `ToString()` gives "(hidden)". Its bytes are reachable only through `internal Input()` (the bytes and a newline), which
+  only `SudoSave` calls.
+- Core `Remote/SudoCommand`: the constant script, the line builders (`Probe`, `Put(swap | inPlace, …)`, `Cat`, `Remove`),
+  `SudoStep`, `Read`, and `Refuses(path)` (sudoers). No builder takes the password.
+- Core `Remote/SudoSave`: the order above. It returns `SaveOutcome` with a new `Sudo` flag. It throws `SaveFailure`, which
+  gains `Sudo` (a root-owned backup or temporary file is left) and `SudoFailure(answer, words)` for the controller's words
+  and its re-ask.
+- Core `SafeSave`: a Denied from the in-place `WriteOverAsync` now throws `SaveFailure { WriteRefused: true }` (the backup
+  is removed, as now). This is the one sign that offers sudo: a Denied from a stat or a read never does.
+- `Nibbles.Remote`: `SshNetCommands : IRemoteCommands` over SSH.NET's `SshClient`:
+  - It runs `CreateCommand(line)`, writes `input` through `CreateInputStream()` and closes it, reads stdout (capped) and
+    stderr, and gives `ExitStatus`. The worker checks `CreateInputStream` in 2026.0.1's source; if it is not there, stop
+    and report rather than put the password elsewhere.
+  - SSH.NET's logging stays unset.
+  - The login code now in `SshNetLink` (`Methods`, `OpenKey`, `Answers`, `Forgetting`, `CountedPassword`,
+    `PreferKnownKeys`, `OnHostKey`, `TranslateConnect`) moves to an internal `SshNetLogin` used by both, on SSH.NET's
+    shared `BaseClient`. One way to log in, one host-key check, the secret forgotten after the connect in both.
+- Ui `Tags.Word(text)`: a word in a chip, for a tab's or a bar's state ("Saved with sudo", and later "Read only"). It has
+  a new class `wordChip` (`StyleClasses.WordChip`) styled in `Styles.axaml` from the key chip's tokens and brushes, and
+  its tip goes through `Tips.Set`.
+
+**The feature (App)**
+- `ServerFiles/ServerFilesController.Sudo.cs` (a partial, as `.Modes.cs`):
+  - `SaveWithSudoAsync(tab)` asks the password through `SecretAnswer ?? Dialogs.AskSecretAsync`. The dialog is never
+    filled from the connection's saved secret (Q2).
+  - It runs `SudoSave` in `session.RunWithCommandsAsync`. A WrongPassword wipes the held password and asks again within the
+    same save, so the private copy is made once.
+  - On success: `FileState.Sudo = true`, `MarkSaved`, the stamp, `host.Say(Words.SavedWithSudo)`, `host.ShowStatus()` (for
+    the chip).
+  - `SaveFileAsync` goes straight to it while `FileState.Sudo` holds (R2). `SaveFailure { WriteRefused }` sets
+    `FileState.SudoOffered`, and `Choices(tab)` then puts "Save with sudo…" first.
+  - `Leftover` gains `Sudo`. A root-owned backup is restored and deleted through `SudoSave.RestoreAsync` and `RemoveAsync`
+    (the same dd write, read-back and `rm`). A root-owned `.tmp` left by a drop is not tried over SFTP. It stays named, and
+    the next sudo save of that file removes it in its script.
+  - `SavesWithSudo(tab)` serves the path bar.
+- `ServerFilesWords.cs`: every word above.
+- `Shell/MainWindow.Actions.cs`: `SaveWithSudo` (`PaletteOnly`; `Can`: a remote tab in front whose save was refused for
+  permission, or which saves with sudo; `Why`). The banner's button runs it.
+- `Shell/MainWindow.axaml` and `.axaml.cs`: a `ContentControl x:Name="PathState" DockPanel.Dock="Right"` in `PathRow`,
+  filled with `Tags.Word(ServerFilesWords.SavedWithSudo)` while `server.SavesWithSudo(Active)`, else empty.
+- Docs: `docs/architecture.md` (`Nibbles.Remote`'s command login), `docs/look.md` (the path bar's state chip),
+  `docs/STATUS.md`.
+
+**Fake server and real server**
+- `tests/Shared/FakeServer.cs` gains `Sudo` (`None`, `NotAllowed`, `NoPassword`, `Password(text)`, `NeedsTty`) and a fake
+  `IRemoteCommands`:
+  - It counts `CommandLogins`, and records each line and each input apart.
+  - It accepts only lines whose script equals `SudoCommand`'s constant. It unquotes the arguments (a small single-quote
+    reader in the fake) and does the step on its tree as root: owner, group and mode set, a new inode on swap, the length
+    history in place.
+  - It answers with real sudo 1.9 texts.
+  - Switches: `DropBeforeCommand`, `DropAfterCommand` (the step done, the answer lost), `SudoReadBackDiffers`, and
+    `RootOnly(path)` (SFTP reads denied, for the `cat` read-back).
+- WSL (O2): `tests/RealServer/sudo-setup.sh`, run once with sudo by the owner. CI's Ubuntu job runs it itself. It makes:
+  - the users `nibbles-nopw` (`NOPASSWD: ALL`), `nibbles-pw` (a random password written to the WSL user's
+    `~/.config/nibbles-tests/sudo-password`, mode 600) and `nibbles-nosudo`, each authorising the fixture's test key;
+  - `/srv/nibbles-sudo/`, owned by root, mode 0755;
+  - a root helper, `/usr/local/sbin/nibbles-sudo-fixture`, with fixed verbs only: `reset`, which lays out
+    `app.conf` (root:adm 0640, CRLF with a mark), `secret.conf` (root 0600) and `link.conf ->` a file in a second root
+    folder, and `sshd <user> <port> <pubkey>`;
+  - one sudoers line letting the WSL user run that helper, and nothing else.
+  `SudoServerTests` starts one `sshd` as each user through the helper and is skipped, saying so, where the helper is
+  missing.
+
+**R item → proof** (window tests in new `tests/Nibbles.Tests/Window/ServerSudoTests.cs` against `FakeServer`; unit tests in
+`tests/Nibbles.UnitTests/`; real ones in `tests/Nibbles.Tests/SudoServerTests.cs`)
+- R1: `A_refused_save_offers_Save_with_sudo_and_nothing_runs_until_it_is_clicked` (no command login or line before the
+  click). `Only_a_refused_write_offers_sudo` (a drop, a mismatch, a denied stat and a missing file offer none). Unit
+  `SafeSaveTests.A_refused_write_is_marked_WriteRefused`. Shot `server-sudo-offer`.
+- R2: `After_a_sudo_save_Ctrl_S_uses_sudo_without_asking_and_the_path_bar_says_so` (the chip and its tip; no normal save
+  tried). `A_reopened_tab_saves_normally_first`. Shot `server-sudo-saved`.
+- R3:
+  - `The_password_is_asked_once_for_two_files_of_one_server_naming_server_and_user` (the dialog's title and question).
+  - `A_NOPASSWD_login_is_asked_nothing`.
+  - `The_saved_login_password_is_never_given_to_sudo` (the fake's sudo password is the login secret; with the dialog
+    cancelled, no input ever holds it).
+  - `The_password_is_in_no_file_log_or_crash_log`: a marker password, a fault forced after the save, then every file under
+    `NIBBLES_HOME`, the test folder and temp, `crash.log` included, searched.
+  - `Closing_the_session_wipes_it` (asked again after the last tab closes).
+  - Unit `SudoPasswordTests` (wiped, `ToString`) and `RemoteSessionsTests.Close_wipes_the_sudo_password_a_drop_keeps_it`.
+  - Shot `server-sudo-password`.
+- R4:
+  - `A_wrong_password_says_so_and_asks_again_and_nothing_retries` (attempts on the fake equal the passwords typed; each
+    input is one line).
+  - `Not_in_sudoers_says_the_servers_words_and_keeps_the_edits`.
+  - `Requiretty_and_no_sudo_say_so`.
+  - `Cancel_keeps_the_edits_and_the_offer`.
+  - Unit `SudoCommandTests.Read_*` over real sudo texts, lecture included.
+- R5:
+  - Unit `SudoSaveTests`:
+    - `Swap_keeps_owner_group_mode_and_setuid_bytes_for_bytes_with_a_new_inode`.
+    - `The_private_copy_is_ours_0600_before_a_byte_and_removed_after_success_and_every_failure`.
+    - `A_copy_that_differs_is_never_swapped_in`.
+    - `Read_back_over_SFTP_else_through_sudo_cat`.
+    - `A_read_back_that_differs_keeps_the_edits_and_an_in_place_backup`.
+    - `A_link_is_written_in_place_never_emptied_with_a_backup_removed_after_the_match` (the length history).
+    - `Sudoers_and_control_characters_are_refused`.
+  - `SudoCommandTests`: quoting of spaces, `'`, `$`, `` ` ``, `*` and a leading `-`; the script constant; `env LC_ALL=C`;
+    `-n` against `-S -p ''`.
+  - Window: `A_read_back_that_differs_keeps_the_tab_dirty_and_says_so_with_sudo`.
+- R6: Unit `A_drop_before_the_command_leaves_the_file_and_names_the_copy` and `A_drop_after_the_command_started_finishes_on_the_server`.
+  Window `A_drop_mid_sudo_save_keeps_the_edits_and_Reconnect_saves_again` (one SFTP login and one command login after
+  Reconnect; the copy swept). `A_left_root_backup_offers_Restore_through_sudo`.
+- R7:
+  - Rule test new `tests/Nibbles.Tests/SudoRulesTests.cs`:
+    - (a) a sudo call (`\bsudo\s+-`) appears in code only in `SudoCommand.cs`;
+    - (b) `MakeCommands(`, `RunWithCommandsAsync(` and `IRemoteCommands.RunAsync` are called only in `RemoteSessions.cs`,
+      `SudoSave.cs` and `ServerFilesController.Sudo.cs` (beyond the interface and the adapter);
+    - (c) `SudoPassword` is named only in Core's `Remote/` sudo files, `RemoteSessions.cs` and
+      `ServerFilesController.Sudo.cs`, never in `Nibbles.Terminal`, `ServerScripts/`, `Connections/` or a terminal type;
+    - (d) no `SudoCommand` method takes a `SudoPassword`, by reflection;
+    - (e) `Input()` is called only in `SudoSave.cs`.
+  - `RemoteRunRulesTests`, amended narrowly: `Nothing_that_runs_a_script_uses_sudo` stays as it is (`RemoteRun.cs` and
+    `ServerScripts/` hold no sudo). `A_mode_is_set_only_…` gains `SudoSave.cs`, for the private copy's 0600. Its summary
+    names the sudo save.
+  - Unit `SudoSaveTests.The_password_goes_only_to_standard_input`: the marker is never in a line or in the fake's
+    `Operations`, only in the input of `-S` lines, as one line.
+- R8:
+  - The tests above.
+  - `SudoServerTests` (WSL):
+    - `A_root_owned_file_is_saved_with_sudo_keeping_owner_group_mode` (`nibbles-nopw`, `app.conf`: 0640 root:adm, a new
+      inode, the bytes with their mark and CRLF).
+    - `A_password_login_saves_with_the_password_on_standard_input` (`nibbles-pw`).
+    - `A_wrong_password_is_refused_once` (WrongPassword).
+    - `A_login_with_no_sudo_says_the_servers_words` (`nibbles-nosudo`).
+    - `A_link_into_a_root_folder_is_written_in_place_and_stays_a_link`.
+    - `A_root_only_file_is_read_back_through_sudo` (`secret.conf`, through `SudoSave` directly).
+    - `A_sudo_save_is_one_more_login_and_a_second_is_none` (`Accepted publickey` counted).
+  - Shots `server-sudo-offer`, `server-sudo-password`, `server-sudo-saved`, in light and Passenger dark, looked at beside
+    the banner and dialogs of the first ledger and `reference/passenger-look.png`, the comparison written as evidence.
+  - Rule tests: `DesignRulesTests`, `KeyRulesTests` (`wordChip`), `MenuRulesTests` (`SaveWithSudo` `PaletteOnly`),
+    `LayeringTests`.
+
+**Risks**
+- A home on NFS with `root_squash`: root cannot read the 0600 copy. The step fails with the server's words (`cat:
+  Permission denied`), and the edits stay.
+- `requiretty` (old RHEL defaults) is refused, not met with a pty: a pty would echo and mix the streams.
+- Each wrong password is one failed try in the server's PAM, which counts toward `pam_faillock`. Only the person's own
+  answers are sent.
+- The probe and every command show in the server's auth log, and `ps` shows the line, which holds paths, never the
+  password. The second login is one more login alert (A4 of the first ledger), as Q5 accepted.
+- The swap loses ACLs, extended attributes and a hard link, as Q13 accepted. The new file takes the folder's default
+  SELinux label.
+- A link to sudoers cannot be seen (SSH.NET reads no link targets, D4).
+- The password's bytes are wiped. The `TextBox`'s string and SSH.NET's send buffers stay until the GC reclaims them.
+- `SshCommand.CreateInputStream` must close stdin for sudo to see the end of input. If it does not, `-S` hangs. The
+  worker proves it against WSL first.
+
+**Plan-ready groups** (no file in two)
+- A, Core, Remote and tests (first):
+  - Core: `PosixShell.cs` and `RemoteRun.cs`'s callers; `IRemoteLink.cs`; `RemoteSessions.cs`; `SafeSave.cs`;
+    `SudoPassword.cs`; `SudoCommand.cs`; `SudoSave.cs`.
+  - `Nibbles.Remote`: `SshNetLogin.cs`, `SshNetLink.cs`, `SshNetCommands.cs`, `SshNetLinks.cs`.
+  - `tests/Shared/FakeServer.cs`; the unit tests; `SudoServerTests.cs`; `tests/RealServer/sudo-setup.sh` and the
+    helper; `.github/workflows/ci.yml`.
+- B, Ui (alongside A): `Tags.cs`, `StyleClasses.cs`, `Styles.axaml`, and a test in `tests/Nibbles.Tests/Window/` for the
+  chip.
+- C, App (after A and B):
+  - `ServerFiles/ServerFilesController.cs`, `.Sudo.cs` and `ServerFilesWords.cs`.
+  - `Shell/MainWindow.Actions.cs`, `MainWindow.axaml`, `MainWindow.axaml.cs` and `MainWindow.ServerFiles.cs`.
+  - `ServerSudoTests.cs`, `SudoRulesTests.cs`, `RemoteRunRulesTests.cs` and `MenuRulesTests.cs` if needed.
+  - The shots and the docs.
+
+**Open points**
+- O1 How long the sudo password is held (R3 against the session). Recommendation: until the server's session closes,
+  that is its last page and file, or a wrong password, whichever is first. It is kept across a drop and Reconnect. Read
+  so, R3's "while the window is open" becomes "while the server is open in the window".
+- O2 The WSL setup for R8. It makes three local test users (one NOPASSWD, one with a random password, one with no sudo),
+  `/srv/nibbles-sudo`, a root helper with fixed verbs, and one sudoers line for the WSL user to run that helper.
+  Recommendation: yes. The owner runs `sudo bash tests/RealServer/sudo-setup.sh` once in Ubuntu-24.04, and CI runs it
+  itself. Without it, R8's real cases are skipped, saying so, and are proven on the fake only.
+- O3 The second login when the SSH password or passphrase is not saved. Recommendation: ask for it again, as Reconnect
+  does, and keep the login secret unheld (F10). The dialog says it is for the sudo login. A saved secret, the usual
+  case, asks nothing.
 
 ## Plan
 
