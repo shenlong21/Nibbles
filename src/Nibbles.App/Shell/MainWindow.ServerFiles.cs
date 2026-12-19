@@ -12,6 +12,7 @@ namespace Nibbles.App.Shell;
 internal sealed partial class MainWindow : IServerFilesHost
 {
     private readonly ServerFilesController server;
+    private Border? sudoChip;
 
     /// <summary>The servers' files, which the tests give a fake server and look through.</summary>
     internal ServerFilesController ServerWork => server;
@@ -76,8 +77,15 @@ internal sealed partial class MainWindow : IServerFilesHost
     void IServerFilesHost.ShowStatus()
     {
         ShowServerStatus();
+        ShowSudoState();
         GreyArrows();
     }
+
+    /// <summary>The path bar's chip, "Saved with sudo", while the tab in front saves with sudo.</summary>
+    private void ShowSudoState() =>
+        PathState.Content = server.SavesWithSudo(tabBar.Selected)
+            ? sudoChip ??= Tags.Word(ServerFilesWords.SavedWithSudoChip, ServerFilesWords.SavedWithSudoTip)
+            : null;
 
     /// <summary>A remote file's editor is hooked to the window by what an editor needs of it (its menu, its caret, its zoom) and
     /// nothing a file on this disk has: no tidying on save, no history, no places, no language server. It runs only on the server,

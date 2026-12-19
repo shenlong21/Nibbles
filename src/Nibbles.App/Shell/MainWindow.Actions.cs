@@ -170,6 +170,14 @@ internal sealed partial class MainWindow
             PaletteOnly = true,
         };
 
+        // A save the server refused for permission, asked again with sudo: the editor's banner has the button, the palette this.
+        public AppAction SaveWithSudo { get; } = new(ServerFilesWords.SaveWithSudoAction, null, () => w.server.SaveWithSudoFront())
+        {
+            Can = () => w.server.CanSaveWithSudo,
+            Why = ServerFilesWords.SaveWithSudoWhy,
+            PaletteOnly = true,
+        };
+
         public AppAction MarkdownPreview { get; } = new("Markdown Preview", Shortcuts.Preview, w.TogglePreview)
         {
             Can = () => w.Active?.IsMarkdown == true,
@@ -667,7 +675,7 @@ internal sealed partial class MainWindow
         /// <summary>Every command, the palette's order.</summary>
         public IReadOnlyList<AppAction> All => all ??=
         [
-            RunScript, SetScriptArguments, RefreshFolder, FolderUp, TypePath, Reconnect, StopServerTransfer, MarkdownPreview, FormatJson, Back, Forward, GoToSymbol, FindUsages, GoToDefinition, RenameSymbol, FormatDocument,
+            RunScript, SetScriptArguments, RefreshFolder, FolderUp, TypePath, Reconnect, StopServerTransfer, SaveWithSudo, MarkdownPreview, FormatJson, Back, Forward, GoToSymbol, FindUsages, GoToDefinition, RenameSymbol, FormatDocument,
             GoToFile, RecentFiles, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewUntitled, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, CloseToLeft, ReopenClosed, CompareFiles,
             CopyPath, ShowInFileManager, TerminalHere,
             SidePanel, MaximisePanel, HideAllPanels, ResetLayout, Terminal, Problems, NewTerminal, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,

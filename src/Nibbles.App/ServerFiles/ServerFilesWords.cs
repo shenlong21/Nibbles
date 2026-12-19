@@ -147,6 +147,10 @@ internal static class ServerFilesWords
     public static string Denied(string name, string address) =>
         $"You may not write {name} on {address} (Permission denied). Your edits are kept.";
 
+    /// <summary>The refusal that offers sudo; for a sudoers file it says first that visudo checks it.</summary>
+    public static string Denied(string name, string address, string path) =>
+        Denied(name, address) + (SudoCommand.IsSudoersName(path) ? " " + SudoersLine : string.Empty);
+
     public static string Dropped(string name, string address, string? temporary, string? backup) =>
         $"The connection to {address} was lost, so {name} was not saved. Reconnect to save." +
         (temporary is null ? string.Empty : $" {temporary} may be left on the server and is removed after Reconnect.") +
@@ -185,6 +189,65 @@ internal static class ServerFilesWords
 
     public static string UnknownHost(string host, string type, string fingerprint) =>
         $"The authenticity of host '{host}' can't be established. The {type} key fingerprint is {fingerprint}. Are you sure you want to continue connecting?";
+
+    // ---- saving with sudo ----
+
+    /// <summary>The banner's button, offered beside the refusal.</summary>
+    public const string SaveWithSudo = "Save with sudo…";
+
+    /// <summary>The palette's entry.</summary>
+    public const string SaveWithSudoAction = "Save with Sudo";
+
+    public const string SaveWithSudoWhy = "no save of this file was refused for permission";
+
+    /// <summary>The password dialog's and the notice's title.</summary>
+    public const string SudoTitle = "Save with sudo";
+
+    /// <summary>The chip at the end of the path bar while the tab saves with sudo, and its tip.</summary>
+    public const string SavedWithSudoChip = "Saved with sudo";
+
+    public const string SavedWithSudoTip = "Saved with sudo: later saves of this file use sudo while its tab is open.";
+
+    /// <summary>What a person is told before a sudoers file is saved.</summary>
+    public const string SudoersLine = "A sudoers file is saved only after visudo checks it; a file that fails the check is not saved.";
+
+    public const string CheckAndSave = "Check and Save";
+
+    public static string SudoQuestion(string address, string user, bool refused, bool sudoers) =>
+        (refused ? "The password was not accepted.\n" : string.Empty)
+        + $"Password for sudo on {address} (the password of {user}):"
+        + (sudoers ? "\n" + SudoersLine : string.Empty);
+
+    /// <summary>What a login's own question is called when it is for the second login sudo needs.</summary>
+    public static string ForSudoLogin(string prompt) => $"For the login sudo needs. {prompt}";
+
+    public static string SavedWithSudo(string name, string? left, string address) =>
+        $"Saved {name} with sudo" + (left is null ? string.Empty : $". {left} could not be removed on {address}");
+
+    public static string SudoCancelled(string name) => $"{name} was not saved: no sudo password was given. Your edits are kept.";
+
+    public static string SudoRefused(SudoFailure failed, string name, string address)
+    {
+        string words = failed.Message;
+        return failed.Answer switch
+        {
+            SudoAnswer.Cancelled => SudoCancelled(name),
+            SudoAnswer.WrongPassword => "The password was not accepted. Your edits are kept.",
+            SudoAnswer.NotAllowed => $"{Sentence(words)} Your edits are kept.",
+            SudoAnswer.NeedsTty => $"sudo on {address} needs a terminal, so Nibbles cannot save with it. Your edits are kept.",
+            SudoAnswer.NoSudo => $"{address} has no sudo. Your edits are kept.",
+            SudoAnswer.NoVisudo => $"{address} has no visudo, so a sudoers file cannot be checked and is not saved. Your edits are kept.",
+            SudoAnswer.CheckFailed => $"visudo refused the file; it was not saved. Your edits are kept.\n{CheckLines(words)}",
+            _ => NotSaved(words.Length == 0 ? $"{name} could not be saved with sudo." : Sentence(words), failed.Backup),
+        };
+    }
+
+    private static string Sentence(string words) => words.Length == 0 || words.EndsWith('.') ? words : words + ".";
+
+    /// <summary>visudo's message and the line it found fault with, without the pointer under it (it only lines up in a fixed
+    /// width).</summary>
+    private static string CheckLines(string words) =>
+        string.Join('\n', words.Split('\n').Select(line => line.TrimEnd()).Where(line => line.Trim() is { Length: > 0 } text && text != "^").Take(3));
 
     public static string SaveFirst(string name) => $"Save or let go of the edits to {name} before reading it again.";
 

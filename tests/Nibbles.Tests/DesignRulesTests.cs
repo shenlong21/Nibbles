@@ -220,13 +220,13 @@ public sealed partial class DesignRulesTests
     [Fact]
     public void BadgesAreMadeOnlyByTags()
     {
-        string[] classes = ["StyleClasses.CountBadge", "StyleClasses.Initials", "StyleClasses.BadgeText", "StyleClasses.KeyChip"];
+        string[] classes = ["StyleClasses.CountBadge", "StyleClasses.Initials", "StyleClasses.BadgeText", "StyleClasses.KeyChip", "StyleClasses.WordChip"];
         List<string> found = [.. Files("*.cs")
             .Where(file => Path.GetFileName(file) != "Tags.cs")
             .SelectMany(file => File.ReadAllLines(file).Select((line, i) => (file, line, i)))
             .Where(at => classes.Any(name => at.line.Contains(name, StringComparison.Ordinal)))
             .Select(at => $"{Short(at.file)}:{at.i + 1}: {at.line.Trim()}")];
-        Assert.True(found.Count == 0, "Make a badge with Tags.Count, Tags.Initials or Tags.Key" + Environment.NewLine + string.Join(Environment.NewLine, found));
+        Assert.True(found.Count == 0, "Make a badge with Tags.Count, Tags.Initials, Tags.Key or Tags.Word" + Environment.NewLine + string.Join(Environment.NewLine, found));
     }
 
     [Fact]

@@ -279,6 +279,7 @@ internal sealed partial class MainWindow : Window
             }
         }
         ShowServerStatus();
+        ShowSudoState();
         GreyArrows();
         ShowDocument();
         ShowCaret();

@@ -122,6 +122,11 @@ place, so the look stays alike from one window to the next.
   A file opens in the editor as a remote tab and is saved back through the same session (a new file swapped over
   the old one, read back, a backup before an in-place write). One login a server; nothing remote is written to this
   computer or reopened at the next start.
+- A save the server refuses for permission offers Save with sudo… beside the refusal. It is never tried unasked. The
+  password is asked once for a server, kept in memory only until that server's last page and file close, and sent only to
+  `sudo`'s standard input (a login with no password for sudo is asked nothing). The file keeps its owner, group and mode,
+  and the tab then says "Saved with sudo". A sudoers file is saved only after `visudo` checks it. The first sudo save of
+  a server is a second login to it.
 
 ## Distribution
 

@@ -88,6 +88,7 @@
           <Button x:Name="PreviewButton" DockPanel.Dock="Right" Classes="flat compact" Content="Preview"
                   IsVisible="False" Click="OnTogglePreview" />
           <Button x:Name="ArgumentsButton" DockPanel.Dock="Right" IsVisible="False" />
+          <ContentControl x:Name="PathState" DockPanel.Dock="Right" Margin="{StaticResource Inset.Tight}" />
           <ui:PathCrumbs x:Name="Breadcrumbs" />
         </DockPanel>
 
