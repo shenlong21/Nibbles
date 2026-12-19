@@ -475,7 +475,99 @@ The Design's plan-ready groups, as they are. No file is in two groups.
 
 ## Review
 
-(reviewer: verdict, each R item checked, rule tests run, findings)
+Reviewer, 2026-12-19, at c1721c7 (range 7fccc4d..HEAD).
+
+**Verdict: fail.** F1 lets a crafted file name run commands on a server whose login shell is fish, and as root where sudo
+needs no password. F2 and F3 are root races that someone who can write the target's folder can win. R1 to R7 hold as
+written, and their evidence is real. R8 and R9 are left unticked, rightly, until the real-server run.
+
+**Gates** (`-c Release`): build 0 warnings, 0 errors. `Nibbles.UnitTests` 737 passed, 6 skipped. `Nibbles.Tests` 830
+passed, 50 skipped. 0 failed. The 6 unit skips are `SudoScriptTests`' root-script cases, which run only on Linux. I ran
+them in WSL (`~/nibbles-linux` at c1721c7) with `SudoCommandTests` and `SudoSaveTests`: 61 passed, 0 skipped.
+
+**Asks against items.** Each of A1 to A6 is covered. A5's two halves are in R9: the visudo check, and the notice that
+appears in the banner, the password question and the "Check and Save" confirm. Q1 to Q6 and O1 to O3 are carried into the
+items and the code. No ask lacks an item.
+
+**Items.**
+- R1 to R7: I opened the named tests and they assert what their items say. Two examples: `The_password_goes_only_to_standard_input`
+  checks every line and every operation, and allows only one input line, on `-S`. `The_password_is_in_no_file_log_or_crash_log`
+  forces a crash-log entry and then searches the data folder, the rig and temp.
+- Pictures looked at:
+  - `server-sudo-offer-light`: Save with sudo… comes first, with a gap before the buttons.
+  - `server-sudo-password-dark`: the secret dialog, naming the server and the user.
+  - `server-sudo-saved-light`: the chip reads in the accent, so the R2 fix holds.
+  - `server-sudo-sudoers-refused-dark`: visudo's line is on the target's name, and the edits are kept.
+- R8 and R9 stay open: `SudoServerTests` has not run, since the owner has not run the setup.
+
+**Findings**, most serious first:
+- **F1 (high, on servers whose login shell is fish).** A backslash in a path breaks the quoting of every sudo line.
+  - Where: `PosixShell.Quote` (`src/Nibbles.Core/Remote/PosixShell.cs:7`), used by `SudoCommand.Put`, `Cat`, `Remove` and
+    `Resolve` (`SudoCommand.cs:148-160`).
+  - Why: SSH runs the line through the login shell. The Design supports fish (`env` is there for it). Inside fish's single
+    quotes, `\'` and `\\` are escapes.
+  - Example: a file named `a\';id>p;#` is quoted as `'…/a\'\'';id>p;#'`. Fish closes the quote early and runs `id>p` as the
+    login user. An injected `sudo -n …` runs as root where sudo needs no password.
+  - Exposure: anyone who can put a file in a folder the person cannot write, which is exactly the case where sudo is offered.
+  - What is checked now: `SudoSave.PutAsync` (`SudoSave.cs:89`) refuses only control characters. `SudoCommandTests`' quoting
+    cases have no backslash. `RemoteRun.CdLine` shares the quoting, but that path is the terminal's and existed before.
+  - Fix: refuse `\` in any path a sudo line carries, or keep paths off the command line. Either way, add a rule or unit test
+    with a backslash name.
+- **F2 (medium).** In the root script, `chown`/`chmod` follow a link at `$beside` (`SudoCommand.cs:120-121, 129-130,
+  135-136`).
+  - The attack: `$beside` is a known name in the target's folder, and `ps` shows it. In a folder another user can write (no
+    sticky bit), they can replace root's new file with a link between `cat >` and `chown`. Root then chowns or chmods any
+    file, for example `/etc/shadow` to the target's owner and mode. `die` then removes only the link.
+  - A second path: `set -C` does not stop `>` from opening, through a link, an existing file that is not a regular file (a
+    device or a FIFO).
+  - Already mitigated: sticky folders with Linux's `protected_symlinks`.
+  - Fix: `chown -h`. Make `beside` inside the script and check it is a regular file that is not a link. Or refuse a folder
+    others may write. A `SudoScriptTests` case should plant the link.
+- **F3 (medium).** The in-place branch writes `"$target"`, not the `"$real"` it resolved (`SudoCommand.cs:134-139`, resolved
+  at :114).
+  - Whoever can write the link's folder can point the link at `/etc/sudoers.d/x` or `/etc/sudoers` after `readlink -f` and
+    before `dd`. The bytes then go in unchecked, which bypasses R9's "nothing skips the check".
+  - Fix: write through `"$real"` in that branch, and back up `"$real"`. This also narrows F2's race for links.
+- **F4 (low).** Rule (b) only sees calls on variables named `commands` or `made`
+  (`tests/Nibbles.Tests/SudoRulesTests.cs:37`, `\b(commands|made)\.RunAsync\(`). An `IRemoteCommands` held under any other
+  name passes. Rule (a) also misses a `sudo` call written with no flag after it.
+- **F5 (low).** A link to a sudoers file is swapped at its real path, but `SudoSave` still treats the save as in place
+  (`SudoSave.cs:121-124`).
+  - It reports `InPlaceReason.Link`.
+  - On a read-back mismatch it names `beside` (a `.bak` in the link's folder) as a root backup. That backup was never made,
+    so the Restore it offers would fail.
+- **F6 (low).** `visudo -c -f` checks the fragment alone (`SudoCommand.cs:123`).
+  - A fragment that is valid alone but clashes with the rest of the configuration is not caught. The Design's risk names lost
+    rights, not this.
+  - Fix: keep the old file, run `visudo -c` on the whole configuration after the `mv`, and put the old file back on failure.
+- **F7 (low, the test setup).** `sudo-setup.sh` gives `nibbles-pw` a real password with sudo `ALL`.
+  - That password is kept in the tester's home. Where the distro's own sshd allows passwords, that is a full-root login.
+  - The setup's header should say so; the users are already in its undo list. The rest of the grant is narrow:
+    - the tester gets NOPASSWD on the fixed-verb helper only;
+    - the helper checks its user, port and key;
+    - its sshd listens on 127.0.0.1 only;
+    - `/etc/sudoers` is only read, and each fragment is checked with visudo before its move.
+
+**Checked and fine:**
+- The password: it is held only as bytes and wiped on close and on a wrong password. `Input()` is copied and zeroed after
+  each command. It goes only to `-S` stdin, and the script's `exec </dev/null` stops leftover input from being read.
+  `cat`/`rm`/`readlink` read no stdin.
+- No retry happens by itself.
+- The exit codes 71 to 81 are distinct from sudo's.
+- The sudoers branch: the `case` comes before the choice, visudo before `mv`, the dot name, and root 0440.
+- The narrowed `RemoteRunRulesTests`: only `SudoSave.cs` was added to the mode rule. `Nothing_that_runs_a_script_uses_sudo`
+  is unchanged. Helpers were widened to `internal` for `SudoRulesTests`.
+- Layering, tokens and keys: `Tags.Word` and `wordChip` are in Ui, `Gaps.Wide` in `Banner`, and the words are in
+  `ServerFilesWords`. There is one `AppAction`, and the feature's code is in `ServerFiles/` behind its host.
+- No private names in the diff.
+
+**Not checked:**
+- The real sudo, sshd and visudo runs (`SudoServerTests`; the owner's setup has not run). I did not run the setup.
+- F1 against a real fish shell, and F2/F3 as live exploits. All three are reasoned from shell semantics, not reproduced.
+- The other `ServerSudoTests` asserts, beyond those named above.
+- The `-light`/`-dark` pairs I did not open: `server-sudo-offer-dark`, `server-sudo-password-light`, `server-sudo-saved-dark`
+  and both `server-sudo-sudoers` pictures.
+- Linux CI.
 
 ## Audit
 
