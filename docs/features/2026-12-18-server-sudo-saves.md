@@ -1,6 +1,6 @@
 # Server Explorer: saving files that need sudo
 
-status: approved
+status: building
 branch: feature/server-sudo-saves
 
 ## Asks
@@ -17,6 +17,7 @@ The owner's words, as said, dated. Only ever added to.
 - A5 (2026-12-19) On why sudoers files were kept out (Q4), and the offer to check them as `visudo` does: "can be used
   with visudo, also notify user if they try with sudo for sudoers file that editing sudoers file is allowed only with
   visudo." Q4 amended for sudoers; R9 added.
+- A6 (2026-12-19) "Approve all" (R9 as written, and the Design's O1, O2 and O3 as recommended).
 
 ## Requirement
 
@@ -431,18 +432,29 @@ How sudo's answers are read: `SudoCommand.Read(exit, stderr)` gives a `SudoAnswe
 **Open points**
 - O1 How long the sudo password is held (R3 against the session). Recommendation: until the server's session closes,
   that is its last page and file, or a wrong password, whichever is first. It is kept across a drop and Reconnect. Read
-  so, R3's "while the window is open" becomes "while the server is open in the window".
+  so, R3's "while the window is open" becomes "while the server is open in the window". — answer: as recommended (owner, 2026-12-19, A6)
 - O2 The WSL setup for R8. It makes three local test users (one NOPASSWD, one with a random password, one with no sudo),
   `/srv/nibbles-sudo`, a root helper with fixed verbs, and one sudoers line for the WSL user to run that helper.
   Recommendation: yes. The owner runs `sudo bash tests/RealServer/sudo-setup.sh` once in Ubuntu-24.04, and CI runs it
-  itself. Without it, R8's real cases are skipped, saying so, and are proven on the fake only.
+  itself. Without it, R8's real cases are skipped, saying so, and are proven on the fake only. — answer: as recommended (owner, 2026-12-19, A6)
 - O3 The second login when the SSH password or passphrase is not saved. Recommendation: ask for it again, as Reconnect
   does, and keep the login secret unheld (F10). The dialog says it is for the sudo login. A saved secret, the usual
-  case, asks nothing.
+  case, asks nothing. — answer: as recommended (owner, 2026-12-19, A6)
 
 ## Plan
 
-(main session: file-level steps, one group a worker, no file in two groups)
+The Design's plan-ready groups, as they are. No file is in two groups.
+
+- **Group A** (worker, first): Core, `Nibbles.Remote`, `tests/Shared/FakeServer.cs`, the unit tests, `SudoServerTests.cs`,
+  `tests/RealServer/sudo-setup.sh` and its root helper, `.github/workflows/ci.yml`. First step: prove against WSL's sshd
+  that SSH.NET 2026.0.1's command stdin closes so `sudo -S` sees the end of input; if not, stop and report. Proves R3
+  (the holder), R4, R5, R6, R7 (the library's part) and R9's script, with unit and real-server tests.
+- **Group B** (worker, alongside A, in its own worktree): `Tags.cs`, `StyleClasses.cs`, `Styles.axaml` and a window test
+  of the chip. Merged into this branch before C.
+- **Group C** (worker, after A and B): the App's `ServerFiles/` files, `Shell/MainWindow.*` named in the Design, the
+  window tests `ServerSudoTests.cs`, `SudoRulesTests.cs`, the narrow `RemoteRunRulesTests.cs` change, `MenuRulesTests.cs`
+  if needed, the shots and the docs. Proves R1, R2, R3 (the dialog), R7's rule test, R8's pictures and R9's notice.
+- Then: the whole suite, the real-server tests in WSL once the owner has run the setup, the reviewer.
 
 ## Review
 
