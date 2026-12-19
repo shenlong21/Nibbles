@@ -6,4 +6,6 @@ namespace Nibbles.Remote;
 public sealed class SshNetLinks : IRemoteLinks
 {
     public IRemoteLink Make(Connection connection) => new SshNetLink(connection);
+
+    public IRemoteCommands MakeCommands(Connection connection) => new SshNetCommands(connection);
 }

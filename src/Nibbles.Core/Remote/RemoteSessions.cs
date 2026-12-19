@@ -98,6 +98,7 @@ public sealed class RemoteSession
     private readonly Lock sync = new();
     private readonly SemaphoreSlim one = new(1, 1);
     private IRemoteLink? link;
+    private IRemoteCommands? commands;
     private CancellationTokenSource? attempt;
     private Task<UserNames>? names;
     private bool closed;
@@ -164,6 +165,44 @@ public sealed class RemoteSession
             try
             {
                 return await work(current);
+            }
+            catch (RemoteFailure failed) when (failed.Kind == RemoteFailureKind.Dropped)
+            {
+                Drop(current, failed);
+                throw;
+            }
+        }
+        finally
+        {
+            one.Release();
+        }
+    }
+
+    /// <summary>What the session remembers of sudo: whether a password is needed, and the password typed. Wiped when the
+    /// session closes; a drop and Reconnect keep it.</summary>
+    public SudoState Sudo { get; } = new();
+
+    /// <summary>Runs one operation on the link and the command login together, under the same one-at-a-time lock. The command
+    /// login is made on the first call (one login, with the saved secret read again, never retried by itself); a refused one
+    /// fails this call and leaves the page connected. A drop of either login is the session's drop, and both close; Reconnect
+    /// logs in SFTP alone.</summary>
+    /// <exception cref="RemoteFailure">The operation's own, why the command login failed, or why the session is not connected.</exception>
+    public async Task<T> RunWithCommandsAsync<T>(Func<IRemoteLink, IRemoteCommands, Task<T>> work, CancellationToken cancel = default)
+    {
+        Task ready;
+        lock (sync)
+        {
+            ready = Ready;
+        }
+        await ready.WaitAsync(cancel);
+        await one.WaitAsync(cancel);
+        try
+        {
+            IRemoteLink current = Current();
+            IRemoteCommands commandsNow = await CommandsAsync(cancel);
+            try
+            {
+                return await work(current, commandsNow);
             }
             catch (RemoteFailure failed) when (failed.Kind == RemoteFailureKind.Dropped)
             {
@@ -244,6 +283,8 @@ public sealed class RemoteSession
             last.Dropped -= OnDropped;
             last.Dispose();
         }
+        DropCommands();
+        Sudo.Clear();
     }
 
     private async Task LoginAsync(IRemoteLink made, CancellationToken cancel)
@@ -301,6 +342,70 @@ public sealed class RemoteSession
         }
     }
 
+    /// <summary>The command login, made and logged in on the first call.</summary>
+    private async Task<IRemoteCommands> CommandsAsync(CancellationToken cancel)
+    {
+        lock (sync)
+        {
+            if (commands is { } existing)
+            {
+                return existing;
+            }
+        }
+        IRemoteCommands made = links.MakeCommands(Connection);
+        try
+        {
+            RemoteLogin login = await loginFor(Connection)
+                ?? throw new RemoteFailure(RemoteFailureKind.Refused, "The login was cancelled.");
+            await made.ConnectAsync(login with { KeepAlive = keepAlive }, cancel);
+        }
+        catch
+        {
+            made.Dispose();
+            throw;
+        }
+        lock (sync)
+        {
+            if (closed || State != RemoteState.Connected)
+            {
+                made.Dispose();
+                throw new RemoteFailure(RemoteFailureKind.Dropped, $"Disconnected from {Connection.Address}.");
+            }
+            made.Dropped += OnCommandsDropped;
+            commands = made;
+        }
+        return made;
+    }
+
+    private void OnCommandsDropped(RemoteFailure failed)
+    {
+        IRemoteLink? gone;
+        lock (sync)
+        {
+            gone = link;
+        }
+        if (gone is not null)
+        {
+            Drop(gone, failed);
+        }
+    }
+
+    /// <summary>Lets go of the command login, if there is one.</summary>
+    private void DropCommands()
+    {
+        IRemoteCommands? last;
+        lock (sync)
+        {
+            last = commands;
+            commands = null;
+        }
+        if (last is not null)
+        {
+            last.Dropped -= OnCommandsDropped;
+            last.Dispose();
+        }
+    }
+
     private IRemoteLink Current()
     {
         lock (sync)
@@ -340,6 +445,7 @@ public sealed class RemoteSession
         }
         dropped.Dropped -= OnDropped;
         dropped.Dispose();
+        DropCommands();
         Changed?.Invoke();
     }
 
@@ -356,6 +462,7 @@ public sealed class RemoteSession
             Failure = why;
         }
         failedLink.Dispose();
+        DropCommands();
         Changed?.Invoke();
     }
 }

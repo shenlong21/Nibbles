@@ -18,6 +18,9 @@ public sealed class FakeServer : IRemoteLinks
     private readonly Dictionary<string, Node> nodes = new(StringComparer.Ordinal);
     private readonly List<string> log = [];
     private readonly List<FakeLink> links = [];
+    private readonly List<FakeCommands> commandLinks = [];
+    private readonly List<string> commandLines = [];
+    private readonly List<string> commandInputs = [];
     private readonly HashSet<string> deniedReads = new(StringComparer.Ordinal);
     private readonly HashSet<string> deniedWrites = new(StringComparer.Ordinal);
     private readonly HashSet<string> crashing = new(StringComparer.Ordinal);
@@ -148,6 +151,69 @@ public sealed class FakeServer : IRemoteLinks
             return link;
         }
     }
+
+    public IRemoteCommands MakeCommands(Connection connection)
+    {
+        lock (gate)
+        {
+            FakeCommands made = new(this);
+            commandLinks.Add(made);
+            return made;
+        }
+    }
+
+    // ---- sudo ----
+
+    /// <summary>What a line of a bad sudoers file is: a text holding it is refused by the fake <c>visudo</c>.</summary>
+    public const string BadSudoersLine = "THIS IS NOT A SUDOERS LINE";
+
+    /// <summary>How sudo answers on this server.</summary>
+    public FakeSudo Sudo { get; set; } = FakeSudo.None;
+
+    /// <summary>Where true, the server has no <c>visudo</c>.</summary>
+    public bool NoVisudo { get; set; }
+
+    /// <summary>Where true, the root script's save is done but the answer is lost: every login drops as it ends.</summary>
+    public bool DropAfterCommand { get; set; }
+
+    /// <summary>Where true, the next root script is never started: every login drops as it arrives.</summary>
+    public bool DropBeforeCommand { get; set; }
+
+    /// <summary>Where true, the file the next root script puts reads back as other bytes, once.</summary>
+    public bool SudoReadBackDiffers { get; set; }
+
+    /// <summary>The command logins that succeeded (what a server's owner is alerted to, beside <see cref="Logins"/>).</summary>
+    public int CommandLogins { get; private set; }
+
+    /// <summary>The times a password was checked for sudo: one a try.</summary>
+    public int SudoAttempts { get; private set; }
+
+    /// <summary>Every command line run, in order.</summary>
+    public IReadOnlyList<string> CommandLines
+    {
+        get
+        {
+            lock (gate)
+            {
+                return [.. commandLines];
+            }
+        }
+    }
+
+    /// <summary>The input each line was given, as text, in the same order (the password and its line break, or nothing).</summary>
+    public IReadOnlyList<string> CommandInputs
+    {
+        get
+        {
+            lock (gate)
+            {
+                return [.. commandInputs];
+            }
+        }
+    }
+
+    /// <summary>The file may be read only by root: SFTP reads of it are Permission denied, <c>sudo cat</c> is not.</summary>
+    public void RootOnly(string path) => DenyRead(path);
 
     // ---- what a test sets up and looks at ----
 
@@ -354,17 +420,27 @@ public sealed class FakeServer : IRemoteLinks
     public void Drop()
     {
         FakeLink[] open;
+        FakeCommands[] openCommands;
         lock (gate)
         {
             open = [.. links.Where(link => link.Connected && !link.Gone)];
+            openCommands = [.. commandLinks.Where(commands => commands.Connected && !commands.Gone)];
             foreach (FakeLink link in open)
             {
                 link.Gone = true;
+            }
+            foreach (FakeCommands commands in openCommands)
+            {
+                commands.Gone = true;
             }
         }
         foreach (FakeLink link in open)
         {
             link.RaiseDropped();
+        }
+        foreach (FakeCommands commands in openCommands)
+        {
+            commands.RaiseDropped();
         }
     }
 
@@ -504,6 +580,276 @@ public sealed class FakeServer : IRemoteLinks
 
     private void Record(string line) => log.Add(line);
 
+    // ---- what sudo does, as root, on the tree ----
+
+    private static RemoteCommandResult Said(int exit, string errors, byte[]? output = null) => new(exit, output ?? [], errors);
+
+    /// <summary>The words of a line as a shell reads them, single quotes and <c>\'</c> only: what <see cref="PosixShell.Quote"/> writes.</summary>
+    private static List<string> ShellWords(string line)
+    {
+        List<string> words = [];
+        StringBuilder word = new();
+        bool inWord = false, quoted = false;
+        for (int at = 0; at < line.Length; at++)
+        {
+            char c = line[at];
+            if (quoted)
+            {
+                if (c == '\'')
+                {
+                    quoted = false;
+                }
+                else
+                {
+                    word.Append(c);
+                }
+            }
+            else if (c == '\'')
+            {
+                quoted = true;
+                inWord = true;
+            }
+            else if (c == '\\' && at + 1 < line.Length && line[at + 1] == '\'')
+            {
+                word.Append('\'');
+                inWord = true;
+                at++;
+            }
+            else if (c == ' ')
+            {
+                if (inWord)
+                {
+                    words.Add(word.ToString());
+                    word.Clear();
+                    inWord = false;
+                }
+            }
+            else
+            {
+                word.Append(c);
+                inWord = true;
+            }
+        }
+        if (inWord)
+        {
+            words.Add(word.ToString());
+        }
+        return words;
+    }
+
+    /// <summary>Runs one command line as the fake sudo: the answer, and whether every login drops after it.</summary>
+    private RemoteCommandResult RunCommand(FakeCommands who, string line, byte[] input, long most)
+    {
+        bool dropNow = false;
+        RemoteCommandResult result;
+        lock (gate)
+        {
+            if (who.Gone || !who.Connected)
+            {
+                throw new RemoteFailure(RemoteFailureKind.Dropped, "The session is not open");
+            }
+            commandLines.Add(line);
+            commandInputs.Add(Encoding.UTF8.GetString(input));
+            result = Sudoing(line, input, most, ref dropNow);
+        }
+        if (dropNow)
+        {
+            Drop();
+            throw new RemoteFailure(RemoteFailureKind.Dropped, "Connection reset by peer");
+        }
+        return result;
+    }
+
+    private RemoteCommandResult Sudoing(string line, byte[] input, long most, ref bool dropNow)
+    {
+        const string prefix = "env LC_ALL=C sudo ";
+        const string noPassword = "-n -- ", withPassword = "-S -p '' -- ";
+        if (!line.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return Said(127, "the fake server runs only sudo lines");
+        }
+        string rest = line[prefix.Length..];
+        bool password;
+        if (rest.StartsWith(noPassword, StringComparison.Ordinal))
+        {
+            password = false;
+            rest = rest[noPassword.Length..];
+        }
+        else if (rest.StartsWith(withPassword, StringComparison.Ordinal))
+        {
+            password = true;
+            rest = rest[withPassword.Length..];
+        }
+        else
+        {
+            return Said(127, "the fake server does not know these sudo flags");
+        }
+        if (Authorize(password, input) is { } refused)
+        {
+            return refused;
+        }
+        List<string> words = ShellWords(rest);
+        switch (words[0])
+        {
+            case "true":
+                return Said(0, string.Empty);
+            case "cat":
+                return Catting(words[2], most);
+            case "rm":
+                nodes.Remove(words[3]);
+                return Said(0, string.Empty);
+            case "readlink":
+                return Resolve(words[3], follow: true) is { } found
+                    ? Said(0, string.Empty, Encoding.UTF8.GetBytes(found.Path + "\n"))
+                    : Said(1, string.Empty);
+            case "sh":
+                if (DropBeforeCommand)
+                {
+                    DropBeforeCommand = false;
+                    dropNow = true;
+                    return Said(0, string.Empty);
+                }
+                RemoteCommandResult done = RootScript(words);
+                if (DropAfterCommand && done.Exit == 0)
+                {
+                    DropAfterCommand = false;
+                    dropNow = true;
+                }
+                return done;
+            default:
+                return Said(127, $"{words[0]}: command not found");
+        }
+    }
+
+    private RemoteCommandResult? Authorize(bool password, byte[] input)
+    {
+        switch (Sudo.Kind)
+        {
+            case FakeSudoKind.None:
+                return Said(127, "env: 'sudo': No such file or directory");
+            case FakeSudoKind.NeedsTty:
+                return Said(1, "sudo: sorry, you must have a tty to run sudo");
+            case FakeSudoKind.NotAllowed:
+                return Said(1, "me is not in the sudoers file.");
+            case FakeSudoKind.NoPassword:
+                return null;
+            default:
+                if (!password)
+                {
+                    return Said(1, "sudo: a password is required");
+                }
+                SudoAttempts++;
+                return Encoding.UTF8.GetString(input) == Sudo.Text + "\n"
+                    ? null
+                    : Said(1, "Sorry, try again.\n\nsudo: no password was provided\nsudo: 1 incorrect password attempt");
+        }
+    }
+
+    private RemoteCommandResult Catting(string path, long most)
+    {
+        if (Resolve(path, follow: true) is not { Node.Kind: RemoteKind.File } at)
+        {
+            return Said(1, $"cat: {path}: No such file or directory");
+        }
+        if (at.Node.Bytes.Length > most)
+        {
+            throw new RemoteFailure(RemoteFailureKind.TooLarge, $"The command said more than {most} bytes");
+        }
+        byte[] bytes = [.. at.Node.Bytes];
+        if (at.Node.BadNextRead)
+        {
+            at.Node.BadNextRead = false;
+            bytes = bytes.Length == 0 ? [0x58] : [(byte)(bytes[0] ^ 1), .. bytes.AsSpan(1)];
+        }
+        return Said(0, string.Empty, bytes);
+    }
+
+    /// <summary>The root script of <see cref="SudoCommand.Script"/>, step by step on the tree. The exit codes are the script's.</summary>
+    private RemoteCommandResult RootScript(List<string> words)
+    {
+        // sh -c <script> nibbles-sudo <copy> <target> <beside> <uid:gid> <mode> <length> <kind>
+        if (words.Count != 11 || words[2] != SudoCommand.Script)
+        {
+            return Said(127, "the fake server runs only the script of SudoCommand");
+        }
+        (string copy, string target, string beside, string owner, string mode, string kind) =
+            (words[4], words[5], words[6], words[7], words[8], words[10]);
+        if (Resolve(target, follow: true) is not { } found)
+        {
+            return Said((int)SudoStep.Resolve, string.Empty);
+        }
+        string real = found.Path;
+        if (real == "/etc/sudoers" || real.StartsWith("/etc/sudoers.d/", StringComparison.Ordinal))
+        {
+            return CheckedSwap(copy, real, beside);
+        }
+        string[] ids = owner.Split(':');
+        uint uid = uint.Parse(ids[0], System.Globalization.CultureInfo.InvariantCulture);
+        uint gid = uint.Parse(ids[1], System.Globalization.CultureInfo.InvariantCulture);
+        int bits = Convert.ToInt32(mode, 8);
+        if (kind == "swap")
+        {
+            if (!nodes.TryGetValue(copy, out Node? source) || !nodes.ContainsKey(RemotePath.Parent(beside)))
+            {
+                return Said((int)SudoStep.Copy, $"cat: {copy}: No such file or directory");
+            }
+            nodes[beside] = New(RemoteKind.File, bits, uid, gid, [.. source.Bytes]);
+            nodes.Remove(target);
+            MoveTree(beside, target);
+            ArmSudoReadBack(nodes[target]);
+            return Said(0, string.Empty);
+        }
+        if (!nodes.TryGetValue(copy, out Node? text))
+        {
+            return Said((int)SudoStep.Write, $"dd: failed to open '{copy}': No such file or directory");
+        }
+        Node held = found.Node;
+        nodes[beside] = New(RemoteKind.File, bits, uid, gid, [.. held.Bytes]);
+        byte[] data = [.. text.Bytes];
+        byte[] old = held.Bytes;
+        held.Bytes = [.. data, .. old.AsSpan(Math.Min(data.Length, old.Length))];
+        held.Lengths.Add(held.Bytes.Length);
+        held.Bytes = data;
+        held.Lengths.Add(data.Length);
+        held.Modified = held.Modified.AddSeconds(5);
+        ArmSudoReadBack(held);
+        return Said(0, string.Empty);
+    }
+
+    /// <summary>A sudoers file: a copy beside it in its folder, root 0440, checked by the fake <c>visudo</c>, then swapped in.</summary>
+    private RemoteCommandResult CheckedSwap(string copy, string real, string beside)
+    {
+        if (NoVisudo)
+        {
+            return Said((int)SudoStep.NoVisudo, string.Empty);
+        }
+        if (!nodes.TryGetValue(copy, out Node? source))
+        {
+            return Said((int)SudoStep.Copy, $"cat: {copy}: No such file or directory");
+        }
+        string checkedCopy = RemotePath.Combine(RemotePath.Parent(real), RemotePath.Name(beside));
+        string[] lines = Encoding.UTF8.GetString(source.Bytes).Split('\n');
+        int bad = Array.FindIndex(lines, text => text.Trim() == BadSudoersLine);
+        if (bad >= 0)
+        {
+            return Said((int)SudoStep.Check, $"{checkedCopy}:{bad + 1}:1: syntax error\n{BadSudoersLine}\n^");
+        }
+        nodes[checkedCopy] = New(RemoteKind.File, 0x120, 0, 0, [.. source.Bytes]);
+        nodes.Remove(real);
+        MoveTree(checkedCopy, real);
+        ArmSudoReadBack(nodes[real]);
+        return Said(0, string.Empty);
+    }
+
+    private void ArmSudoReadBack(Node node)
+    {
+        if (SudoReadBackDiffers)
+        {
+            SudoReadBackDiffers = false;
+            node.BadNextRead = true;
+        }
+    }
+
     private sealed class Node
     {
         public long Inode { get; init; }
@@ -525,6 +871,84 @@ public sealed class FakeServer : IRemoteLinks
         public bool BadNextRead { get; set; }
 
         public List<long> Lengths { get; } = [];
+    }
+
+    /// <summary>The second login, which runs commands: logged in as the link is, counted apart.</summary>
+    private sealed class FakeCommands(FakeServer server) : IRemoteCommands
+    {
+        private bool disposed;
+
+        public bool Connected { get; private set; }
+
+        public bool Gone { get; set; }
+
+        public event Action<RemoteFailure>? Dropped;
+
+        public void RaiseDropped() =>
+            Dropped?.Invoke(new RemoteFailure(RemoteFailureKind.Dropped, "Connection reset by peer"));
+
+        public async Task ConnectAsync(RemoteLogin login, CancellationToken cancel = default)
+        {
+            lock (server.gate)
+            {
+                server.KeepAlive = login.KeepAlive;
+            }
+            await login.AcceptHostAsync(server.HostKeyType, server.HostKey);
+            lock (server.gate)
+            {
+                server.Authentications++;
+            }
+            if (server.RefuseLogin is { } refused)
+            {
+                throw new RemoteFailure(RemoteFailureKind.Refused, refused);
+            }
+            if (server.Password is { } expected)
+            {
+                string? given = login.Secret ?? await login.Ask("Password: ");
+                if (given is null)
+                {
+                    throw new RemoteFailure(RemoteFailureKind.Refused, "The login was cancelled.");
+                }
+                lock (server.gate)
+                {
+                    server.secrets.Add(given);
+                }
+                if (given != expected)
+                {
+                    throw new RemoteFailure(RemoteFailureKind.Refused, "Permission denied (password).");
+                }
+            }
+            else if (login.Secret is { } offered)
+            {
+                lock (server.gate)
+                {
+                    server.secrets.Add(offered);
+                }
+            }
+            lock (server.gate)
+            {
+                server.CommandLogins++;
+                Connected = true;
+            }
+        }
+
+        public Task<RemoteCommandResult> RunAsync(string line, ReadOnlyMemory<byte> input, long most, CancellationToken cancel = default)
+        {
+            if (disposed)
+            {
+                return Task.FromException<RemoteCommandResult>(new RemoteFailure(RemoteFailureKind.Dropped, "The session is not open"));
+            }
+            try
+            {
+                return Task.FromResult(server.RunCommand(this, line, input.ToArray(), most));
+            }
+            catch (RemoteFailure failed)
+            {
+                return Task.FromException<RemoteCommandResult>(failed);
+            }
+        }
+
+        public void Dispose() => disposed = true;
     }
 
     private sealed class FakeLink(FakeServer server) : IRemoteLink
@@ -1053,4 +1477,37 @@ public sealed class FakeServer : IRemoteLinks
         Task.Run(link.RaiseDropped);
         return new RemoteFailure(RemoteFailureKind.Dropped, "Connection reset by peer");
     }
+}
+
+/// <summary>How a <see cref="FakeServer"/>'s sudo answers.</summary>
+public enum FakeSudoKind
+{
+    /// <summary>There is no sudo on the server.</summary>
+    None,
+
+    /// <summary>This login is not in the sudoers file.</summary>
+    NotAllowed,
+
+    /// <summary>This login may use sudo and is never asked for a password.</summary>
+    NoPassword,
+
+    /// <summary>This login may use sudo with one password.</summary>
+    Password,
+
+    /// <summary>Sudo wants a terminal (<c>requiretty</c>).</summary>
+    NeedsTty,
+}
+
+/// <summary>What sudo does on a <see cref="FakeServer"/>: a kind, and for a password its text.</summary>
+public sealed record FakeSudo(FakeSudoKind Kind, string? Text = null)
+{
+    public static FakeSudo None { get; } = new(FakeSudoKind.None);
+
+    public static FakeSudo NotAllowed { get; } = new(FakeSudoKind.NotAllowed);
+
+    public static FakeSudo NoPassword { get; } = new(FakeSudoKind.NoPassword);
+
+    public static FakeSudo NeedsTty { get; } = new(FakeSudoKind.NeedsTty);
+
+    public static FakeSudo WithPassword(string text) => new(FakeSudoKind.Password, text);
 }

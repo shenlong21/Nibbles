@@ -34,17 +34,27 @@ public enum InPlaceReason
 /// <param name="Detail">What <see cref="Reason"/> says more of (the folder, the owner, the group, the server's words).</param>
 /// <param name="NoBackup">In place, with no copy of the file made first, because the folder may not be written.</param>
 /// <param name="Left">A backup that could not be removed after a good save: its path.</param>
-public sealed record SaveOutcome(bool Swapped, InPlaceReason? Reason = null, string? Detail = null, bool NoBackup = false, string? Left = null);
+/// <param name="Sudo">The save was made with sudo.</param>
+public sealed record SaveOutcome(bool Swapped, InPlaceReason? Reason = null, string? Detail = null, bool NoBackup = false, string? Left = null, bool Sudo = false);
 
 /// <summary>A save that did not finish, with what it left on the server.</summary>
-public sealed class SaveFailure(
+public class SaveFailure(
     RemoteFailureKind kind,
     string words,
     string? backup = null,
     string? temporary = null,
     long? differsAt = null,
-    Exception? inner = null) : RemoteFailure(kind, words, inner)
+    Exception? inner = null,
+    bool sudo = false,
+    bool writeRefused = false) : RemoteFailure(kind, words, inner)
 {
+    /// <summary>What is left (<see cref="Backup"/>) is owned by root: it is restored and removed through sudo.</summary>
+    public bool Sudo { get; } = sudo;
+
+    /// <summary>The server refused the write over the file itself (not a stat, a read or a new file): the one sign that
+    /// offers saving with sudo.</summary>
+    public bool WriteRefused { get; } = writeRefused;
+
     /// <summary>The copy of the file as it was before an in-place save, kept for <see cref="SafeSave.RestoreAsync"/>.</summary>
     public string? Backup { get; } = backup;
 
@@ -280,7 +290,19 @@ public static class SafeSave
         string? backup = await MakeBackupAsync(link, folder, name, target.Mode, before, cancel);
         try
         {
-            await link.WriteOverAsync(path, bytes, cancel);
+            try
+            {
+                await link.WriteOverAsync(path, bytes, cancel);
+            }
+            catch (RemoteFailure refused) when (refused.Kind == RemoteFailureKind.Denied)
+            {
+                // The server refused before it wrote anything: the file is as it was, and a copy of it would only litter.
+                if (backup is not null)
+                {
+                    await DeleteQuietlyAsync(link, backup);
+                }
+                throw new SaveFailure(refused.Kind, refused.Message, null, null, null, refused, writeRefused: true);
+            }
             byte[] after = await link.ReadAsync(path, Limit(bytes.Length), cancel);
             if (FirstDifference(bytes.Span, after) is { } differs)
             {
@@ -350,13 +372,17 @@ public static class SafeSave
         }
     }
 
-    /// <summary>Makes <c>.name.nibbles-&lt;12 hex digits&gt;.extension</c> in the folder, an empty file, a new name once if the
-    /// first is taken.</summary>
+    /// <summary>A name for a file of ours in a folder: <c>.name.nibbles-&lt;12 hex digits&gt;.extension</c>, or
+    /// <c>.nibbles-…</c> where <paramref name="name"/> is empty (a file that is a copy of no file).</summary>
+    internal static string TemporaryName(string folder, string name, string extension) =>
+        RemotePath.Combine(folder, $"{(name.Length == 0 ? string.Empty : "." + name)}.nibbles-{Convert.ToHexString(RandomNumberGenerator.GetBytes(HexBytes)).ToLowerInvariant()}.{extension}");
+
+    /// <summary>Makes <see cref="TemporaryName"/> in the folder, an empty file, a new name once if the first is taken.</summary>
     public static async Task<string> CreateTemporaryAsync(IRemoteLink link, string folder, string name, string extension, CancellationToken cancel)
     {
         for (int attempt = 1; ; attempt++)
         {
-            string path = RemotePath.Combine(folder, $".{name}.nibbles-{Convert.ToHexString(RandomNumberGenerator.GetBytes(HexBytes)).ToLowerInvariant()}.{extension}");
+            string path = TemporaryName(folder, name, extension);
             try
             {
                 await link.CreateNewAsync(path, cancel);
@@ -370,7 +396,7 @@ public static class SafeSave
     }
 
     /// <summary>Removes a file, saying whether it is gone. A failure is not the save's: the file stays and is named.</summary>
-    private static async Task<bool> DeleteQuietlyAsync(IRemoteLink link, string path, CancellationToken cancel = default)
+    internal static async Task<bool> DeleteQuietlyAsync(IRemoteLink link, string path, CancellationToken cancel = default)
     {
         try
         {
@@ -383,11 +409,11 @@ public static class SafeSave
         }
     }
 
-    internal static SaveFailure Mismatch(string where, string? backup, string? temporary, long at)
+    internal static SaveFailure Mismatch(string where, string? backup, string? temporary, long at, bool sudo = false)
     {
         string kept = backup is null ? string.Empty : " The file before the save is kept.";
         return new SaveFailure(RemoteFailureKind.Mismatch,
-            $"{where} on the server does not hold what was saved (it differs from byte {Count(at)}).{kept}", backup, temporary, at);
+            $"{where} on the server does not hold what was saved (it differs from byte {Count(at)}).{kept}", backup, temporary, at, sudo: sudo);
     }
 
     /// <summary>Where two byte runs first differ, counted from 1 (the end of the shorter, if one is a start of the other); null

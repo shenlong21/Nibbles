@@ -441,11 +441,41 @@ public sealed partial class SafeSaveTests : IDisposable
         Server.NoPosixRename = true;
         Server.DenyWrite(Path);
 
-        RemoteFailure failed = await Assert.ThrowsAsync<RemoteFailure>(() => SaveAsync());
+        SaveFailure failed = await Assert.ThrowsAsync<SaveFailure>(() => SaveAsync());
 
         Assert.Equal(RemoteFailureKind.Denied, failed.Kind);
+        Assert.True(failed.WriteRefused);
         Assert.Equal(OldText, Server.Text(Path));
         Assert.Empty(Leftovers());
+    }
+
+    [Fact]
+    public async Task A_refused_write_is_marked_WriteRefused()
+    {
+        // The folder may not be written either, so the save goes in place with no backup: the write over the file is refused.
+        Server.AddFile(Path, OldText);
+        Server.Unwritable(Folder);
+        Server.DenyWrite(Path);
+
+        SaveFailure failed = await Assert.ThrowsAsync<SaveFailure>(() => SaveAsync());
+
+        Assert.True(failed.WriteRefused);
+        Assert.Null(failed.Backup);
+        Assert.Equal(OldText, Server.Text(Path));
+    }
+
+    [Fact]
+    public async Task Only_a_refused_write_is_marked_WriteRefused()
+    {
+        // A file that is not there, and a stat that is denied, are refusals of looking, not of writing.
+        RemoteFailure missing = await Assert.ThrowsAsync<RemoteFailure>(() => SaveAsync(Folder + "/absent.conf"));
+        Assert.False(missing is SaveFailure { WriteRefused: true });
+
+        Server.AddFile(Path, OldText);
+        Server.DenyRead(Path);
+        Server.NoPosixRename = true;
+        RemoteFailure unreadable = await Assert.ThrowsAsync<RemoteFailure>(() => SaveAsync());
+        Assert.False(unreadable is SaveFailure { WriteRefused: true });
     }
 
     [Fact]

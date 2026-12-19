@@ -113,6 +113,33 @@ public sealed record RemoteLogin(
 public interface IRemoteLinks
 {
     IRemoteLink Make(Connection connection);
+
+    /// <summary>Makes the login that runs commands, which only the sudo save uses (a rule test keeps its callers to that).</summary>
+    IRemoteCommands MakeCommands(Connection connection);
+}
+
+/// <summary>What a command that ran said.</summary>
+/// <param name="Exit">The command's exit status.</param>
+/// <param name="Output">Its standard output, as bytes.</param>
+/// <param name="Errors">Its standard error, as text.</param>
+public sealed record RemoteCommandResult(int Exit, byte[] Output, string Errors);
+
+/// <summary>
+/// One SSH login with a command channel: SSH.NET's SFTP login cannot run a command, so a command is a second login. Every
+/// failure is a <see cref="RemoteFailure"/>. One call at a time: <see cref="RemoteSession.RunWithCommandsAsync"/> runs them so.
+/// </summary>
+public interface IRemoteCommands : IDisposable
+{
+    /// <summary>The login ended without being asked to. Raised once.</summary>
+    event Action<RemoteFailure>? Dropped;
+
+    /// <summary>Logs in: one authentication, the host key checked as the link's is.</summary>
+    Task ConnectAsync(RemoteLogin login, CancellationToken cancel = default);
+
+    /// <summary>Runs one command line and gives what it said. <paramref name="input"/> is its standard input, then the end of
+    /// input; where it is empty the command has no input at all. <see cref="RemoteFailureKind.TooLarge"/> where the output is
+    /// longer than <paramref name="most"/>.</summary>
+    Task<RemoteCommandResult> RunAsync(string line, ReadOnlyMemory<byte> input, long most, CancellationToken cancel = default);
 }
 
 /// <summary>

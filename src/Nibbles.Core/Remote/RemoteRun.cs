@@ -29,9 +29,6 @@ public static class RemoteRun
     /// <summary>What <see cref="CheckArguments"/> keeps on its stack for an open double quote and an open backtick.</summary>
     private const char DoubleQuote = '"', Backtick = '`';
 
-    /// <summary>Text in single quotes, a <c>'</c> inside as <c>'\''</c>: one word to an sh-reading shell, whatever it holds.</summary>
-    public static string Quote(string text) => "'" + text.Replace("'", "'\\''", StringComparison.Ordinal) + "'";
-
     /// <summary>The line that runs a script in its folder, then says how it ended:
     /// <c>cd '/srv/app' &amp;&amp; (trap : INT; ./'deploy.sh' a "b c"; echo "[finished with exit code $?]")</c>. The arguments
     /// are typed as written, for the server's shell to expand. The script and the exit line run in a subshell that outlives
@@ -47,7 +44,7 @@ public static class RemoteRun
             throw new ArgumentException(why);
         }
         StringBuilder line = new();
-        line.Append(CdLine(folder)).Append(" && (trap : INT; ./").Append(Quote(name));
+        line.Append(CdLine(folder)).Append(" && (trap : INT; ./").Append(PosixShell.Quote(name));
         if (arguments.Trim().Length > 0)
         {
             line.Append(' ').Append(arguments.TrimStart());
@@ -56,7 +53,7 @@ public static class RemoteRun
     }
 
     /// <summary>The line that moves a shell to a folder: <c>cd '/srv/app'</c>.</summary>
-    public static string CdLine(string folder) => "cd " + Quote(folder);
+    public static string CdLine(string folder) => "cd " + PosixShell.Quote(folder);
 
     /// <summary>Why a folder or a name cannot be typed (a line break or other control character would end the line), or null.</summary>
     public static string? CheckWord(string word)

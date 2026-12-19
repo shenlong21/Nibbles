@@ -12,14 +12,6 @@ public sealed class RemoteRunTests
     private static LoginIds Login(uint uid, uint gid, params uint[] groups) => new(uid, gid, new HashSet<uint>([gid, .. groups]));
 
     [Fact]
-    public void Quote_wraps_in_single_quotes_and_escapes_a_quote()
-    {
-        Assert.Equal("'a b'", RemoteRun.Quote("a b"));
-        Assert.Equal("'it'\\''s'", RemoteRun.Quote("it's"));
-        Assert.Equal("'$HOME `x`'", RemoteRun.Quote("$HOME `x`"));
-    }
-
-    [Fact]
     public void Line_cds_runs_and_says_how_it_ended()
     {
         Assert.Equal("cd '/srv/app' && (trap : INT; ./'deploy.sh'; echo \"[finished with exit code $?]\")",
