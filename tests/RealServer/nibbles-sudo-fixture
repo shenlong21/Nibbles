@@ -10,6 +10,7 @@
 #   sshd <user> <port> <key>   starts an sshd on 127.0.0.1:<port> that lets <user> in with the public key <key> (one ssh-ed25519
 #                              line), and prints the server's public host key. <user> is one of the three test users.
 #   stop <port>                stops the sshd started for that port; stop-all stops every one this helper started.
+#   accepted <port>            prints how many key logins the sshd for that port accepted (a count only: its log is root's).
 #   show <name>                prints a test file, for the tests to compare: app, secret, real or sudoers.
 #
 # What reset lays out:
@@ -143,6 +144,12 @@ case "$1" in
         ;;
     stop-all)
         stop_all
+        ;;
+    accepted)
+        [ $# -eq 2 ] || die "accepted <port>"
+        is_port "$2" || die "not a port in 20000 to 65000: $2"
+        [ -f "$run/$2/log" ] || die "no sshd log for port $2"
+        grep -c 'Accepted publickey' "$run/$2/log" || true
         ;;
     stop)
         [ $# -eq 2 ] || die "stop <port>"

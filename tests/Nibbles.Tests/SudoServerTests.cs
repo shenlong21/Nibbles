@@ -103,9 +103,9 @@ public sealed class SudoServers : IDisposable
 
     public Connection For(string user) => servers[user].Connection;
 
-    /// <summary>How many logins by key the server of a user has accepted.</summary>
+    /// <summary>How many logins by key the server of a user has accepted. Its log is root's, so the helper counts them.</summary>
     public int Accepted(string user) =>
-        File.ReadLines($"/run/nibbles-sudo/{servers[user].Port}/log").Count(line => line.Contains("Accepted publickey", StringComparison.Ordinal));
+        int.Parse(SudoSetup.Verb("accepted", servers[user].Port.ToString(System.Globalization.CultureInfo.InvariantCulture)).Trim(), System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>The password of <c>nibbles-pw</c>, which the setup made and kept for this user.</summary>
     public static string Password() =>
