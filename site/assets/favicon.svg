@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Nibbles">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F7F8FA"/>
+      <stop offset="100%" stop-color="#E0E3E9"/>
+    </linearGradient>
+    <clipPath id="squircle">
+      <rect width="1024" height="1024" rx="224" ry="224"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <rect x="5" y="5" width="1014" height="1014" rx="220" ry="220" fill="none" stroke="rgba(17,19,24,0.11)" stroke-width="10"/>
+    <polygon fill="#111318" points="240,818 240,290 324,206 400,206 642,578 642,526 784,384 784,734 700,818 626,818 382,444 382,676"/>
+    <polygon fill="#646A76" points="642,206 784,206 784,326 642,468"/>
+  </g>
+</svg>

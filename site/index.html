@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nibbles — Native IDE for Scripts, Terminal &amp; SSH Servers</title>
+  <meta name="description" content="A fast, native, local-first developer workspace for system administrators. SSH profiles, SFTP file explorer, drag-and-drop atomic saves, terminal, Git, and PowerShell/Bash language servers on Windows and Linux." />
+  <link rel="canonical" href="https://shenlong21.github.io/Nibbles/" />
+  <meta property="og:title" content="Nibbles — Native IDE for Scripts, Terminal &amp; SSH Servers" />
+  <meta property="og:description" content="1.4 s start, 158 MB RAM, 1 process. SSH, SFTP, drag-and-drop, terminal, Git, and PowerShell/Bash LSP in one native window." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://shenlong21.github.io/Nibbles/" />
+  <meta property="og:image" content="https://shenlong21.github.io/Nibbles/assets/images/social.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://shenlong21.github.io/Nibbles/assets/images/social.png" />
+  <meta name="theme-color" content="#0F131C" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Nibbles home">
+        <img class="brand-icon" src="assets/favicon.svg" width="28" height="28" alt="" />
+        <span class="brand-name">Nibbles</span>
+        <span class="brand-version mono">v0.1.5</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#tour">Workflow</a>
+        <a href="#capabilities">Capabilities</a>
+        <a href="#security">Security</a>
+        <a href="#screenshots">Captures</a>
+        <a href="#install">Install</a>
+        <a href="#roadmap">Roadmap</a>
+      </nav>
+
+      <div class="header-actions">
+        <button id="mode-toggle" class="btn btn-sm btn-ghost theme-toggle" type="button" aria-label="Switch to light theme" title="Switch to light theme">
+          <span id="mode-glyph" aria-hidden="true">☾</span>
+          <span id="mode-label">Dark</span>
+        </button>
+        <a class="btn btn-sm btn-ghost desktop-only" href="https://github.com/shenlong21/Nibbles" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-sm btn-primary" href="#install">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- 1. HERO -->
+    <section id="top" class="hero">
+      <div class="container">
+        <div class="hero-copy">
+          <div class="eyebrow mono">
+            <span class="dot"></span>
+            Native .NET 10 + Avalonia &nbsp;·&nbsp; Windows &amp; Linux &nbsp;·&nbsp; MIT
+          </div>
+          <h1>Scripts, terminal, Git, and SSH servers.<br /><span class="accent-text">One native window.</span></h1>
+          <p class="hero-sub">
+            Built for system administrators and remote-first engineers who are tired of juggling
+            Termius, WinSCP, and Electron editors. Connect over SSH, browse remote trees like
+            <code>ls -la</code>, drag and drop files atomically, and edit PowerShell or Bash with
+            real language servers.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#install">Download v0.1.5</a>
+            <a class="btn btn-secondary" href="https://github.com/shenlong21/Nibbles" target="_blank" rel="noopener">View on GitHub</a>
+            <a class="btn btn-link" href="#tour">Workflow Tour →</a>
+          </div>
+          <dl class="hero-metrics" aria-label="Measured performance versus VS Code">
+            <div>
+              <dt class="mono">Start time</dt>
+              <dd><strong>1.4 s</strong> <span class="muted">vs 2.6 s</span></dd>
+            </div>
+            <div>
+              <dt class="mono">Memory (10 s)</dt>
+              <dd><strong>158 MB</strong> <span class="muted">1 process vs 11</span></dd>
+            </div>
+            <div>
+              <dt class="mono">Win installer</dt>
+              <dd><strong>93 MiB</strong> <span class="muted">vs 248 MiB</span></dd>
+            </div>
+          </dl>
+          <p class="metrics-note">
+            Measured on Windows 11 (i5-1335U, 32 GB) with <code>scripts/measure.ps1</code> against VS Code 1.150, fresh profile, no extensions.
+          </p>
+        </div>
+
+        <!-- Interactive Tabbed Workspace Preview -->
+        <div id="tour" class="workspace-shell" aria-label="Interactive Nibbles workspace preview">
+          <div class="window-chrome">
+            <div class="window-title">
+              <img src="assets/favicon.svg" width="16" height="16" alt="" />
+              <span class="mono">ops-scripts</span>
+              <span class="chrome-sep">/</span>
+              <span class="chrome-branch mono">main</span>
+            </div>
+            <div class="window-status mono" id="preview-status">
+              <span class="status-dot"></span> Connected · admin@web01.example.test
+            </div>
+          </div>
+
+          <div class="workspace-tabs" role="tablist" aria-label="Workspace tour steps">
+            <button role="tab" id="tab-ssh" aria-selected="true" aria-controls="panel-ssh" tabindex="0">
+              <span class="tab-num mono">01</span> SSH Connect
+            </button>
+            <button role="tab" id="tab-sftp" aria-selected="false" aria-controls="panel-sftp" tabindex="-1">
+              <span class="tab-num mono">02</span> SFTP Tree
+            </button>
+            <button role="tab" id="tab-dnd" aria-selected="false" aria-controls="panel-dnd" tabindex="-1">
+              <span class="tab-num mono">03</span> Drag &amp; Drop
+            </button>
+            <button role="tab" id="tab-term" aria-selected="false" aria-controls="panel-term" tabindex="-1">
+              <span class="tab-num mono">04</span> Terminal + Editor
+            </button>
+          </div>
+
+          <div class="workspace-body">
+            <!-- Panel 1: SSH Connect -->
+            <div role="tabpanel" id="panel-ssh" aria-labelledby="tab-ssh" class="ws-panel active">
+              <div class="ws-split">
+                <div class="ws-sidebar">
+                  <div class="pane-head mono">
+                    <span>Connections</span>
+                    <span class="pill">4 saved</span>
+                  </div>
+                  <div class="conn-list" role="list">
+                    <button class="conn-item selected" type="button" data-host="admin@web01.example.test" data-os="Ubuntu 24.04 LTS" data-fp="SHA256:k9X2pLm8Q4vR...nT7w" data-path="/etc/nginx">
+                      <span class="conn-name">web01</span>
+                      <span class="conn-addr mono">admin@web01.example.test:22</span>
+                      <span class="conn-tag mono">DPAPI / Keyring</span>
+                    </button>
+                    <button class="conn-item" type="button" data-host="ops@db01.example.test" data-os="Debian 12" data-fp="SHA256:r3M8bTz1A6cV...pK2q" data-path="/etc/postgresql">
+                      <span class="conn-name">db01</span>
+                      <span class="conn-addr mono">ops@db01.example.test:22</span>
+                      <span class="conn-tag mono">Key file</span>
+                    </button>
+                    <button class="conn-item" type="button" data-host="deploy@edge02.example.test" data-os="Alpine 3.20" data-fp="SHA256:v7H4wNx9D2jS...yB5m" data-path="/srv/app">
+                      <span class="conn-name">edge02</span>
+                      <span class="conn-addr mono">deploy@edge02.example.test:2222</span>
+                      <span class="conn-tag mono">known_hosts</span>
+                    </button>
+                    <button class="conn-item" type="button" data-host="admin@files01.example.test" data-os="Rocky Linux 9" data-fp="SHA256:t5J9qKc3F8uL...zW4n" data-path="/var/backups">
+                      <span class="conn-name">files01</span>
+                      <span class="conn-addr mono">admin@files01.example.test:22</span>
+                      <span class="conn-tag mono">Key file</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="ws-main">
+                  <div class="pane-head mono">
+                    <span id="ssh-target">admin@web01.example.test</span>
+                    <button class="btn btn-xs btn-primary" type="button" id="ssh-connect-btn">Explore Files</button>
+                  </div>
+                  <div class="code-box mono" id="ssh-log">
+                    <div><span class="c-muted">$</span> host check against ~/.ssh/known_hosts</div>
+                    <div><span class="c-green">✓</span> Matched ed25519 fingerprint <span class="c-cyan" id="ssh-fp">SHA256:k9X2pLm8Q4vR...nT7w</span></div>
+                    <div><span class="c-green">✓</span> Authenticated (single shared SSH session)</div>
+                    <div><span class="c-muted">→</span> Remote OS: <span id="ssh-os">Ubuntu 24.04 LTS</span></div>
+                    <div><span class="c-muted">→</span> Default tree: <span class="c-yellow" id="ssh-path">/etc/nginx</span></div>
+                    <div><span class="c-muted">→</span> Local disk cache: <span class="c-green">disabled</span> (nothing written locally)</div>
+                  </div>
+                  <div class="ws-hint">Click any saved profile above. One SSH login serves the file explorer and every open remote file.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 2: SFTP Tree -->
+            <div role="tabpanel" id="panel-sftp" aria-labelledby="tab-sftp" class="ws-panel" hidden>
+              <div class="pane-head mono">
+                <span>web01 &nbsp;/&nbsp; etc &nbsp;/&nbsp; nginx</span>
+                <span class="pill">ls -la view</span>
+              </div>
+              <div class="sftp-table mono" role="table" aria-label="Simulated remote directory listing">
+                <div class="sftp-row sftp-head" role="row">
+                  <span>Mode</span><span>Owner</span><span>Size</span><span>Modified</span><span>Name</span>
+                </div>
+                <button type="button" class="sftp-row" data-file="sites-available/" data-note="Directory · double-click or press Enter to descend; Backspace or Alt+Up goes up.">
+                  <span class="c-muted">drwxr-xr-x</span><span>root root</span><span>4096</span><span>Dec 16 23:48</span><span class="c-blue">sites-available/</span>
+                </button>
+                <button type="button" class="sftp-row active" data-file="nginx.conf" data-note="629 B · UTF-8 LF · Opens in editor; Ctrl+S writes a checked temp copy and swaps atomically.">
+                  <span class="c-muted">-rw-r--r--</span><span>root root</span><span>629</span><span>Dec 14 21:48</span><span class="c-text">nginx.conf</span>
+                </button>
+                <button type="button" class="sftp-row" data-file="ssl.conf" data-note="61 B · Read-only / root-only file check runs before save; preserves existing mode &amp; symlink target.">
+                  <span class="c-muted">-rw-r-----</span><span>root root</span><span>61</span><span>Nov 16 00:48</span><span class="c-text">ssl.conf</span>
+                </button>
+                <button type="button" class="sftp-row" data-file="reload-check.sh" data-note="Executable script · Right-click → Run (or F5 when open) executes in the server terminal with exit code.">
+                  <span class="c-green">-rwxr-xr-x</span><span>admin ops</span><span>1420</span><span>Dec 18 14:12</span><span class="c-green">reload-check.sh</span>
+                </button>
+                <button type="button" class="sftp-row" data-file="nginx.conf.bak" data-note="Backup copy · Full Rename (F2), Cut/Paste move, Delete (with confirmation), Copy as user@host:/path.">
+                  <span class="c-muted">-rw-r--r--</span><span>root root</span><span>629</span><span>Dec 05 00:48</span><span class="c-muted">nginx.conf.bak</span>
+                </button>
+              </div>
+              <div class="ws-inspector mono" id="sftp-note">
+                <span class="c-cyan">nginx.conf</span> — 629 B · UTF-8 LF · Opens in editor; Ctrl+S writes a checked temp copy and swaps atomically.
+              </div>
+            </div>
+
+            <!-- Panel 3: Drag & Drop Transfer -->
+            <div role="tabpanel" id="panel-dnd" aria-labelledby="tab-dnd" class="ws-panel" hidden>
+              <div class="ws-split">
+                <div class="ws-sidebar">
+                  <div class="pane-head mono">
+                    <span>Local Explorer</span>
+                    <span class="pill">ops-scripts</span>
+                  </div>
+                  <div class="dnd-files mono">
+                    <div class="dnd-file"><span>backup.sh</span><span class="c-muted">2.4 KB</span></div>
+                    <div class="dnd-file"><span>config.yaml</span><span class="c-muted">1.8 KB</span></div>
+                    <div class="dnd-file selected"><span>servers.json</span><span class="c-muted">4.1 KB</span></div>
+                    <div class="dnd-file"><span>runbook.md</span><span class="c-muted">3.2 KB</span></div>
+                  </div>
+                </div>
+                <div class="ws-main">
+                  <div class="pane-head mono">
+                    <span>Drop Target: web01:/srv/ops</span>
+                    <button class="btn btn-xs btn-primary" type="button" id="simulate-transfer">Simulate Transfer</button>
+                  </div>
+                  <div class="transfer-card mono">
+                    <div class="transfer-top">
+                      <span><strong>servers.json</strong> → <code>admin@web01:/srv/ops/servers.json</code></span>
+                      <span id="transfer-state" class="c-green">Ready</span>
+                    </div>
+                    <div class="progress-track" aria-hidden="true">
+                      <div class="progress-fill" id="transfer-bar"></div>
+                    </div>
+                    <div class="transfer-meta">
+                      <span>Write temp copy → atomic swap → read-back verify</span>
+                      <span id="transfer-pct">100%</span>
+                    </div>
+                    <div class="transfer-checks">
+                      <span><span class="c-green">✓</span> Clash prompt: Replace / Skip / Cancel</span>
+                      <span><span class="c-green">✓</span> Stop mid-transfer from status bar</span>
+                      <span><span class="c-green">✓</span> No half-written remote files on close</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 4: Terminal + Editor -->
+            <div role="tabpanel" id="panel-term" aria-labelledby="tab-term" class="ws-panel" hidden>
+              <div class="pane-head mono">
+                <span>Get-DiskReport.ps1</span>
+                <button class="btn btn-xs btn-primary" type="button" id="run-f5">▶ Run (F5)</button>
+              </div>
+              <div class="editor-mock mono">
+                <div><span class="ln">18</span><span class="c-blue">function</span> <span class="c-yellow">Get-FreePercent</span> {</div>
+                <div><span class="ln">19</span>  <span class="c-blue">param</span>([<span class="c-cyan">double</span>] $FreeGB, [<span class="c-cyan">double</span>] $SizeGB)</div>
+                <div><span class="ln">20</span>  <span class="c-blue">if</span> ($SizeGB -le <span class="c-purple">0</span>) { <span class="c-blue">return</span> <span class="c-purple">0</span> }</div>
+                <div><span class="ln">21</span>  [<span class="c-cyan">math</span>]::Round(<span class="c-purple">100</span> * $FreeGB / $SizeGB, <span class="c-purple">2</span>)</div>
+                <div><span class="ln">22</span>}</div>
+              </div>
+              <div class="terminal-mock mono" id="terminal-out">
+                <div class="c-muted">Terminal · PowerShell (on Linux, your login shell) · F5 runs script or selection</div>
+                <div>[00:48:33] Checking files01.example.test (file share)</div>
+                <div>web01.example.test &nbsp; /var/log &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 20 &nbsp; 2.10 &nbsp; 10.50 &nbsp; <span class="c-yellow">LOW</span></div>
+                <div>db01.example.test &nbsp;&nbsp; /var/lib/pgsql &nbsp;&nbsp; 500 61.50 &nbsp; 12.30 &nbsp; <span class="c-yellow">LOW</span></div>
+                <div class="c-green">[00:48:33] Done: 8 disks on 4 servers, 2 low.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. WORKFLOW COMPARISON -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow mono">Workflow Comparison</p>
+          <h2>Stop bouncing between four tools to edit one config file.</h2>
+          <p>Typical server maintenance splits SSH, file browsing, editing, and Git across unrelated apps. Nibbles keeps the whole loop on one connection.</p>
+        </div>
+
+        <div class="compare-grid">
+          <article class="compare-card compare-old">
+            <h3 class="mono">Classic multi-tool stack</h3>
+            <ul>
+              <li><span class="mark bad">×</span><span>Open Termius / PuTTY for SSH shell</span></li>
+              <li><span class="mark bad">×</span><span>Open WinSCP / FileZilla separately — second login</span></li>
+              <li><span class="mark bad">×</span><span>Download file to temp folder, edit in Notepad++ or VS Code</span></li>
+              <li><span class="mark bad">×</span><span>Manually re-upload and hope the connection doesn't drop mid-write</span></li>
+              <li><span class="mark bad">×</span><span>Switch back to terminal, <code>cd</code> again, run script, repeat</span></li>
+              <li><span class="mark bad">×</span><span>~1.5 GB RAM across 11+ Electron processes just to open a script</span></li>
+            </ul>
+          </article>
+
+          <article class="compare-card compare-new">
+            <h3 class="mono">Nibbles unified workflow</h3>
+            <ul>
+              <li><span class="mark good">✓</span><span>Click a saved connection — one login shared by explorer and open files</span></li>
+              <li><span class="mark good">✓</span><span>Browse remote directories as <code>ls -la</code> right in an editor tab</span></li>
+              <li><span class="mark good">✓</span><span>Drag and drop files/folders with Replace, Skip, or Cancel clash checks</span></li>
+              <li><span class="mark good">✓</span><span><code>Ctrl+S</code> writes a checked temp file, swaps atomically, and reads back</span></li>
+              <li><span class="mark good">✓</span><span>Press <code>F5</code> on a remote script to save and run in its server terminal</span></li>
+              <li><span class="mark good">✓</span><span>158 MB RAM in 1 native process; opens in 1.4 seconds</span></li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. CORE CAPABILITIES GRID -->
+    <section id="capabilities" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow mono">Core Capabilities</p>
+          <h2>Purpose-built for ops scripts and remote hosts.</h2>
+          <p>No heavyweight workspace setup or extension hunt. Everything below ships out of the box.</p>
+        </div>
+
+        <div class="cap-grid">
+          <article class="card">
+            <div class="card-kicker mono">01 · SSH</div>
+            <h3>One-click SSH profiles</h3>
+            <p>Saved per folder with OS-native credential storage. One login per server shared between the file explorer and open remote editors. No silent retries or surprise reconnects.</p>
+          </article>
+          <article class="card">
+            <div class="card-kicker mono">02 · SFTP</div>
+            <h3>Server Explorer (<code>ls -la</code>)</h3>
+            <p>Full permissions, owner, group, size, timestamps, hidden files, clickable breadcrumb, <code>Ctrl+L</code> path entry, Create/Rename (<code>F2</code>)/Delete, Cut &amp; Paste moves, and Copy as <code>user@host:/path</code>.</p>
+          </article>
+          <article class="card">
+            <div class="card-kicker mono">03 · Transfers</div>
+            <h3>Drag-and-drop uploads &amp; downloads</h3>
+            <p>Drag files or whole folders between your OS file manager, Nibbles' Explorer, and the remote page. Verified write-beside-and-swap, live status bar progress, and one-click stop.</p>
+          </article>
+          <article class="card">
+            <div class="card-kicker mono">04 · Remote Run</div>
+            <h3>Terminal + editor in lockstep</h3>
+            <p>PowerShell and Git Bash tabs on Windows; your login shell on Linux. Press <code>F5</code> to run a local or remote script with saved arguments, interactive prompts, <code>Ctrl+C</code>, and exit codes.</p>
+          </article>
+          <article class="card">
+            <div class="card-kicker mono">05 · Diagnostics</div>
+            <h3>Language servers (opt-in)</h3>
+            <p>PowerShell, Bash, YAML, and JSON get diagnostics, hover, completion, signature help, Go to Definition (<code>F12</code>), Rename (<code>F2</code>), and Format. Bash pairs with ShellCheck when on PATH.</p>
+          </article>
+          <article class="card">
+            <div class="card-kicker mono">06 · Ergonomics</div>
+            <h3>Built-in Git, runbooks &amp; speed</h3>
+            <p>Tick files to commit/amend/push/pull, inline &amp; side-by-side diffs, file history, stashes, Bookmarks (<code>1–9</code>), Recent Files (<code>Ctrl+E</code>), Paste History, Markdown preview, and 15 built-in themes.</p>
+          </article>
+        </div>
+
+        <div class="vs-table-wrap">
+          <table class="vs-table" aria-label="Out-of-the-box comparison">
+            <thead>
+              <tr>
+                <th>Out of the box</th>
+                <th>Nibbles</th>
+                <th>VS Code</th>
+                <th>Notepad++</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Runtime</td>
+                <td>Native (.NET 10, Avalonia)</td>
+                <td>Electron (Chromium)</td>
+                <td>Native (Win32)</td>
+              </tr>
+              <tr>
+                <td>Windows / Linux / macOS</td>
+                <td>Yes / Yes / Not yet</td>
+                <td>Yes / Yes / Yes</td>
+                <td>Yes / No / No</td>
+              </tr>
+              <tr>
+                <td>PowerShell &amp; Bash LSP</td>
+                <td>Built in (installed on asking)</td>
+                <td>Extension</td>
+                <td>Plugin (NppLspClient)</td>
+              </tr>
+              <tr>
+                <td>Integrated terminal</td>
+                <td>Built in</td>
+                <td>Built in</td>
+                <td>Plugin (NppExec)</td>
+              </tr>
+              <tr>
+                <td>Git UI, diffs &amp; history</td>
+                <td>Built in</td>
+                <td>Built in</td>
+                <td>Plugin</td>
+              </tr>
+              <tr>
+                <td>SFTP Server Explorer</td>
+                <td>Built in</td>
+                <td>Extension (Remote - SSH)</td>
+                <td>Plugin (NppFTP)</td>
+              </tr>
+              <tr>
+                <td>Markdown preview</td>
+                <td>Built in</td>
+                <td>Built in</td>
+                <td>Plugin</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. SECURITY & ARCHITECTURE -->
+    <section id="security" class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow mono">Security &amp; Architecture</p>
+          <h2>Local-first, transparent, and explicit about trust.</h2>
+          <p>Verified directly against the repository source. Unconfirmed or upcoming items are marked honestly.</p>
+        </div>
+
+        <div class="sec-grid">
+          <article class="card">
+            <h3 class="mono">Credential handling</h3>
+            <ul class="sec-list">
+              <li><strong>Windows:</strong> Secrets encrypted via <code>DPAPI</code> (<code>ProtectedData</code>, <code>CurrentUser</code> scope).</li>
+              <li><strong>Linux:</strong> System keyring (GNOME Keyring, KWallet, KeePassXC) over D-Bus Secret Service API.</li>
+              <li><strong>No keyring fallback:</strong> Explicitly asks before saving unencrypted in owner-only <code>secrets.json</code>. Never written into project folders.</li>
+              <li><strong>macOS Keychain:</strong> <span class="badge-todo mono">TODO / Planned</span></li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3 class="mono">SSH verification &amp; sessions</h3>
+            <ul class="sec-list">
+              <li><strong>Host keys:</strong> Verified against <code>~/.ssh/known_hosts</code>, <code>known_hosts2</code>, and system files.</li>
+              <li><strong>Unknown hosts:</strong> Interactive SHA-256 fingerprint prompt before trusting — never auto-accepted.</li>
+              <li><strong>Connection model:</strong> One SSH login shared by Server Explorer and open files; explicit status indicator.</li>
+              <li><strong>Jump hosts, ssh-agent, <code>~/.ssh/config</code>:</strong> <span class="badge-todo mono">Planned</span></li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3 class="mono">Remote write integrity</h3>
+            <ul class="sec-list">
+              <li><strong>Atomic swaps:</strong> Writes a checked temp copy beside the target and swaps it in whole; reads back to verify.</li>
+              <li><strong>Symlinks &amp; permissions:</strong> Follows symlinks, preserves mode bits (incl. <code>setuid</code>) off Windows, writes hard-linked files in place with backup.</li>
+              <li><strong>Conflict checks:</strong> Detects remote modifications before overwriting and refuses read-only targets immediately.</li>
+              <li><strong>Elevated <code>sudo</code> saves:</strong> <span class="badge-todo mono">In progress</span></li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3 class="mono">Local-first &amp; supply chain</h3>
+            <ul class="sec-list">
+              <li><strong>Zero remote disk cache:</strong> Remote files are never written to local disk or restored on restart. 10 MB safety cap.</li>
+              <li><strong>Opt-in LSPs:</strong> Nothing downloads until you approve after seeing the source (Bash/YAML/JSON use npm + Node.js).</li>
+              <li><strong>Updates:</strong> Checks GitHub Releases (sends name + version only, SHA-256 verified). Toggleable in Settings.</li>
+              <li><strong>Windows code signing:</strong> <span class="badge-todo mono">TODO (SmartScreen warns)</span></li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. REAL SCREENSHOTS -->
+    <section id="screenshots" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow mono">Actual App Captures</p>
+          <h2>No mockups. Real running captures.</h2>
+          <p>Click any screenshot to inspect full size (1917×1077 desktop captures from the <code>ops-fleet</code> demo workspace).</p>
+        </div>
+
+        <figure class="shot-card shot-featured">
+          <button type="button" class="shot-btn" data-src="assets/images/hero.png" data-alt="Nibbles running Check-FleetHealth.ps1 with colored OK/WARN/CRIT terminal output">
+            <img src="assets/images/hero.png" width="1917" height="1077" loading="lazy" alt="Nibbles running Check-FleetHealth.ps1 with colored terminal output" />
+          </button>
+          <figcaption><strong>Check-FleetHealth.ps1</strong> — Explorer, PowerShell highlighting, and colored <code>OK / WARN / CRIT</code> terminal table (<code>F5</code>).</figcaption>
+        </figure>
+
+        <div class="shot-grid">
+          <figure class="shot-card">
+            <button type="button" class="shot-btn" data-src="assets/images/server-explorer.png" data-alt="Server Explorer browsing /etc/nginx over live SSH">
+              <img src="assets/images/server-explorer.png" width="1917" height="1077" loading="lazy" alt="Server Explorer listing /etc/nginx as ls -la" />
+            </button>
+            <figcaption>Server Explorer listing <code>/etc/nginx</code> over live SSH with upload, terminal &amp; file-op toolbar.</figcaption>
+          </figure>
+          <figure class="shot-card">
+            <button type="button" class="shot-btn" data-src="assets/images/problem-card.png" data-alt="PSScriptAnalyzer warning card and red parse-error squiggle in PowerShell">
+              <img src="assets/images/problem-card.png" width="1917" height="1077" loading="lazy" alt="PSScriptAnalyzer warning card in PowerShell editor" />
+            </button>
+            <figcaption>Inline diagnostics &amp; <code>PSScriptAnalyzer</code> card (<code>Ctrl+Q</code> at caret).</figcaption>
+          </figure>
+          <figure class="shot-card">
+            <button type="button" class="shot-btn" data-src="assets/images/git.png" data-alt="Source Control showing nginx.conf inline diff (worker_connections 2048 to 4096)">
+              <img src="assets/images/git.png" width="1917" height="1077" loading="lazy" alt="Source Control inline diff of nginx.conf" />
+            </button>
+            <figcaption>Source Control inline diff on <code>nginx.conf</code> with ticked commits &amp; Discard/Side-by-side.</figcaption>
+          </figure>
+          <figure class="shot-card">
+            <button type="button" class="shot-btn" data-src="assets/images/markdown-preview.png" data-alt="Full-width Markdown incident runbook preview">
+              <img src="assets/images/markdown-preview.png" width="1917" height="1077" loading="lazy" alt="Markdown runbook preview" />
+            </button>
+            <figcaption>Full-width Markdown runbook preview (<code>Ctrl+Shift+V</code>) with tables &amp; checklists.</figcaption>
+          </figure>
+          <figure class="shot-card">
+            <button type="button" class="shot-btn" data-src="assets/images/config-folding.png" data-alt="YAML inventory with folded cluster blocks">
+              <img src="assets/images/config-folding.png" width="1917" height="1077" loading="lazy" alt="YAML inventory with folded cluster blocks" />
+            </button>
+            <figcaption>Code folding &amp; YAML highlighting across <code>configs/inventory.yaml</code>.</figcaption>
+          </figure>
+          <figure class="shot-card">
+            <button type="button" class="shot-btn" data-src="assets/images/themes.png" data-alt="Four built-in Nibbles themes side by side">
+              <img src="assets/images/themes.png" width="1280" height="800" loading="lazy" alt="Four built-in themes" />
+            </button>
+            <figcaption>Built-in themes — toggle Dark / Light (Passenger) in the header.</figcaption>
+          </figure>
+        </div>
+
+        <div class="video-slot">
+          <div>
+            <span class="badge-todo mono">TODO · Video slot</span>
+            <h3>45-second 1080p walkthrough video (MP4 / WebM)</h3>
+            <p>Reserved for a sharp 1080p 60fps screen recording replacing the legacy README GIF: SSH connect → browse <code>/etc/nginx</code> → edit config → atomic save → run remote script. Currently showing the live animated capture beside it:</p>
+          </div>
+          <img class="gif-preview" src="assets/images/nibbles.gif" width="480" height="300" loading="lazy" alt="Opening a script, fixing a problem, and running it in Nibbles" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. INSTALL & RELEASE -->
+    <section id="install" class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow mono">Install &amp; Releases</p>
+          <h2>Self-contained binaries. .NET 10 included.</h2>
+          <p>Download directly from GitHub Releases. No runtime install required.</p>
+        </div>
+
+        <div class="install-box">
+          <div class="os-tabs" role="tablist" aria-label="Operating system">
+            <button role="tab" id="os-win" aria-selected="true" aria-controls="os-panel-win" tabindex="0">Windows (x64)</button>
+            <button role="tab" id="os-linux" aria-selected="false" aria-controls="os-panel-linux" tabindex="-1">Linux (x64)</button>
+            <button role="tab" id="os-mac" aria-selected="false" aria-controls="os-panel-mac" tabindex="-1">macOS <span class="tab-tag mono">Not yet</span></button>
+          </div>
+
+          <div role="tabpanel" id="os-panel-win" aria-labelledby="os-win" class="os-panel active">
+            <p>Per-user installer (no admin required) with Start Menu entry and SHA-256 verified auto-updates, or grab the portable zip.</p>
+            <div class="cmd-row">
+              <code class="mono" id="cmd-win">Invoke-WebRequest https://github.com/shenlong21/Nibbles/releases/latest/download/Nibbles-win-x64-Setup.exe -OutFile Nibbles-Setup.exe</code>
+              <button class="btn btn-xs btn-secondary copy-btn" type="button" data-copy="cmd-win">Copy</button>
+            </div>
+            <div class="install-links">
+              <a class="btn btn-primary" href="https://github.com/shenlong21/Nibbles/releases/latest" target="_blank" rel="noopener">Download Setup.exe</a>
+              <a class="btn btn-secondary" href="https://github.com/shenlong21/Nibbles/releases/latest" target="_blank" rel="noopener">Portable .zip</a>
+              <span class="muted mono">TODO: Winget / Scoop manifests</span>
+            </div>
+            <p class="install-note">Note: Windows binaries are not yet code-signed, so SmartScreen may prompt ("More info" → "Run anyway"). Verify against <code>SHA256SUMS.txt</code> on the release page.</p>
+          </div>
+
+          <div role="tabpanel" id="os-panel-linux" aria-labelledby="os-linux" class="os-panel" hidden>
+            <p>Unpack and run <code>./nibbles</code> on any X11 or XWayland desktop (requires standard fontconfig, libICE, libSM).</p>
+            <div class="cmd-row">
+              <code class="mono" id="cmd-linux">curl -fsSLO https://github.com/shenlong21/Nibbles/releases/latest/download/Nibbles-linux-x64.tar.gz &amp;&amp; tar -xzf Nibbles-linux-x64.tar.gz &amp;&amp; ./nibbles</code>
+              <button class="btn btn-xs btn-secondary copy-btn" type="button" data-copy="cmd-linux">Copy</button>
+            </div>
+            <div class="install-links">
+              <a class="btn btn-primary" href="https://github.com/shenlong21/Nibbles/releases/latest" target="_blank" rel="noopener">Download .tar.gz</a>
+              <span class="muted mono">TODO: AppImage / .deb / AUR</span>
+            </div>
+            <p class="install-note">Linux copies notify you when a new release is out rather than overwriting themselves. Verify checksums with <code>SHA256SUMS.txt</code>.</p>
+          </div>
+
+          <div role="tabpanel" id="os-panel-mac" aria-labelledby="os-mac" class="os-panel" hidden>
+            <p><strong>Not yet available.</strong> Nibbles builds on Avalonia and .NET 10, so macOS support is realistic — it simply hasn't been packaged, signed, or tested on macOS yet.</p>
+            <div class="install-links">
+              <a class="btn btn-secondary" href="https://github.com/shenlong21/Nibbles/issues/new/choose" target="_blank" rel="noopener">Follow or request macOS</a>
+              <span class="muted mono">TODO: macOS Keychain &amp; DMG notarization</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. ROADMAP & COMMUNITY -->
+    <section id="roadmap" class="section section-alt">
+      <div class="container">
+        <div class="roadmap-grid">
+          <div>
+            <p class="eyebrow mono">Latest · v0.1.5</p>
+            <h2>What shipped most recently</h2>
+            <ul class="changelog-list">
+              <li><strong>Server Explorer file ops:</strong> New File/Folder, Rename (<code>F2</code>), Delete with folder count, Cut/Paste &amp; drag-to-move, Copy as <code>user@host:/path</code>.</li>
+              <li><strong>Drag &amp; drop transfers:</strong> Upload/download files &amp; folders with atomic swaps, read-back verification, clash prompts, and live stop button.</li>
+              <li><strong>Remote script runner:</strong> Shared server terminal, <code>F5</code> save-and-run, chmod executable toggles, saved args, and exit codes.</li>
+              <li><strong>Safety fixes:</strong> Symlink following, preserved permissions, BOM error handling, owner-only Local History copies.</li>
+            </ul>
+            <a class="btn btn-link" href="https://github.com/shenlong21/Nibbles/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Full CHANGELOG.md →</a>
+          </div>
+          <div>
+            <p class="eyebrow mono">Next up</p>
+            <h2>Roadmap</h2>
+            <ul class="changelog-list roadmap-items">
+              <li><span class="badge-todo mono">In progress</span><span>Saving root-owned files through <code>sudo</code> (most of <code>/etc</code>)</span></li>
+              <li><span class="badge-todo mono">Planned</span><span>Shared SSH session between Connections terminal and Server Explorer</span></li>
+              <li><span class="badge-todo mono">Planned</span><span>Jump hosts, <code>ssh-agent</code> / Pageant, and <code>~/.ssh/config</code></span></li>
+              <li><span class="badge-todo mono">Planned</span><span>Ctrl+click paths in SSH terminal to open in Server Explorer</span></li>
+              <li><span class="badge-todo mono">Planned</span><span>Windows code signing (removes SmartScreen) &amp; macOS build</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <div class="brand">
+          <img class="brand-icon" src="assets/favicon.svg" width="24" height="24" alt="" />
+          <span class="brand-name">Nibbles</span>
+        </div>
+        <p class="muted">MIT-licensed native editor for scripts, terminals, and SSH servers.</p>
+        <div class="token-strip mono" id="token-strip" aria-label="Active IDE theme color tokens"></div>
+      </div>
+      <div class="footer-links">
+        <div>
+          <h4 class="mono">Project</h4>
+          <a href="https://github.com/shenlong21/Nibbles" target="_blank" rel="noopener">GitHub Repo</a>
+          <a href="https://github.com/shenlong21/Nibbles/releases/latest" target="_blank" rel="noopener">Releases</a>
+          <a href="https://github.com/shenlong21/Nibbles/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+        </div>
+        <div>
+          <h4 class="mono">Community</h4>
+          <a href="https://github.com/shenlong21/Nibbles/issues/new/choose" target="_blank" rel="noopener">Report a Fault</a>
+          <a href="https://github.com/shenlong21/Nibbles/issues/new/choose" target="_blank" rel="noopener">Request a Feature</a>
+          <a href="https://github.com/shenlong21/Nibbles/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox dialog -->
+  <dialog id="lightbox" class="lightbox" aria-label="Full-size screenshot">
+    <button type="button" class="lightbox-close icon-btn" id="lightbox-close" aria-label="Close screenshot">✕</button>
+    <img id="lightbox-img" src="" alt="" />
+    <p id="lightbox-caption" class="mono"></p>
+  </dialog>
+
+  <script src="themes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
