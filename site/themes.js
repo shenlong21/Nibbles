@@ -1,0 +1,56 @@
+/* Generated directly from Nibbles/src/Nibbles.App/Themes/palettes/passenger.json */
+window.NIBBLES_THEMES = [
+  {
+    "id": "passenger",
+    "name": "Passenger",
+    "description": "The default: cool blue-tinted neutrals, a blue accent, an amber caret. The look of Passenger (MIT).",
+    "dark": {
+      "ground": "#0F131C",
+      "frame": "#080B11",
+      "panel": "#171C28",
+      "tile": "#161C29",
+      "popup": "#1D2434",
+      "border": "#2F384B",
+      "text": "#E4E9F2",
+      "muted": "#9AA5BA",
+      "accent": "#2F6BF2",
+      "glance": "#FFB547",
+      "red": "#FF7A87",
+      "orange": "#F2AA8C",
+      "yellow": "#FFC56E",
+      "green": "#5CC07A",
+      "cyan": "#4FD8C5",
+      "blue": "#7EA7FF",
+      "purple": "#DDA5FF",
+      "pink": "#F5A6D0",
+      "comment": "#8290AA",
+      "chip": "#1B3366",
+      "chipText": "#9CBBFF",
+      "row": "#1B3366"
+    },
+    "light": {
+      "ground": "#FFFFFF",
+      "frame": "#E2E7F0",
+      "panel": "#F2F5FA",
+      "tile": "#F5F8FD",
+      "popup": "#FFFFFF",
+      "border": "#D6DDE9",
+      "text": "#141B2B",
+      "muted": "#556074",
+      "accent": "#2F6BF2",
+      "glance": "#B86A00",
+      "red": "#C42B3A",
+      "orange": "#AE4320",
+      "yellow": "#955500",
+      "green": "#26812A",
+      "cyan": "#08766A",
+      "blue": "#1F55D6",
+      "purple": "#8A3DBD",
+      "pink": "#B83F95",
+      "comment": "#5F6C85",
+      "chip": "#E3ECFF",
+      "chipText": "#2F6BF2",
+      "row": "#DBE6FF"
+    }
+  }
+];

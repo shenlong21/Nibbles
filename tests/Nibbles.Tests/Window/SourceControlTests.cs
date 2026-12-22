@@ -103,6 +103,40 @@ public sealed class SourceControlTests
         await Headless.Until(() => Said(rig, "stash", "list") == string.Empty, "the stash to be gone");
     });
 
+    /// <summary>In a side too narrow for the tabs and the buttons beside them, the tabs give way: none is drawn under a button.</summary>
+    [Theory]
+    [InlineData(280)]
+    [InlineData(217)]
+    [InlineData(200)]
+    [InlineData(160)]
+    public Task The_tabs_give_way_to_the_buttons_in_a_narrow_side(double width) => Headless.Run(async () =>
+    {
+        using Rig rig = await Repository();
+        File.WriteAllText(rig.PathOf("a.txt"), "put away\n");
+        Said(rig, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "stash", "push", "-m", "half done");
+        File.WriteAllText(rig.PathOf("a.txt"), "changed\n");
+        await rig.Press(PhysicalKey.G, CtrlShift);
+        await Headless.Until(() => Tab(rig, "Stashes 1") is { Bounds.Height: > 0 } && Box(rig, "a.txt") is not null, "the stash and the change");
+
+        rig.Window.Tools.SideWidth = width;
+        await Headless.Pass(TimeSpan.FromMilliseconds(150));
+        rig.Shot($"git-tabs-{width}");
+
+        PanelTabs tabs = Panel(rig)!.GetVisualDescendants().OfType<PanelTabs>().Single();
+        Control bar = tabs.GetVisualParent<Control>()!;
+        double buttons = bar.GetVisualDescendants().OfType<Button>()
+            .Where(button => button.IsEffectivelyVisible && !tabs.Tabs.Contains(button)).Min(button => rig.Of(button).Left);
+        Assert.True(rig.Of(tabs).Right <= buttons + 0.5, $"The tabs end at {rig.Of(tabs).Right}, past the first button at {buttons}");
+        if (width > 160)
+        {
+            Assert.All(tabs.Tabs, tab => Assert.True(rig.Of(tab).Right <= buttons + 0.5, $"A tab ends at {rig.Of(tab).Right}, past the first button at {buttons}"));
+        }
+        else
+        {
+            Assert.True(tabs.ClipToBounds, "What has no room at the side's least is cut at the tabs' edge, not drawn under a button");
+        }
+    });
+
     [Fact]
     public Task A_change_bar_offers_to_put_its_lines_back() => Headless.Run(async () =>
     {
