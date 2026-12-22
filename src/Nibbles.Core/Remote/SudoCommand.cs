@@ -67,6 +67,9 @@ public enum SudoAnswer
     /// <summary>The person did not give the password.</summary>
     Cancelled,
 
+    /// <summary>The person said no to having a sudoers file checked and saved.</summary>
+    Declined,
+
     /// <summary>The name is a link, which is never saved with sudo: the file it leads to is opened and saved instead.</summary>
     IsLink,
 }
@@ -159,8 +162,15 @@ public static class SudoCommand
         + Arguments(copy, target, beside, uid.ToString(CultureInfo.InvariantCulture) + ":" + gid.ToString(CultureInfo.InvariantCulture),
             Convert.ToString(mode & RemoteEntry.ModeBits, 8), place);
 
-    /// <summary>The line that gives a file's bytes through sudo, for a file this login cannot read.</summary>
-    public static string Cat(bool password, string path) => Prefix + Flags(password) + "cat -- " + PosixShell.Quote(path);
+    /// <summary>The script that reads a file back as root: only a plain file that is not a link (one planted after the swap, or
+    /// a FIFO or a device, is not opened), else it stops at <see cref="SudoStep.Resolve"/>. One line, nothing a login shell
+    /// reads, as <see cref="Script"/>.</summary>
+    public const string ReadScript =
+        "exec </dev/null; [ -h \"$1\" ] && exit " + ResolveExit + "; [ -f \"$1\" ] || exit " + ResolveExit + "; exec cat -- \"$1\"";
+
+    /// <summary>The line that gives a file's bytes through sudo, for a file this login cannot read (see <see cref="ReadScript"/>).</summary>
+    public static string Cat(bool password, string path) =>
+        Prefix + Flags(password) + "sh -c " + PosixShell.Quote(ReadScript) + " nibbles-sudo " + PosixShell.Quote(path);
 
     /// <summary>Whether a path is <c>/etc/sudoers</c> or inside <c>/etc/sudoers.d</c>, by its name: to tell the person first. The
     /// script decides for itself, from the real path of the name's folder, every time.</summary>

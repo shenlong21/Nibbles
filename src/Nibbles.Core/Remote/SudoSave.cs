@@ -32,12 +32,14 @@ public static class SudoSave
 
     /// <summary>Saves <paramref name="bytes"/> over <paramref name="path"/> with sudo. <paramref name="askPassword"/> is asked
     /// for the password where one is needed and none is held, and again, with true, after one was not accepted; null is the
-    /// person saying no. A password it gives is held in <paramref name="sudo"/>.</summary>
+    /// person saying no. A password it gives is held in <paramref name="sudo"/>. <paramref name="place"/> is the real path of the
+    /// folder the file was opened in: nothing is written where the folder the name is in is not that one now, nor when the
+    /// script runs, whatever a folder above it was turned into since.</summary>
     /// <exception cref="SudoFailure">What sudo answered, where it was not done; <see cref="SudoAnswer.IsLink"/> for a link.</exception>
     /// <exception cref="SaveFailure">The file holds other than was meant, or the login dropped.</exception>
     /// <exception cref="RemoteFailure">The file cannot be looked at, or the private copy cannot be made.</exception>
     public static async Task<SaveOutcome> SaveAsync(
-        IRemoteLink link, IRemoteCommands commands, SudoState sudo, string path, ReadOnlyMemory<byte> bytes,
+        IRemoteLink link, IRemoteCommands commands, SudoState sudo, string path, ReadOnlyMemory<byte> bytes, string place,
         Func<bool, Task<SudoPassword?>> askPassword, CancellationToken cancel = default)
     {
         if (SudoCommand.HasControl(path))
@@ -45,8 +47,10 @@ public static class SudoSave
             throw new SudoFailure(SudoAnswer.Failed, "A name with a control character cannot be saved with sudo: no shell line can carry it.");
         }
         string name = RemotePath.Name(path);
-        // The folder the name is in, as it is now: the script writes nothing if it is elsewhere when it runs.
-        string place = await link.CanonicalFolderAsync(RemotePath.Parent(path), cancel);
+        if (await link.CanonicalFolderAsync(RemotePath.Parent(path), cancel) != place)
+        {
+            throw new SudoFailure(SudoAnswer.StepFailed, string.Empty, SudoStep.Resolve);
+        }
         RemoteEntry target = await link.StatAsync(path, follow: false, cancel);
         if (target.Kind == RemoteKind.Link)
         {
@@ -111,7 +115,14 @@ public static class SudoSave
         }
         catch (RemoteFailure refused) when (refused.Kind == RemoteFailureKind.Denied)
         {
-            return await run.CatAsync(path, SafeSave.Limit(length));
+            try
+            {
+                return await run.CatAsync(path, SafeSave.Limit(length));
+            }
+            catch (SudoFailure gone) when (gone.Step == SudoStep.Resolve)
+            {
+                throw new SaveFailure(RemoteFailureKind.Mismatch, $"{path} on the server could not be read back: it is no longer a plain file.", inner: gone);
+            }
         }
     }
 
@@ -186,7 +197,7 @@ public static class SudoSave
         }
 
         /// <summary>A file's bytes through sudo.</summary>
-        public async Task<byte[]> CatAsync(string path, long most = RemoteLimits.LargestFile)
+        public async Task<byte[]> CatAsync(string path, long most)
         {
             (RemoteCommandResult result, SudoReply reply) = await RunAsync(password => SudoCommand.Cat(password, path), most);
             return reply.Answer == SudoAnswer.Done ? result.Output : throw Failed(reply);

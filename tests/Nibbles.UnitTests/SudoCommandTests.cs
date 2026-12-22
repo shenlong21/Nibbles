@@ -13,8 +13,8 @@ public sealed class SudoCommandTests
     public void Every_line_is_env_with_the_C_locale_and_sudo_without_a_prompt_or_a_password()
     {
         Assert.Equal("env LC_ALL=C sudo -n -- true", SudoCommand.Probe());
-        Assert.StartsWith("env LC_ALL=C sudo -n -- cat -- ", SudoCommand.Cat(password: false, "/etc/x"), StringComparison.Ordinal);
-        Assert.StartsWith("env LC_ALL=C sudo -S -p '' -- cat -- ", SudoCommand.Cat(password: true, "/etc/x"), StringComparison.Ordinal);
+        Assert.Equal("env LC_ALL=C sudo -n -- sh -c " + PosixShell.Quote(SudoCommand.ReadScript) + " nibbles-sudo '/etc/x'", SudoCommand.Cat(password: false, "/etc/x"));
+        Assert.StartsWith("env LC_ALL=C sudo -S -p '' -- sh -c ", SudoCommand.Cat(password: true, "/etc/x"), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -27,7 +27,7 @@ public sealed class SudoCommandTests
     [InlineData("/srv/a\\';id>p;#", "'/srv/a'\\\\''\\'';id>p;#'")]
     public void Every_path_is_quoted_as_one_word(string path, string quoted)
     {
-        Assert.EndsWith(" -- " + quoted, SudoCommand.Cat(password: false, path), StringComparison.Ordinal);
+        Assert.EndsWith(" nibbles-sudo " + quoted, SudoCommand.Cat(password: false, path), StringComparison.Ordinal);
         string put = SudoCommand.Put(password: false, "/home/u/.c", path, "/srv/.b", 0, 4, 0x1A0, "/srv");
         Assert.Contains(" " + quoted + " ", put, StringComparison.Ordinal);
     }
@@ -49,11 +49,14 @@ public sealed class SudoCommandTests
     {
         // csh cannot read a quoted line break, reads ! as history, and fish and csh treat a backslash apart; a single quote would
         // end the word. The password is never in it: only paths are arguments.
-        Assert.DoesNotContain('\n', SudoCommand.Script);
-        Assert.DoesNotContain('\'', SudoCommand.Script);
-        Assert.DoesNotContain('\\', SudoCommand.Script);
-        Assert.DoesNotContain('!', SudoCommand.Script);
-        Assert.DoesNotContain('`', SudoCommand.Script);
+        foreach (string script in new[] { SudoCommand.Script, SudoCommand.ReadScript })
+        {
+            Assert.DoesNotContain('\n', script);
+            Assert.DoesNotContain('\'', script);
+            Assert.DoesNotContain('\\', script);
+            Assert.DoesNotContain('!', script);
+            Assert.DoesNotContain('`', script);
+        }
     }
 
     [Fact]

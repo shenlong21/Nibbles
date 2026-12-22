@@ -221,10 +221,11 @@ internal static class ServerFilesWords
     /// <summary>What a login's own question is called when it is for the second login sudo needs.</summary>
     public static string ForSudoLogin(string prompt) => $"For the login sudo needs. {prompt}";
 
-    public static string SavedWithSudo(string name, string? left, string address) =>
-        $"Saved {name} with sudo" + (left is null ? string.Empty : $". {left} could not be removed on {address}");
+    public static string SavedWithSudo(string name) => $"Saved {name} with sudo";
 
     public static string SudoCancelled(string name) => $"{name} was not saved: no sudo password was given. Your edits are kept.";
+
+    public static string SudoersDeclined(string name) => $"{name} was not saved: you chose not to have visudo check it. Your edits are kept.";
 
     public static string SudoRefused(SudoFailure failed, string name, string address)
     {
@@ -232,6 +233,7 @@ internal static class ServerFilesWords
         return failed.Answer switch
         {
             SudoAnswer.Cancelled => SudoCancelled(name),
+            SudoAnswer.Declined => SudoersDeclined(name),
             SudoAnswer.WrongPassword => "The password was not accepted. Your edits are kept.",
             SudoAnswer.NotAllowed => $"{Sentence(words)} Your edits are kept.",
             SudoAnswer.NeedsTty => $"sudo on {address} needs a terminal, so Nibbles cannot save with it. Your edits are kept.",
@@ -241,7 +243,7 @@ internal static class ServerFilesWords
             SudoAnswer.StepFailed when failed.Step == SudoStep.Resolve =>
                 $"{name} changed on {address} while it was being saved (it became a link, or its folder moved), so nothing was written. Your edits are kept.",
             SudoAnswer.CheckFailed => $"visudo refused the file; it was not saved. Your edits are kept.\n{CheckLines(words)}",
-            _ => NotSaved(words.Length == 0 ? $"{name} could not be saved with sudo." : Sentence(words), failed.Backup),
+            _ => NotSaved(words.Length == 0 ? $"{name} could not be saved with sudo." : Sentence(words), null),
         };
     }
 

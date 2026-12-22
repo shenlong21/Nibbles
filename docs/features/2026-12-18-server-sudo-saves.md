@@ -59,15 +59,21 @@ SSH.NET that is a second login to the server (Q5), until item 3 (one login per s
   not.
   - Group A: `SudoSaveTests.Swap_keeps_owner_group_mode_and_setuid_bytes_for_bytes_with_a_new_inode`, `The_private_copy_is_ours_0600_before_a_byte_and_removed_after_success_and_every_failure`, `A_copy_that_differs_is_never_swapped_in`, `Read_back_over_SFTP_else_through_sudo_cat`, `A_read_back_that_differs_keeps_the_edits_and_an_in_place_backup`, `A_link_is_written_in_place_never_emptied_with_a_backup_removed_after_the_match`, `A_path_with_a_control_character_is_refused`; `SudoScriptTests` (the real script under sh: swap, in place, steps).
   - Group C — evidence: `ServerSudoTests.A_read_back_that_differs_keeps_the_tab_dirty_and_says_so_with_sudo`. The whole item is proven on the fake server and the script under sh; the real sudo is R8's open part.
+  - A7 (2026-12-22): a plain file only; a link is refused (R10). The file is replaced by a new inode, so a hard link to it
+    keeps the old one. No backup is made. Evidence now: `SudoSaveTests.A_read_back_that_differs_keeps_the_edits_and_leaves_no_backup`
+    (for the removed `..._an_in_place_backup`), `A_read_back_as_root_opens_only_a_plain_file`, and `SudoScriptTests` (the swap
+    and its steps under sh; the in-place write and `A_link_is_written_in_place_...` are removed).
 - [x] R6 (A1) A drop in the middle of a sudo save leaves the file whole, either as it was or as it was meant to be, never — evidence: SudoSaveTests.A_drop_before_the_command_leaves_the_file_and_names_the_copy, ServerSudoTests.A_drop_mid_sudo_save_keeps_the_edits_and_Reconnect_saves_again (more below)
   cut short. The edits stay in the tab, and Reconnect lets the save be made again.
   - Group A: `SudoSaveTests.A_drop_before_the_command_leaves_the_file_and_names_the_copy`, `A_drop_after_the_command_started_finishes_on_the_server`, `A_drop_in_place_names_the_backup_as_root_owned`, `RemoteSessionsTests.A_drop_of_either_login_is_the_sessions_drop_and_Reconnect_logs_in_sftp_alone`.
   - Group C — evidence: `ServerSudoTests.A_drop_mid_sudo_save_keeps_the_edits_and_Reconnect_saves_again` (one SFTP login and one command login after Reconnect; the copy swept), `A_left_root_backup_offers_Restore_through_sudo`.
+  - A7 (2026-12-22): `A_drop_in_place_names_the_backup_as_root_owned` and `A_left_root_backup_offers_Restore_through_sudo` are
+    removed with the in-place write and the sudo Restore; the rest of the evidence stands.
 - [x] R7 (A1) The sudo password is never typed into a terminal and never sent anywhere but to `sudo`'s standard input on — evidence: SudoRulesTests, SudoSaveTests.The_password_goes_only_to_standard_input (more below)
   that server. No script is ever run with sudo (R8 of the scripts ledger still holds). A rule test holds both.
   - Group A: `SudoSaveTests.The_password_goes_only_to_standard_input` and `SshNetCommandsTests.Sudo_reading_a_password_from_standard_input_sees_the_end_of_it` (real sshd and sudo -S in WSL).
   - Group C — evidence: `SudoRulesTests` ((a) `A_sudo_call_is_written_only_in_SudoCommand`, (b) `The_command_login_is_made_and_used_only_by_the_session_and_the_sudo_save`, (c) `The_password_is_named_only_where_the_sudo_save_needs_it`, (d) `No_builder_of_a_sudo_line_takes_the_password`, (e) `The_passwords_bytes_are_read_only_by_the_sudo_save`), `RemoteRunRulesTests.Nothing_that_runs_a_script_uses_sudo` (unchanged) and `A_mode_is_set_only_by_the_safe_save_…` (amended for `SudoSave.cs`), `DesignRulesTests.BadgesAreMadeOnlyByTags` (with `WordChip`).
-- [x] R8 (A1) evidence: WSL real sudo `SudoServerTests` 11 of 11 at the login-count fix, Windows `ServerSudoTests` and the whole suite passed, shots saved/password/sudoers looked at in light and dark. Window tests against the fake server, real-server tests in WSL (a file in a root-owned folder saved with
+- [x] R8 (A1) evidence: WSL real sudo `SudoServerTests` 11 of 11 at the login-count fix (10 of 10 since A7 made two link tests one refusal), Windows `ServerSudoTests` and the whole suite passed, shots saved/password/sudoers looked at in light and dark. Window tests against the fake server, real-server tests in WSL (a file in a root-owned folder saved with
   sudo, its owner, group and mode read back, a wrong password, a NOPASSWD login, a login with no sudo), and pictures of
   the offer and the password dialog in light and Passenger dark, looked at beside the reference.
   - Group A: the fake and the real-server tests are in place (`SudoServerTests`, skipped saying so until the owner runs `sudo bash tests/RealServer/sudo-setup.sh`; CI runs it). Not run against real sudo yet. Window tests and pictures are group C.
@@ -80,6 +86,16 @@ SSH.NET that is a second login to the server (Q5), until item 3 (one login per s
   real-server test saves a good sudoers file and has a bad one refused, with sudo still working after.
   - Group A (Core, script, fake, real): not ticked until group C and the real-server run. Done: `SudoSaveTests.A_sudoers_file_is_checked_before_the_swap_and_given_root_0440`, `A_bad_sudoers_file_is_never_moved_and_the_copy_removed`, `A_link_to_sudoers_is_resolved_and_swapped_at_its_target_after_the_check`, `No_visudo_refuses_and_changes_nothing`, `SudoCommandTests.Read_gives_CheckFailed_with_visudos_line_on_the_targets_name`, `IsSudoersName`, `SudoScriptTests.A_link_to_a_sudoers_file_takes_the_checked_branch_whatever_kind_is_asked` and `The_sudoers_case_comes_before_the_choice_and_the_check_before_the_move` (the real script under sh, in WSL). Written, not run (needs the setup): `SudoServerTests.A_good_sudoers_fragment_is_saved_root_0440_after_visudo`, `A_bad_one_is_refused_with_visudos_line_and_sudo_still_works`, `A_link_to_the_sudoers_fragment_is_checked`. Left for C: the notice, the window tests, rule (g), the shot.
   - Group C: done: `ServerSudoTests.A_sudoers_file_says_first_that_visudo_checks_it` (the refusal's banner text, the password's question, and the confirm "Check and Save" for a link with NOPASSWD, no answered and yes answered), `A_bad_sudoers_file_shows_visudos_line_and_keeps_the_edits` (visudo's line on the target's name, the edits kept, then the fixed file saved; and the no-visudo words), `SudoRulesTests.The_script_decides_sudoers_before_it_chooses_and_checks_before_it_moves` (f) and `No_member_of_the_sudo_save_takes_a_parameter_that_names_a_check` (g), pictures `server-sudo-sudoers-light` and `-dark` (the refusal) and `server-sudo-sudoers-refused-light` and `-dark` (visudo's line) looked at. **Open:** the real-server test (needs the owner's setup run); ticked then.
+  - A7 (2026-12-22): "and a link that leads to one, found as root" no longer holds: a link is refused, whatever it leads to
+    (R10). A sudoers file is found by its name or by the real path of the folder it was opened in, and the notice takes
+    that too (K4). Built beyond the text: after the move, `visudo -c` checks the whole configuration, and where it was good
+    before and is not now, the old file is put back (F6). Evidence now: `SudoSaveTests.A_sudoers_file_that_clashes_with_the_rest_is_put_back`,
+    `SudoScriptTests.The_sudoers_case_comes_before_the_plain_swap_and_the_check_before_the_move` (renamed) and
+    `The_whole_configuration_is_checked_after_the_move_and_the_old_file_put_back`, and `ServerSudoTests.A_sudoers_file_says_first_that_visudo_checks_it`,
+    whose own question is now asked for a file named as sudoers with NOPASSWD. The link tests it named are removed.
+- [x] R10 (A7) evidence: SudoSaveTests.A_link_is_refused_before_anything_is_made_or_asked, SudoScriptTests.A_link_at_the_name_is_refused_and_never_followed and A_link_to_a_sudoers_file_is_refused_like_any_link, ServerSudoTests.A_link_is_not_saved_with_sudo_and_says_to_open_the_file_it_leads_to, SudoServerTests.A_link_is_refused_and_what_it_leads_to_is_untouched (WSL, real sudo). A link is never saved with
+  sudo: Save with sudo on a link says it is a link and to open the file it leads to, before anything is asked or run. A
+  sudo save makes no backup, and there is no Restore or Delete with sudo.
 
 ## Questions
 
@@ -93,6 +109,7 @@ SSH.NET that is a second login to the server (Q5), until item 3 (one login per s
   (`~/.nibbles-<random>.tmp`, mode 600). Then sudo copies it beside the target, gives the copy the target's owner, group
   and mode, and swaps it over the target in one step (`mv`). That is the same swap a normal save makes, done as root. A
   link is written through in place, as now. — answer: as recommended (owner, 2026-12-19)
+  - A7 (2026-12-22): the part for a link (written through in place, with a backup) is withdrawn: a link is refused.
 - Q4 Files this login cannot read at all (`/etc/shadow`, `/etc/sudoers`) — recommendation: later. This item saves files
   that can already be opened; opening a file through sudo is a feature of its own. `/etc/sudoers` stays out for good: a
   bad save can lock the server out of sudo, and `visudo` is the safe way to change it. — answer: as recommended (owner, 2026-12-19); amended for sudoers (A5): a
@@ -952,6 +969,132 @@ routine Overwrite click (J1). The other is Restore, which is tied to nothing (J2
   rename takes the new file as `new`.
 - Runs at `04ca805`: WSL, real `sh`: the 80 `Sudo*` and `PosixShell` unit tests passed. WSL, real sudo: `SudoServerTests`
   10 of 10 (two link tests became one refusal test).
+
+**Fourth review** (reviewer, 2026-12-22, range `dfe3d3c..9952bd9`, the narrowing; the whole sudo save read as it now stands).
+
+**Verdict: fail.** The narrowing closes J2 and the link-at-the-name half of J1. Nothing of the in-place write, the backup or
+Restore with sudo is left in the code. But J1's other half is still open: a folder above the name turned into a link
+*before* the save starts (K1). `place` is taken when the save starts, so it agrees with the folder the attacker made, and
+nothing ties it to the file the tab opened.
+
+**Gates** (`-c Release`): build 0 warnings, 0 errors. `Nibbles.UnitTests` 744 passed, 8 skipped; `Nibbles.Tests` 841
+passed, 49 skipped; 0 failed. The main session reports WSL real `sh` (`Sudo*|PosixShell`, 80) and WSL real sudo
+(`SudoServerTests` 10 of 10) at `04ca805`. HEAD changes only the ledger, so I did not run them again.
+
+**What holds** (read in `SudoCommand.Script`, `SudoSave`, the controller and the fake):
+- `SaveAsync` refuses a link (`lstat`) before it makes the copy, asks for a password or runs a line (`SudoSave.cs:50-54`).
+- The script refuses a link at the name (`-h`) and checks that root's `readlink -f` of the folder equals `place`. It makes
+  the room under a new name with `mkdir -m 0700`, then checks it by `pwd -P`, `-O` and mode, and leaves it only by
+  `rename(2)`. A link planted at the name after `-h` is replaced, never followed. A plain file or hard link put at the
+  name is replaced; the file it shared an inode with is not touched. A room renamed inside a folder others can write
+  keeps `..` as the folder's inode.
+- The sudoers `case` runs on `$folder/$base` before the plain swap. visudo checks the file alone, then the whole
+  configuration, and the old file is put back when the whole check fails.
+- `FakeServer.RootScript` matches the script: `-h`, `place`, the swap at `folder/name`, and the checked swap.
+- Restore and Delete are plain SFTP only; `Leftover` has no `Sudo` flag.
+- The rule tests hold what they should: (a)-(e) as before; (f) now finds `*) enter` as the plain branch; (g) unchanged.
+  `SudoScriptTests.Only_a_plain_file_is_put_...` holds that `-h` and `place` come before anything is made, and that
+  `$target` is not named after the check.
+- Nothing dead remains in Core: `SudoStep` and `SudoAnswer` have no unused value, and the fake has no unused member.
+  `docs/architecture.md` and `docs/STATUS.md` do not describe the removed parts.
+
+**Findings**, most serious first:
+- **K1 (high). A folder above the name, turned into a link between the open and the save, still lets root write any root
+  file of the same name. This is J1's folder case, which the narrowing did not close.**
+  - Where: `SudoSave.cs:49` takes `place` with `CanonicalFolderAsync` when the save starts. `SudoSave.cs:50` stats the
+    name through the folders as they are then. The only tie to what the tab opened is the controller's time-and-length
+    check, which follows the folders too (`ServerFilesController.cs:551`). A difference only asks "Overwrite?" (`:552-564`).
+  - The attack: Eve owns `/home/eve`. She makes `/home/eve/x/README` with valid sudoers text, its length and time set to
+    those of `/etc/sudoers.d/README` (`stat` needs no read; padding and `touch -r` are hers to do). An admin opens
+    `/home/eve/x/README` and edits it. The save is refused, and he chooses Save with sudo. Before the save, Eve moves
+    `x` away and puts a link `x -> /etc/sudoers.d`. The controller's stat matches, so nothing is asked.
+    `IsSudoersName("/home/eve/x/README")` is false, so no notice either. `place` is `/etc/sudoers.d`, the name is not a
+    link, the script's `folder` equals `place`, and `real` is `/etc/sudoers.d/README`. visudo passes valid text, and
+    root puts Eve's line in sudoers. With any other root file of a known name (`/etc/crontab`, a unit file), the same
+    steps put her text there with that file's owner and mode. If she does not forge the time, the admin's Overwrite
+    click does the same.
+  - `A_folder_turned_into_a_link_while_the_password_is_typed_writes_nothing` covers only a turn *after* `place` is taken.
+  - Fix: keep the canonical folder from the open (and after each save's stamp) in `FileState`, and pass it to
+    `SudoSave` as `place`. Refuse when `CanonicalFolderAsync` now differs, whatever Overwrite says. Keeping the `uid:gid`
+    from the open as well would also stop a root-owned file being put in the place of one the user owned.
+  - Tests: a `SudoSaveTests` case with `TurnIntoLink` *before* `SaveAsync` and the same text in both files: nothing is
+    written. An App case where the folder becomes a link and Overwrite is chosen: nothing is written.
+- **K2 (medium, ledger). A7 has no R item.** No R item names A7, which asks that a link is refused with words that say to
+  open the file it leads to, and that there is no backup or Restore with sudo. A7 also changes R5 and R9, whose words
+  still say otherwise (below). It needs an R item of its own, or R5 and R9 amended and tagged A7. Its evidence is
+  already there: `SudoSaveTests.A_link_is_refused_before_anything_is_made_or_asked`, `SudoScriptTests.A_link_at_the_name_is_refused_and_never_followed`,
+  `A_link_to_a_sudoers_file_is_refused_like_any_link`, `ServerSudoTests.A_link_is_not_saved_with_sudo_and_says_to_open_the_file_it_leads_to`,
+  `SudoServerTests.A_link_is_refused_and_what_it_leads_to_is_untouched`.
+- **K3 (low). The read-back through sudo follows a link planted after the swap.** Where: `SudoSave.cs:106-115`,
+  `SudoCommand.Cat` (`SudoCommand.cs:163`). Someone who can write the folder can put a link at the name to a root-only
+  path just after the rename. The SFTP read follows it and is denied, and `sudo cat` then opens that path as root.
+  Nothing is written, and only "differs from byte N" reaches a person who has sudo already. That much does not matter.
+  But root opens a path the folder's writer picks: a FIFO (or a link to one) leaves the save hanging with no timeout
+  (`cancel` is the default), and opening some devices does things. Fix: read back only a plain file that is not a link
+  (`[ -f "$1" ] && [ ! -h "$1" ] && exec cat -- "$1"`, built in `SudoCommand`). Otherwise say the file could not be read
+  back, which keeps the edits.
+- **K4 (low). A sudoers file is told of by its name alone.** Where: `ServerFilesController.Sudo.cs:44`. A file in
+  `/etc/sudoers.d` opened through a linked folder gets the checked swap, but not R9's "told first". K1 relies on the same
+  gap. Fix: decide from the canonical folder (`IsSudoersName(place + name)`), which K1's fix keeps anyway.
+- **K5 (low). A sudoers-named link is asked about, and a line run, before it is refused.** Where:
+  `ServerFilesController.Sudo.cs:49-56` runs `SudoSave.ProbeAsync` (`sudo -n true`). With NOPASSWD or a held password,
+  it asks "Check and Save" before `SaveAsync` refuses the link. The ledger's "before it ... asks a password or runs a
+  line" holds for `SudoSave`, not for the App. No window test opens a link by a sudoers name. Fix: check the link (or
+  `place`) before the notice, or do the notice after `SaveAsync`'s link check.
+- **K6 (low, words).** "No" to the sudoers question, where no password is asked, says "was not saved: no sudo password
+  was given" (`ServerFilesController.Sudo.cs:55` gives `Cancelled`, and `ServerFilesWords.cs:227` gives those words).
+  No password was asked. `ServerSudoTests.cs:603` pins the wrong words.
+- **K7 (low, dead).**
+  - `ServerFilesWords.SavedWithSudo`'s `left` (`:224-225`) is always null now: `SudoSave` returns no `Left`.
+  - `SudoRefused`'s `failed.Backup` (`:244`) is always null.
+  - `Runner.CatAsync`'s default `most` (`SudoSave.cs:189`) is never used.
+  - The sample `SudoRulesTests.cs:64` names the removed `SudoSave.RemoveAsync`. It passes, but it names a call that no
+    longer exists.
+  - Q3's answer still says "A link is written through in place, as now" with no note that A7 amends it.
+
+**R1-R9 after A7** (not edited, as asked):
+- R1-R4, R7: still match.
+- R5: the words should say that only a plain file is saved, that a link is refused (A7), and that the file is replaced
+  at its own name with a new inode, so a hard link to it is no longer the same file.
+  - Evidence names removed tests: `A_read_back_that_differs_keeps_the_edits_and_an_in_place_backup` (now
+    `..._leaves_no_backup`) and `A_link_is_written_in_place_never_emptied_with_a_backup_removed_after_the_match`.
+  - Evidence also cites "`SudoScriptTests` (swap, in place, steps)"; the script has no in-place write now.
+- R6: the words hold. Evidence names removed tests: `SudoSaveTests.A_drop_in_place_names_the_backup_as_root_owned` and
+  `ServerSudoTests.A_left_root_backup_offers_Restore_through_sudo`.
+- R8: the WSL count "11 of 11" is now 10 of 10, at `04ca805`.
+- R9: "and a link that leads to one, found as root" should become "a link, to one or to any file, is refused (A7)".
+  - Evidence names removed tests: `SudoServerTests.A_link_to_the_sudoers_fragment_is_checked`,
+    `SudoSaveTests.A_link_to_sudoers_is_resolved_and_swapped_at_its_target_after_the_check` and
+    `SudoScriptTests.A_link_to_a_sudoers_file_takes_the_checked_branch_whatever_kind_is_asked`.
+  - Evidence names a renamed test: `The_sudoers_case_comes_before_the_choice_...` is now `..._before_the_plain_swap_...`.
+  - Evidence cites the "Check and Save for a link with NOPASSWD" case, which is now a sudoers file by its name.
+  - The whole-configuration check and put-back (F6) is built but not in R9's words.
+
+**Not checked:**
+- K1, K3 and K5 end to end, in the App or with real sudo. Each is reasoned from the order of calls at the lines named.
+- G3 (no `mv -T`), as before, is the owner's call.
+- The private copy in a home folder that others can write: root's `cat` and `cmp` of `$copy` follow a link there. That
+  is the user's own folder; I did not weigh it further.
+- csh/tcsh and fish, FreeBSD and BusyBox, and vfat/FUSE, as before.
+- Pictures: the only UI change is the link-refusal words in the banner, and no new picture was taken. I looked at none.
+
+**Fixes after the fourth review** (main session, 2026-12-22, uncommitted while the git guard reads the main folder's branch).
+- K1: the tab keeps the real path of the folder its file was opened in (`FileState.Place`, from `CanonicalFolderAsync` at
+  open). `SudoSave.SaveAsync` takes it as `place`, refuses before anything else where the folder is elsewhere now, and the
+  script checks it again when it runs. An Overwrite after a change does not get past it. Tests:
+  `SudoSaveTests.A_folder_turned_into_a_link_after_the_file_was_opened_writes_nothing` (the reviewer's case, valid sudoers
+  text) and `ServerSudoTests.A_folder_turned_into_a_link_after_the_tab_opened_is_not_written_even_on_Overwrite`. The fake
+  server now follows a link to a folder in the middle of a path, as a server does, which this window test needed.
+- K2: R10 added for A7; R5, R6, R8 and R9 carry an A7 note naming what changed and their evidence now; Q3 is marked.
+- K3: the read-back as root is `SudoCommand.ReadScript`: a plain file that is not a link, else exit 79, which the save
+  reports as "could not be read back: it is no longer a plain file". Test: `SudoSaveTests.A_read_back_as_root_opens_only_a_plain_file`.
+- K4: the sudoers notice is decided by the name or by the real folder path the tab keeps.
+- K5: the App refuses a link before the probe or any question.
+- K6: No to the sudoers question is `SudoAnswer.Declined`, worded "you chose not to have visudo check it".
+- K7: `SavedWithSudo` lost its unused parameter, `SudoRefused` no longer reads `Backup`, `CatAsync` has no default, and
+  the rule test's sample names `SudoSave.ProbeAsync`.
+- Runs: Windows `Nibbles.UnitTests` 746 passed, 8 skipped. Server window and rule tests 97 passed. WSL (the uncommitted
+  worktree copied in): the 82 `Sudo*` and `PosixShell` unit tests passed under real `sh`; `SudoServerTests` 10 of 10.
 
 ## Audit
 

@@ -50,10 +50,11 @@ public sealed class SudoSaveTests : IDisposable
         return (link, commands);
     }
 
-    private async Task<SaveOutcome> SaveAsync(string path = Path, string text = NewText, SudoState? state = null, Typing? typing = null)
+    private async Task<SaveOutcome> SaveAsync(string path = Path, string text = NewText, SudoState? state = null, Typing? typing = null, string? place = null)
     {
         (IRemoteLink link, IRemoteCommands commands) = await LoginAsync();
-        return await SudoSave.SaveAsync(link, commands, state ?? new SudoState(), path, Encoding.UTF8.GetBytes(text), (typing ?? new Typing()).AskAsync);
+        place ??= await link.CanonicalFolderAsync(RemotePath.Parent(path));
+        return await SudoSave.SaveAsync(link, commands, state ?? new SudoState(), path, Encoding.UTF8.GetBytes(text), place, (typing ?? new Typing()).AskAsync);
     }
 
     private void RootFile(string path = Path, string text = OldText, int mode = 0x1A0, uint gid = 4)
@@ -153,12 +154,12 @@ public sealed class SudoSaveTests : IDisposable
         Server.Sudo = FakeSudo.NoPassword;
         RootFile();
         await SaveAsync();
-        Assert.DoesNotContain(Server.CommandLines, line => line.StartsWith("env LC_ALL=C sudo -n -- cat -- ", StringComparison.Ordinal));
+        Assert.DoesNotContain(SudoCommand.Cat(password: false, Path), Server.CommandLines);
 
         Server.RootOnly(Path);
         await SaveAsync(text: "again\r\n");
 
-        Assert.Contains("env LC_ALL=C sudo -n -- cat -- '/etc/nginx/nginx.conf'", Server.CommandLines);
+        Assert.Contains(SudoCommand.Cat(password: false, Path), Server.CommandLines);
         Assert.Equal("again\r\n", Server.Text(Path));
     }
 
@@ -436,6 +437,43 @@ public sealed class SudoSaveTests : IDisposable
         Assert.Equal(OldText, Server.Text("/etc/apt/conf.d/app.conf"));
         Assert.Equal(SudoAnswer.StepFailed, failed.Answer);
         Assert.Empty(Leftovers("/etc/apt/conf.d"));
+    }
+
+    // Found in the fourth review (K1): the folder was found when the save began, so one turned into a link since the tab
+    // opened was taken as the file's own.
+    [Fact]
+    public async Task A_folder_turned_into_a_link_after_the_file_was_opened_writes_nothing()
+    {
+        Server.Sudo = FakeSudo.NoPassword;
+        RootFile("/home/eve/x/README", GoodSudoers);
+        RootFile("/etc/sudoers.d/README", GoodSudoers);
+        string opened = await (await rig.LinkAsync()).CanonicalFolderAsync("/home/eve/x");
+        Server.TurnIntoLink("/home/eve/x", "/etc/sudoers.d");
+
+        SudoFailure failed = await Assert.ThrowsAsync<SudoFailure>(() => SaveAsync("/home/eve/x/README", "Defaults !lecture\n# eve\n", place: opened));
+
+        Assert.Equal(SudoStep.Resolve, failed.Step);
+        Assert.Equal(GoodSudoers, Server.Text("/etc/sudoers.d/README"));
+        Assert.Empty(Server.CommandLines);
+        Assert.Empty(Leftovers(Home));
+    }
+
+    // Found in the fourth review (K3): the read-back as root followed a link planted after the swap.
+    [Fact]
+    public async Task A_read_back_as_root_opens_only_a_plain_file()
+    {
+        Server.Sudo = FakeSudo.NoPassword;
+        RootFile();
+        RootFile("/etc/shadow-ish", "root only\n");
+        Server.RootOnly(Path);
+        Server.RootOnly("/etc/shadow-ish");
+        Server.AfterSudoSave = () => Server.AddLink(Path, "/etc/shadow-ish");
+
+        SaveFailure failed = await Assert.ThrowsAsync<SaveFailure>(() => SaveAsync());
+
+        Assert.Equal(RemoteFailureKind.Mismatch, failed.Kind);
+        Assert.Contains("no longer a plain file", failed.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(Server.CommandLines, line => line.Contains("cat -- '/etc", StringComparison.Ordinal));
     }
 
     // Found in review (F1).

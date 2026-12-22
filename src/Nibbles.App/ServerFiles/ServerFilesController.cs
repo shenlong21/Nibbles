@@ -463,9 +463,11 @@ internal sealed partial class ServerFilesController(IServerFilesHost host)
                 return;
             }
             byte[] bytes = await session.RunAsync(link => link.ReadAsync(entry.FullPath, RemoteLimits.LargestFile));
+            // Where the file really is: a sudo save writes nothing if its folder is elsewhere by then.
+            string place = await session.RunAsync(link => link.CanonicalFolderAsync(RemotePath.Parent(entry.FullPath)));
             (Encoding encoding, string text) = TextFile.Read(bytes);
             tab = EditorTab.OpenRemote(entry.Name, key, ServerFilesWords.TabTitle(entry.Name, connection.Address), text, encoding, host.FontSize);
-            files[tab] = new FileState(hold, connection, entry.FullPath, stat.Modified, stat.Size);
+            files[tab] = new FileState(hold, connection, entry.FullPath, stat.Modified, stat.Size) { Place = place };
             host.Configure(tab);
             host.Show(tab);
             host.ShowStatus();
@@ -576,7 +578,7 @@ internal sealed partial class ServerFilesController(IServerFilesHost host)
             if (outcome.Sudo)
             {
                 file.Sudo = true;
-                host.Say(ServerFilesWords.SavedWithSudo(name, outcome.Left, address));
+                host.Say(ServerFilesWords.SavedWithSudo(name));
                 host.ShowStatus();
                 return;
             }
@@ -842,6 +844,9 @@ internal sealed partial class ServerFilesController(IServerFilesHost host)
         public long Size { get; set; } = size;
 
         public bool Saving { get; set; }
+
+        /// <summary>The real path of the folder the file was opened in.</summary>
+        public string Place { get; init; } = string.Empty;
 
         /// <summary>Whether the tab saved with sudo: its later saves do, while it is open.</summary>
         public bool Sudo { get; set; }

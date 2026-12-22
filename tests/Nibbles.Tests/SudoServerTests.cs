@@ -219,8 +219,9 @@ public sealed class SudoServerTests : IClassFixture<SudoServers>, IDisposable
     }
 
     private static Task<SaveOutcome> SaveAsync(RemoteSession session, string path, string text, Func<bool, Task<SudoPassword?>> ask) =>
-        session.RunWithCommandsAsync((link, commands) =>
-            SudoSave.SaveAsync(link, commands, session.Sudo, path, Encoding.UTF8.GetBytes(text), ask));
+        session.RunWithCommandsAsync(async (link, commands) =>
+            await SudoSave.SaveAsync(link, commands, session.Sudo, path, Encoding.UTF8.GetBytes(text),
+                await link.CanonicalFolderAsync(RemotePath.Parent(path)), ask));
 
     private static IEnumerable<string> LeftIn(string folder) =>
         Directory.EnumerateFileSystemEntries(folder).Where(entry => Path.GetFileName(entry).Contains(".nibbles-", StringComparison.Ordinal));
@@ -332,7 +333,7 @@ public sealed class SudoServerTests : IClassFixture<SudoServers>, IDisposable
         {
             // The login may not read it over SFTP, so the read-back is a sudo cat; the save then holds.
             await Assert.ThrowsAsync<RemoteFailure>(() => link.ReadAsync(Secret, RemoteLimits.LargestFile));
-            await SudoSave.SaveAsync(link, commands, session.Sudo, Secret, "secret=new\n"u8.ToArray(), Never);
+            await SudoSave.SaveAsync(link, commands, session.Sudo, Secret, "secret=new\n"u8.ToArray(), Folder, Never);
             return true;
         });
 

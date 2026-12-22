@@ -35,27 +35,32 @@ internal sealed partial class ServerFilesController
     /// <summary>Whether the login being made is the command login sudo needs, whose question says so.</summary>
     private bool SudoLoginIn(Connection connection) => sudoLogins.Contains(connection.Id);
 
-    /// <summary>Puts the file's bytes in place with sudo. A sudoers file, by its name, is told of first and saved only after
-    /// visudo checks it; the script decides that for itself, whatever is told here. A link is refused by the save.</summary>
+    /// <summary>Puts the file's bytes in place with sudo. A sudoers file, by its name or where its folder really is, is told of
+    /// first and saved only after visudo checks it; the script decides that for itself, whatever is told here. A link is
+    /// refused before anything is asked or run.</summary>
     private async Task<SaveOutcome> PutWithSudoAsync(FileState file, byte[] bytes)
     {
         RemoteSession session = file.Hold.Session;
         string path = file.Path;
-        bool notice = !file.Sudo && SudoCommand.IsSudoersName(path);
+        bool notice = !file.Sudo && (SudoCommand.IsSudoersName(path) || SudoCommand.IsSudoersName(RemotePath.Combine(file.Place, RemotePath.Name(path))));
         file.SudoOffered = true;
 
         async Task<SaveOutcome> Work(IRemoteLink link, IRemoteCommands commands)
         {
+            if ((await link.StatAsync(path, follow: false)).Kind == RemoteKind.Link)
+            {
+                throw new SudoFailure(SudoAnswer.IsLink, string.Empty);
+            }
             if (notice)
             {
                 // The password's question carries the notice where one will be asked; else it is its own question, first.
                 await SudoSave.ProbeAsync(commands, session.Sudo);
                 if ((session.Sudo.NoPassword == true || session.Sudo.HasPassword) && !await ConfirmSudoersAsync())
                 {
-                    throw new SudoFailure(SudoAnswer.Cancelled, string.Empty);
+                    throw new SudoFailure(SudoAnswer.Declined, string.Empty);
                 }
             }
-            return await SudoSave.SaveAsync(link, commands, session.Sudo, path, bytes, refused => AskPasswordAsync(file.Connection, refused, notice));
+            return await SudoSave.SaveAsync(link, commands, session.Sudo, path, bytes, file.Place, refused => AskPasswordAsync(file.Connection, refused, notice));
         }
 
         return await RunWithSudoAsync(file.Connection, session, Work);

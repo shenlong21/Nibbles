@@ -61,7 +61,7 @@ public sealed partial class SudoRulesTests
     [InlineData("IRemoteCommands login = x; login.RunAsync(line)", true)]
     [InlineData("var shell = links.MakeCommands(c); shell.RunAsync(line)", true)]
     [InlineData("session.RunWithCommandsAsync((link, any) => any.RunAsync(line))", true)]
-    [InlineData("(_, commands) => SudoSave.RemoveAsync(commands); session.RunAsync(work)", false)]
+    [InlineData("(_, commands) => SudoSave.ProbeAsync(commands); session.RunAsync(work)", false)]
     public void The_rule_sees_a_command_login_under_any_name(string code, bool runs) => Assert.Equal(runs, RunsCommands(code));
 
     [Fact]

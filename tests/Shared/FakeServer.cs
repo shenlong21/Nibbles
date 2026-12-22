@@ -179,6 +179,9 @@ public sealed class FakeServer : IRemoteLinks
     /// <summary>Where true, the root script's save is done but the answer is lost: every login drops as it ends.</summary>
     public bool DropAfterCommand { get; set; }
 
+    /// <summary>Done once on the tree right after the next root script succeeds, before anything reads the file back.</summary>
+    public Action? AfterSudoSave { get; set; }
+
     /// <summary>Where true, the next root script is never started: every login drops as it arrives.</summary>
     public bool DropBeforeCommand { get; set; }
 
@@ -550,21 +553,53 @@ public sealed class FakeServer : IRemoteLinks
         }
     }
 
-    /// <summary>The node a path names; a link is followed where asked, up to eight deep.</summary>
+    /// <summary>The node a path names, as a server finds it: a link to a folder on the way is followed, and the last name's
+    /// link where asked, up to eight links in all.</summary>
     private (string Path, Node Node)? Resolve(string path, bool follow)
     {
-        string at = RemotePath.Normalize(path);
-        for (int depth = 0; depth < 9; depth++)
+        int links = 0;
+        return Walk(RemotePath.Normalize(path), follow, ref links);
+    }
+
+    private (string Path, Node Node)? Walk(string path, bool follow, ref int links)
+    {
+        if (path == "/")
         {
-            if (!nodes.TryGetValue(at, out Node? node))
+            return nodes.TryGetValue("/", out Node? root) ? ("/", root) : null;
+        }
+        string at = "/";
+        string[] names = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        for (int index = 0; index < names.Length; index++)
+        {
+            string next = RemotePath.Combine(at, names[index]);
+            if (!nodes.TryGetValue(next, out Node? node))
             {
                 return null;
             }
-            if (!follow || node.Kind != RemoteKind.Link)
+            bool last = index == names.Length - 1;
+            if (node.Kind == RemoteKind.Link && (!last || follow))
             {
-                return (at, node);
+                if (++links > 8)
+                {
+                    return null;
+                }
+                string target = node.Target!.StartsWith('/') ? node.Target : RemotePath.Combine(at, node.Target);
+                if (Walk(RemotePath.Normalize(target), follow: true, ref links) is not { } found)
+                {
+                    return null;
+                }
+                if (last)
+                {
+                    return found;
+                }
+                at = found.Path;
+                continue;
             }
-            at = RemotePath.Normalize(node.Target!);
+            if (last)
+            {
+                return (next, node);
+            }
+            at = next;
         }
         return null;
     }
@@ -709,8 +744,9 @@ public sealed class FakeServer : IRemoteLinks
         {
             case "true":
                 return Said(0, string.Empty);
-            case "cat":
-                return Catting(words[2], most);
+            case "sh" when words.Count == 5 && words[2] == SudoCommand.ReadScript:
+                // The read-back script: a plain file only, never a link or anything else.
+                return Resolve(words[4], follow: false) is { Node.Kind: RemoteKind.File } ? Catting(words[4], most) : Said((int)SudoStep.Resolve, string.Empty);
             case "sh":
                 if (DropBeforeCommand)
                 {
@@ -719,6 +755,11 @@ public sealed class FakeServer : IRemoteLinks
                     return Said(0, string.Empty);
                 }
                 RemoteCommandResult done = RootScript(words);
+                if (done.Exit == 0 && AfterSudoSave is { } after)
+                {
+                    AfterSudoSave = null;
+                    after();
+                }
                 if (DropAfterCommand && done.Exit == 0)
                 {
                     DropAfterCommand = false;

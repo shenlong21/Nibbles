@@ -217,7 +217,7 @@ public sealed class ServerSudoTests
         await Headless.Until(() => !tab.Dirty, "the sudo save");
 
         Assert.StartsWith("mine ", run.Server.Text(Conf), StringComparison.Ordinal);
-        Assert.Equal(ServerFilesWords.SavedWithSudo("nginx.conf", null, "user@example.test"), run.Said);
+        Assert.Equal(ServerFilesWords.SavedWithSudo("nginx.conf"), run.Said);
         Assert.Equal(ServerFilesWords.SavedWithSudoChip, run.Chip);
         Border chip = (Border)run.Set.Rig.Window.FindControl<ContentControl>("PathState")!.Content!;
         Assert.Equal(ServerFilesWords.SavedWithSudoTip, ToolTip.GetTip(chip));
@@ -547,6 +547,29 @@ public sealed class ServerSudoTests
         Assert.DoesNotContain(ServerFilesWords.Restore, run.Buttons);
     });
 
+    // Found in the fourth review (K1): a folder turned into a link after the tab opened, and Overwrite chosen for the change.
+    [Fact]
+    public Task A_folder_turned_into_a_link_after_the_tab_opened_is_not_written_even_on_Overwrite() => Headless.Run(async () =>
+    {
+        using Case run = Case.Open(FakeSudo.NoPassword);
+        run.Server.AddFolder("/srv/other", 0x1ED, 0, 0);
+        run.Server.AddFile("/srv/other/nginx.conf", "root's own\n", 0x1A0, 0, 0);
+        EditorTab tab = await run.OpenAsync(Conf);
+        await run.TypeAsync(tab, "mine ");
+        await run.SaveRefusedAsync(tab);
+        run.Server.TurnIntoLink(Folder, "/srv/other");
+        run.Work.ChoiceAnswer = (_, _, answers) => Task.FromResult<string?>(answers.Contains(ServerFilesWords.Overwrite) ? ServerFilesWords.Overwrite : null);
+
+        string? refused = tab.Problem;
+        run.Press(ServerFilesWords.SaveWithSudo);
+        await Headless.Until(() => tab.Problem != refused, "the refusal");
+
+        Assert.Contains("while it was being saved", tab.Problem, StringComparison.Ordinal);
+        Assert.True(tab.Dirty);
+        Assert.Equal("root's own\n", run.Server.Text("/srv/other/nginx.conf"));
+        Assert.DoesNotContain(run.Server.CommandLines, line => line.Contains(" sh -c ", StringComparison.Ordinal));
+    });
+
     [Fact]
     public Task The_login_for_sudo_asks_a_secret_that_is_not_saved_saying_it_is_for_that_login() => Headless.Run(async () =>
     {
@@ -600,7 +623,7 @@ public sealed class ServerSudoTests
         await plain.SaveRefusedAsync(asked);
 
         plain.Press(ServerFilesWords.SaveWithSudo);
-        await Headless.Until(() => plain.Confirms.Count == 1 && asked.Problem == ServerFilesWords.SudoCancelled("web"), "the question, said no to");
+        await Headless.Until(() => plain.Confirms.Count == 1 && asked.Problem == ServerFilesWords.SudoersDeclined("web"), "the question, said no to");
         Assert.Equal((ServerFilesWords.SudoTitle, ServerFilesWords.SudoersLine, ServerFilesWords.CheckAndSave), plain.Confirms.Single());
         Assert.Equal("Defaults !lecture\n", plain.Server.Text(Sudoers));
 
