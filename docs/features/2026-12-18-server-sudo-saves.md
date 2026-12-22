@@ -65,7 +65,7 @@ SSH.NET that is a second login to the server (Q5), until item 3 (one login per s
     and its steps under sh; the in-place write and `A_link_is_written_in_place_...` are removed).
 - [x] R6 (A1) A drop in the middle of a sudo save leaves the file whole, either as it was or as it was meant to be, never — evidence: SudoSaveTests.A_drop_before_the_command_leaves_the_file_and_names_the_copy, ServerSudoTests.A_drop_mid_sudo_save_keeps_the_edits_and_Reconnect_saves_again (more below)
   cut short. The edits stay in the tab, and Reconnect lets the save be made again.
-  - Group A: `SudoSaveTests.A_drop_before_the_command_leaves_the_file_and_names_the_copy`, `A_drop_after_the_command_started_finishes_on_the_server`, `A_drop_in_place_names_the_backup_as_root_owned`, `RemoteSessionsTests.A_drop_of_either_login_is_the_sessions_drop_and_Reconnect_logs_in_sftp_alone`.
+  - Group A (as built before A7; the in-place, backup and link tests it names were removed, see the A7 note below): `SudoSaveTests.A_drop_before_the_command_leaves_the_file_and_names_the_copy`, `A_drop_after_the_command_started_finishes_on_the_server`, `A_drop_in_place_names_the_backup_as_root_owned`, `RemoteSessionsTests.A_drop_of_either_login_is_the_sessions_drop_and_Reconnect_logs_in_sftp_alone`.
   - Group C — evidence: `ServerSudoTests.A_drop_mid_sudo_save_keeps_the_edits_and_Reconnect_saves_again` (one SFTP login and one command login after Reconnect; the copy swept), `A_left_root_backup_offers_Restore_through_sudo`.
   - A7 (2026-12-22): `A_drop_in_place_names_the_backup_as_root_owned` and `A_left_root_backup_offers_Restore_through_sudo` are
     removed with the in-place write and the sudo Restore; the rest of the evidence stands.
@@ -84,7 +84,7 @@ SSH.NET that is a second login to the server (Q5), until item 3 (one login per s
   check message (with its line) is shown, the edits stay in the tab, and sudo keeps working. When the user chooses
   Save with sudo on such a file, they are told first that a sudoers file is saved only after `visudo` checks it. A
   real-server test saves a good sudoers file and has a bad one refused, with sudo still working after.
-  - Group A (Core, script, fake, real): not ticked until group C and the real-server run. Done: `SudoSaveTests.A_sudoers_file_is_checked_before_the_swap_and_given_root_0440`, `A_bad_sudoers_file_is_never_moved_and_the_copy_removed`, `A_link_to_sudoers_is_resolved_and_swapped_at_its_target_after_the_check`, `No_visudo_refuses_and_changes_nothing`, `SudoCommandTests.Read_gives_CheckFailed_with_visudos_line_on_the_targets_name`, `IsSudoersName`, `SudoScriptTests.A_link_to_a_sudoers_file_takes_the_checked_branch_whatever_kind_is_asked` and `The_sudoers_case_comes_before_the_choice_and_the_check_before_the_move` (the real script under sh, in WSL). Written, not run (needs the setup): `SudoServerTests.A_good_sudoers_fragment_is_saved_root_0440_after_visudo`, `A_bad_one_is_refused_with_visudos_line_and_sudo_still_works`, `A_link_to_the_sudoers_fragment_is_checked`. Left for C: the notice, the window tests, rule (g), the shot.
+  - Group A (as built before A7; the in-place, backup and link tests it names were removed, see the A7 note below) (Core, script, fake, real): not ticked until group C and the real-server run. Done: `SudoSaveTests.A_sudoers_file_is_checked_before_the_swap_and_given_root_0440`, `A_bad_sudoers_file_is_never_moved_and_the_copy_removed`, `A_link_to_sudoers_is_resolved_and_swapped_at_its_target_after_the_check`, `No_visudo_refuses_and_changes_nothing`, `SudoCommandTests.Read_gives_CheckFailed_with_visudos_line_on_the_targets_name`, `IsSudoersName`, `SudoScriptTests.A_link_to_a_sudoers_file_takes_the_checked_branch_whatever_kind_is_asked` and `The_sudoers_case_comes_before_the_choice_and_the_check_before_the_move` (the real script under sh, in WSL). Written, not run (needs the setup): `SudoServerTests.A_good_sudoers_fragment_is_saved_root_0440_after_visudo`, `A_bad_one_is_refused_with_visudos_line_and_sudo_still_works`, `A_link_to_the_sudoers_fragment_is_checked`. Left for C: the notice, the window tests, rule (g), the shot.
   - Group C: done: `ServerSudoTests.A_sudoers_file_says_first_that_visudo_checks_it` (the refusal's banner text, the password's question, and the confirm "Check and Save" for a link with NOPASSWD, no answered and yes answered), `A_bad_sudoers_file_shows_visudos_line_and_keeps_the_edits` (visudo's line on the target's name, the edits kept, then the fixed file saved; and the no-visudo words), `SudoRulesTests.The_script_decides_sudoers_before_it_chooses_and_checks_before_it_moves` (f) and `No_member_of_the_sudo_save_takes_a_parameter_that_names_a_check` (g), pictures `server-sudo-sudoers-light` and `-dark` (the refusal) and `server-sudo-sudoers-refused-light` and `-dark` (visudo's line) looked at. **Open:** the real-server test (needs the owner's setup run); ticked then.
   - A7 (2026-12-22): "and a link that leads to one, found as root" no longer holds: a link is refused, whatever it leads to
     (R10). A sudoers file is found by its name or by the real path of the folder it was opened in, and the notice takes
@@ -1211,6 +1211,109 @@ file and 79 for a link, a FIFO, a folder and a missing name, with no hang.
   makes a file through a linked folder. Recorded, not changed.
 - L5: R9's first line no longer names the removed link test, and says a link is refused. R11 says what K1 and L1 promise.
   R6's first line named only tests that still exist.
+
+**Sixth review** (reviewer, 2026-12-22, range `3e8e928..92e1019`, the L fixes; `250d485` checked only for the sudo files).
+
+**Verdict: pass with findings.** L1 is closed: the tab's text is now bound to `Place`, and no path I could find gets a
+sudo save to write somewhere other than where the file's path really leads at the save. L2 is safe, but it is narrower
+than R11's last sentence says (M2). The merge touched no sudo file, but it brings a ledger that fails a rule test, so the
+whole suite is not green at `92e1019` (M1).
+
+**Gates** (`-c Release`):
+- Build: 0 errors (warnings are errors).
+- `Nibbles.UnitTests`: 746 passed, 9 skipped, 0 failed.
+- `Nibbles.Tests`: 847 passed, 49 skipped, **1 failed**:
+  `ProcessRulesTests.Every_ledger_has_a_status_asks_and_items_that_name_their_ask_and_their_evidence`. It failed again on
+  a second run.
+- WSL: not run again. The main session reports real `sh` 83 and real sudo 10 of 10 at this content.
+
+**What holds:**
+- L1 (`ServerFilesController.cs:458-472`): the open now takes `place` first, then stats and reads `Combine(place, name)`.
+  - `place` is canonical when it is taken, so the stat and the read no longer go through the path as written. A flip of
+    a folder in `entry.FullPath` after that point cannot change which file is read.
+  - The attack in the fifth review (link → her folder → link) now reads the root file. The tab holds root's text, so
+    the save writes back what the admin saw and edited.
+  - What is left needs Eve to own a part of the canonical `place` (her own `/home/eve/x`) and to flip it between the
+    canonical call and the read. Then the tab can hold another file's text, read *by the login*, so nothing only root
+    can read gets in. A sudo save goes ahead only where `CanonicalFolderAsync(Parent(path)) == place`
+    (`SudoSave.cs:50`) and where the script's `pwd -P` equals `place` (`SudoCommand.cs:118,127`). So it writes into her
+    own folder, over her plain file, with her file's owner and mode. A plain save writes there too. This is not a way
+    up.
+  - The name itself a link at the open: the stat (`follow: true`) and the read follow it, so the tab shows the target's
+    text. A sudo save is then refused by the `lstat` (`IsLink`, R10, with words that say to open the target). Plain
+    saves write through it over SFTP, as before. That is right.
+  - `FileState.Path` is still `entry.FullPath`. So the tab key, Reload, the plain save and change detection use the path
+    as written, as before. Only the first stamp (time, length) comes from `real`, which is the same file unless a race
+    is running. In a race the next look sees a change and asks, which fails safe.
+  - `CanonicalFolderAsync` ran on every open before this change too, so no open that worked before fails now.
+- L2 (`ServerFilesController.Changes.cs:176-181`): every sudo save still checks that `Place` equals the canonical parent
+  of `file.Path` *at the save*, and the script checks it again. So a `Place` that is wrong can only make the save refuse.
+  It can never send the write anywhere other than the folder `file.Path` leads to.
+  - The rebase branch runs only for a rename (see M2). `from` is then a prefix of the canonical `Place`, so it is a real
+    folder above it, and rebasing is exact.
+  - The other branch writes the folder as written. The save can then pass only where that path has no link on it at all
+    at the save, which pins it as hard as a canonical value would.
+  - A rename of the file alone keeps its parent, so `Place` is kept: correct.
+  - Taking `Place` again after the move, as the fifth review offered, would have been wrong. The text in the tab is from
+    the old place, and a fresh canonical call can be raced to `/etc` (L1 again). The choice made is the safe one.
+- L3: the words and the pinned test match.
+- L4: the `SudoSaveTests` assertion now checks that the `Cat` line was sent, and it can fail.
+  `SudoScriptTests.The_read_back_reads_a_plain_file_and_stops_at_a_link_a_fifo_a_folder_or_nothing` runs the real
+  `ReadScript` under `sh` (a `RootScriptFact`, skipped on Windows). Leaving (c) recorded and not fixed is fine: no test
+  makes a file through a linked folder.
+- The merge `250d485`: `git diff 3e8e928 250d485` touches no file in Core, `ServerFiles`, the unit tests,
+  `ServerSudoTests` or the rule tests.
+- R1-R11 match what is built. R11's evidence tests all exist. I untick none.
+
+**Findings**, most serious first:
+- **M1 (medium, gate).** The whole suite fails one rule test at `92e1019`:
+  `docs/features/2026-12-22-source-control-tabs.md:18`. That ledger's R2 wraps `— evidence:` onto line 19, and
+  `ProcessRulesTests` (`tests/Nibbles.Tests/ProcessRulesTests.cs:77`) wants it on the item's line.
+  - It came in with the merge of `fix/source-control-tabs` (`22e1933`, which is also on `main`), not with the sudo work.
+  - The branch still cannot be merged or released on a red suite.
+  - The main session's count (844 passed, 0 failed) does not match this run (847 passed, 1 failed). The suite was likely
+    run before the merge.
+  - Fix: put `— evidence:` on R2's first line, on the fix branch or on `main`.
+- **M2 (low, fails closed).** "A file Nibbles itself moved takes its folder with it" (R11) holds only for a rename of a
+  real folder above the file. There are two other cases:
+  - A move: `FollowMovedAsync` (`ServerFilesController.Changes.cs:430`) calls `Follow` with `from` set to the file's own
+    path, so the rebase branch never runs for a move. `Place` becomes the destination as written, and a destination
+    reached through a folder link is then refused.
+  - A rename of a folder *link* above the file (the file opened as `/var/www/site/f`, `/var/www` → `/srv/www`, and
+    `/var/www` renamed): the real folder did not move. Before `92e1019`, `Place` stayed `/srv/www/site` and the sudo save
+    worked. Now `Place` is `/var/www2/site`, the save is refused with "is not where it was opened", and the only way out
+    is to close the tab.
+  - Neither case is a hole.
+  - Fix: in the as-written branch, keep the old `Place` where the canonical folder of the new parent equals it. Keeping
+    the folder the text came from is always safe.
+  - Or narrow R11's words to a rename.
+- **M3 (low, tests).**
+  - `ServerSudoTests.A_file_is_read_in_the_folder_its_tab_will_write_to` opens a file in a real folder, so `real` equals
+    `entry.FullPath`. It holds the order (canonical before read; it fails at `3e8e928`), not that the read goes to
+    `Combine(place, name)`. A case that opens through a folder link and expects `read /srv/...` would hold that.
+  - `A_moved_open_file_still_saves_with_sudo_in_its_new_folder` covers the rebase branch only. Nothing covers the other
+    branch (a move, a renamed link).
+- **M4 (low, ledger).** L5's "R6's first line named only tests that still exist" is true. But R6's and R9's group A lines
+  (`:68`, and R9's) still name removed tests. Their A7 notes cover this, so nothing is claimed falsely.
+
+**Not checked:**
+- A real flip loop against the open (in the App or with real sudo). L1 and L2 are reasoned from the order of the calls
+  and the save's two checks, named above.
+- WSL suites, not run again.
+- The hard-link case (Eve hard-links a root-owned file into her folder where `protected_hardlinks` is 0). It is as the
+  earlier reviews left it.
+- No pictures: nothing drawn changed.
+
+**Fixes after the sixth review** (main session, 2026-12-22).
+- M1: the failing ledger rule is `docs/features/2026-12-22-source-control-tabs.md` (R2's evidence on its second line),
+  which came with the merge of `fix/source-control-tabs` and is on `main` too. The owner has edits to that ledger in the
+  main folder, so it is not changed here; it is fixed where that ledger's own work is.
+- M2: `Follow` sets the folder as written only when the file itself moved; a real folder above it renamed rebases the
+  real folder; anything else renamed, such as a link to its folder, leaves the real folder where it was, and the save
+  checks that it still is. Test: `ServerSudoTests.A_file_opened_through_a_linked_folder_is_read_there_and_saves_after_the_link_is_renamed`.
+- M3: the same test opens a file through a folder that is a link and finds it read at the real path, never at the link.
+- M4: R6's and R9's group A lines say they are as built before A7 and that the tests they name for in-place, backup and
+  links were removed.
 
 ## Audit
 

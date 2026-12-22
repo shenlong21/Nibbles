@@ -592,6 +592,40 @@ public sealed class ServerSudoTests
         Assert.Equal(Old, tab.Editor.Text);
     });
 
+    // Found in the sixth review (M3, M2): a file opened through a folder that is a link is read in the real folder, and
+    // renaming that link leaves where a sudo save writes as it was.
+    [Fact]
+    public Task A_file_opened_through_a_linked_folder_is_read_there_and_saves_after_the_link_is_renamed() => Headless.Run(async () =>
+    {
+        using Case run = Case.Open(FakeSudo.NoPassword);
+        run.Server.AddFolder("/srv/real", 0x1ED, 0, 0);
+        run.Server.AddFile("/srv/real/nginx.conf", Old, 0x1A0, 0, 0);
+        run.Server.TurnIntoLink(Folder, "/srv/real");
+        // The fake denies by the path as written: the real folder and file are denied too, as a server would.
+        run.Server.Unwritable("/srv/real");
+        run.Server.Unwritable(Folder);
+        run.Server.DenyWrite("/srv/real/nginx.conf");
+        run.Server.DenyWrite(Conf);
+        EditorTab tab = await run.OpenAsync(Conf);
+
+        Assert.Contains("read /srv/real/nginx.conf", run.Server.Operations);
+        Assert.DoesNotContain("read " + Conf, run.Server.Operations);
+
+        await run.TypeAsync(tab, "mine ");
+        await run.SaveRefusedAsync(tab);
+        ServerPage page = await run.GoToAsync("/etc");
+        await run.Set.Pick(page, "nginx");
+        run.Set.NameAnswer = "nginx-link";
+        await run.Set.Rig.Press(PhysicalKey.F2);
+        await Headless.Until(() => run.Server.Exists("/etc/nginx-link"), "the link renamed");
+        run.Set.Rig.Window.ShowTab(tab);
+
+        run.Press(ServerFilesWords.SaveWithSudo);
+        await Headless.Until(() => !tab.Dirty, "the sudo save into the real folder");
+
+        Assert.StartsWith("mine ", run.Server.Text("/srv/real/nginx.conf"), StringComparison.Ordinal);
+    });
+
     // Found in the fifth review (L2): a file Nibbles itself moved keeps saving with sudo in its new folder.
     [Fact]
     public Task A_moved_open_file_still_saves_with_sudo_in_its_new_folder() => Headless.Run(async () =>
