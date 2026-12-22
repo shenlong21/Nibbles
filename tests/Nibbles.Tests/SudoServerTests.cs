@@ -340,13 +340,15 @@ public sealed class SudoServerTests : IClassFixture<SudoServers>, IDisposable
     {
         RemoteSession session = Open(SudoServers.NoPassword);
         await session.Ready;
+        // The servers are the class's, shared by its tests: only the logins this test makes are counted.
         int before = servers.Accepted(SudoServers.NoPassword);
-        Assert.Equal(1, before);
+        Assert.True(before >= 1, "the session's own login is counted");
 
         await SaveAsync(session, App, "one\r\n", Never);
+        Assert.Equal(before + 1, servers.Accepted(SudoServers.NoPassword));
         await SaveAsync(session, App, "two\r\n", Never);
 
-        Assert.Equal(2, servers.Accepted(SudoServers.NoPassword));
+        Assert.Equal(before + 1, servers.Accepted(SudoServers.NoPassword));
         Assert.Equal("two\r\n", Show("app"));
     }
 
