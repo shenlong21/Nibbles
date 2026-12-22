@@ -604,6 +604,86 @@ items and the code. No ask lacks an item.
   `A_sudo_save_is_one_more_login_and_a_second_is_none`, needs the helper's `accepted` verb, which is installed only when the
   owner runs the setup again. Windows `ServerSudo`, `SudoRules`, `RemoteRun` and `ServerScripts`: 81 passed.
 
+**Re-review** (reviewer, 2026-12-22, range `9138b54..637d3c3`).
+
+**Verdict: fail.** The fixes close F1, F2 (as written), F4, F5, F6 and F7, and the old in-place race of F3. But the new swap
+branch moves the file onto the name the target *resolves to when the script runs*, where the old one renamed onto the
+target's own name (which replaces a link and follows nothing). G1 below is a root write, with the target's owner and mode, to
+any path that someone who can write the target's folder chooses. I reproduced it.
+
+**Gates** (`-c Release`): build 0 warnings, 0 errors. `Nibbles.UnitTests` 747 passed, 9 skipped. `Nibbles.Tests` 841
+passed, 50 skipped. 0 failed. WSL (`~/nibbles-linux` at 637d3c3, real
+`sh`): the `Sudo*` and `PosixShell` unit tests, 84 passed, 0 skipped.
+
+**Each earlier finding:**
+- F1: closed. `'`→`'\''` and `\`→`'\\'` (outside the quotes) give one word in sh, csh and fish. The tests read the review's
+  name, and the save test saves it.
+- F2: closed as written. `chown`/`chmod` touch only `new` in a 0700 room that root made, entered with `cd -P` and checked
+  by `pwd -P`, `-O` and `ls -ldn`. A room planted by another user, or a link there, makes `mkdir` fail, so the script exits
+  with nothing written (my run: exit 71). `die`'s `cd ..` after the room was renamed is harmless. `..` stays the folder,
+  since a 0700 room cannot be moved to another parent by others. `rmdir` follows no link and removes only an empty folder.
+- F3: the read-then-write race is closed. `held` is a hard link inside the room and is checked `! -h` and `-f`, and `dd`
+  writes through it. The backup reads the same open file (`<held 3<held`). `$name.b` is a room of its own, so it does not
+  collide when the link sits in the same folder. But see G1 and G2.
+- F4: closed. Rule (a) has small false negatives that do not matter (an interpolated `$"sudo {x}"`, `"sudo\t"`), and rule
+  (b) misses an alias (`var x = commands;`). Neither is worth a finding.
+- F5: holds in `SudoSave.cs:107-110`. A link resolved (as root) to a sudoers file is sent as a swap: no backup is named, no
+  `InPlaceReason.Link` is reported, and no Restore is offered. If the link is re-pointed between this resolve and the
+  script, the script decides by itself. That is safe for sudoers, but see G1.
+- F6: holds. `visudo -c` checks the whole configuration after the move, and only when it was good before. On a failure,
+  `put old` puts the old file back and the script exits 80. The fake server answers a clash with Check and leaves the old
+  node in place (`FakeServer.cs:840-846`).
+- F7: closed (`sudo-setup.sh:24-26`).
+
+**New findings**, most serious first:
+- **G1 (high, a regression from `1fc336e`).** The script trusts what `$target` resolves to when it runs, not what the app
+  looked at.
+  - Where: `SudoCommand.cs`'s Script, `real=$(where "$target"); folder=${real%/*}; base=${real##*/}`. Both branches then
+    act there: the swap branch with `enter "$folder"` … `put new "$base"`, and the in-place branch with `ln -P "../$base" held`.
+  - The swap attack: a plain file is stat'd (`SudoSave.cs:88`, which gives the owner and mode). The person then types the
+    password, so the window is human-length. Meanwhile someone who can write the folder replaces the file with a link to
+    `/etc/passwd`. Root resolves the link and moves a new file onto `/etc/passwd`, given `$owner` and `$mode` (`chown` in
+    the room, then the rename).
+  - Why it is high: where the person is sudo-editing another user's file in that user's own folder (`/home/bob/app.conf`),
+    `$owner` is bob, and bob then owns `/etc/passwd`. The old script renamed onto `"$target"`, which replaced the link and
+    so was safe.
+  - The in-place attack: re-point the link after the stat. Root writes the person's text into the new destination. It also
+    publishes that file's old bytes as the "backup" in the link's folder, under the stat'd owner and mode.
+  - Reproduced in WSL as an ordinary user, with the extracted Script and an owned temp tree:
+    - swap: a link planted at `shared/f` → `secret/victim` (0600). `victim` was replaced, now mode 644.
+    - in place: `f` re-pointed to `secret/v2` (0600). `v2` was overwritten, and `shared/.f.bak` held its secret, 0644.
+  - Fix:
+    - Swap: rename onto `$target`'s own name in its own folder. Resolve only to decide the sudoers case, and refuse if the
+      name is a link where the app saw a file (`[ -h "$target" ]`).
+    - In place: pass the real path the app resolved (and saw the owner and mode of), and refuse if `where "$target"`
+      differs. Also check `held`'s `uid:gid` against what was stat'd.
+    - Plant a link at the target between stat and script in a `SudoScriptTests` case.
+- **G2 (low, not Linux).** `ln -P … || ln …` falls back to plain `ln` on any failure of the first, not only when `-P` is
+  unknown.
+  - An attacker can make the first fail (remove the name for a moment) and then plant a link.
+  - POSIX leaves it to the system whether plain `ln` follows a link (FreeBSD's does). Where it does, `held` is a hard link
+    to the link's destination, passes `! -h`/`-f`, and F3 is back.
+  - On Linux, `link(2)` follows no link, so GNU and BusyBox are safe.
+  - Fix: fall back only where `-P` is not known, probed the way `mv -T` is.
+- **G3 (low, not GNU).** Where `mv` has no `-T`, `put`'s `[ -d "../$2" ]` check is racy.
+  - A folder, or a link to one, planted at the name after the check gets root's file moved *into* it as `new`, with the
+    target's owner and mode. It can also replace an existing `new` there.
+  - Fix: where there is no `-T`, refuse to save.
+- **G4 (low, availability).** A room that is left behind blocks every later save of that file. It can be a crash, a
+  `SIGKILL`, a failed check in `enter` after `mkdir`, or `put old … || exit 75` in the sudoers branch.
+  - `mkdir` fails with "File exists" (exit 71/76). The room is root's, so the person cannot remove it.
+  - Anyone who can write the folder can do the same on purpose. The name is predictable (`ps`).
+  - Fix: random room names, or the words saying what to remove.
+- **G5 (low).** A write in place now needs a hard link in the file's folder. That fails where `dd` through the link worked
+  before: a filesystem with no hard links (vfat/exfat, some FUSE), and a bind-mounted file (`EXDEV`). The person sees
+  "Backup" failed with no reason. This affects links only.
+
+**Not checked:**
+- csh/tcsh and fish, run for real: WSL has neither. Also `!` in a path under a csh login.
+- FreeBSD and BusyBox `ln`/`mv` (G2 and G3 are reasoned, not run).
+- `SudoServerTests` (real sudo). The main session reports 10 of 11.
+- The pictures: no UI changed in this range.
+
 ## Audit
 
 (commits, what was checked, what was not)
