@@ -9,7 +9,7 @@ namespace Nibbles.Ui;
 /// <see cref="KeepsWidthProperty"/>; a row's least when it is a row), as Passenger's: the title bar narrowing (the branch's
 /// name before the project's), a tool window's header (its title). Its words end in an ellipsis, so none is cut mid-letter.
 /// A child that goes whole (<see cref="GoesWholeProperty"/>) goes where the row cannot hold every child at its least.</summary>
-public sealed class ShrinkingRow : Panel
+public class ShrinkingRow : Panel
 {
     /// <summary>The most children a row tells gone apart.</summary>
     private const int Most = 64;

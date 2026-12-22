@@ -10,16 +10,18 @@ namespace Nibbles.Ui;
 /// <summary>A tool window's row of tabs (Problems' lists, the terminal's shells), in the one look every such tab has, as
 /// Passenger's ToolTabs: its name in the text's colour, a band under the pointer and the hand, the open one underlined by
 /// the chosen mark; one that closes has a × on the open tab and the one under the pointer, and a middle click closes it.
-/// One tab is open at a time, and a press on the open one leaves it open. An editor's tab is the tab bar's, not one of
-/// these. A rule test fails a tab made anywhere else.</summary>
-public sealed class PanelTabs : StackPanel
+/// One tab is open at a time, and a press on the open one leaves it open. Where the tabs have less room than their names,
+/// they give way from the last one back, each to a few letters and the ellipsis, so none stands under what is beside them.
+/// An editor's tab is the tab bar's, not one of these. A rule test fails a tab made anywhere else.</summary>
+public sealed class PanelTabs : ShrinkingRow
 {
     private readonly List<ToggleButton> tabs = [];
 
     public PanelTabs()
     {
-        Orientation = Orientation.Horizontal;
         VerticalAlignment = VerticalAlignment.Center;
+        // Where not even the shortened names have room, they are cut at the row's edge.
+        ClipToBounds = true;
     }
 
     /// <summary>Raised when a person opens a tab, with the tab.</summary>
@@ -53,6 +55,7 @@ public sealed class PanelTabs : StackPanel
         ChoiceToggle tab = new()
         {
             Classes = { StyleClasses.PanelTab },
+            [LeastProperty] = Sizes.PanelTabLeast,
             Content = new Panel { Children = { inside, new Border { Classes = { StyleClasses.ChosenMark, StyleClasses.Foot } } } },
         };
         if (close is not null)
