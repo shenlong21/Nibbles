@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- The picture a link to the site shows (site/assets/images/social.png), 1280 by 640: serve the repository's root, open this
+     page in a headless browser with a window of that size, and save its screenshot. -->
+<meta charset="utf-8" />
+<title>Nibbles</title>
+<link rel="stylesheet" href="../site/styles.css" />
+<style>
+  html, body { width: 1280px; height: 640px; overflow: hidden; }
+  body { background: radial-gradient(900px 500px at 10% 0, #14264f, transparent 70%), #0B0F17; border-top: 5px solid var(--accent); position: relative; }
+  .words { position: absolute; left: 68px; top: 80px; width: 500px; }
+  .name { display: flex; align-items: center; gap: 26px; font-size: 46px; font-weight: 700; }
+  .kind { margin: 40px 0 26px; color: var(--cyan); font-size: 15px; letter-spacing: 0.08em; }
+  h1 { font-size: 40px; line-height: 1.2; letter-spacing: -0.03em; margin: 0 0 22px; }
+  p { font-size: 22px; line-height: 1.45; color: var(--muted); margin: 0 0 32px; }
+  .facts { display: flex; gap: 12px; font-size: 15px; }
+  .facts span { border: 1px solid var(--border); background: var(--panel); border-radius: 8px; padding: 9px 14px; color: var(--blue); }
+  .shot { position: absolute; left: 600px; top: 96px; height: 450px; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 30px 70px #000a; }
+</style>
+<body>
+  <div class="words">
+    <div class="name"><img src="../site/assets/favicon.svg" width="68" alt="" />Nibbles</div>
+    <div class="kind mono">WINDOWS &amp; LINUX · MIT</div>
+    <h1>Scripts, terminal, Git and SSH servers.</h1>
+    <p>One fast native window for PowerShell, Bash and your servers' files.</p>
+    <div class="facts mono"><span>1.4 s start</span><span>158 MB RAM</span><span>1 process</span></div>
+  </div>
+  <img class="shot" src="../site/assets/images/hero.webp" alt="" />
+</body>
