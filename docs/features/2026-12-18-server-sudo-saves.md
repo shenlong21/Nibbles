@@ -569,6 +569,41 @@ items and the code. No ask lacks an item.
   and both `server-sudo-sudoers` pictures.
 - Linux CI.
 
+**Fixes** (main session, 2026-12-22, `1fc336e`). Each finding has a test that fails without its fix.
+- F1: `PosixShell.Quote` puts a `'` and a `\` outside the quotes, each after a backslash, so a word is one word to sh, csh
+  and fish. This also covers the terminal's `cd` and `./name` lines (`RemoteRun`), which share it. Tests:
+  `PosixShellTests.A_quoted_word_is_one_word_to_sh_and_to_fish` (reads the line as sh and as fish read it; WSL has no fish to
+  run), `SudoCommandTests.Every_path_is_quoted_as_one_word` (the review's name), and
+  `SudoSaveTests.A_name_with_a_backslash_and_a_quote_is_saved_as_that_name`.
+- F2: the root script makes every new file in a folder of root's own. That folder is made 0700 in the target's folder,
+  entered, and checked to be that very folder, owned by root and empty. `chown` and `chmod` touch only a file in it. A file
+  leaves it only by a rename onto its name, which follows no link (`mv -T` where there is one; a folder at the name stops
+  it). Tests: `SudoScriptTests.A_link_or_a_folder_planted_where_the_script_works_stops_it_and_is_not_followed` (a link
+  planted at the folder's name: nothing is made where it points and its mode is unchanged),
+  `A_swap_through_a_linked_folder_or_beside_nothing_else_named_new_works`.
+- F3: the target is named once, to find where it is. A file written in place is written through a hard link to it held in
+  that folder, made with `ln -P` so a link is not followed, and checked to be a regular file, so its name cannot be turned
+  elsewhere after the check. Its backup is made from the same open file, beside the link. Tests:
+  `SudoScriptTests.The_target_is_named_once_to_find_where_it_is_and_written_only_through_the_held_file`,
+  `A_link_in_another_folder_has_its_backup_beside_the_link_and_nothing_left_beside_the_file`, and the earlier in-place tests.
+- F4: rule (b) finds a command login under any name (declared, made by `MakeCommands`, or a lambda's parameter), and lists
+  the files that name `IRemoteCommands`. Rule (a) also catches `sudo` as a command with no flag, after `env`, after a
+  separator, or as a program's name. Tests: `SudoRulesTests.The_rule_sees_a_command_login_under_any_name`,
+  `The_rule_knows_a_call_from_words`.
+- F5: where a link leads to a sudoers file (resolved as root before the command), the save is a swap with no backup: no
+  `InPlaceReason.Link`, and no Restore of a backup never made. Test:
+  `SudoSaveTests.A_link_to_sudoers_is_resolved_and_swapped_at_its_target_after_the_check`.
+- F6: after the move, `visudo -c` checks the whole configuration. Where it was good before and is not now, the old file
+  (kept as a hard link) is put back and visudo's words are shown. Tests:
+  `SudoSaveTests.A_sudoers_file_that_clashes_with_the_rest_is_put_back` (fake server),
+  `SudoScriptTests.The_whole_configuration_is_checked_after_the_move_and_the_old_file_put_back`.
+- F7: `sudo-setup.sh`'s header says that `nibbles-pw` has a real password with full sudo, that the tester is root through the
+  helper, and how to check that the distro's own sshd takes no passwords.
+- Runs: Windows `Nibbles.UnitTests` 747 passed, 9 skipped (Linux-only). WSL, real `sh`: the 84 `Sudo*` and `PosixShell`
+  unit tests passed. WSL, real sudo (`SudoServerTests`): 10 passed. The eleventh,
+  `A_sudo_save_is_one_more_login_and_a_second_is_none`, needs the helper's `accepted` verb, which is installed only when the
+  owner runs the setup again. Windows `ServerSudo`, `SudoRules`, `RemoteRun` and `ServerScripts`: 81 passed.
+
 ## Audit
 
 (commits, what was checked, what was not)
