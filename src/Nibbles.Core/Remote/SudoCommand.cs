@@ -136,7 +136,7 @@ public static class SudoCommand
         "put() { [ -d \"../$2\" ] && return 1; mv $over -- \"$1\" \"../$2\"; }; " +
         "case \"$kind\" in " + Swap + ") " +
         "[ -h \"$target\" ] && exit " + ResolveExit + "; " +
-        "up=${target%/*}; folder=$(where \"${up:-/}\"); folder=${folder%/}; base=${target##*/}; real=$folder/$base;; " +
+        "up=${target%/*}; folder=$(where \"${up:-/}\"); [ -n \"$folder\" ] || exit " + ResolveExit + "; folder=${folder%/}; base=${target##*/}; real=$folder/$base;; " +
         "*) real=$(where \"$target\"); [ -n \"$expect\" ] && [ \"$real\" = \"$expect\" ] || exit " + ResolveExit + "; " +
         "folder=${real%/*}; base=${real##*/};; esac; " +
         "[ -n \"$base\" ] || exit " + ResolveExit + "; " +
