@@ -7,6 +7,7 @@ internal static class Pages
 {
     public const string Appearance = "appearance";
     public const string Layout = "appearance.layout";
+    public const string Animations = "appearance.animations";
     public const string Accessibility = "accessibility";
     public const string General = "general";
     public const string Editor = "editor";
@@ -20,6 +21,7 @@ internal static class Pages
     [
         new SettingsPage(Appearance, SettingsWords.PageNames.Appearance),
         new SettingsPage(Layout, SettingsWords.PageNames.Layout, Appearance),
+        new SettingsPage(Animations, SettingsWords.PageNames.Animations, Appearance),
         new SettingsPage(Accessibility, SettingsWords.PageNames.Accessibility),
         new SettingsPage(General, SettingsWords.PageNames.General),
         new SettingsPage(Editor, SettingsWords.PageNames.Editor),

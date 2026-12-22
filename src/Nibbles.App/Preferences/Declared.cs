@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using Nibbles.Core.Features;
 using Nibbles.Core.Files;
 using Nibbles.Core.Preferences;
 using Nibbles.Core.Scripts;
@@ -45,6 +46,29 @@ internal static class Declared
     public static readonly ChoiceSetting<Settings> ToolWindowButtons = new(nameof(Settings.ToolWindowButtons), s => s.ToolWindowButtons, (s, v) => s.ToolWindowButtons = v,
         () => [new("Theme", SettingsWords.ToolWindowButtons.Theme), new("Icons", SettingsWords.ToolWindowButtons.Icons), new("Names", SettingsWords.ToolWindowButtons.Names)],
         Row(Pages.Layout, SettingsWords.ToolWindowButtons.Label, SettingsWords.ToolWindowButtons.Note, SettingsWords.ToolWindowButtons.Search));
+
+    // Appearance › Animations: each a feature's switch (FeatureSwitches)
+
+    public static readonly ToggleSetting<Settings> Animations = new(nameof(Settings.Animations), s => s.Animations, (s, v) => s.Animations = v,
+        Row(Pages.Animations, SettingsWords.Animations.Label, SettingsWords.Animations.Note, SettingsWords.Animations.Search));
+
+    public static readonly ToggleSetting<Settings> SidePanelAnimation = new(nameof(Settings.SidePanelAnimation), s => s.SidePanelAnimation, (s, v) => s.SidePanelAnimation = v,
+        Row(Pages.Animations, SettingsWords.SidePanelAnimation.Label, SettingsWords.SidePanelAnimation.Note, SettingsWords.SidePanelAnimation.Search))
+    {
+        When = FeatureSwitches.PartOf(AppFeatures.Animations, SettingsWords.Whys.AnimationsOff),
+    };
+
+    public static readonly ToggleSetting<Settings> FolderAnimation = new(nameof(Settings.FolderAnimation), s => s.FolderAnimation, (s, v) => s.FolderAnimation = v,
+        Row(Pages.Animations, SettingsWords.FolderAnimation.Label, SettingsWords.FolderAnimation.Note, SettingsWords.FolderAnimation.Search))
+    {
+        When = FeatureSwitches.PartOf(AppFeatures.Animations, SettingsWords.Whys.AnimationsOff),
+    };
+
+    public static readonly ToggleSetting<Settings> CodeFoldAnimation = new(nameof(Settings.CodeFoldAnimation), s => s.CodeFoldAnimation, (s, v) => s.CodeFoldAnimation = v,
+        Row(Pages.Animations, SettingsWords.CodeFoldAnimation.Label, SettingsWords.CodeFoldAnimation.Note, SettingsWords.CodeFoldAnimation.Search))
+    {
+        When = FeatureSwitches.PartOf(AppFeatures.Animations, SettingsWords.Whys.AnimationsOff),
+    };
 
     // Accessibility
 
@@ -185,7 +209,8 @@ internal static class Declared
     /// <summary>All of them, in the order Settings shows them: what the window, the search and the load's clamp read.</summary>
     public static DeclaredSettings<Settings> All { get; } = new(
     [
-        Theme, Appearance, ThemesFolder, EditorTabs, ToolWindowButtons, HighContrastWithSystem,
+        Theme, Appearance, ThemesFolder, EditorTabs, ToolWindowButtons,
+        Animations, SidePanelAnimation, FolderAnimation, CodeFoldAnimation, HighContrastWithSystem,
         ReopenLastFolder, ConfirmBeforeClosing, OpenFolders, KeepHistory, CheckForUpdates, PlainSecrets,
         EditorFont, FontSize, LineSpacing, Ligatures, LineNumbers, WheelZoom, ShowWhitespace, WordWrap,
         VimKeys, TrimOnSave, FinalNewlineOnSave,

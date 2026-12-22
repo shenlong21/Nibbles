@@ -304,6 +304,14 @@ a run configuration, chosen in Edit Configurations and saved with the solution. 
    this computer. Passenger's runs are local and ask nothing.
 4. **No `sudo`.** A script is run as the login that is open; running as another user is the next item's.
 
+## Animations and feature switches (2026-12-22, `docs/features/2026-12-22-feature-switches.md`)
+
+1. **Side panels, folders and the code's folds slide** (the owner, A1), each with a switch and one over them all. The copy of
+   Passenger's `CodeEditor` here moved its rows at once.
+2. **`external/passenger` is changed for the folds' slide**, the first change of ours there: a row's place is private to
+   `CodeEditor`. It is listed in that folder's README and does nothing unless it is given a time.
+3. **Every new feature has a switch** (the owner, A3). How Passenger turns its own features off was not looked at.
+
 ## Proposed order
 
 1. The headless harness with `--screenshot` and `--hover`, and a test for each fault already found by hand.

@@ -21,6 +21,9 @@ public static class Timing
     /// <summary>How long a working ring takes to turn once.</summary>
     public static readonly TimeSpan Turn = TimeSpan.FromSeconds(1);
 
+    /// <summary>How long a side panel or folder takes to slide open or shut.</summary>
+    public static readonly TimeSpan Slide = TimeSpan.FromMilliseconds(180);
+
     /// <summary>How long a button says what it did ("Copied") before it says what it does again.</summary>
     public static readonly TimeSpan Confirmed = TimeSpan.FromMilliseconds(1500);
 

@@ -1,0 +1,20 @@
+namespace Nibbles.Core.Features;
+
+/// <summary>Every feature that can be turned off, each declared once. A new one is added here and to <see cref="All"/>, and
+/// given its setting in the App's <c>Declared</c>; a rule test fails one that lacks either (docs/feature-switches.md).</summary>
+public static class AppFeatures
+{
+    /// <summary>Everything that moves for the look of it. Each animation is a part of this one.</summary>
+    public static readonly Feature Animations = new("Animations");
+
+    /// <summary>The side panels slide open and shut.</summary>
+    public static readonly Feature SidePanelAnimation = new("SidePanelAnimation", Animations);
+
+    /// <summary>The rows under a folder, or under any row of a tree, slide open and shut.</summary>
+    public static readonly Feature FolderAnimation = new("FolderAnimation", Animations);
+
+    /// <summary>The lines under a fold in the editor slide as it folds and unfolds.</summary>
+    public static readonly Feature CodeFoldAnimation = new("CodeFoldAnimation", Animations);
+
+    public static IReadOnlyList<Feature> All { get; } = [Animations, SidePanelAnimation, FolderAnimation, CodeFoldAnimation];
+}

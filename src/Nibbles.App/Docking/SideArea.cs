@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 
 namespace Nibbles.App.Docking;
@@ -6,9 +7,11 @@ namespace Nibbles.App.Docking;
 internal sealed class SideArea : Grid
 {
     private readonly HairlineSplitter divider = new() { ResizeDirection = GridResizeDirection.Rows, Height = Gaps.Tight, IsVisible = false };
+    private double? slideWidth;
 
     public SideArea()
     {
+        ClipToBounds = true;
         RowDefinitions = new RowDefinitions("*,0,0");
         divider.Bind(HairlineSplitter.BackgroundProperty, divider.GetResourceObservable(BrushKeys.Panel));
         SetRow(divider, 1);
@@ -17,6 +20,24 @@ internal sealed class SideArea : Grid
         Children.Add(Upper);
         Children.Add(divider);
         Children.Add(Lower);
+    }
+
+    /// <summary>Whether the side slides in from the left edge (else the right), keeping its content pinned to the moving edge.</summary>
+    public bool FromLeft { get; set; } = true;
+
+    /// <summary>The full width to lay out children at while the side slides open or shut, so content clips instead of reflowing.</summary>
+    public double? SlideWidth
+    {
+        get => slideWidth;
+        set
+        {
+            if (slideWidth != value)
+            {
+                slideWidth = value;
+                InvalidateMeasure();
+                InvalidateArrange();
+            }
+        }
     }
 
     /// <summary>The upper half, which has the whole side while the lower has no window.</summary>
@@ -46,5 +67,36 @@ internal sealed class SideArea : Grid
         {
             Lower.Show(lower);
         }
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        if (slideWidth is not { } target)
+        {
+            return base.MeasureOverride(availableSize);
+        }
+        Size measured = base.MeasureOverride(new Size(target, availableSize.Height));
+        return new Size(Math.Min(measured.Width, availableSize.Width), measured.Height);
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        if (slideWidth is not { } target)
+        {
+            return base.ArrangeOverride(finalSize);
+        }
+        base.ArrangeOverride(new Size(target, finalSize.Height));
+        if (FromLeft && finalSize.Width < target)
+        {
+            double shift = finalSize.Width - target;
+            foreach (Control child in Children)
+            {
+                if (child.IsVisible)
+                {
+                    child.Arrange(new Rect(child.Bounds.X + shift, child.Bounds.Y, child.Bounds.Width, child.Bounds.Height));
+                }
+            }
+        }
+        return finalSize;
     }
 }

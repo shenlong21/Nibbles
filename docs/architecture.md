@@ -36,6 +36,7 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
 | `State/` | the session: the window's layout and each folder's tabs; where all of it is kept (`DataFolder`, moved by `NIBBLES_HOME`) |
 | `Updates/` | the list of releases and the download of their files (`Releases`) |
 | `Lsp/` | the language servers: the connection, the session, the servers and their install, a hover's Markdown |
+| `Features/` | what can be turned off: `Feature` (a name, the feature it is a part of, whether it is on) and `AppFeatures`, where each is declared once (`feature-switches.md`) |
 | `Preferences/` | what Settings is made from, generic over the kept object: a declared setting (`Setting<T>` and its kinds `ToggleSetting`, `NumberSetting`, `ChoiceSetting`, `TextSetting`, `FontSetting`, `ActionSetting`), its row (`SettingRow`, `EditorConfigOver`), the pages as a tree, the search (`SettingsSearch`) and `DeclaredSettings` (the one list the window, the search and the load's clamp read) |
 | `Theming/` | palettes, the colours worked out from them (`ThemeBuilder`), and `BrushKeys` |
 
@@ -45,7 +46,8 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
   mirrored for XAML in `Design/Tokens.axaml`.
 - `Icons.axaml`, and `Styles.axaml`: the styles every control takes, whichever feature it is in.
 - `Keys/`: `StyleClasses`, `IconKeys`, `ResourceKeys` (the brushes' home, `BrushKeys`, is in Core beside `ThemeBuilder`).
-- `Controls/`: `Banner`, `BottomView` (a bottom window's view and bar), `CopyButton`, `DialogWindow` and `Dialogs` (with `WithFooter`, `ForTheRest`), `DragAndDrop` (`Source` begins a drag from a list or tree, `Target` takes drops and marks the row under the pointer with `dropTarget`; `DragItems` carries local paths and a feature's own object), `Draggable`, `EmptyState`,
+- `Motion/`: `Slide`, the one way anything moves; it is given its feature and lands at once while that is off.
+- `Controls/`: `TreeFold` (a tree's folder opening and closing, on a `Slide`), `Banner`, `BottomView` (a bottom window's view and bar), `CopyButton`, `DialogWindow` and `Dialogs` (with `WithFooter`, `ForTheRest`), `DragAndDrop` (`Source` begins a drag from a list or tree, `Target` takes drops and marks the row under the pointer with `dropTarget`; `DragItems` carries local paths and a feature's own object), `Draggable`, `EmptyState`,
   `HairlineSplitter`, `Icons`, `InfoCard`, `ITab` (what the tab bar shows), `KeyWords` (shown keys to a gesture), `ListKeys`
   (a list's keys and clicks), `ListMenus` and `MenuChoice` (every menu's items), `ListRow`, `OptionPages` (a window of pages and a search, from declared settings) with `OptionRow` and `SettingEditors`, `OptionToggles`, `PanelView` (a side window's view, `side-panels.md`), `SearchBox`,
   `StatusBar` (the window's status bar: its items declared once with `StatusBar.Add`, in `Shell/MainWindow.Status.cs`, the branch going first when narrow), `StatusItem`, `Tags` (count, initials, key chip), `Theming`, `Tips` (every tip), `ToolButtons` (every icon button), `Buttons` (every button with words), `FormRows` (every form), `PathCrumbs` (the breadcrumbs), `TabHeader` (a tab), `CaptionButtons` (the window's own), `ToolbarRow` and `ShrinkingRow` (every bar: the title bar, a tool window's header, the terminal's bar, whose parts give way in turn as it narrows), `Underlines`, `WorkingRing`.
@@ -68,7 +70,8 @@ them. `LanguageServers/` holds the editor's side of the servers (`LspHub`, `LspD
 window's side, installing a server and the commands, is the App's `LanguageServers/` feature.
 
 `external/passenger/` is not edited to suit Nibbles: what is missing is added in `Nibbles.Editor`, so that a newer copy can
-be taken.
+be taken. The one exception is the folds' slide: where a row stands is private to `CodeEditor`. It is listed in that folder's
+`README.md`, and does nothing unless `CodeEditors.Create` gives it a time.
 
 ## App: features and the shell
 
@@ -94,7 +97,7 @@ The window does none of a feature's work. A feature that is only a view (`Welcom
 | `Shell/` | `TabsController` | `ITabsHost` | the window: layout, the tab bar, menus, the command palette, the status bar, session |
 | `Updates/` | `UpdatesController` | `IUpdatesHost` | looking for a newer release, downloading it and installing it on close (`VelopackUpdater`); one status bar item |
 | `PathBar/` | `PathBarController` | `IPathBarHost` | the breadcrumbs over the editor and their menus |
-| `Welcome/`, `Preferences/` | | | the welcome page; the settings window (`Declared.cs`: every setting declared once, `SettingsWords.cs`: every word, `SettingsPages.cs`: the tree), whose changes the window puts in force in `Shell/MainWindow.Settings.cs` |
+| `Welcome/`, `Preferences/` | | | the welcome page; the settings window (`Declared.cs`: every setting declared once, `SettingsWords.cs`: every word, `SettingsPages.cs`: the tree; `FeatureSwitches.cs`: the features turned as the settings say), whose changes the window puts in force in `Shell/MainWindow.Settings.cs` |
 
 The tool windows are declared once (`Shell/MainWindow.ToolWindows.cs`); the stripe's buttons, the side panel's header, switching
 and hiding, and the commands that show them are made from the declarations, so the window holds no view, title or strip
@@ -122,6 +125,7 @@ controls. What several features share but is not the design system stays at the 
 | What each assembly may stand on. | `LayeringTests` |
 | No number of its own where a token stands; no colour outside the themes. | `DesignRulesTests`, `ThemeTests` |
 | Every key in its home: C# writes the constant, XAML the words the home holds; no class without a style. | `KeyRulesTests` |
+| Every new feature has one switch in Settings; nothing moves but through `Slide` (`feature-switches.md`). | `FeatureRulesTests` |
 
 ## Testing the window
 

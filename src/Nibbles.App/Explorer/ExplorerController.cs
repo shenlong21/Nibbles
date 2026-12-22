@@ -181,7 +181,7 @@ internal sealed class ExplorerController
             {
                 tree.SelectedItem = node;
                 // Its row is made once the folders above it have been laid out.
-                Dispatcher.UIThread.Post(() => tree.TreeContainerFromItem(node)?.BringIntoView(), DispatcherPriority.Background);
+                Dispatcher.UIThread.Post(() => TreeFold.BringIntoView(tree, node), DispatcherPriority.Background);
                 return;
             }
             node.IsExpanded = true;

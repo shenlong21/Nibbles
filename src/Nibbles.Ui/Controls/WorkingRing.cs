@@ -5,11 +5,12 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Nibbles.Core.Features;
 
 namespace Nibbles.Ui;
 
 /// <summary>A small turning ring in the accent's colour, beside words that say something is being worked on ("Searching…"),
-/// as Passenger's WorkingRing: it turns only while it shows.</summary>
+/// as Passenger's WorkingRing: it turns only while it shows, and stands still while the animations are off.</summary>
 public sealed class WorkingRing : Arc
 {
     /// <summary>A whole turn, in degrees.</summary>
@@ -53,12 +54,16 @@ public sealed class WorkingRing : Arc
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        AppFeatures.Animations.Changed += FollowFeature;
         Spin(IsVisible);
     }
+
+    private void FollowFeature() => Spin(IsVisible);
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        AppFeatures.Animations.Changed -= FollowFeature;
         Spin(false);
     }
 
@@ -78,7 +83,7 @@ public sealed class WorkingRing : Arc
             Styles.Remove(turning);
             turning = null;
         }
-        if (on)
+        if (on && AppFeatures.Animations.IsOn)
         {
             turning = Turning();
             Styles.Add(turning);

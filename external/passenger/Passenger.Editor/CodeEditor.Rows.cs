@@ -117,6 +117,7 @@ public sealed partial class CodeEditor
     {
         framePending = false;
         StepAutoscroll();
+        bool folding = StepFoldSlide();
         WrapOnScreen();
         Size size = Bounds.Size;
         double gutter = GutterWidth;
@@ -126,7 +127,7 @@ public sealed partial class CodeEditor
         (Size, double, double, bool, Palette?, Metrics, bool, bool) drawing = (size, gutter, scroll.X, focused, palette, metrics, overGutter, ShowLineNumbers);
         bool stale = rowsStale || drawing != drawnWith;
         int hoveredNumberLine = HoveredNumberLine();
-        bool moved = frameText is null || scroll.Y != frameScrollY || rowsChanged || hoveredNumberLine != frameHoveredNumberLine;
+        bool moved = frameText is null || scroll.Y != frameScrollY || rowsChanged || hoveredNumberLine != frameHoveredNumberLine || folding;
         if (!stale && !moved)
         {
             // The carets' blink or the fold preview: the rows and what they were drawn with stand.
@@ -169,7 +170,10 @@ public sealed partial class CodeEditor
         gutterLabels.Begin(now, keepFrom);
         gutterFrame?.Keep(now, keepFrom);
 
-        List<RowSpan> shown = RowsOnScreen(text, row, Math.Max(0, (int)((scroll.Y + size.Height) / lineHeight)), rowsShown, rowsShownAt, aboveShown);
+        int extraRows = foldSlide is { Expanding: true } sliding
+            ? Math.Min((int)Math.Ceiling(sliding.Remaining / lineHeight), Math.Max(0, (int)Math.Ceiling(size.Height / lineHeight)))
+            : 0;
+        List<RowSpan> shown = RowsOnScreen(text, row, Math.Max(0, (int)((scroll.Y + size.Height) / lineHeight)) + extraRows, rowsShown, rowsShownAt, aboveShown);
         int first = shown.Count > 0 ? shown[0].Line : 0;
         int last = shown.Count > 0 ? shown[^1].Line : -1;
         LineView[] lineViews = ViewsOf(text, shown, scroll.X - TextPadLeft, Math.Max(0, size.Width - gutter));
@@ -213,6 +217,10 @@ public sealed partial class CodeEditor
             Avalonia.Threading.Dispatcher.UIThread.Post(UpdateScrollBars);
         }
         RefreshStripe();
+        if (foldSlide is not null)
+        {
+            RequestFrame();
+        }
     }
 
     /// <summary>Gives each row shown a slot: the one that drew it, if all need not be drawn again, which draws it again only
@@ -290,7 +298,34 @@ public sealed partial class CodeEditor
         {
             slot.Visual.ZIndex = row;
         }
-        slot.Visual.Place(new Rect(0, row * metrics.LineHeight, frameSize.Width, metrics.LineHeight));
+        double y = row * metrics.LineHeight;
+        double opacity = 1;
+        if (foldSlide is { } slide)
+        {
+            double offset = slide.Remaining;
+            if (slide.Expanding)
+            {
+                if (row >= slide.EndRow)
+                {
+                    y -= offset;
+                }
+                else if (row >= slide.StartRow)
+                {
+                    double rowTop = (row - slide.StartRow) * metrics.LineHeight;
+                    double revealed = slide.FullHeight * slide.Eased;
+                    opacity = rowTop >= revealed ? 0 : Math.Clamp((revealed - rowTop) / metrics.LineHeight, 0, 1);
+                }
+            }
+            else if (row >= slide.StartRow)
+            {
+                y += offset;
+            }
+        }
+        if (slot.Visual.Opacity != opacity)
+        {
+            slot.Visual.Opacity = opacity;
+        }
+        slot.Visual.Place(new Rect(0, y, frameSize.Width, metrics.LineHeight));
     }
 
     /// <summary>A row the frame shows, its gutter clipped to it and its text to the text's side of the gutter, where a glyph
