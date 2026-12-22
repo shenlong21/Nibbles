@@ -473,7 +473,7 @@ public sealed class SudoSaveTests : IDisposable
 
         Assert.Equal(RemoteFailureKind.Mismatch, failed.Kind);
         Assert.Contains("no longer a plain file", failed.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain(Server.CommandLines, line => line.Contains("cat -- '/etc", StringComparison.Ordinal));
+        Assert.Contains(SudoCommand.Cat(password: false, Path), Server.CommandLines);
     }
 
     // Found in review (F1).

@@ -105,10 +105,16 @@ public sealed class ServerSudoTests
         /// <summary>Opens a file of the server in a tab, going to its folder first.</summary>
         public async Task<EditorTab> OpenAsync(string path)
         {
+            ServerPage page = await GoToAsync(RemotePath.Parent(path));
+            return await Set.Open(page, RemotePath.Name(path));
+        }
+
+        /// <summary>Shows the server's page at a folder.</summary>
+        public async Task<ServerPage> GoToAsync(string folder)
+        {
             Page ??= await Set.Explore();
             Set.Rig.Window.ShowTab(Page);
             await Headless.Until(() => Page.View.IsEffectivelyVisible && Page.View.Bounds.Height > 0, "the page to show");
-            string folder = RemotePath.Parent(path);
             if (Page.Folder != folder)
             {
                 ServerChangesTests.Setup.ListOf(Page).ContainerFromIndex(0)!.Focus();
@@ -118,7 +124,7 @@ public sealed class ServerSudoTests
                 await Set.Rig.Press(PhysicalKey.Enter);
                 await Headless.Until(() => Page.Folder == folder && Page.Entries.Any(), $"{folder} to be listed");
             }
-            return await Set.Open(Page, RemotePath.Name(path));
+            return Page;
         }
 
         /// <summary>Puts the whole text in the tab, as a paste would, line breaks and all.</summary>
@@ -564,10 +570,47 @@ public sealed class ServerSudoTests
         run.Press(ServerFilesWords.SaveWithSudo);
         await Headless.Until(() => tab.Problem != refused, "the refusal");
 
-        Assert.Contains("while it was being saved", tab.Problem, StringComparison.Ordinal);
+        Assert.Contains("is not where it was opened", tab.Problem, StringComparison.Ordinal);
         Assert.True(tab.Dirty);
         Assert.Equal("root's own\n", run.Server.Text("/srv/other/nginx.conf"));
         Assert.DoesNotContain(run.Server.CommandLines, line => line.Contains(" sh -c ", StringComparison.Ordinal));
+    });
+
+    // Found in the fifth review (L1): the file was read before its folder was found, so a folder swapped between the two
+    // could leave one folder's text in a tab that writes to another. The file is now read in the folder found.
+    [Fact]
+    public Task A_file_is_read_in_the_folder_its_tab_will_write_to() => Headless.Run(async () =>
+    {
+        using Case run = Case.Open(FakeSudo.NoPassword);
+        EditorTab tab = await run.OpenAsync(Conf);
+
+        string folderAsked = run.Server.Operations.Last(line => line.StartsWith("canonical ", StringComparison.Ordinal));
+        int found = run.Server.Operations.ToList().IndexOf(folderAsked);
+        int read = run.Server.Operations.ToList().FindLastIndex(line => line == "read " + Conf);
+        Assert.Equal("canonical " + Folder, folderAsked);
+        Assert.True(found >= 0 && read > found, "the folder is found before the file is read, and the file is read in it");
+        Assert.Equal(Old, tab.Editor.Text);
+    });
+
+    // Found in the fifth review (L2): a file Nibbles itself moved keeps saving with sudo in its new folder.
+    [Fact]
+    public Task A_moved_open_file_still_saves_with_sudo_in_its_new_folder() => Headless.Run(async () =>
+    {
+        using Case run = Case.Open(FakeSudo.NoPassword);
+        EditorTab tab = await run.OpenAsync(Conf);
+        await run.TypeAsync(tab, "mine ");
+        await run.SaveRefusedAsync(tab);
+        ServerPage page = await run.GoToAsync("/etc");
+        await run.Set.Pick(page, "nginx");
+        run.Set.NameAnswer = "nginx2";
+        await run.Set.Rig.Press(PhysicalKey.F2);
+        await Headless.Until(() => run.Server.Exists("/etc/nginx2/nginx.conf"), "the folder renamed");
+        run.Set.Rig.Window.ShowTab(tab);
+
+        run.Press(ServerFilesWords.SaveWithSudo);
+        await Headless.Until(() => !tab.Dirty, "the sudo save in the new folder");
+
+        Assert.StartsWith("mine ", run.Server.Text("/etc/nginx2/nginx.conf"), StringComparison.Ordinal);
     });
 
     [Fact]

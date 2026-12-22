@@ -241,7 +241,7 @@ internal static class ServerFilesWords
             SudoAnswer.NoVisudo => $"{address} has no visudo, so a sudoers file cannot be checked and is not saved. Your edits are kept.",
             SudoAnswer.IsLink => $"{name} is a link, which Nibbles does not save with sudo: open the file it leads to and save that. Your edits are kept.",
             SudoAnswer.StepFailed when failed.Step == SudoStep.Resolve =>
-                $"{name} changed on {address} while it was being saved (it became a link, or its folder moved), so nothing was written. Your edits are kept.",
+                $"{name} on {address} is not where it was opened (it became a link, or its folder is elsewhere now), so nothing was written. Your edits are kept.",
             SudoAnswer.CheckFailed => $"visudo refused the file; it was not saved. Your edits are kept.\n{CheckLines(words)}",
             _ => NotSaved(words.Length == 0 ? $"{name} could not be saved with sudo." : Sentence(words), null),
         };

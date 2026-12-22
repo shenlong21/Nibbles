@@ -78,7 +78,7 @@ SSH.NET that is a second login to the server (Q5), until item 3 (one login per s
   the offer and the password dialog in light and Passenger dark, looked at beside the reference.
   - Group A: the fake and the real-server tests are in place (`SudoServerTests`, skipped saying so until the owner runs `sudo bash tests/RealServer/sudo-setup.sh`; CI runs it). Not run against real sudo yet. Window tests and pictures are group C.
   - Group C: the window tests (`ServerSudoTests`, 24) and the pictures `server-sudo-offer`, `-password`, `-saved`, `-sudoers` (`-sudoers-refused` too), light and Passenger dark, are made and looked at. **Open:** (1) the real-server run (the owner has not run `tests/RealServer/sudo-setup.sh`); (2) the light picture `server-sudo-saved-light`, whose chip text cannot be read (see R2).
-- [x] R9 (A5) A sudoers file (`/etc/sudoers`, anything in `/etc/sudoers.d/`, and a link that leads to one, found as root — evidence: SudoServerTests (WSL, real sudo, 2026-12-19, at c1721c7) A_good_sudoers_fragment_is_saved_root_0440_after_visudo, A_bad_one_is_refused_with_visudos_line_and_sudo_still_works, A_link_to_the_sudoers_fragment_is_checked; the window tests, rules (f) and (g) and the shot server-sudo-sudoers (more below)
+- [x] R9 (A5, A7) A sudoers file (`/etc/sudoers`, anything in `/etc/sudoers.d/`, by its name or its real folder; a link is refused, R10 — evidence: SudoServerTests (WSL, real sudo, 2026-12-19, at c1721c7) A_good_sudoers_fragment_is_saved_root_0440_after_visudo, A_bad_one_is_refused_with_visudos_line_and_sudo_still_works; the window tests, rules (f) and (g) and the shot server-sudo-sudoers (more below)
   on the server) is saved with sudo only through `visudo`'s check: the copy is checked with `visudo -c -f` before it is
   put in place, and given root:root and mode 0440. A copy that fails the check is never put in place: the server's
   check message (with its line) is shown, the edits stay in the tab, and sudo keeps working. When the user chooses
@@ -96,6 +96,10 @@ SSH.NET that is a second login to the server (Q5), until item 3 (one login per s
 - [x] R10 (A7) evidence: SudoSaveTests.A_link_is_refused_before_anything_is_made_or_asked, SudoScriptTests.A_link_at_the_name_is_refused_and_never_followed and A_link_to_a_sudoers_file_is_refused_like_any_link, ServerSudoTests.A_link_is_not_saved_with_sudo_and_says_to_open_the_file_it_leads_to, SudoServerTests.A_link_is_refused_and_what_it_leads_to_is_untouched (WSL, real sudo). A link is never saved with
   sudo: Save with sudo on a link says it is a link and to open the file it leads to, before anything is asked or run. A
   sudo save makes no backup, and there is no Restore or Delete with sudo.
+- [x] R11 (A7) evidence: SudoSaveTests.A_folder_turned_into_a_link_after_the_file_was_opened_writes_nothing and A_folder_turned_into_a_link_while_the_password_is_typed_writes_nothing, SudoScriptTests.A_folder_turned_into_a_link_after_it_was_looked_at_is_never_written_in, ServerSudoTests.A_folder_turned_into_a_link_after_the_tab_opened_is_not_written_even_on_Overwrite, A_file_is_read_in_the_folder_its_tab_will_write_to and A_moved_open_file_still_saves_with_sudo_in_its_new_folder. A sudo save
+  writes only into the folder its file was opened in, found as the server sees it when the tab opens; the file is read
+  there. A folder on the way turned into a link since then makes the save write nothing and say so, whatever the person
+  answers about a change. A file Nibbles itself moved takes its folder with it. (What K1 and L1 of the reviews promise.)
 
 ## Questions
 
@@ -1095,6 +1099,118 @@ passed, 49 skipped; 0 failed. The main session reports WSL real `sh` (`Sudo*|Pos
   the rule test's sample names `SudoSave.ProbeAsync`.
 - Runs: Windows `Nibbles.UnitTests` 746 passed, 8 skipped. Server window and rule tests 97 passed. WSL (the uncommitted
   worktree copied in): the 82 `Sudo*` and `PosixShell` unit tests passed under real `sh`; `SudoServerTests` 10 of 10.
+
+**Fifth review** (reviewer, 2026-12-22, range `9952bd9..3e8e928`, the K fixes).
+
+**Verdict: fail.** K2 to K7 are closed. K1's case as written (the folder turned into a link *after* the open) is closed,
+and no path into a sudo save gets past the check. But `Place` is taken in its own call after the read, so nothing ties it
+to the text the tab shows. A folder that flips during the open still puts Eve's text in the tab with `Place` pointing at
+the root folder (L1). K1 is narrowed to a race at the open, not closed.
+
+**Gates** (`-c Release`): build 0 errors (warnings are errors). `Nibbles.UnitTests` 746 passed, 8 skipped;
+`Nibbles.Tests` 842 passed, 49 skipped; 0 failed. WSL: I did not run the suites again (the main session reports real `sh`
+82 and real sudo 10 of 10 at this content). By hand under real `sh` in WSL, `SudoCommand.ReadScript` gives 0 for a plain
+file and 79 for a link, a FIFO, a folder and a missing name, with no hang.
+
+**What holds:**
+- K1: `SudoSave.SaveAsync` compares the current canonical folder with `place` before it stats, makes or asks anything
+  (`SudoSave.cs:50-53`). The script checks `place` again (`SudoCommand.cs:127`), and the value passed to `Put` is the
+  parameter, not a fresh one.
+  - Every way into a sudo save goes through `PutWithSudoAsync` → `SaveAsync` with `file.Place`: the offer, the palette
+    entry, Save Again, and the later Ctrl+S of a tab that saved with sudo.
+  - `FileState` is built in one place only (`ServerFilesController.cs:470`).
+  - Reload re-reads and re-stamps but keeps `Place`, so a Reload after the folder moved still fails closed.
+  - Overwrite does not get past it; the window test proves that.
+- K3: the read-back as root is `sh -c ReadScript nibbles-sudo <path>`, with no single quote, `!`, backslash or line
+  break (rule test). Exit 79 maps to `StepFailed`/`Resolve` and becomes the "no longer a plain file" `SaveFailure`. The
+  edits are kept and the tab stays dirty. The real-sudo `Secret` test runs its plain-file branch.
+- K4: the notice is taken from the name or from `Place` + name.
+- K5: the `lstat` of the name comes before the probe and the question.
+- K6: `Declined` has its own words, and the test pins them.
+- K7: done, and Q3 is marked.
+- The fake's `Walk`: a link to a folder in mid-path is now followed for stat, read, canonical, list, write and the root
+  script, as a server does. Before, a path through a linked folder was simply not found. The only tests that use folder
+  links (`TurnIntoLink`, and `AddLink` to a folder in the `Server*` window, `RemoteTree`, `SafeSave` and `Transfer`
+  tests) still pass with the meaning they had: nothing read through a linked folder used to be expected to fail.
+
+**Findings**, most serious first:
+- **L1 (high: same outcome as K1, now behind a race the attacker can run in a loop). `Place` is not tied to what the tab
+  read.**
+  - Where: `ServerFilesController.cs:459-467`. It stats and reads `entry.FullPath` (following the folders as they are
+    then), and only then makes a separate `CanonicalFolderAsync` call.
+  - The attack, as in K1: Eve flips `/home/eve/x` between her folder and a link to `/etc` (rename in a loop) while the
+    admin opens `/home/eve/x/crontab`. If the read sees her folder and the canonical call sees the link, the tab holds
+    her text and `Place` is `/etc`. She leaves the link in place.
+  - At the save, the canonical folder is `/etc`, which equals `Place`. The name is a plain file, the script's folder
+    equals `place`, and root swaps her text over `/etc/crontab` with its owner and mode. With a forged time and length,
+    nothing is asked; without them, Overwrite is.
+  - For `/etc/sudoers.d` the K4 notice would show, but for any other root folder nothing warns.
+  - Taking the canonical folder first does not close it either: link, then her folder for the read, then link again
+    gives the same result.
+  - Fix: take `Place` first, then stat and read the file at `RemotePath.Combine(Place, name)`, so the text shown is the
+    file at the place the sudo save will write to. A later flip then fails closed: the save sees a folder that is not
+    `Place`, or writes into Eve's own folder.
+  - Test: a `SudoSaveTests` or window case where the fake turns the folder into a link between the open's read and its
+    canonical call (a hook on `canonical`). After the save, nothing is written to the root file.
+- **L2 (low). A rename or move made by Nibbles leaves `Place` stale.** `Follow` (`ServerFilesController.Changes.cs:171-186`)
+  updates `file.Path` and the tab, not `Place`.
+  - After the file or a folder above it is renamed or moved in the Server Explorer, every sudo save of that tab is
+    refused. It fails closed, so it is not a hole. But the tab cannot be reopened to get a fresh `Place` (the same key
+    shows the open tab), so the only way out is to close it.
+  - Fix: take `Place` again after Nibbles' own rename or move (as L1's fix takes it), or say plainly that the file
+    moved and must be reopened.
+  - No test covers it.
+- **L3 (low, words).** The K1 refusal uses the `Resolve` words "changed on … while it was being saved (it became a link, or
+  its folder moved)" (`ServerFilesWords.cs:243-244`). Here the folder changed since the file was opened, not during the
+  save. `ServerSudoTests.A_folder_turned_into_a_link_after_the_tab_opened_…` pins "while it was being saved".
+- **L4 (low, tests).**
+  - (a) `SudoSaveTests.A_read_back_as_root_opens_only_a_plain_file`'s last assert,
+    `DoesNotContain(line.Contains("cat -- '/etc"))`, cannot fail now: the path comes after `nibbles-sudo`, not after
+    `cat --`. The test still holds through the "no longer a plain file" message.
+  - (b) `ReadScript`'s refusals (a link, a FIFO) are tested only on the fake. No `SudoScriptTests` case runs it under
+    `sh`, as the save script has; I checked it by hand (above).
+  - (c) The fake now follows folder links on its read side only. Create, rename, delete, mkdir and the
+    unwritable/denied sets still use the raw path (`FakeServer.cs:1202-1206, 1271-1359`). A node made through a linked
+    folder is stored under the link's path, and `Walk` can no longer find it. No test does this today; the first save
+    through a linked folder on the fake would see "not found" where a server succeeds.
+- **L5 (low, ledger).**
+  - R9's first evidence line still names the removed `SudoServerTests.A_link_to_the_sudoers_fragment_is_checked`, and
+    R6's group A line names `A_drop_in_place_names_the_backup_as_root_owned`. Their A7 notes say both were removed, so
+    nothing is claimed falsely, but the evidence line should drop them.
+  - What K1 now promises (a sudo save writes only into the folder the file was opened in) is in no R item's words:
+    R5 or R10 should say it.
+
+**R1-R10 against what is built:**
+- R1-R4, R7, R8 and R10 match.
+- R5 and R9 match through their A7 notes (L5).
+- R6's words hold.
+- I untick none: L1 is a gap in K1's fix, not in any item's evidence as written.
+
+**Not checked:**
+- L1 end to end (in the App, or with real sudo and a real flip loop). It is reasoned from the order of calls at the lines
+  named.
+- `SshNetLink.CanonicalFolderAsync` is `ChangeDirectoryAsync`, which may open the folder as a directory. Every open now
+  makes that call, so a file in a folder this login can search but not list might no longer open. Opens come only from a
+  listed folder, so I did not test it.
+- `ReadScript`'s own check-then-`cat` window (a link put between `[ -f ]` and `cat`) is left as a residual: it is far
+  narrower than K3 was, and its only effect is on what is compared.
+- G3 (no `mv -T`) is still the owner's call. csh/fish, BusyBox/FreeBSD and vfat/FUSE are as before.
+- No pictures: nothing visible changed except words.
+
+**Fixes after the fifth review** (main session, 2026-12-22).
+- L1: the open finds the file's real folder first and stats and reads the file there (`RemotePath.Combine(place, name)`),
+  so the text in the tab is that folder's, whatever is swapped meanwhile. Test:
+  `ServerSudoTests.A_file_is_read_in_the_folder_its_tab_will_write_to` (the folder is asked before the file is read, and
+  the file is read at its real path).
+- L2: `Follow` moves `Place` with a file whose folder Nibbles renamed or moved: rebased where the real folder is under what
+  moved, else the folder as written, which a sudo save refuses where it is not the real one. Test:
+  `ServerSudoTests.A_moved_open_file_still_saves_with_sudo_in_its_new_folder` (the folder renamed in the window, then a sudo save).
+- L3: the refusal says the file "is not where it was opened".
+- L4: the dead assertion now checks that the read-back line was sent. `SudoScriptTests.The_read_back_reads_a_plain_file_and_stops_at_a_link_a_fifo_a_folder_or_nothing`
+  runs `ReadScript` under real `sh`. The fake's create, rename, delete and mkdir still take the path as written; no test
+  makes a file through a linked folder. Recorded, not changed.
+- L5: R9's first line no longer names the removed link test, and says a link is refused. R11 says what K1 and L1 promise.
+  R6's first line named only tests that still exist.
 
 ## Audit
 

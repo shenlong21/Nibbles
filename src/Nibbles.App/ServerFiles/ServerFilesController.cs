@@ -455,16 +455,18 @@ internal sealed partial class ServerFilesController(IServerFilesHost host)
         try
         {
             RemoteSession session = hold.Session;
-            RemoteEntry stat = await session.RunAsync(link => link.StatAsync(entry.FullPath, follow: true));
+            // Where the file really is, found first, and the file read there: the text in the tab is the text of the folder a
+            // sudo save will write into, whatever a folder on the way is turned into meanwhile.
+            string place = await session.RunAsync(link => link.CanonicalFolderAsync(RemotePath.Parent(entry.FullPath)));
+            string real = RemotePath.Combine(place, entry.Name);
+            RemoteEntry stat = await session.RunAsync(link => link.StatAsync(real, follow: true));
             // Before anything is read: a file is read whole into memory, so it has a limit a local one has not.
             if (stat.Size > RemoteLimits.LargestFile)
             {
                 host.Say(ServerFilesWords.TooLarge(entry.Name, stat.Size));
                 return;
             }
-            byte[] bytes = await session.RunAsync(link => link.ReadAsync(entry.FullPath, RemoteLimits.LargestFile));
-            // Where the file really is: a sudo save writes nothing if its folder is elsewhere by then.
-            string place = await session.RunAsync(link => link.CanonicalFolderAsync(RemotePath.Parent(entry.FullPath)));
+            byte[] bytes = await session.RunAsync(link => link.ReadAsync(real, RemoteLimits.LargestFile));
             (Encoding encoding, string text) = TextFile.Read(bytes);
             tab = EditorTab.OpenRemote(entry.Name, key, ServerFilesWords.TabTitle(entry.Name, connection.Address), text, encoding, host.FontSize);
             files[tab] = new FileState(hold, connection, entry.FullPath, stat.Modified, stat.Size) { Place = place };
@@ -846,7 +848,7 @@ internal sealed partial class ServerFilesController(IServerFilesHost host)
         public bool Saving { get; set; }
 
         /// <summary>The real path of the folder the file was opened in.</summary>
-        public string Place { get; init; } = string.Empty;
+        public string Place { get; set; } = string.Empty;
 
         /// <summary>Whether the tab saved with sudo: its later saves do, while it is open.</summary>
         public bool Sudo { get; set; }

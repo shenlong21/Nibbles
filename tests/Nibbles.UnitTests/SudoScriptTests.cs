@@ -199,6 +199,35 @@ public sealed class SudoScriptTests : IDisposable
         Assert.Single(Directory.GetFileSystemEntries(At("etc")));
     }
 
+    // Found in the fourth review (K3), run for real (L4): the read-back as root opens a plain file and nothing else.
+    [RootScriptFact]
+    public void The_read_back_reads_a_plain_file_and_stops_at_a_link_a_fifo_a_folder_or_nothing()
+    {
+        File.WriteAllText(At("plain"), "text\n");
+        File.CreateSymbolicLink(At("link"), At("plain"));
+        Run("mkfifo", At("fifo"));
+        Directory.CreateDirectory(At("folder"));
+
+        Assert.Equal((0, "text"), Read(At("plain")));
+        foreach (string name in new[] { "link", "fifo", "folder", "missing" })
+        {
+            Assert.Equal(((int)SudoStep.Resolve, string.Empty), Read(At(name)));
+        }
+    }
+
+    private static (int Exit, string Output) Read(string path)
+    {
+        ProcessStartInfo start = new("sh") { RedirectStandardOutput = true, UseShellExecute = false };
+        foreach (string argument in new[] { "-c", SudoCommand.ReadScript, "nibbles-sudo", path })
+        {
+            start.ArgumentList.Add(argument);
+        }
+        using Process process = Process.Start(start)!;
+        string output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        return (process.ExitCode, output.Trim());
+    }
+
     [Fact]
     public void Only_a_plain_file_is_put_and_only_the_new_file_is_given_an_owner_and_a_mode()
     {
