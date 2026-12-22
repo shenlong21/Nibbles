@@ -31,7 +31,7 @@ public enum SudoStep
     /// <summary>Cutting the file to its length.</summary>
     Length = 78,
 
-    /// <summary>Working out where a target really is.</summary>
+    /// <summary>Working out where a target really is, or finding it is no longer what the program looked at.</summary>
     Resolve = 79,
 
     /// <summary><c>visudo</c> refused a sudoers file, alone or with the rest of the configuration.</summary>
@@ -39,6 +39,9 @@ public enum SudoStep
 
     /// <summary>The server has no <c>visudo</c>, so a sudoers file cannot be checked.</summary>
     NoVisudo = 81,
+
+    /// <summary>Holding a file to be written in place by a hard link to it, which its folder or file system does not allow.</summary>
+    Hold = 82,
 }
 
 /// <summary>What sudo, or the root script, answered.</summary>
@@ -99,7 +102,7 @@ public static class SudoCommand
 
     // The exit codes of SudoStep, as the script writes them (a const string cannot hold a number: a test holds them equal).
     private const string CopyExit = "71", OwnerExit = "72", ModeExit = "73", CompareExit = "74", SwapExit = "75";
-    private const string BackupExit = "76", WriteExit = "77", LengthExit = "78", ResolveExit = "79", CheckExit = "80", NoVisudoExit = "81";
+    private const string BackupExit = "76", WriteExit = "77", LengthExit = "78", ResolveExit = "79", CheckExit = "80", NoVisudoExit = "81", HoldExit = "82";
 
     /// <summary>What the script's private folder adds to the name it is given.</summary>
     private const string RoomSuffix = ".d";
@@ -107,27 +110,35 @@ public static class SudoCommand
     /// <summary>The root script, on one line (csh cannot read a quoted line break), with no single quote, backslash or
     /// <c>!</c> in it, so it passes as one word through sh, csh and fish. It finishes after a drop (it ignores HUP and PIPE and
     /// says nothing on standard output) and reads no leftover input.
-    /// The target's folder may be one that others can write, so nothing is done to a name they could put a link at: every new
-    /// file is made in <c>room</c>, a folder of root's own (0700) made there, entered, and checked to be that very folder; a
-    /// file leaves it only by a rename onto its name, which follows no link; and a file written in place is written through
-    /// <c>held</c>, a hard link in the room to the file itself, so its name can no longer be turned elsewhere.
-    /// It works out where the target really is, and a sudoers file there (<c>/etc/sudoers</c>, <c>/etc/sudoers.d/*</c>, found
-    /// through any link) is always put by the checked swap: given root and mode 0440, checked with <c>visudo -c -f</c>, and only
-    /// then moved; where the whole configuration was good before and is not with it, the old file is put back. That <c>case</c>
-    /// comes before the choice of swap or in place, and nothing a caller passes skips it.</summary>
+    /// The target's folder may be one that others can write, and the target may be turned into a link while the person types
+    /// the password, so the script acts only on what the program looked at. A file the program saw as a plain file is replaced
+    /// at its own name (a rename onto a name replaces a link there and follows nothing; one there already is refused). A link
+    /// is written through only where it still leads where root found it before the save (<c>expect</c>), through <c>held</c>,
+    /// a hard link in the room to the file itself, whose owner and group must be the ones the program saw.
+    /// Every new file is made in <c>room</c>, a folder of root's own (0700) made in the target's folder under a name that is new
+    /// each save, entered, and checked to be that very folder; a file leaves it only by a rename onto its name.
+    /// A sudoers file (<c>/etc/sudoers</c>, <c>/etc/sudoers.d/*</c>) is always put by the checked swap: given root and mode
+    /// 0440, checked with <c>visudo -c -f</c>, and only then moved; where the whole configuration was good before and is not
+    /// with it, the old file is put back. That <c>case</c> comes before the choice of swap or in place, and nothing a caller
+    /// passes skips it.</summary>
     public const string Script =
         "trap \"\" HUP PIPE; exec </dev/null >/dev/null; umask 077; set -C; " +
-        "copy=$1; target=$2; beside=$3; owner=$4; mode=$5; length=$6; kind=$7; " +
-        "name=${beside##*/}; room=$name" + RoomSuffix + "; over=-f; " +
+        "copy=$1; target=$2; beside=$3; owner=$4; mode=$5; length=$6; kind=$7; expect=$8; " +
+        "name=${beside##*/}; room=$name" + RoomSuffix + "; over=-f; link=; " +
         "die() { { rm -f -- new old held; cd .. && rmdir -- \"$room\"; } 2>/dev/null; exit \"$1\"; }; " +
         "where() { readlink -f -- \"$1\" 2>/dev/null || realpath -- \"$1\" 2>/dev/null; }; " +
         "enter() { cd -P -- \"${1:-/}\" || exit \"$2\"; at=$(pwd -P); [ \"${at%/}\" = \"$1\" ] || exit " + ResolveExit + "; " +
         "mkdir -m 0700 -- \"$room\" && cd -P -- \"$room\" || exit \"$2\"; " +
         "[ \"$(pwd -P)\" = \"$1/$room\" ] && [ -O . ] || exit \"$2\"; " +
         "case \"$(ls -ldn .)\" in drwx--[-S]---*) ;; *) exit \"$2\";; esac; " +
-        ": > new; mv -fT -- new old 2>/dev/null && over=-fT; rm -f -- new old; }; " +
+        ": > new; ln -P -- new old 2>/dev/null && link=-P; rm -f -- old; " +
+        "mv -fT -- new old 2>/dev/null && over=-fT; rm -f -- new old; }; " +
         "put() { [ -d \"../$2\" ] && return 1; mv $over -- \"$1\" \"../$2\"; }; " +
-        "real=$(where \"$target\"); folder=${real%/*}; base=${real##*/}; " +
+        "case \"$kind\" in " + Swap + ") " +
+        "[ -h \"$target\" ] && exit " + ResolveExit + "; " +
+        "up=${target%/*}; folder=$(where \"${up:-/}\"); folder=${folder%/}; base=${target##*/}; real=$folder/$base;; " +
+        "*) real=$(where \"$target\"); [ -n \"$expect\" ] && [ \"$real\" = \"$expect\" ] || exit " + ResolveExit + "; " +
+        "folder=${real%/*}; base=${real##*/};; esac; " +
         "[ -n \"$base\" ] || exit " + ResolveExit + "; " +
         "case \"$real\" in /etc/sudoers|/etc/sudoers.d/*) " +
         "command -v visudo >/dev/null 2>&1 || exit " + NoVisudoExit + "; " +
@@ -138,7 +149,7 @@ public static class SudoCommand
         "cmp -s -- \"$copy\" new || die " + CompareExit + "; " +
         "visudo -c -f \"$folder/$room/new\" >/dev/null || die " + CheckExit + "; " +
         "whole=; visudo -c >/dev/null 2>&1 && whole=good; " +
-        "ln -- \"../$base\" old || die " + SwapExit + "; " +
+        "ln $link -- \"../$base\" old || die " + SwapExit + "; " +
         "put new \"$base\" || die " + SwapExit + "; " +
         "[ -z \"$whole\" ] || visudo -c >/dev/null || { put old \"$base\" || exit " + SwapExit + "; die " + CheckExit + "; }; " +
         "die 0;; " +
@@ -152,9 +163,10 @@ public static class SudoCommand
         "put new \"$base\" || die " + SwapExit + "; " +
         "die 0;; " +
         "*) spot=${beside%/*}; spot=$(where \"${spot:-/}\"); [ -n \"$spot\" ] || exit " + BackupExit + "; " +
-        "enter \"$folder\" " + BackupExit + "; " +
-        "ln -P -- \"../$base\" held 2>/dev/null || ln -- \"../$base\" held || die " + BackupExit + "; " +
-        "[ -h held ] && die " + BackupExit + "; [ -f held ] || die " + BackupExit + "; " +
+        "enter \"$folder\" " + HoldExit + "; " +
+        "ln $link -- \"../$base\" held || die " + HoldExit + "; " +
+        "[ -h held ] && die " + ResolveExit + "; [ -f held ] || die " + ResolveExit + "; " +
+        "set -- $(ls -ldn held); [ \"$3:$4\" = \"$owner\" ] || die " + ResolveExit + "; " +
         // The backup's room is in the link's folder, which may be the same one: it has a name of its own.
         "( room=$name.b; enter \"${spot%/}\" " + BackupExit + "; " +
         "cat > new || die " + BackupExit + "; " +
@@ -176,11 +188,12 @@ public static class SudoCommand
 
     /// <summary>The line that puts the private copy in place of the target (see <see cref="Script"/>). <paramref name="inPlace"/>
     /// is for a link, written through as it is; a plain file is swapped. <paramref name="beside"/> is the backup's path, whose
-    /// name also names the script's private folder.</summary>
-    public static string Put(bool inPlace, bool password, string copy, string target, string beside, uint uid, uint gid, int mode, long length) =>
+    /// name also names the script's private folder. <paramref name="leads"/> is, for a link, where root found it leads before
+    /// the save: the script writes nothing if it leads elsewhere by then.</summary>
+    public static string Put(bool inPlace, bool password, string copy, string target, string beside, uint uid, uint gid, int mode, long length, string leads = "") =>
         Prefix + Flags(password) + "sh -c " + PosixShell.Quote(Script) + " nibbles-sudo "
         + Arguments(copy, target, beside, uid.ToString(CultureInfo.InvariantCulture) + ":" + gid.ToString(CultureInfo.InvariantCulture),
-            Convert.ToString(mode & RemoteEntry.ModeBits, 8), length.ToString(CultureInfo.InvariantCulture), inPlace ? InPlace : Swap);
+            Convert.ToString(mode & RemoteEntry.ModeBits, 8), length.ToString(CultureInfo.InvariantCulture), inPlace ? InPlace : Swap, inPlace ? leads : string.Empty);
 
     /// <summary>The line that gives a file's bytes through sudo, for a file this login cannot read.</summary>
     public static string Cat(bool password, string path) => Prefix + Flags(password) + "cat -- " + PosixShell.Quote(path);

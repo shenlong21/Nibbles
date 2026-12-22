@@ -44,11 +44,12 @@ public sealed class SudoScriptTests : IDisposable
         return output.Trim();
     }
 
-    private (int Exit, string Errors) Script(string copy, string target, string beside, string kind, string mode, long length)
+    private (int Exit, string Errors) Script(string copy, string target, string beside, string kind, string mode, long length, string? expect = null)
     {
+        expect ??= kind == "swap" ? string.Empty : Run("readlink", "-f", "--", target);
         string who = Run("id", "-u") + ":" + Run("id", "-g");
         ProcessStartInfo start = new("sh") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
-        foreach (string argument in new[] { "-c", SudoCommand.Script, "nibbles-sudo", copy, target, beside, who, mode, length.ToString(System.Globalization.CultureInfo.InvariantCulture), kind })
+        foreach (string argument in new[] { "-c", SudoCommand.Script, "nibbles-sudo", copy, target, beside, who, mode, length.ToString(System.Globalization.CultureInfo.InvariantCulture), kind, expect })
         {
             start.ArgumentList.Add(argument);
         }
@@ -213,13 +214,65 @@ public sealed class SudoScriptTests : IDisposable
         Assert.Equal(".t.nibbles-9.bak", Leftovers());
     }
 
+    // Found in re-review (G1): the script acted on wherever the name led when it ran, so a name turned into a link to another
+    // file while the person typed the password had that file replaced, or written over and its bytes put in the backup.
+    [RootScriptFact]
+    public void A_file_turned_into_a_link_after_it_was_looked_at_is_never_followed()
+    {
+        Directory.CreateDirectory(At("secret"));
+        File.WriteAllText(At("secret/victim"), "theirs\n");
+        Run("chmod", "600", At("secret/victim"));
+        File.WriteAllText(At("copy"), "mine\n");
+        File.CreateSymbolicLink(At("t.conf"), At("secret/victim"));
+
+        // Looked at as a plain file: the swap finds a link at its name and stops.
+        (int swapped, _) = Script(At("copy"), At("t.conf"), At(".t.nibbles-a.tmp"), "swap", "644", 5);
+
+        Assert.Equal((int)SudoStep.Resolve, swapped);
+        Assert.Equal("theirs\n", File.ReadAllText(At("secret/victim")));
+        Assert.Equal("600", Run("stat", "-c", "%a", At("secret/victim")));
+
+        // Looked at as a link to real.conf, turned to the victim since: nothing is written and no backup is made.
+        File.WriteAllText(At("real.conf"), "real\n");
+        (int through, _) = Script(At("copy"), At("t.conf"), At(".t.nibbles-b.bak"), "inplace", "644", 5, At("real.conf"));
+
+        Assert.Equal((int)SudoStep.Resolve, through);
+        Assert.Equal("theirs\n", File.ReadAllText(At("secret/victim")));
+        Assert.Equal("real\n", File.ReadAllText(At("real.conf")));
+        Assert.False(File.Exists(At(".t.nibbles-b.bak")));
+        Assert.Single(Directory.GetFileSystemEntries(At("secret")));
+    }
+
+    [RootScriptFact]
+    public void A_held_file_whose_owner_is_not_the_one_looked_at_is_not_written()
+    {
+        File.WriteAllText(At("real.conf"), "real\n");
+        File.CreateSymbolicLink(At("t.conf"), At("real.conf"));
+        File.WriteAllText(At("copy"), "mine\n");
+        string who = Run("id", "-u") + ":" + Run("id", "-g");
+        string[] parts = who.Split(':');
+        ProcessStartInfo start = new("sh") { RedirectStandardError = true, UseShellExecute = false };
+        foreach (string argument in new[] { "-c", SudoCommand.Script, "nibbles-sudo", At("copy"), At("t.conf"), At(".t.nibbles-c.bak"), parts[0] + ":" + (int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture) + 1), "644", "5", "inplace", At("real.conf") })
+        {
+            start.ArgumentList.Add(argument);
+        }
+        using Process process = Process.Start(start)!;
+        process.WaitForExit();
+
+        Assert.Equal((int)SudoStep.Resolve, process.ExitCode);
+        Assert.Equal("real\n", File.ReadAllText(At("real.conf")));
+        Assert.Equal(string.Empty, Leftovers());
+    }
+
     // Found in review (F3): the write went to the link's name, which could be turned to a sudoers file after the check.
     [Fact]
-    public void The_target_is_named_once_to_find_where_it_is_and_written_only_through_the_held_file()
+    public void The_target_is_checked_against_what_was_looked_at_and_written_only_through_the_held_file()
     {
         string script = SudoCommand.Script;
-        Assert.Equal(script.IndexOf("$target", StringComparison.Ordinal), script.LastIndexOf("$target", StringComparison.Ordinal));
-        Assert.Contains("real=$(where \"$target\")", script, StringComparison.Ordinal);
+        int found = script.IndexOf("[ -n \"$base\" ]", StringComparison.Ordinal);
+        Assert.Contains("[ -h \"$target\" ] && exit " + (int)SudoStep.Resolve, script, StringComparison.Ordinal);
+        Assert.Contains("[ \"$real\" = \"$expect\" ] || exit " + (int)SudoStep.Resolve, script, StringComparison.Ordinal);
+        Assert.True(script.LastIndexOf("$target", StringComparison.Ordinal) < found, "the target is named only before it is checked");
         Assert.DoesNotContain("$beside\"", script, StringComparison.Ordinal);
         foreach (string piece in script.Split("of=").Skip(1))
         {
@@ -239,7 +292,7 @@ public sealed class SudoScriptTests : IDisposable
     public void The_whole_configuration_is_checked_after_the_move_and_the_old_file_put_back()
     {
         string script = SudoCommand.Script;
-        int kept = script.IndexOf("ln -- \"../$base\" old", StringComparison.Ordinal);
+        int kept = script.IndexOf("ln $link -- \"../$base\" old", StringComparison.Ordinal);
         int move = script.IndexOf("put new \"$base\"", StringComparison.Ordinal);
         int whole = script.LastIndexOf("visudo -c >/dev/null", StringComparison.Ordinal);
         int back = script.IndexOf("put old \"$base\"", StringComparison.Ordinal);
@@ -251,7 +304,7 @@ public sealed class SudoScriptTests : IDisposable
     {
         string script = SudoCommand.Script;
         int sudoers = script.IndexOf("/etc/sudoers|/etc/sudoers.d/*)", StringComparison.Ordinal);
-        int choice = script.IndexOf("case \"$kind\"", StringComparison.Ordinal);
+        int choice = script.IndexOf("*) case \"$kind\" in", StringComparison.Ordinal);
         int check = script.IndexOf("visudo -c -f", StringComparison.Ordinal);
         int move = script.IndexOf("put new \"$base\"", StringComparison.Ordinal);
 

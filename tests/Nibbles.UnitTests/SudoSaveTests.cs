@@ -97,7 +97,7 @@ public sealed class SudoSaveTests : IDisposable
         Assert.Equal(2, lines.Length);
         Assert.StartsWith("env LC_ALL=C sudo -n -- sh -c " + PosixShell.Quote(SudoCommand.Script) + " nibbles-sudo '/home/user/.nibbles-", lines[1], StringComparison.Ordinal);
         Assert.Contains(" '/etc/nginx/nginx.conf' '/etc/nginx/.nginx.conf.nibbles-", lines[1], StringComparison.Ordinal);
-        Assert.EndsWith(".tmp' '0:4' '640' '" + Encoding.UTF8.GetByteCount(NewText) + "' 'swap'", lines[1], StringComparison.Ordinal);
+        Assert.EndsWith(".tmp' '0:4' '640' '" + Encoding.UTF8.GetByteCount(NewText) + "' 'swap' ''", lines[1], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -497,6 +497,23 @@ public sealed class SudoSaveTests : IDisposable
         Assert.StartsWith(Sudoers + ":1:1: Alias", failed.Message, StringComparison.Ordinal);
         Assert.Equal(GoodSudoers, Server.Text(Sudoers));
         Assert.Empty(Leftovers("/etc/sudoers.d"));
+    }
+
+    // Found in re-review (G1): what the script is given to check against.
+    [Fact]
+    public async Task A_link_is_written_only_where_root_found_it_leads_and_a_plain_file_at_its_own_name()
+    {
+        Server.Sudo = FakeSudo.NoPassword;
+        RootFile("/srv/real.conf", OldText);
+        Server.AddLink("/srv/app.conf", "/srv/real.conf");
+
+        await SaveAsync("/srv/app.conf");
+        await SaveAsync("/srv/real.conf", "plain\r\n");
+
+        string[] puts = [.. Server.CommandLines.Where(line => line.Contains(" sh -c ", StringComparison.Ordinal))];
+        Assert.EndsWith("'inplace' '/srv/real.conf'", puts[0], StringComparison.Ordinal);
+        Assert.EndsWith("'swap' ''", puts[1], StringComparison.Ordinal);
+        Assert.Contains("env LC_ALL=C sudo -n -- readlink -f -- '/srv/app.conf'", Server.CommandLines);
     }
 
     // Found in review (F1).

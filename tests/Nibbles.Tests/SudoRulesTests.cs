@@ -91,7 +91,7 @@ public sealed partial class SudoRulesTests
     {
         string script = SudoCommand.Script;
         int sudoers = script.IndexOf("case \"$real\" in /etc/sudoers|/etc/sudoers.d/*)", StringComparison.Ordinal);
-        int choice = script.IndexOf("case \"$kind\" in", StringComparison.Ordinal);
+        int choice = script.IndexOf("*) case \"$kind\" in", StringComparison.Ordinal);
         int check = script.IndexOf("visudo -c -f", StringComparison.Ordinal);
         int move = script.IndexOf("put new \"$base\"", StringComparison.Ordinal);
         Assert.True(sudoers >= 0 && choice >= 0 && check >= 0 && move >= 0, "The script's sudoers case, its choice, its check or its move is gone.");

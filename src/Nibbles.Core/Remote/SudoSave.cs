@@ -104,12 +104,15 @@ public static class SudoSave
                 throw SafeSave.Mismatch(name + " (the private copy)", null, null, wrong);
             }
             await run.ProbeAsync();
-            // The script swaps a sudoers file at its real path even through a link, so that is no write in place, and has no backup.
-            string leads = named.Kind == RemoteKind.Link ? await run.ResolveAsync(path) : path;
-            inPlace = (forceInPlace || named.Kind == RemoteKind.Link) && !SudoCommand.IsSudoersName(leads);
+            // A link (or a restore) is written through where root finds it leads now, and the script writes nothing if it leads
+            // elsewhere by the time it runs. A sudoers file it leads to is swapped at that path, so is no write in place and has
+            // no backup.
+            bool through = forceInPlace || named.Kind == RemoteKind.Link;
+            string leads = through ? await run.ResolveAsync(path) : path;
+            inPlace = through && !SudoCommand.IsSudoersName(leads);
             beside = SafeSave.TemporaryName(RemotePath.Parent(path), name, inPlace ? "bak" : "tmp");
             (RemoteCommandResult _, SudoReply reply) = await run.RunAsync(
-                password => SudoCommand.Put(inPlace, password, copy, path, beside, target.Uid, target.Gid, target.Mode, bytes.Length), SmallOutput);
+                password => SudoCommand.Put(through, password, copy, path, beside, target.Uid, target.Gid, target.Mode, bytes.Length, leads), SmallOutput);
             if (reply.Answer != SudoAnswer.Done)
             {
                 throw await FailedPutAsync(run, reply, path, beside, inPlace);
