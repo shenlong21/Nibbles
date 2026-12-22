@@ -711,6 +711,105 @@ passed, 50 skipped. 0 failed. WSL (`~/nibbles-linux` at 637d3c3, real
   unit tests passed. WSL, real sudo: 10 of 11; the eleventh waits for the owner to run the setup again (R8). Windows
   `ServerSudo`, `SudoRules`, `KeyRules` and `DesignRules`: 80 passed.
 
+**Second re-review** (reviewer, 2026-12-22, range `0c7f32b..8cfbe0b`).
+
+**Verdict: fail.** The fixes close G1 as I wrote it: a link at the file's own name, and a link re-pointed after root
+resolved it. G2 and G5 are closed. But G1 is still open by two other ways in. In the swap, a folder *above* the file can be
+turned into a link (H1). In the write through a link, the destination is still taken after the password is typed, and
+nothing compares it with the file the tab opened (H2). Both give a root write, with the owner and mode the program saw, to a
+file that someone who can write a folder on the path picks. I reproduced H1 and the script half of H2 in WSL.
+
+**Gates** (`-c Release`): build 0 errors (warnings are errors). `Nibbles.UnitTests` 748 passed, 11 skipped.
+`Nibbles.Tests` 841 passed, 50 skipped. 0 failed. WSL (`~/nibbles-linux` at `8cfbe0b`, real `sh`): the `Sudo*` and
+`PosixShell` unit tests, 87 passed.
+
+**The re-review's findings:**
+- G1, the file's own name: closed. In the swap, `[ -h "$target" ]` refuses a link there. A link planted after that check is
+  replaced by `rename(2)` (`mv -fT new ../$base`), which follows no link in the last name. That is harmless: whoever can
+  write the folder could remove the name anyway, and the new file carries the person's text and the owner the program saw.
+  `SudoScriptTests.A_file_turned_into_a_link_after_it_was_looked_at_is_never_followed` shows it.
+- G1, a re-point after root resolved the link: closed. `[ "$real" = "$expect" ]` runs, then `enter` pins the folder (its
+  `pwd -P` must equal the folder). After that, `held` is a hard link made through the pinned `..`, checked `! -h` and `-f`,
+  and its `uid:gid` must equal `$owner`.
+  - What is left between `where` and `ln` is a hard link to some other file planted at `$base`. With
+    `fs.protected_hardlinks=1` (the default on Debian, Ubuntu and Fedora), the attacker can only link files he owns. Those
+    fail the `uid:gid` check unless the file was his anyway. On a system without that protection the attacker could link any
+    file with the same owner. I count that within G2's "not Linux" note, not as a new finding.
+  - But see H2: `expect` and `$owner` are taken too late.
+- G2: closed. `ln -P` is probed in root's 0700 room, where no one else can disturb it. On failure the script no longer
+  falls back to plain `ln`.
+- G3: fine to leave to the owner. The note's "it writes over nothing" is wrong, though. Where the planted thing is a *link*
+  to a folder (as G3 said), root's file goes into that folder as `new`, with the target's owner and mode. That replaces any
+  `new` already there. So it is H1 again, with a fixed name, but only where `mv` has no `-T`. It stays low.
+- G4: I accept the reason. The room is `.<name>.nibbles-<random hex>.tmp.d`, new each save. The name shows in `ps` only
+  once the command runs, a moment before `mkdir`. Winning that race only makes the save fail with nothing written. A room
+  left behind is clutter beside the file and blocks nothing.
+- G5: closed for words and step: `SudoStep.Hold` (82) and its words. Not run on such a file system. See H4.
+- F5: still holds. `through` is true for a link and for a Restore, and `leads` is root's resolve. A link to a sudoers file
+  is sent as `inplace` with `expect`, so a re-point stops at Resolve. The script's `case "$real"` then takes the checked
+  swap at the resolved folder (`inPlace` is false, so no backup is named).
+- `ServerFilesWords.cs:240-243`: the Resolve and Hold words read right and promise only what is true ("nothing was written"
+  holds, since every Resolve exit comes before any write). `FakeServer.cs:780-785` models the new check: `follow: false`
+  and a refusal of a link for swap, `Path == expect` for in place.
+
+**New findings**, most serious first:
+- **H1 (high, open since the first script).** The swap trusts the file's folder as it resolves when the script runs.
+  - Where: `SudoCommand.cs:139`, `up=${target%/*}; folder=$(where "${up:-/}")`. `[ -h "$target" ]` tests only the last
+    name. `enter` then checks `pwd -P` against that same fresh `folder`, so it checks nothing about what the program saw.
+  - The attack: a plain file at depth two or more in a tree someone else owns (`/home/bob/site/app.conf`). The program
+    stats it over SFTP (`SudoSave.cs:88`). The first sudo save of a plain file asks the password inside the Put, so the
+    window is human-length. Meanwhile bob renames `site` and puts a link `site -> /etc/apt/apt.conf.d` in its place. Root
+    then makes `/etc/apt/apt.conf.d/app.conf`, owned by bob (the `$owner` the program saw), with the person's text. Bob
+    rewrites it, and his `APT::Update::Pre-Invoke` runs as root. Any directory that reads any file name will do
+    (`/etc/apt/apt.conf.d`, `/etc/modprobe.d` and `/etc/ld.so.conf.d` for `*.conf`), and so does an existing file of that
+    name (it is replaced). A sudoers folder still gets the checked swap.
+  - Reproduced in WSL as an ordinary user, with the extracted Script: `home/bob/sub/f` was looked at, then
+    `sub -> etc`. Exit 0, and `etc/f` (0600, "SECRET") became the person's text, mode 644.
+  - Fix: pass the folder the program saw and have `enter` compare `pwd -P` with *it*. The cleanest source is SFTP
+    `realpath` of the parent, taken with the stat, as the user, so no password prompt lies between them. In place, `enter`
+    already compares with the folder of `expect`. Test: a `SudoScriptTests` case that turns a folder above the target into a
+    link after the look, for swap and for a sudoers name.
+- **H2 (high, G1's in-place half not closed).** The destination of a link is taken after the person types the password,
+  and nothing compares it with the file the tab opened.
+  - Where: `ServerFilesController.cs:551-552` compares mtime and size (through the link) *before* the password is asked.
+    On a tab's first sudo save of a link, `ServerFilesController.Sudo.cs:57-60` asks the password inside
+    `SudoSave.ResolveAsync`. Only then does `SudoSave.SaveAsync` stat (`SudoSave.cs:88-89`, giving `$owner` and `$mode`) and
+    resolve again (`:111`, giving `expect`). So `expect` and `$owner` both describe the link as it is *after* the prompt.
+    The script's `real = expect` and `uid:gid` checks then pass for whatever the link was turned to during the prompt.
+  - The attack: `/srv/shared/app.conf -> /etc/app/app.conf` (root:root), with the link's folder writable by others. While
+    the person types the password, it is re-pointed to `/etc/passwd`. Root writes the person's text into `/etc/passwd`, and
+    the read-back through the link then says it worked.
+    - Where the password the session held is refused and asked again inside `SudoSave`'s own Resolve
+      (`Runner.RunAsync`), the stat comes *before* the prompt. Then the backup of the new destination is also published in
+      the link's folder with the old file's mode: a 0600 root:root key copied out as 0644.
+  - Reproduced, script half: a link re-pointed from `data/conf` to `data/key` (0600), with `expect = data/key` and the same
+    owner. Exit 0: `key` was overwritten, and `shared/.l.nibbles-cd.bak` held "SECRET2".
+  - Fix: what the save is checked against must be what the tab opened, not what is there after the prompt. For example,
+    pass the tab's `Modified` and `Size` into `SudoSave` and refuse if `target` (`:89`) differs, after `leads` is resolved.
+    Or ask the password (probe and `ResolveAsync`) before the controller's changed-check. Also have the controller's own
+    resolve passed as the `leads` that `SaveAsync` must find again.
+  - Test: a `SudoSaveTests` case whose password prompt re-points the link to another root file. Nothing is written, and the
+    step is Resolve.
+- **H3 (low).** The backup's folder is resolved when the script runs and checked against nothing.
+  - Where: `SudoCommand.cs:165`, `spot=$(where "${beside%/*}")`.
+  - Whoever can write the folder above the link's folder can turn it into a link elsewhere, with a link of the same name
+    there leading to `expect`. The backup then lands in that folder as `.<name>.nibbles-<hex>.bak`, with the old bytes and
+    the destination's owner and mode. Reproduced (`other/.l.nibbles-ef.bak`).
+  - It reveals nothing (the mode is the file's own) and replaces nothing (a fresh random name). Fixed with H1, if the
+    link's folder is passed and compared in the same way.
+- **H4 (low, words).** Every failure of `ln … held` is reported as Hold: "its file system does not allow the hard link"
+  (`SudoCommand.cs:167`, `ServerFilesWords.cs:242-243`). That includes the name being removed between `where` and `ln`
+  (that is Resolve) and a file at its link limit. The person is told the wrong cause. Nothing is written in any of those
+  cases.
+
+**Not checked:**
+- H2 end to end through the App, or with real sudo. It is reasoned from the order of calls in the code I named. Only the
+  script half was run.
+- csh/tcsh and fish for real. FreeBSD and BusyBox `ln`/`mv`.
+- The Hold step on vfat, FUSE or a bind mount.
+- `SudoServerTests` (real sudo): the main session reports 10 of 11.
+- The pictures: no UI changed in this range.
+
 ## Audit
 
 (commits, what was checked, what was not)
