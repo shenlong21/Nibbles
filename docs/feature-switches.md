@@ -2,7 +2,7 @@
 
 The rule (the owner, 2026-12-22): **every new feature can be turned off by one switch in Settings, and an animation is a
 feature.** Off means not in use: nothing of it shows, moves, listens or runs. Turning it off or on holds at once, with no
-restart.
+restart. Every feature, and which have a switch: `feature-list.md`.
 
 ## The parts
 

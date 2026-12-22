@@ -37,7 +37,7 @@ How a request is run (a ledger a feature, the owner's asks kept in their words, 
 - **Every new feature has one switch in Settings, and an animation is a feature.** It is declared in Core's `AppFeatures`,
   its `ToggleSetting` has its name, and its commands and tool window name it (`Feature = ...`). Off means not in use: nothing
   of it shows, moves, listens or runs, at once and with no restart. Anything that moves is a `Slide` (`src/Nibbles.Ui/Motion`)
-  given its feature. Read `docs/feature-switches.md` before adding either (`FeatureRulesTests`).
+  given its feature. Read `docs/feature-switches.md` before adding either (`FeatureRulesTests`), and add it to `docs/feature-list.md`.
 
 - NuGet packages may be added without asking if they are widely used and trusted by the
   community. Do not use anything risky (obscure, unmaintained or unclear licence).
