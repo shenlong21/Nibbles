@@ -56,5 +56,6 @@ No `case` is added anywhere for the switch itself.
 
 - Whether a feature's controller stops everything it does. That is what step 5 is for.
 - What Avalonia's own Fluent theme moves by itself (a button's press). Animations does not reach that.
-- That a fold with another already shut inside it does not slide: it opens and shuts at once, as with the animation off.
+- That a command which folds the whole file (Fold All, Fold to Level), or several blocks side by side, does not slide: they
+  go at once, as with the animation off.
 - A caret's blink, in the editor or a terminal. Animations does not reach that either.

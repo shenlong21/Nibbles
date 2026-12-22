@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using Nibbles.Editor;
 using Nibbles.Ui;
+using Passenger.Editor;
 using Xunit;
 
 namespace Nibbles.Tests.Window;
@@ -186,6 +187,11 @@ public sealed class EditorCommandTests
         await Headless.Until(() => rig.Editor.Frames > begun + 1, "the lines to slide");
         rig.Shot("code-fold-sliding");
 
+        // Folds changed another way meanwhile end it: its rows are no longer those that stand.
+        await Choose(rig, "Unfold All");
+        await Headless.Until(() => !rig.Editor.FoldSliding, "the slide to end as every fold opens");
+        await Choose(rig, "Fold Recursively");
+
         // As long as it takes: it ends, and once it has, no more frames are asked for.
         rig.Editor.FoldSlideTime = () => Timing.Slide;
         await Choose(rig, "Unfold Recursively");
@@ -195,6 +201,49 @@ public sealed class EditorCommandTests
         long settled = rig.Editor.Frames;
         await Headless.Pass(TimeSpan.FromMilliseconds(60));
         Assert.Equal(settled, rig.Editor.Frames);
+    });
+
+    /// <summary>One block shut inside leaves as many hidden ranges as before, two leave fewer.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public Task A_fold_round_code_already_folded_slides_shut_and_open(int inside) => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.js", Nested + "after();\n");
+        await Headless.Until(() => rig.Editor.FoldRegions.Count > 2, "the folds to be found");
+        rig.Editor.FoldSlideTime = () => TimeSpan.Zero;
+        if (inside == 1)
+        {
+            rig.CaretTo(Nested.IndexOf("if (x)", StringComparison.Ordinal) + 1);
+            await Choose(rig, "Fold Recursively");
+            Assert.Equal([1], FoldedStarts(rig));
+        }
+        else
+        {
+            await Chord(rig, PhysicalKey.Digit2);
+            Assert.Equal([1, 4], FoldedStarts(rig));
+        }
+        int[] within = FoldedStarts(rig);
+        rig.CaretTo(0);
+
+        // As a click on the outer block's chevron does: those inside it stay as they were.
+        rig.Editor.FoldSlideTime = () => TimeSpan.FromHours(1);
+        Assert.True(rig.Editor.TryExecute(EditorActions.Fold));
+        Assert.Equal([0, .. within], FoldedStarts(rig));
+        Assert.True(rig.Editor.FoldSliding, "the outer block shut at once");
+
+        rig.Editor.FoldSlideTime = () => TimeSpan.Zero;
+        await Headless.Until(() => !rig.Editor.FoldSliding, "the lines to stand");
+        rig.Editor.FoldSlideTime = () => TimeSpan.FromSeconds(3);
+        Assert.True(rig.Editor.TryExecute(EditorActions.Unfold));
+        Assert.Equal(within, FoldedStarts(rig));
+        Assert.True(rig.Editor.FoldSliding, "the outer block opened at once");
+        await Headless.Pass(TimeSpan.FromMilliseconds(400));
+        await Headless.Pass(TimeSpan.FromMilliseconds(20));
+        rig.Shot($"code-fold-nested-sliding-{inside}");
+        rig.Editor.FoldSlideTime = () => TimeSpan.Zero;
+        await Headless.Until(() => !rig.Editor.FoldSliding, "the lines to stand");
+        rig.Shot($"code-fold-nested-open-{inside}");
     });
 
     [Fact]

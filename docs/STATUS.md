@@ -10,7 +10,8 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
 - **Feature switches, and the animations as the first of them:** done
   ([ledger](features/2026-12-22-feature-switches.md)): every new feature has one switch in Settings
   ([the rule](feature-switches.md)); Settings › Appearance › Animations turns off the side panels', the folders' and the
-  code folds' slides, together or each. Next: a switch for each of the 20 features from before the rule.
+  code folds' slides, together or each. A fold with others shut inside it slides too
+  ([ledger](features/2026-12-22-nested-fold-slide.md)). Next: a switch for each of the 20 features from before the rule.
 - **0.1.4** is being made (2026-12-16): the Server Explorer, Bookmarks, Recent Files and Paste from History. 0.1.3 was tagged 2026-12-11.
 - **The differences from Passenger, the window's parts:** done, the first five of `passenger-diff.md`'s "What to do first"
   ([ledger](features/2026-12-10-passenger-window-parts.md)).

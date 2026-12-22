@@ -36,8 +36,10 @@ public sealed partial class CodeEditor
 
     /// <summary>An in-progress fold expand or collapse animation: rows below slide while newly revealed rows fade in,
     /// leaving logical folds, carets and scrollbars at their final state.</summary>
-    private sealed class FoldSlide(bool expanding, int startRow, int endRow, double fullHeight, double scrollY, TimeSpan duration, long startStamp)
+    private sealed class FoldSlide(bool expanding, int startRow, int endRow, double fullHeight, double scrollY, (int First, int Last)[] hidden, TimeSpan duration, long startStamp)
     {
+        /// <summary>The lines hidden once it has landed; others hidden since end it.</summary>
+        public (int First, int Last)[] Hidden { get; } = hidden;
         public TimeSpan Duration { get; } = duration;
         public bool Expanding { get; } = expanding;
         public int StartRow { get; } = startRow;
@@ -280,40 +282,36 @@ public sealed partial class CodeEditor
         int delta = Math.Abs(afterRows - beforeRows);
         RowMap map = Rows;
         bool expanding = afterRows > beforeRows;
-        int startRow = expanding ? map.RowOf(change.Range.First) : map.RowOf(change.Range.Last + 1);
+        // Under the fold's first line, which shows either way; its first hidden line may still be hidden, by a fold inside it.
+        int header = change.First - 1;
+        int startRow = map.RowOf(header) + map.RowsOf(header);
         int endRow = expanding ? startRow + delta : startRow;
-        foldSlide = new FoldSlide(expanding, startRow, endRow, delta * metrics.LineHeight, scroll.Y, duration, Stopwatch.GetTimestamp());
+        foldSlide = new FoldSlide(expanding, startRow, endRow, delta * metrics.LineHeight, scroll.Y, after, duration, Stopwatch.GetTimestamp());
     }
 
-    private static ((int First, int Last) Range, bool Added)? FindSingleChangedRange((int First, int Last)[] before, (int First, int Last)[] after)
+    /// <summary>The hidden lines of the one fold shut or opened, which may have others shut inside it; none where more than
+    /// one changed. Past what is the same at both ends, one side is left with that fold and the other with those inside it.</summary>
+    private static (int First, int Last)? FindSingleChangedRange((int First, int Last)[] before, (int First, int Last)[] after)
     {
-        bool added = after.Length == before.Length + 1;
-        bool removed = before.Length == after.Length + 1;
-        if (!added && !removed)
+        int least = Math.Min(before.Length, after.Length);
+        int head = 0;
+        while (head < least && before[head] == after[head])
         {
-            return null;
+            head++;
         }
-        (int First, int Last)[] longer = added ? after : before;
-        (int First, int Last)[] shorter = added ? before : after;
-        int s = 0;
-        int found = -1;
-        for (int l = 0; l < longer.Length; l++)
+        int tail = 0;
+        while (tail < least - head && before[^(tail + 1)] == after[^(tail + 1)])
         {
-            if (s < shorter.Length && longer[l] == shorter[s])
-            {
-                s++;
-            }
-            else if (found < 0)
-            {
-                found = l;
-            }
-            else
-            {
-                return null;
-            }
+            tail++;
         }
-        return found >= 0 && s == shorter.Length ? (longer[found], added) : null;
+        ReadOnlySpan<(int First, int Last)> was = before.AsSpan(head..^tail);
+        ReadOnlySpan<(int First, int Last)> now = after.AsSpan(head..^tail);
+        return Around(was, now) ?? Around(now, was);
     }
+
+    /// <summary>The one range there is, if it holds all of the others.</summary>
+    private static (int First, int Last)? Around(ReadOnlySpan<(int First, int Last)> one, ReadOnlySpan<(int First, int Last)> inside) =>
+        one.Length == 1 && (inside.IsEmpty || (one[0].First <= inside[0].First && inside[^1].Last <= one[0].Last)) ? one[0] : null;
 
     private bool StepFoldSlide()
     {
@@ -321,7 +319,7 @@ public sealed partial class CodeEditor
         {
             return false;
         }
-        if (scroll.Y != slide.ScrollY || (frameText is not null && !ReferenceEquals(frameText, document.Snapshot)))
+        if (scroll.Y != slide.ScrollY || !Folding.Hidden.AsSpan().SequenceEqual(slide.Hidden) || (frameText is not null && !ReferenceEquals(frameText, document.Snapshot)))
         {
             foldSlide = null;
             return true;

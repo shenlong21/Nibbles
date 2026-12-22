@@ -23,7 +23,7 @@ A change to a copied file is listed here, so that taking a newer Passenger does 
 
 - **The rows under a fold slide** (2026-12-22). Where a row stands is private to `CodeEditor`, so it could not be added
   beside it. It does nothing unless the app gives `FoldSlideTime` a time, which `CodeEditors.Create` does.
-  - `CodeEditor.Folding.cs`: `FoldSlideTime`, `FoldSliding`, `FoldSlide`, `StartFoldSlide`, `FindSingleChangedRange` and
+  - `CodeEditor.Folding.cs`: `FoldSlideTime`, `FoldSliding`, `FoldSlide`, `StartFoldSlide`, `FindSingleChangedRange`, `Around` and
     `StepFoldSlide`; `SetFolded` calls `StartFoldSlide` before `Redraw`.
   - `CodeEditor.Rows.cs`: `PrepareFrame` calls `StepFoldSlide`, prepares the rows still sliding in and asks for the next
     frame while a slide runs; `Place` puts a sliding row on its way.
