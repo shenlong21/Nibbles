@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Nibbles.Core.Features;
 
 namespace Nibbles.App.Docking;
 
@@ -26,6 +27,12 @@ internal sealed class ToolWindow(string id, string title, string icon, ToolPlace
     public string Icon { get; } = icon;
 
     public ToolPlace Place { get; } = place;
+
+    /// <summary>The feature it belongs to, if that can be turned off; with it off the window has no button and never shows.</summary>
+    public Feature? Feature { get; init; }
+
+    /// <summary>Whether it is there to be shown at all.</summary>
+    public bool Offered => Feature is not { IsOn: false };
 
     /// <summary>Where it stands when neither the person's move nor the theme says; none is the first place of its kind
     /// (the side's top, or the bottom panel's left).</summary>

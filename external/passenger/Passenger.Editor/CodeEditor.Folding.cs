@@ -1,4 +1,7 @@
+using System.Diagnostics;
 using Avalonia;
+using Avalonia.Animation.Easings;
+using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Passenger.Core;
@@ -18,8 +21,33 @@ public sealed partial class CodeEditor
     /// <summary>The gutter's folding column, at its right edge against the code.</summary>
     private const double FoldWidth = 12;
 
+    private static readonly CubicEaseOut FoldEasing = new();
+
     private FoldLines? foldLines;
+    private FoldSlide? foldSlide;
     private bool overGutter;
+
+    /// <summary>Nibbles' own: how long the rows under a fold take to slide, asked at each fold and each frame of its slide.
+    /// With none, or no time, they are placed at once, as Passenger's are.</summary>
+    public Func<TimeSpan>? FoldSlideTime { get; set; }
+
+    /// <summary>Nibbles' own: whether rows are sliding now.</summary>
+    public bool FoldSliding => foldSlide is not null;
+
+    /// <summary>An in-progress fold expand or collapse animation: rows below slide while newly revealed rows fade in,
+    /// leaving logical folds, carets and scrollbars at their final state.</summary>
+    private sealed class FoldSlide(bool expanding, int startRow, int endRow, double fullHeight, double scrollY, TimeSpan duration, long startStamp)
+    {
+        public TimeSpan Duration { get; } = duration;
+        public bool Expanding { get; } = expanding;
+        public int StartRow { get; } = startRow;
+        public int EndRow { get; } = endRow;
+        public double FullHeight { get; } = fullHeight;
+        public double ScrollY { get; } = scrollY;
+        public long StartStamp { get; } = startStamp;
+        public double Eased { get; set; }
+        public double Remaining => FullHeight * (1 - Eased);
+    }
 
     /// <summary>The regions that fold, in offset order, each saying whether it is folded: the decorations', which every
     /// editor of the document folds alike.</summary>
@@ -219,6 +247,9 @@ public sealed partial class CodeEditor
         {
             return;
         }
+        (int First, int Last)[] beforeHidden = Folding.Hidden;
+        int beforeRows = Rows.Count;
+        double scrollBefore = scroll.Y;
         SetOwnFolds(next);
         TextSnapshot text = document.Snapshot;
         if (selections.Items.Any(s => FoldedAway(text, s)))
@@ -228,9 +259,81 @@ public sealed partial class CodeEditor
         UpdateScrollBars();
         // A caret left showing moves nothing, so the view may stand below the rows folding left (Collapse All).
         ScrollWithinRows();
+        StartFoldSlide(beforeHidden, beforeRows, Folding.Hidden, Rows.Count, scrollBefore);
         Redraw();
         FollowInputMethod();
         FoldsToggled?.Invoke(this, FoldRegions);
+    }
+
+    private void StartFoldSlide((int First, int Last)[] before, int beforeRows, (int First, int Last)[] after, int afterRows, double scrollBefore)
+    {
+        foldSlide = null;
+        TimeSpan duration = FoldSlideTime?.Invoke() ?? TimeSpan.Zero;
+        if (duration <= TimeSpan.Zero || TopLevel.GetTopLevel(this) is null || Bounds.Height <= 0 || scroll.Y != scrollBefore || beforeRows == afterRows)
+        {
+            return;
+        }
+        if (FindSingleChangedRange(before, after) is not { } change)
+        {
+            return;
+        }
+        int delta = Math.Abs(afterRows - beforeRows);
+        RowMap map = Rows;
+        bool expanding = afterRows > beforeRows;
+        int startRow = expanding ? map.RowOf(change.Range.First) : map.RowOf(change.Range.Last + 1);
+        int endRow = expanding ? startRow + delta : startRow;
+        foldSlide = new FoldSlide(expanding, startRow, endRow, delta * metrics.LineHeight, scroll.Y, duration, Stopwatch.GetTimestamp());
+    }
+
+    private static ((int First, int Last) Range, bool Added)? FindSingleChangedRange((int First, int Last)[] before, (int First, int Last)[] after)
+    {
+        bool added = after.Length == before.Length + 1;
+        bool removed = before.Length == after.Length + 1;
+        if (!added && !removed)
+        {
+            return null;
+        }
+        (int First, int Last)[] longer = added ? after : before;
+        (int First, int Last)[] shorter = added ? before : after;
+        int s = 0;
+        int found = -1;
+        for (int l = 0; l < longer.Length; l++)
+        {
+            if (s < shorter.Length && longer[l] == shorter[s])
+            {
+                s++;
+            }
+            else if (found < 0)
+            {
+                found = l;
+            }
+            else
+            {
+                return null;
+            }
+        }
+        return found >= 0 && s == shorter.Length ? (longer[found], added) : null;
+    }
+
+    private bool StepFoldSlide()
+    {
+        if (foldSlide is not { } slide)
+        {
+            return false;
+        }
+        if (scroll.Y != slide.ScrollY || (frameText is not null && !ReferenceEquals(frameText, document.Snapshot)))
+        {
+            foldSlide = null;
+            return true;
+        }
+        double t = Stopwatch.GetElapsedTime(slide.StartStamp) / slide.Duration;
+        if (t >= 1 || FoldSlideTime?.Invoke() is not { Ticks: > 0 })
+        {
+            foldSlide = null;
+            return true;
+        }
+        slide.Eased = FoldEasing.Ease(t);
+        return true;
     }
 
     /// <summary>Whether a fold hides a selection's caret, one standing after its placeholder apart.</summary>

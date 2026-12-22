@@ -1,4 +1,5 @@
 using Avalonia.Input;
+using Nibbles.Core.Features;
 
 namespace Nibbles.App.Shell;
 
@@ -7,6 +8,7 @@ namespace Nibbles.App.Shell;
 /// on), the command palette lists it while it can run, and the window hears its keys; a tip names its keys.</summary>
 internal sealed class AppAction(string name, string? keys, Action run)
 {
+    private readonly Func<bool> can = () => true;
     private KeyChord? chord;
     private KeyGesture? also;
 
@@ -20,8 +22,20 @@ internal sealed class AppAction(string name, string? keys, Action run)
 
     public string? Keys { get; } = keys;
 
-    /// <summary>Whether it can run now: the menu greys it and the palette leaves it out while it cannot.</summary>
-    public Func<bool> Can { get; init; } = () => true;
+    /// <summary>The feature it belongs to, if that can be turned off; with it off the command is in no menu and no palette,
+    /// hears no keys, and does nothing whatever still asks for it.</summary>
+    public Feature? Feature { get; init; }
+
+    /// <summary>Whether it is there at all, which is not whether it can run now (<see cref="Can"/>).</summary>
+    public bool Offered => Feature is not { IsOn: false };
+
+    /// <summary>Whether it can run now, which it never can while its feature is off: the menu greys it and the palette and
+    /// every other list leave it out while it cannot.</summary>
+    public Func<bool> Can
+    {
+        get => () => Offered && can();
+        init => can = value;
+    }
 
     /// <summary>Why it cannot run, as a greyed button's tip says it ("nowhere to go back to"); none says nothing.</summary>
     public string? Why { get; init; }
@@ -51,13 +65,21 @@ internal sealed class AppAction(string name, string? keys, Action run)
     /// <summary>For one that turns something on and off, whether it is on: the menu ticks it.</summary>
     public Func<bool>? On { get; init; }
 
-    public void Run() => run();
+    public void Run()
+    {
+        if (Offered)
+        {
+            run();
+        }
+    }
+
+    private bool Hears => Heard && Offered;
 
     /// <summary>Whether a press is its keys, where the window hears them. A command of two keys (Ctrl+K Ctrl+Q) is never one
     /// press: <see cref="Starts"/> and <see cref="Follows"/> tell its two.</summary>
     public bool Matches(KeyEventArgs e)
     {
-        if (!Heard || Keys is null || Chord is { IsTwoKeys: true })
+        if (!Hears || Keys is null || Chord is { IsTwoKeys: true })
         {
             return false;
         }
@@ -66,10 +88,10 @@ internal sealed class AppAction(string name, string? keys, Action run)
     }
 
     /// <summary>Whether a press is the first of its two keys, where the window hears them.</summary>
-    public bool Starts(KeyEventArgs e) => Heard && Chord is { IsTwoKeys: true } keys && keys.First.Matches(e);
+    public bool Starts(KeyEventArgs e) => Hears && Chord is { IsTwoKeys: true } keys && keys.First.Matches(e);
 
     /// <summary>Whether a press is the second of its two keys (the first having been pressed).</summary>
-    public bool Follows(KeyEventArgs e) => Heard && Chord?.Second is { } second && second.Matches(e);
+    public bool Follows(KeyEventArgs e) => Hears && Chord?.Second is { } second && second.Matches(e);
 
     private KeyChord? Chord => Keys is null ? null : chord ??= KeyWords.Chord(Keys);
 }

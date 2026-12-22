@@ -31,6 +31,22 @@ public sealed class ExplorerFollowTests
     });
 
     [Fact]
+    public Task A_file_far_down_a_folder_that_slides_open_is_brought_into_view() => Headless.Run(async () =>
+    {
+        // Time stands still: the folder's slide never ends by itself.
+        using HeldClock clock = new();
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        Directory.CreateDirectory(rig.PathOf("folder"));
+        for (int i = 0; i < 90; i++)
+        {
+            File.WriteAllText(rig.PathOf(Path.Combine("folder", $"f{i:00}.txt")), "1\n");
+        }
+        await Headless.Until(() => Row(rig, "folder") is not null, "the folder to be listed");
+        rig.Window.OpenFile(rig.PathOf(Path.Combine("folder", "f85.txt")));
+        await Headless.Until(() => InView(rig, "f85.txt"), "the file's row in view");
+    });
+
+    [Fact]
     public Task A_tab_clicked_Ctrl_Tab_and_Back_each_choose_the_files_row() => Harness.Three(async rig =>
     {
         // In front now: the nested file, then zzz.txt, then a.txt.

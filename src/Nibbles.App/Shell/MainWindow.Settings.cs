@@ -18,6 +18,13 @@ internal sealed partial class MainWindow
 
     private void SettingChanged(Setting<Settings> setting)
     {
+        if (FeatureSwitches.IsSwitch(setting))
+        {
+            // Every feature's switch, whichever it is: a new one needs no case here.
+            FeatureSwitches.PutInForce(settings);
+            tools.FollowFeatures();
+            return;
+        }
         switch (setting.Member)
         {
             case nameof(Settings.Theme):

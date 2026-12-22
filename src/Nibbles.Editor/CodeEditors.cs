@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Nibbles.Core.Features;
 using Nibbles.Editor.Colouring;
 using Passenger.Editor;
 using Passenger.Text;
@@ -23,6 +24,7 @@ public static class CodeEditors
             LineCommentPrefix = null,
             BlockComment = null,
             Markup = default,
+            FoldSlideTime = () => Slide.TimeOf(AppFeatures.CodeFoldAnimation),
         };
         editor.Bind(CodeEditor.FontFamilyProperty, editor.GetResourceObservable(ResourceKeys.CodeFont));
         EditorCopy.Watch(editor);

@@ -20,6 +20,7 @@ internal static class SettingsWords
     {
         public const string Appearance = "Appearance";
         public const string Layout = "Layout";
+        public const string Animations = "Animations";
         public const string Accessibility = "Accessibility";
         public const string General = "General";
         public const string Editor = "Editor";
@@ -35,6 +36,7 @@ internal static class SettingsWords
     {
         public const string HighContrast = "while the system asks for high contrast and High Contrast is on";
         public const string NothingKeeps = "nothing on this computer keeps what is deleted";
+        public const string AnimationsOff = "while Animations is off";
     }
 
     /// <summary>The words of a link that opens Settings at a page ("Explorer Settings…").</summary>
@@ -97,6 +99,34 @@ internal static class SettingsWords
         public const string Theme = "Theme";
         public const string Icons = "Icons";
         public const string Names = "Names";
+    }
+
+    public static class Animations
+    {
+        public const string Label = "Animations";
+        public const string Note = "Off: everything opens, closes and folds at once.";
+        public const string Search = "motion reduce movement slide effects accessibility";
+    }
+
+    public static class SidePanelAnimation
+    {
+        public const string Label = "Side panels";
+        public const string Note = "The panels at the sides slide open and shut.";
+        public const string Search = "animation motion sidebar tool window";
+    }
+
+    public static class FolderAnimation
+    {
+        public const string Label = "Folders";
+        public const string Note = "The rows under a folder, and in other trees, slide open and shut.";
+        public const string Search = "animation motion explorer tree expand collapse";
+    }
+
+    public static class CodeFoldAnimation
+    {
+        public const string Label = "Folded code";
+        public const string Note = "The lines under a fold slide as it folds and unfolds.";
+        public const string Search = "animation motion editor folding collapse region";
     }
 
     // Accessibility

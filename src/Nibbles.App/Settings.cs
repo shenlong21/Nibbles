@@ -27,6 +27,19 @@ internal sealed class Settings
     /// <summary>How the tool windows are switched: "Theme" (as the theme says), "Icons" or "Names".</summary>
     public string ToolWindowButtons { get; set; } = "Theme";
 
+    /// <summary>Whether anything moves for the look of it. This and the three after it are features' switches, asked of as
+    /// <see cref="Nibbles.Core.Features.AppFeatures"/> and never read from here.</summary>
+    public bool Animations { get; set; } = true;
+
+    /// <summary>Whether the side panels slide open and shut.</summary>
+    public bool SidePanelAnimation { get; set; } = true;
+
+    /// <summary>Whether the rows under a folder slide open and shut.</summary>
+    public bool FolderAnimation { get; set; } = true;
+
+    /// <summary>Whether the lines under a fold in the editor slide.</summary>
+    public bool CodeFoldAnimation { get; set; } = true;
+
     public double FontSize { get; set; } = TextSizes.EditorFirst;
 
     /// <summary>Whether the size is the user's own choice; until it is, a theme's size holds.</summary>

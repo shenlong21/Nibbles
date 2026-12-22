@@ -34,6 +34,10 @@ How a request is run (a ledger a feature, the owner's asks kept in their words, 
   of logic) is made general in `src/Nibbles.Ui` or Core, the way `Buttons`, `PanelView`, `PanelTabs` and `Dialogs` are, so
   the next feature extends it; the feature only uses it. Its sizes, colours, keys, icons and words come from their homes
   (below). Where a rule test can hold it, it gets one.
+- **Every new feature has one switch in Settings, and an animation is a feature.** It is declared in Core's `AppFeatures`,
+  its `ToggleSetting` has its name, and its commands and tool window name it (`Feature = ...`). Off means not in use: nothing
+  of it shows, moves, listens or runs, at once and with no restart. Anything that moves is a `Slide` (`src/Nibbles.Ui/Motion`)
+  given its feature. Read `docs/feature-switches.md` before adding either (`FeatureRulesTests`).
 
 - NuGet packages may be added without asking if they are widely used and trusted by the
   community. Do not use anything risky (obscure, unmaintained or unclear licence).

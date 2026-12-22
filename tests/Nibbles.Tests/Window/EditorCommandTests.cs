@@ -171,6 +171,33 @@ public sealed class EditorCommandTests
     });
 
     [Fact]
+    public Task Folding_and_unfolding_a_block_animates_across_frames_before_settling() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.js", Nested);
+        rig.CaretTo(Nested.IndexOf("if (x)", StringComparison.Ordinal) + 1);
+        Assert.Equal(Timing.Slide, rig.Editor.FoldSlideTime!());
+
+        // So long that the test only ever sees the middle: the lines are folded at once, and frames go on being drawn.
+        rig.Editor.FoldSlideTime = () => TimeSpan.FromHours(1);
+        await Choose(rig, "Fold Recursively");
+        Assert.Equal([1], FoldedStarts(rig));
+        Assert.True(rig.Editor.FoldSliding);
+        long begun = rig.Editor.Frames;
+        await Headless.Until(() => rig.Editor.Frames > begun + 1, "the lines to slide");
+        rig.Shot("code-fold-sliding");
+
+        // As long as it takes: it ends, and once it has, no more frames are asked for.
+        rig.Editor.FoldSlideTime = () => Timing.Slide;
+        await Choose(rig, "Unfold Recursively");
+        Assert.Empty(FoldedStarts(rig));
+        await Headless.Until(() => !rig.Editor.FoldSliding, "the lines to stand");
+        await Headless.Pass(TimeSpan.FromMilliseconds(20));
+        long settled = rig.Editor.Frames;
+        await Headless.Pass(TimeSpan.FromMilliseconds(60));
+        Assert.Equal(settled, rig.Editor.Frames);
+    });
+
+    [Fact]
     public Task Ctrl_Enter_and_Ctrl_Shift_Enter_open_an_indented_line_below_and_above() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.js", "function a() {\n  one two\n}\n");
