@@ -247,6 +247,19 @@ public sealed class FakeServer : IRemoteLinks
     }
 
     /// <summary>A link to the path; it leads to a folder where that is one.</summary>
+    /// <summary>A folder, and all in it, taken away and a link put at its name: what someone who can write its parent may do.</summary>
+    public void TurnIntoLink(string path, string target)
+    {
+        lock (gate)
+        {
+            foreach (string inside in nodes.Keys.Where(key => key.StartsWith(path + "/", StringComparison.Ordinal)).ToList())
+            {
+                nodes.Remove(inside);
+            }
+        }
+        AddLink(path, target);
+    }
+
     public void AddLink(string path, string target)
     {
         lock (gate)
@@ -770,16 +783,18 @@ public sealed class FakeServer : IRemoteLinks
     /// <summary>The root script of <see cref="SudoCommand.Script"/>, step by step on the tree. The exit codes are the script's.</summary>
     private RemoteCommandResult RootScript(List<string> words)
     {
-        // sh -c <script> nibbles-sudo <copy> <target> <beside> <uid:gid> <mode> <length> <kind> <expect>
-        if (words.Count != 12 || words[2] != SudoCommand.Script)
+        // sh -c <script> nibbles-sudo <copy> <target> <beside> <uid:gid> <mode> <length> <kind> <expect> <place>
+        if (words.Count != 13 || words[2] != SudoCommand.Script)
         {
             return Said(127, "the fake server runs only the script of SudoCommand");
         }
         (string copy, string target, string beside, string owner, string mode, string kind, string expect) =
             (words[4], words[5], words[6], words[7], words[8], words[10], words[11]);
         // A plain file is replaced at its own name; a link only where it still leads where root found it before the save.
+        // The folder the name is in (a plain file's) or the backup goes in (a link's) must be the one the program found.
+        string place = Resolve(RemotePath.Parent(kind == "swap" ? target : beside), follow: true)?.Path ?? string.Empty;
         (string Path, Node Node)? looked = kind == "swap" ? Resolve(target, follow: false) : Resolve(target, follow: true);
-        if (looked is not { } found || (kind == "swap" ? found.Node.Kind == RemoteKind.Link : found.Path != expect))
+        if (place != words[12] || looked is not { } found || (kind == "swap" ? found.Node.Kind == RemoteKind.Link : found.Path != expect))
         {
             return Said((int)SudoStep.Resolve, string.Empty);
         }

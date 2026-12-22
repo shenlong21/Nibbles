@@ -114,7 +114,9 @@ public static class SudoCommand
     /// the password, so the script acts only on what the program looked at. A file the program saw as a plain file is replaced
     /// at its own name (a rename onto a name replaces a link there and follows nothing; one there already is refused). A link
     /// is written through only where it still leads where root found it before the save (<c>expect</c>), through <c>held</c>,
-    /// a hard link in the room to the file itself, whose owner and group must be the ones the program saw.
+    /// a hard link in the room to the file itself, whose owner and group must be the ones the program saw. The folder the name
+    /// is in must still be the one the program found it in (<c>place</c>), whatever a folder above it was turned into: a plain
+    /// file's folder, and a link's, where its backup is made.
     /// Every new file is made in <c>room</c>, a folder of root's own (0700) made in the target's folder under a name that is new
     /// each save, entered, and checked to be that very folder; a file leaves it only by a rename onto its name.
     /// A sudoers file (<c>/etc/sudoers</c>, <c>/etc/sudoers.d/*</c>) is always put by the checked swap: given root and mode
@@ -123,7 +125,7 @@ public static class SudoCommand
     /// passes skips it.</summary>
     public const string Script =
         "trap \"\" HUP PIPE; exec </dev/null >/dev/null; umask 077; set -C; " +
-        "copy=$1; target=$2; beside=$3; owner=$4; mode=$5; length=$6; kind=$7; expect=$8; " +
+        "copy=$1; target=$2; beside=$3; owner=$4; mode=$5; length=$6; kind=$7; expect=$8; place=$9; " +
         "name=${beside##*/}; room=$name" + RoomSuffix + "; over=-f; link=; " +
         "die() { { rm -f -- new old held; cd .. && rmdir -- \"$room\"; } 2>/dev/null; exit \"$1\"; }; " +
         "where() { readlink -f -- \"$1\" 2>/dev/null || realpath -- \"$1\" 2>/dev/null; }; " +
@@ -136,7 +138,8 @@ public static class SudoCommand
         "put() { [ -d \"../$2\" ] && return 1; mv $over -- \"$1\" \"../$2\"; }; " +
         "case \"$kind\" in " + Swap + ") " +
         "[ -h \"$target\" ] && exit " + ResolveExit + "; " +
-        "up=${target%/*}; folder=$(where \"${up:-/}\"); [ -n \"$folder\" ] || exit " + ResolveExit + "; folder=${folder%/}; base=${target##*/}; real=$folder/$base;; " +
+        "up=${target%/*}; folder=$(where \"${up:-/}\"); [ -n \"$folder\" ] || exit " + ResolveExit + "; folder=${folder%/}; " +
+        "[ \"${folder:-/}\" = \"$place\" ] || exit " + ResolveExit + "; base=${target##*/}; real=$folder/$base;; " +
         "*) real=$(where \"$target\"); [ -n \"$expect\" ] && [ \"$real\" = \"$expect\" ] || exit " + ResolveExit + "; " +
         "folder=${real%/*}; base=${real##*/};; esac; " +
         "[ -n \"$base\" ] || exit " + ResolveExit + "; " +
@@ -163,6 +166,7 @@ public static class SudoCommand
         "put new \"$base\" || die " + SwapExit + "; " +
         "die 0;; " +
         "*) spot=${beside%/*}; spot=$(where \"${spot:-/}\"); [ -n \"$spot\" ] || exit " + BackupExit + "; " +
+        "[ \"$spot\" = \"$place\" ] || exit " + ResolveExit + "; " +
         "enter \"$folder\" " + HoldExit + "; " +
         "ln $link -- \"../$base\" held || die " + HoldExit + "; " +
         "[ -h held ] && die " + ResolveExit + "; [ -f held ] || die " + ResolveExit + "; " +
@@ -189,11 +193,12 @@ public static class SudoCommand
     /// <summary>The line that puts the private copy in place of the target (see <see cref="Script"/>). <paramref name="inPlace"/>
     /// is for a link, written through as it is; a plain file is swapped. <paramref name="beside"/> is the backup's path, whose
     /// name also names the script's private folder. <paramref name="leads"/> is, for a link, where root found it leads before
-    /// the save: the script writes nothing if it leads elsewhere by then.</summary>
-    public static string Put(bool inPlace, bool password, string copy, string target, string beside, uint uid, uint gid, int mode, long length, string leads = "") =>
+    /// the save: the script writes nothing if it leads elsewhere by then. <paramref name="place"/> is the real path of the
+    /// folder the target's name is in, as the program found it: the script writes nothing if it is elsewhere by then.</summary>
+    public static string Put(bool inPlace, bool password, string copy, string target, string beside, uint uid, uint gid, int mode, long length, string leads = "", string place = "") =>
         Prefix + Flags(password) + "sh -c " + PosixShell.Quote(Script) + " nibbles-sudo "
         + Arguments(copy, target, beside, uid.ToString(CultureInfo.InvariantCulture) + ":" + gid.ToString(CultureInfo.InvariantCulture),
-            Convert.ToString(mode & RemoteEntry.ModeBits, 8), length.ToString(CultureInfo.InvariantCulture), inPlace ? InPlace : Swap, inPlace ? leads : string.Empty);
+            Convert.ToString(mode & RemoteEntry.ModeBits, 8), length.ToString(CultureInfo.InvariantCulture), inPlace ? InPlace : Swap, inPlace ? leads : string.Empty, place);
 
     /// <summary>The line that gives a file's bytes through sudo, for a file this login cannot read.</summary>
     public static string Cat(bool password, string path) => Prefix + Flags(password) + "cat -- " + PosixShell.Quote(path);

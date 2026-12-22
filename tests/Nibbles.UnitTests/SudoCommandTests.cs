@@ -37,13 +37,13 @@ public sealed class SudoCommandTests
     [Fact]
     public void Put_gives_the_script_once_as_one_word_and_the_numbers_as_arguments()
     {
-        string line = SudoCommand.Put(inPlace: true, password: true, "/home/u/.c", "/etc/t.conf", "/etc/.t.conf.nibbles-1.bak", 0, 4, 0x1A0 | RemoteEntry.SetGid, 12, "/etc/real.conf");
+        string line = SudoCommand.Put(inPlace: true, password: true, "/home/u/.c", "/etc/t.conf", "/etc/.t.conf.nibbles-1.bak", 0, 4, 0x1A0 | RemoteEntry.SetGid, 12, "/etc/real.conf", "/etc");
 
         Assert.Equal(
             "env LC_ALL=C sudo -S -p '' -- sh -c " + PosixShell.Quote(SudoCommand.Script) +
-            " nibbles-sudo '/home/u/.c' '/etc/t.conf' '/etc/.t.conf.nibbles-1.bak' '0:4' '2640' '12' 'inplace' '/etc/real.conf'",
+            " nibbles-sudo '/home/u/.c' '/etc/t.conf' '/etc/.t.conf.nibbles-1.bak' '0:4' '2640' '12' 'inplace' '/etc/real.conf' '/etc'",
             line);
-        Assert.EndsWith(" 'swap' ''", SudoCommand.Put(inPlace: false, password: false, "/c", "/t", "/b", 1, 2, 0x1ED, 0), StringComparison.Ordinal);
+        Assert.EndsWith(" 'swap' '' ''", SudoCommand.Put(inPlace: false, password: false, "/c", "/t", "/b", 1, 2, 0x1ED, 0), StringComparison.Ordinal);
     }
 
     [Fact]

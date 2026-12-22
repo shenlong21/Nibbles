@@ -565,7 +565,7 @@ internal sealed partial class ServerFilesController(IServerFilesHost host)
             }
             UserNames names = await NamesAsync(session);
             SaveOutcome outcome = sudo
-                ? await PutWithSudoAsync(file, bytes)
+                ? await PutWithSudoAsync(file, bytes, (now.Modified, now.Size))
                 : await session.RunAsync(link => SafeSave.SaveAsync(link, file.Path, bytes, names));
             // What was typed while it was written is not saved: the tab stays changed.
             if (tab.Editor.Text == text)

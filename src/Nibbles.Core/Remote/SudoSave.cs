@@ -34,14 +34,16 @@ public static class SudoSave
 
     /// <summary>Saves <paramref name="bytes"/> over <paramref name="path"/> with sudo. <paramref name="askPassword"/> is asked
     /// for the password where one is needed and none is held, and again, with true, after one was not accepted; null is the
-    /// person saying no. A password it gives is held in <paramref name="sudo"/>.</summary>
+    /// person saying no. A password it gives is held in <paramref name="sudo"/>. <paramref name="seen"/> is the time and length
+    /// of the file as the person last saw it (the tab opened it, or they chose to write over a change): where the file the name
+    /// leads to, once the password is given, is not that one, nothing is written.</summary>
     /// <exception cref="SudoFailure">What sudo answered, where it was not done.</exception>
     /// <exception cref="SaveFailure">The file holds other than was meant, or the login dropped.</exception>
     /// <exception cref="RemoteFailure">The file cannot be looked at, or the private copy cannot be made.</exception>
     public static Task<SaveOutcome> SaveAsync(
         IRemoteLink link, IRemoteCommands commands, SudoState sudo, string path, ReadOnlyMemory<byte> bytes,
-        Func<bool, Task<SudoPassword?>> askPassword, CancellationToken cancel = default) =>
-        PutAsync(link, commands, sudo, path, bytes, askPassword, forceInPlace: false, cancel);
+        Func<bool, Task<SudoPassword?>> askPassword, (DateTimeOffset Modified, long Size)? seen = null, CancellationToken cancel = default) =>
+        PutAsync(link, commands, sudo, path, bytes, askPassword, forceInPlace: false, seen, cancel);
 
     /// <summary>Puts a backup that sudo left back over the file, in place, and removes it once the file holds it.</summary>
     public static async Task RestoreAsync(
@@ -51,7 +53,7 @@ public static class SudoSave
         Runner run = new(commands, sudo, askPassword, cancel);
         await run.ProbeAsync();
         byte[] saved = await run.CatAsync(backup);
-        await PutAsync(link, commands, sudo, path, saved, askPassword, forceInPlace: true, cancel);
+        await PutAsync(link, commands, sudo, path, saved, askPassword, forceInPlace: true, null, cancel);
         await RemoveAsync(commands, sudo, backup, askPassword, cancel);
     }
 
@@ -78,15 +80,17 @@ public static class SudoSave
 
     private static async Task<SaveOutcome> PutAsync(
         IRemoteLink link, IRemoteCommands commands, SudoState sudo, string path, ReadOnlyMemory<byte> bytes,
-        Func<bool, Task<SudoPassword?>> askPassword, bool forceInPlace, CancellationToken cancel)
+        Func<bool, Task<SudoPassword?>> askPassword, bool forceInPlace, (DateTimeOffset Modified, long Size)? seen, CancellationToken cancel)
     {
         if (SudoCommand.HasControl(path))
         {
             throw new SudoFailure(SudoAnswer.Failed, "A name with a control character cannot be saved with sudo: no shell line can carry it.");
         }
         string name = RemotePath.Name(path);
+        // The folder the name is in, as it is now: the script writes nothing if it is elsewhere when it runs.
+        string place = await link.CanonicalFolderAsync(RemotePath.Parent(path), cancel);
         RemoteEntry named = await link.StatAsync(path, follow: false, cancel);
-        RemoteEntry target = named.Kind == RemoteKind.Link ? await link.StatAsync(path, follow: true, cancel) : named;
+        RemoteEntry target;
         // Until the command that writes is sent there is no backup to name.
         bool inPlace = false;
         string beside = string.Empty;
@@ -109,10 +113,16 @@ public static class SudoSave
             // no backup.
             bool through = forceInPlace || named.Kind == RemoteKind.Link;
             string leads = through ? await run.ResolveAsync(path) : path;
+            // Looked at again once the password is given and where the name leads is known: it must be the file the person saw.
+            target = await link.StatAsync(path, follow: true, cancel);
+            if (seen is { } was && (target.Modified != was.Modified || target.Size != was.Size))
+            {
+                throw new SudoFailure(SudoAnswer.StepFailed, path + " is not the file that was opened.", SudoStep.Resolve);
+            }
             inPlace = through && !SudoCommand.IsSudoersName(leads);
             beside = SafeSave.TemporaryName(RemotePath.Parent(path), name, inPlace ? "bak" : "tmp");
             (RemoteCommandResult _, SudoReply reply) = await run.RunAsync(
-                password => SudoCommand.Put(through, password, copy, path, beside, target.Uid, target.Gid, target.Mode, bytes.Length, leads), SmallOutput);
+                password => SudoCommand.Put(through, password, copy, path, beside, target.Uid, target.Gid, target.Mode, bytes.Length, leads, place), SmallOutput);
             if (reply.Answer != SudoAnswer.Done)
             {
                 throw await FailedPutAsync(run, reply, path, beside, inPlace);

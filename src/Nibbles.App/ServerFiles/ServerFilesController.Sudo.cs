@@ -36,8 +36,9 @@ internal sealed partial class ServerFilesController
     private bool SudoLoginIn(Connection connection) => sudoLogins.Contains(connection.Id);
 
     /// <summary>Puts the file's bytes in place with sudo. A sudoers file (by its name, or found through a link) is told of first
-    /// and saved only after visudo checks it; the script decides that for itself, whatever is told here.</summary>
-    private async Task<SaveOutcome> PutWithSudoAsync(FileState file, byte[] bytes)
+    /// and saved only after visudo checks it; the script decides that for itself, whatever is told here. <paramref name="seen"/>
+    /// is the file as the person last saw it: nothing is written to another that the name leads to once the password is given.</summary>
+    private async Task<SaveOutcome> PutWithSudoAsync(FileState file, byte[] bytes, (DateTimeOffset Modified, long Size) seen)
     {
         RemoteSession session = file.Hold.Session;
         string path = file.Path;
@@ -63,7 +64,7 @@ internal sealed partial class ServerFilesController
                     throw new SudoFailure(SudoAnswer.Cancelled, string.Empty);
                 }
             }
-            return await SudoSave.SaveAsync(link, commands, session.Sudo, path, bytes, Ask);
+            return await SudoSave.SaveAsync(link, commands, session.Sudo, path, bytes, Ask, seen);
         }
 
         return await RunWithSudoAsync(file.Connection, session, Work);

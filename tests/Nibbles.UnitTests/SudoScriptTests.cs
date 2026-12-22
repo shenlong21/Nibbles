@@ -44,12 +44,13 @@ public sealed class SudoScriptTests : IDisposable
         return output.Trim();
     }
 
-    private (int Exit, string Errors) Script(string copy, string target, string beside, string kind, string mode, long length, string? expect = null)
+    private (int Exit, string Errors) Script(string copy, string target, string beside, string kind, string mode, long length, string? expect = null, string? place = null)
     {
         expect ??= kind == "swap" ? string.Empty : Run("readlink", "-f", "--", target);
+        place ??= Run("readlink", "-f", "--", Path.GetDirectoryName(kind == "swap" ? target : beside)!);
         string who = Run("id", "-u") + ":" + Run("id", "-g");
         ProcessStartInfo start = new("sh") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
-        foreach (string argument in new[] { "-c", SudoCommand.Script, "nibbles-sudo", copy, target, beside, who, mode, length.ToString(System.Globalization.CultureInfo.InvariantCulture), kind, expect })
+        foreach (string argument in new[] { "-c", SudoCommand.Script, "nibbles-sudo", copy, target, beside, who, mode, length.ToString(System.Globalization.CultureInfo.InvariantCulture), kind, expect, place })
         {
             start.ArgumentList.Add(argument);
         }
@@ -243,6 +244,36 @@ public sealed class SudoScriptTests : IDisposable
         Assert.Single(Directory.GetFileSystemEntries(At("secret")));
     }
 
+    // Found in the second re-review (H1, H3): a folder above the name turned into a link after it was looked at.
+    [RootScriptFact]
+    public void A_folder_turned_into_a_link_after_it_was_looked_at_is_never_written_in()
+    {
+        Directory.CreateDirectory(At("site"));
+        Directory.CreateDirectory(At("etc"));
+        File.WriteAllText(At("etc/t.conf"), "theirs\n");
+        Run("chmod", "600", At("etc/t.conf"));
+        File.WriteAllText(At("copy"), "mine\n");
+        string seen = Run("readlink", "-f", "--", At("site"));
+        Directory.Delete(At("site"));
+        Directory.CreateSymbolicLink(At("site"), At("etc"));
+
+        (int swapped, _) = Script(At("copy"), At("site/t.conf"), At("site/.t.nibbles-d.tmp"), "swap", "644", 5, place: seen);
+
+        Assert.Equal((int)SudoStep.Resolve, swapped);
+        Assert.Equal("theirs\n", File.ReadAllText(At("etc/t.conf")));
+        Assert.Equal("600", Run("stat", "-c", "%a", At("etc/t.conf")));
+        Assert.Single(Directory.GetFileSystemEntries(At("etc")));
+
+        // A link whose folder was turned: its backup is not made in the other folder, and nothing is written.
+        File.WriteAllText(At("real.conf"), "real\n");
+        File.CreateSymbolicLink(At("etc/l.conf"), At("real.conf"));
+        (int through, _) = Script(At("copy"), At("site/l.conf"), At("site/.l.nibbles-e.bak"), "inplace", "644", 5, place: seen);
+
+        Assert.Equal((int)SudoStep.Resolve, through);
+        Assert.Equal("real\n", File.ReadAllText(At("real.conf")));
+        Assert.Equal(2, Directory.GetFileSystemEntries(At("etc")).Length);
+    }
+
     [RootScriptFact]
     public void A_held_file_whose_owner_is_not_the_one_looked_at_is_not_written()
     {
@@ -252,7 +283,7 @@ public sealed class SudoScriptTests : IDisposable
         string who = Run("id", "-u") + ":" + Run("id", "-g");
         string[] parts = who.Split(':');
         ProcessStartInfo start = new("sh") { RedirectStandardError = true, UseShellExecute = false };
-        foreach (string argument in new[] { "-c", SudoCommand.Script, "nibbles-sudo", At("copy"), At("t.conf"), At(".t.nibbles-c.bak"), parts[0] + ":" + (int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture) + 1), "644", "5", "inplace", At("real.conf") })
+        foreach (string argument in new[] { "-c", SudoCommand.Script, "nibbles-sudo", At("copy"), At("t.conf"), At(".t.nibbles-c.bak"), parts[0] + ":" + (int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture) + 1), "644", "5", "inplace", At("real.conf"), Run("readlink", "-f", "--", folder) })
         {
             start.ArgumentList.Add(argument);
         }

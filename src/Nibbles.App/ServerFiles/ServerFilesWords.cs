@@ -240,7 +240,7 @@ internal static class ServerFilesWords
             SudoAnswer.StepFailed when failed.Step == SudoStep.Resolve =>
                 $"{name} changed on {address} while it was being saved (it is not the file Nibbles looked at), so nothing was written. Your edits are kept.",
             SudoAnswer.StepFailed when failed.Step == SudoStep.Hold =>
-                $"{name} cannot be written through its link with sudo on {address}: its file system does not allow the hard link Nibbles holds it by. Your edits are kept.",
+                $"{name} could not be held for writing through its link with sudo on {address}: it was moved or removed, or its file system does not allow the hard link Nibbles holds it by. Nothing was written; your edits are kept.",
             SudoAnswer.CheckFailed => $"visudo refused the file; it was not saved. Your edits are kept.\n{CheckLines(words)}",
             _ => NotSaved(words.Length == 0 ? $"{name} could not be saved with sudo." : Sentence(words), failed.Backup),
         };

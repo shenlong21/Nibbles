@@ -27,11 +27,15 @@ public sealed class SudoSaveTests : IDisposable
     {
         private int next;
 
+        /// <summary>What happens on the server while the person types the password.</summary>
+        public Action? WhileTyping { get; init; }
+
         public List<bool> Asked { get; } = [];
 
         public Task<SudoPassword?> AskAsync(bool refused)
         {
             Asked.Add(refused);
+            WhileTyping?.Invoke();
             string? text = next < answers.Length ? answers[next] : null;
             next++;
             return Task.FromResult(text is null ? null : new SudoPassword(text));
@@ -46,10 +50,10 @@ public sealed class SudoSaveTests : IDisposable
         return (link, commands);
     }
 
-    private async Task<SaveOutcome> SaveAsync(string path = Path, string text = NewText, SudoState? state = null, Typing? typing = null)
+    private async Task<SaveOutcome> SaveAsync(string path = Path, string text = NewText, SudoState? state = null, Typing? typing = null, (DateTimeOffset, long)? seen = null)
     {
         (IRemoteLink link, IRemoteCommands commands) = await LoginAsync();
-        return await SudoSave.SaveAsync(link, commands, state ?? new SudoState(), path, Encoding.UTF8.GetBytes(text), (typing ?? new Typing()).AskAsync);
+        return await SudoSave.SaveAsync(link, commands, state ?? new SudoState(), path, Encoding.UTF8.GetBytes(text), (typing ?? new Typing()).AskAsync, seen);
     }
 
     private void RootFile(string path = Path, string text = OldText, int mode = 0x1A0, uint gid = 4)
@@ -97,7 +101,7 @@ public sealed class SudoSaveTests : IDisposable
         Assert.Equal(2, lines.Length);
         Assert.StartsWith("env LC_ALL=C sudo -n -- sh -c " + PosixShell.Quote(SudoCommand.Script) + " nibbles-sudo '/home/user/.nibbles-", lines[1], StringComparison.Ordinal);
         Assert.Contains(" '/etc/nginx/nginx.conf' '/etc/nginx/.nginx.conf.nibbles-", lines[1], StringComparison.Ordinal);
-        Assert.EndsWith(".tmp' '0:4' '640' '" + Encoding.UTF8.GetByteCount(NewText) + "' 'swap' ''", lines[1], StringComparison.Ordinal);
+        Assert.EndsWith(".tmp' '0:4' '640' '" + Encoding.UTF8.GetByteCount(NewText) + "' 'swap' '' '/etc/nginx'", lines[1], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -511,9 +515,47 @@ public sealed class SudoSaveTests : IDisposable
         await SaveAsync("/srv/real.conf", "plain\r\n");
 
         string[] puts = [.. Server.CommandLines.Where(line => line.Contains(" sh -c ", StringComparison.Ordinal))];
-        Assert.EndsWith("'inplace' '/srv/real.conf'", puts[0], StringComparison.Ordinal);
-        Assert.EndsWith("'swap' ''", puts[1], StringComparison.Ordinal);
+        Assert.EndsWith("'inplace' '/srv/real.conf' '/srv'", puts[0], StringComparison.Ordinal);
+        Assert.EndsWith("'swap' '' '/srv'", puts[1], StringComparison.Ordinal);
         Assert.Contains("env LC_ALL=C sudo -n -- readlink -f -- '/srv/app.conf'", Server.CommandLines);
+    }
+
+    // Found in the second re-review (H2): where a link leads was taken after the password, and nothing checked it against
+    // the file the tab opened.
+    [Fact]
+    public async Task A_link_turned_elsewhere_while_the_password_is_typed_writes_nothing()
+    {
+        Server.Sudo = FakeSudo.WithPassword("right");
+        RootFile("/srv/real.conf", OldText);
+        RootFile("/srv/other.conf", "root's own other text\n");
+        Server.AddLink("/srv/app.conf", "/srv/real.conf");
+        RemoteEntry opened = await (await rig.LinkAsync()).StatAsync("/srv/app.conf", follow: true);
+        Typing typing = new("right") { WhileTyping = () => Server.AddLink("/srv/app.conf", "/srv/other.conf") };
+
+        SudoFailure failed = await Assert.ThrowsAsync<SudoFailure>(() => SaveAsync("/srv/app.conf", typing: typing, seen: (opened.Modified, opened.Size)));
+
+        Assert.Equal(SudoStep.Resolve, failed.Step);
+        Assert.Equal("root's own other text\n", Server.Text("/srv/other.conf"));
+        Assert.Equal(OldText, Server.Text("/srv/real.conf"));
+        Assert.Empty(Leftovers("/srv"));
+        Assert.Empty(Leftovers(Home));
+    }
+
+    // Found in the second re-review (H1): a folder above a plain file turned into a link while the password is typed.
+    [Fact]
+    public async Task A_folder_turned_into_a_link_while_the_password_is_typed_writes_nothing()
+    {
+        Server.Sudo = FakeSudo.WithPassword("right");
+        RootFile("/home/bob/site/app.conf", OldText);
+        RootFile("/etc/apt/conf.d/app.conf", "root's\n");
+        RemoteEntry opened = await (await rig.LinkAsync()).StatAsync("/home/bob/site/app.conf", follow: true);
+        Typing typing = new("right") { WhileTyping = () => Server.TurnIntoLink("/home/bob/site", "/etc/apt/conf.d") };
+
+        SudoFailure failed = await Assert.ThrowsAsync<SudoFailure>(() => SaveAsync("/home/bob/site/app.conf", typing: typing, seen: (opened.Modified, opened.Size)));
+
+        Assert.Equal(SudoStep.Resolve, failed.Step);
+        Assert.Equal("root's\n", Server.Text("/etc/apt/conf.d/app.conf"));
+        Assert.Empty(Leftovers("/etc/apt/conf.d"));
     }
 
     // Found in review (F1).
