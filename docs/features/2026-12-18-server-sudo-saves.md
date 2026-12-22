@@ -18,6 +18,11 @@ The owner's words, as said, dated. Only ever added to.
   with visudo, also notify user if they try with sudo for sudoers file that editing sudoers file is allowed only with
   visudo." Q4 amended for sudoers; R9 added.
 - A6 (2026-12-19) "Approve all" (R9 as written, and the Design's O1, O2 and O3 as recommended).
+- A7 (2026-12-22) "Narrow them" (after the third re-review: every high finding since F3 was a way through a link or the
+  sudo Restore of a backup). A sudo save through a link is refused, with words that say to open the file it leads to; a
+  sudo save makes no backup and there is no Restore with sudo. Sudoers files, NOPASSWD, the password and plain-file saves
+  are as before. This amends A4 (the in-place write through a link) and R9's "a link that leads to one", which is now
+  refused like any link.
 
 ## Requirement
 
@@ -922,6 +927,31 @@ routine Overwrite click (J1). The other is Restore, which is tied to nothing (J2
   on every server. On OpenSSH both are `realpath(3)`. Elsewhere a mismatch would only refuse the save.
 - csh/tcsh and fish, FreeBSD and BusyBox `ln`/`mv`, and vfat/FUSE for Hold: as before.
 - The pictures: no UI changed in this range.
+
+**Fixes after the third re-review: the narrowing** (main session, 2026-12-22, `04ca805`, the owner's A7).
+- J1, J2: gone with what they were in. `SudoSave.SaveAsync` refuses a link with `SudoAnswer.IsLink` before it makes a copy,
+  asks a password or runs a line. Its words: "is a link, which Nibbles does not save with sudo: open the file it leads to
+  and save that". The root script keeps only the swap at the file's own name: a link at the name is refused (`-h`), and the
+  folder must be the one the program found (`place`). It also keeps the checked swap of a sudoers file. The in-place write,
+  its held file and backup, `expect`, the `seen` check, `SudoCommand.Remove` and `Resolve`, `SudoSave.RestoreAsync`,
+  `RemoveAsync` and `ResolveAsync`, `SaveFailure.Sudo` and the App's Restore and Delete with sudo are removed.
+  `SudoStep.Backup`, `Write`, `Length` and `Hold` went with them. The sudoers notice still rides on the password's
+  question where one is asked, else it is its own question first (`SudoSave.ProbeAsync` tells which).
+- Tests: `SudoSaveTests.A_link_is_refused_before_anything_is_made_or_asked` (a link, and a link to a sudoers file: nothing
+  asked, no line run, nothing left), `SudoScriptTests.A_link_at_the_name_is_refused_and_never_followed`,
+  `A_link_to_a_sudoers_file_is_refused_like_any_link`,
+  `Only_a_plain_file_is_put_and_only_the_new_file_is_given_an_owner_and_a_mode`,
+  `ServerSudoTests.A_link_is_not_saved_with_sudo_and_says_to_open_the_file_it_leads_to`, and
+  `SudoServerTests.A_link_is_refused_and_what_it_leads_to_is_untouched` (real sudo). The tests of what was removed are
+  removed. `A_sudoers_file_says_first_that_visudo_checks_it` now asks its own question for a sudoers file by name with
+  NOPASSWD.
+- J3: with the `seen` check gone, only the folder check can stop
+  `SudoSaveTests.A_folder_turned_into_a_link_while_the_password_is_typed_writes_nothing`. J4: `TurnIntoLink` has its own
+  summary, and `AddLink` has its own back.
+- G3 is unchanged, and still the owner's call: where `mv` has no `-T`, a folder link planted between `put`'s check and the
+  rename takes the new file as `new`.
+- Runs at `04ca805`: WSL, real `sh`: the 80 `Sudo*` and `PosixShell` unit tests passed. WSL, real sudo: `SudoServerTests`
+  10 of 10 (two link tests became one refusal test).
 
 ## Audit
 
