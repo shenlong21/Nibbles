@@ -810,6 +810,25 @@ file that someone who can write a folder on the path picks. I reproduced H1 and 
 - `SudoServerTests` (real sudo): the main session reports 10 of 11.
 - The pictures: no UI changed in this range.
 
+**Fixes after the second re-review** (main session, 2026-12-22, `17571be`).
+- H1, H3: before anything else, `SudoSave` asks SFTP for the real path of the folder the name is in (`CanonicalFolderAsync`)
+  and passes it to the script as a ninth argument, `place`. The script writes nothing unless that folder is still where it
+  was: the folder a plain file is renamed in, and the folder a link's backup is made in. A mismatch exits at Resolve.
+  Tests: `SudoScriptTests.A_folder_turned_into_a_link_after_it_was_looked_at_is_never_written_in` (the reviewer's case, for
+  both kinds) and `SudoSaveTests.A_folder_turned_into_a_link_while_the_password_is_typed_writes_nothing`.
+- H2: `SudoSave.SaveAsync` takes the time and length of the file as the person last saw it: what the tab opened, or what
+  they chose to write over. Once the password is given and where the name leads is known, the file is looked at again over
+  SFTP, and nothing is written unless it matches. The script then still checks `real = expect`. The controller passes the
+  stat it has just compared (or the one the person chose to write over). Test:
+  `SudoSaveTests.A_link_turned_elsewhere_while_the_password_is_typed_writes_nothing` (the prompt re-points the link to
+  another root file, which keeps its text). A Restore has no tab to compare with, so it keeps only the script's checks.
+- H4: the Hold step's words now name every cause: the file was moved or removed, or its file system does not allow the
+  hard link. They also say that nothing was written.
+- G3's note was wrong. A folder link planted where `mv` has no `-T` does take root's file as `new`, and replaces a `new`
+  already there. That is still only where `mv` lacks `-T`; it stays the owner's call.
+- Runs: Windows `Nibbles.UnitTests` 750 passed, 12 skipped. WSL, real `sh`: the 90 `Sudo*` and `PosixShell` unit tests
+  passed. WSL, real sudo: 10 of 11 (R8 waits for the setup).
+
 ## Audit
 
 (commits, what was checked, what was not)
