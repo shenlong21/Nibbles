@@ -44,7 +44,7 @@ public sealed class SudoScriptTests : IDisposable
         return output.Trim();
     }
 
-    private (int Exit, string Errors) Script(string copy, string target, string beside, string mode, string? place = null)
+    private (int Exit, string Errors) Script(string copy, string target, string beside, string mode, string? place = null, string? path = null)
     {
         place ??= Run("readlink", "-f", "--", Path.GetDirectoryName(target)!);
         string who = Run("id", "-u") + ":" + Run("id", "-g");
@@ -52,6 +52,10 @@ public sealed class SudoScriptTests : IDisposable
         foreach (string argument in new[] { "-c", SudoCommand.Script, "nibbles-sudo", copy, target, beside, who, mode, place })
         {
             start.ArgumentList.Add(argument);
+        }
+        if (path is not null)
+        {
+            start.Environment["PATH"] = path + ":" + start.Environment["PATH"];
         }
         using Process process = Process.Start(start)!;
         string said = process.StandardOutput.ReadToEnd();
@@ -197,6 +201,26 @@ public sealed class SudoScriptTests : IDisposable
         Assert.Equal("theirs\n", File.ReadAllText(At("etc/t.conf")));
         Assert.Equal("600", Run("stat", "-c", "%a", At("etc/t.conf")));
         Assert.Single(Directory.GetFileSystemEntries(At("etc")));
+    }
+
+    // The owner's A8: an mv with no -T (old BusyBox, some BSDs) stops the save before anything is made.
+    [RootScriptFact]
+    public void An_mv_without_T_is_refused_before_anything_is_made()
+    {
+        string target = At("plain.conf");
+        File.WriteAllText(target, "old\n");
+        File.WriteAllText(At("copy"), "new\n");
+        string tools = At("tools");
+        Directory.CreateDirectory(tools);
+        string mv = System.IO.Path.Combine(tools, "mv");
+        File.WriteAllText(mv, "#!/bin/sh\nfor a in \"$@\"; do case $a in -*T*) echo 'mv: invalid option' >&2; exit 1;; esac; done\nexec /bin/mv \"$@\"\n");
+        Run("chmod", "755", mv);
+
+        (int exit, _) = Script(At("copy"), target, At(".plain.conf.nibbles-t.tmp"), "644", path: tools);
+
+        Assert.Equal((int)SudoStep.NoMoveOver, exit);
+        Assert.Equal("old\n", File.ReadAllText(target));
+        Assert.Equal(string.Empty, Leftovers());
     }
 
     // Found in the fourth review (K3), run for real (L4): the read-back as root opens a plain file and nothing else.

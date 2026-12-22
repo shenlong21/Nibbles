@@ -489,6 +489,22 @@ public sealed class SudoSaveTests : IDisposable
         Assert.Equal(NewText, Server.Text(odd));
     }
 
+    // The owner's A8: a server whose mv has no -T is refused (G3 of the second re-review).
+    [Fact]
+    public async Task A_server_whose_mv_has_no_T_is_refused_and_nothing_changes()
+    {
+        Server.Sudo = FakeSudo.NoPassword;
+        RootFile();
+        Server.NoMoveOver = true;
+
+        SudoFailure failed = await Assert.ThrowsAsync<SudoFailure>(() => SaveAsync());
+
+        Assert.Equal(SudoAnswer.NoMoveOver, failed.Answer);
+        Assert.Equal(SudoStep.NoMoveOver, failed.Step);
+        Assert.NotEqual(NewText, Server.Text(Path));
+        Assert.Empty(Leftovers(Home));
+    }
+
     [Fact]
     public async Task No_visudo_refuses_and_changes_nothing()
     {

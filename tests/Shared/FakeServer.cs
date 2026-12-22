@@ -176,6 +176,9 @@ public sealed class FakeServer : IRemoteLinks
     /// <summary>Where true, the server has no <c>visudo</c>.</summary>
     public bool NoVisudo { get; set; }
 
+    /// <summary>Where true, the server's <c>mv</c> has no <c>-T</c>, so the root script stops before it makes anything.</summary>
+    public bool NoMoveOver { get; set; }
+
     /// <summary>Where true, the root script's save is done but the answer is lost: every login drops as it ends.</summary>
     public bool DropAfterCommand { get; set; }
 
@@ -831,7 +834,13 @@ public sealed class FakeServer : IRemoteLinks
             return Said((int)SudoStep.Resolve, string.Empty);
         }
         string real = RemotePath.Combine(folder, RemotePath.Name(target));
-        if (real == "/etc/sudoers" || real.StartsWith("/etc/sudoers.d/", StringComparison.Ordinal))
+        bool sudoers = real == "/etc/sudoers" || real.StartsWith("/etc/sudoers.d/", StringComparison.Ordinal);
+        // As the script: a sudoers file asks for visudo first, then the room's probe finds mv without -T.
+        if (NoMoveOver && !(sudoers && NoVisudo))
+        {
+            return Said((int)SudoStep.NoMoveOver, string.Empty);
+        }
+        if (sudoers)
         {
             return CheckedSwap(copy, real, beside);
         }

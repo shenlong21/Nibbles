@@ -748,6 +748,25 @@ public sealed class ServerSudoTests
         Assert.Equal("user@example.test has no visudo, so a sudoers file cannot be checked and is not saved. Your edits are kept.", other.Problem);
     });
 
+    // The owner's A8.
+    [Fact]
+    public Task A_server_whose_mv_has_no_T_is_named_and_nothing_is_written() => Headless.Run(async () =>
+    {
+        using Case run = Case.Open(FakeSudo.NoPassword);
+        run.Server.NoMoveOver = true;
+        EditorTab tab = await run.OpenAsync(Conf);
+        await run.TypeAsync(tab, "mine ");
+        await run.SaveRefusedAsync(tab);
+        string? refused = tab.Problem;
+
+        run.Press(ServerFilesWords.SaveWithSudo);
+        await Headless.Until(() => tab.Problem != refused, "the words");
+
+        Assert.Equal("user@example.test cannot replace a file in one step (its mv has no -T), so Nibbles does not save with sudo there. Nothing was written. Your edits are kept.", tab.Problem);
+        Assert.True(tab.Dirty);
+        Assert.Equal(Old, run.Server.Text(Conf));
+    });
+
     // ---- the palette's entry ----
 
     [Fact]

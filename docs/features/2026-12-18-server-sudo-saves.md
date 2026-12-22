@@ -23,6 +23,9 @@ The owner's words, as said, dated. Only ever added to.
   sudo save makes no backup and there is no Restore with sudo. Sudoers files, NOPASSWD, the password and plain-file saves
   are as before. This amends A4 (the in-place write through a link) and R9's "a link that leads to one", which is now
   refused like any link.
+- A8 (2026-12-22) "Refuse without -T" (G3: where `mv` has no `-T`, a folder link planted between the check and the move
+  takes root's new file into that folder as `new`). A server whose `mv` has no `-T` is not saved to with sudo, and is told
+  why.
 
 ## Requirement
 
@@ -100,6 +103,9 @@ SSH.NET that is a second login to the server (Q5), until item 3 (one login per s
   writes only into the folder its file was opened in, found as the server sees it when the tab opens; the file is read
   there. A folder on the way turned into a link since then makes the save write nothing and say so, whatever the person
   answers about a change. A file Nibbles itself moved takes its folder with it. (What K1 and L1 of the reviews promise.)
+- [x] R12 (A8) evidence: SudoScriptTests.An_mv_without_T_is_refused_before_anything_is_made (real sh in WSL, an mv that rejects -T), SudoSaveTests.A_server_whose_mv_has_no_T_is_refused_and_nothing_changes, ServerSudoTests.A_server_whose_mv_has_no_T_is_named_and_nothing_is_written; SudoServerTests 10 of 10 (WSL, real sudo, GNU mv). A server whose `mv` has
+  no `-T` is not saved to with sudo: the script's probe in root's room finds it, removes what it made and stops (step
+  83) before the copy is touched, and the words name the server and say nothing was written.
 
 ## Questions
 
@@ -1314,6 +1320,11 @@ whole suite is not green at `92e1019` (M1).
 - M3: the same test opens a file through a folder that is a link and finds it read at the real path, never at the link.
 - M4: R6's and R9's group A lines say they are as built before A7 and that the tests they name for in-place, backup and
   links were removed.
+
+**G3 decided** (the owner, A8, 2026-12-22): refused. The script no longer falls back to a plain `mv` where `-T` is
+missing; `put` always moves with `mv -fT`. A sudoers file on such a server is refused the same way, after the visudo
+check for whether visudo is there at all. Runs: Windows `Nibbles.UnitTests` 747 passed, 10 skipped (the two sh-only
+tests); `ServerSudoTests` and `SudoRulesTests` 47 passed; WSL real `sh` 85 passed, real sudo `SudoServerTests` 10 of 10.
 
 ## Audit
 

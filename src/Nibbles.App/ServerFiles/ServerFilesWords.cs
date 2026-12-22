@@ -239,6 +239,7 @@ internal static class ServerFilesWords
             SudoAnswer.NeedsTty => $"sudo on {address} needs a terminal, so Nibbles cannot save with it. Your edits are kept.",
             SudoAnswer.NoSudo => $"{address} has no sudo. Your edits are kept.",
             SudoAnswer.NoVisudo => $"{address} has no visudo, so a sudoers file cannot be checked and is not saved. Your edits are kept.",
+            SudoAnswer.NoMoveOver => $"{address} cannot replace a file in one step (its mv has no -T), so Nibbles does not save with sudo there. Nothing was written. Your edits are kept.",
             SudoAnswer.IsLink => $"{name} is a link, which Nibbles does not save with sudo: open the file it leads to and save that. Your edits are kept.",
             SudoAnswer.StepFailed when failed.Step == SudoStep.Resolve =>
                 $"{name} on {address} is not where it was opened (it became a link, or its folder is elsewhere now), so nothing was written. Your edits are kept.",

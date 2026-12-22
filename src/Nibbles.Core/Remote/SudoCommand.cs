@@ -30,6 +30,10 @@ public enum SudoStep
 
     /// <summary>The server has no <c>visudo</c>, so a sudoers file cannot be checked.</summary>
     NoVisudo = 81,
+
+    /// <summary>The server's <c>mv</c> cannot replace a name in one step (it has no <c>-T</c>), so nothing is saved with sudo
+    /// there: without it, a folder planted at the name between the check and the move would take the new file.</summary>
+    NoMoveOver = 83,
 }
 
 /// <summary>What sudo, or the root script, answered.</summary>
@@ -64,6 +68,9 @@ public enum SudoAnswer
     /// <summary>A sudoers file cannot be checked: the server has no <c>visudo</c>.</summary>
     NoVisudo,
 
+    /// <summary>The server's <c>mv</c> has no <c>-T</c>, so it cannot replace the file in one step and nothing is saved.</summary>
+    NoMoveOver,
+
     /// <summary>The person did not give the password.</summary>
     Cancelled,
 
@@ -93,7 +100,7 @@ public static class SudoCommand
 
     // The exit codes of SudoStep, as the script writes them (a const string cannot hold a number: a test holds them equal).
     private const string CopyExit = "71", OwnerExit = "72", ModeExit = "73", CompareExit = "74", SwapExit = "75";
-    private const string ResolveExit = "79", CheckExit = "80", NoVisudoExit = "81";
+    private const string ResolveExit = "79", CheckExit = "80", NoVisudoExit = "81", NoMoveOverExit = "83";
 
     /// <summary>What the script's private folder adds to the name it is given.</summary>
     private const string RoomSuffix = ".d";
@@ -105,14 +112,15 @@ public static class SudoCommand
     /// follows none that appears after. The target's folder may be one that others can write, so the folder the name is in
     /// must still be the one the program found it in (<c>place</c>), whatever a folder above it was turned into, and the new
     /// file is made in <c>room</c>, a folder of root's own (0700) made there under a name that is new each save, entered, and
-    /// checked to be that very folder; it leaves the room only by the rename.
+    /// checked to be that very folder; it leaves the room only by the rename, made with <c>mv -T</c>, which replaces the name
+    /// itself and never moves into a folder there. A server whose <c>mv</c> has no <c>-T</c> is refused at that probe, and what it made is removed.
     /// A sudoers file (<c>/etc/sudoers</c>, <c>/etc/sudoers.d/*</c>) is given root and mode 0440, checked with
     /// <c>visudo -c -f</c>, and only then moved; where the whole configuration was good before and is not with it, the old file
     /// is put back. That <c>case</c> comes before the plain swap, and nothing a caller passes skips it.</summary>
     public const string Script =
         "trap \"\" HUP PIPE; exec </dev/null >/dev/null; umask 077; set -C; " +
         "copy=$1; target=$2; beside=$3; owner=$4; mode=$5; place=$6; " +
-        "name=${beside##*/}; room=$name" + RoomSuffix + "; over=-f; link=; " +
+        "name=${beside##*/}; room=$name" + RoomSuffix + "; link=; " +
         "die() { { rm -f -- new old; cd .. && rmdir -- \"$room\"; } 2>/dev/null; exit \"$1\"; }; " +
         "where() { readlink -f -- \"$1\" 2>/dev/null || realpath -- \"$1\" 2>/dev/null; }; " +
         "enter() { cd -P -- \"${1:-/}\" || exit \"$2\"; at=$(pwd -P); [ \"${at%/}\" = \"$1\" ] || exit " + ResolveExit + "; " +
@@ -120,8 +128,8 @@ public static class SudoCommand
         "[ \"$(pwd -P)\" = \"$1/$room\" ] && [ -O . ] || exit \"$2\"; " +
         "case \"$(ls -ldn .)\" in drwx--[-S]---*) ;; *) exit \"$2\";; esac; " +
         ": > new; ln -P -- new old 2>/dev/null && link=-P; rm -f -- old; " +
-        "mv -fT -- new old 2>/dev/null && over=-fT; rm -f -- new old; }; " +
-        "put() { [ -d \"../$2\" ] && return 1; mv $over -- \"$1\" \"../$2\"; }; " +
+        "mv -fT -- new old 2>/dev/null || die " + NoMoveOverExit + "; rm -f -- new old; }; " +
+        "put() { [ -d \"../$2\" ] && return 1; mv -fT -- \"$1\" \"../$2\"; }; " +
         "[ -h \"$target\" ] && exit " + ResolveExit + "; " +
         "up=${target%/*}; folder=$(where \"${up:-/}\"); [ -n \"$folder\" ] || exit " + ResolveExit + "; folder=${folder%/}; " +
         "[ \"${folder:-/}\" = \"$place\" ] || exit " + ResolveExit + "; " +
@@ -226,6 +234,7 @@ public static class SudoCommand
         return step switch
         {
             SudoStep.NoVisudo => new SudoReply(SudoAnswer.NoVisudo, string.Empty, step),
+            SudoStep.NoMoveOver => new SudoReply(SudoAnswer.NoMoveOver, string.Empty, step),
             SudoStep.Check => new SudoReply(SudoAnswer.CheckFailed, string.Join('\n', lines.Select(Words)), step),
             _ => new SudoReply(SudoAnswer.StepFailed, Words(first), step),
         };
