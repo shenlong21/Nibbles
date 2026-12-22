@@ -829,6 +829,100 @@ file that someone who can write a folder on the path picks. I reproduced H1 and 
 - Runs: Windows `Nibbles.UnitTests` 750 passed, 12 skipped. WSL, real `sh`: the 90 `Sudo*` and `PosixShell` unit tests
   passed. WSL, real sudo: 10 of 11 (R8 waits for the setup).
 
+**Third re-review** (reviewer, 2026-12-22, range `6412398..558afa5`).
+
+**Verdict: fail.** H1, H3 and H4 are closed as written. H2 is closed only for the case in its test: a link re-pointed while
+the password is typed, to a root file whose time or length differs. The check it adds ties the save to the tab by time and
+length, nothing else. Two ways still let someone who can write the name's folder pick the file root writes. One is behind a
+routine Overwrite click (J1). The other is Restore, which is tied to nothing (J2).
+
+**Gates** (`-c Release`): build 0 errors. `Nibbles.UnitTests` 750 passed, 12 skipped; `Nibbles.Tests` 841 passed, 50 skipped; 0 failed. The main session reports WSL real `sh` `Sudo*|PosixShell`
+90 passed, and WSL real sudo `SudoServerTests` 11 of 11. I did not run those again.
+
+**The second re-review's findings:**
+- H1: closed. `place` is SFTP `realpath` of the name's folder, taken as the user at the start of `PutAsync`
+  (`SudoSave.cs:91`). For a plain file that is before `ProbeAsync`, so before any password prompt. The swap compares root's
+  `readlink -f` of the folder with it (`SudoCommand.cs:142`), and `enter` then pins that folder by `pwd -P`. A swap's
+  prompt inside the Put (after the re-stat) leaves nothing open:
+  - the name made a link is refused by `-h`;
+  - a folder above it made a link fails `place`;
+  - another plain file or a hard link put at the name is replaced by `rename(2)`, and nothing is written through it.
+  - Root's folder `/`: `${folder:-/}` against `/`, fine.
+  - But `place` is taken when the save starts, not when the tab opened. Between the two it is tied to the tab only by J1's
+    time and length.
+- H3: closed. The backup's folder `spot` must equal `place` (`SudoCommand.cs:169`).
+- H2: the case reported is closed. The re-stat follows the link after `leads` is resolved (`SudoSave.cs:117`) and must match
+  `seen`. A link turned to a root file with another time or length stops at Resolve.
+  - The window from the re-stat to the script is covered. A re-point after it fails `real = expect`. A file swapped in at
+    the destination's name fails `held`'s `uid:gid` (or the `protected_hardlinks` note).
+  - A re-point to F2 and back between `leads` and the re-stat would give F2's mode. It needs F2 to match `seen`, so I leave
+    it.
+  - J1 is what is left open.
+- H4: closed. The words name every cause and say that nothing was written (`ServerFilesWords.cs:243`). A Hold exit also
+  comes from `enter` failing to make the room (a read-only file system). The new words still fit that.
+- `FakeServer.RootScript` (`FakeServer.cs:794-797`): its `place` matches the script, the backup's folder for a link and the
+  target's folder for a swap. `TurnIntoLink` removes the subtree and links the name: what a folder's writer can do. See J4.
+- `SudoServerTests` login count (`SudoServerTests.cs:343-351`): sound. xUnit runs a class's tests one at a time, so `before`
+  is this test's own baseline. `before + 1` after both saves shows the command login was made once and reused.
+- Restore has no `seen`: I do not accept that. See J2.
+
+**New findings**, most serious first:
+- **J1 (high). The "changed since opened, Overwrite?" path, and a file whose owner forges its time, still give H2's root
+  write.**
+  - Where: `ServerFilesController.cs:551-567`. `now` is stat'd through the link. Where it differs from the tab's
+    stamp, `Changed` asks "Overwrite it with your version, or load the server's?" (`ServerFilesWords.cs:173`). Overwrite
+    passes `now` as `seen`, so `SudoSave.cs:118` compares the destination with itself.
+  - The attack: the person opens `/srv/shared/app.conf`, a plain file or a link, in a folder others can write. Before the
+    save, someone turns the name into a link to `/etc/shadow` (or any root file). The save finds a change and asks. On
+    Overwrite, `named` is a link, so `through` is set. `leads` is `/etc/shadow`, the re-stat matches `now`, and `$owner` is
+    `root:shadow`. The script writes the tab's text into `/etc/shadow` as root. The words never say where the name now leads.
+  - With no click: SFTP v3 times are whole seconds. If the opened file is the attacker's own (an admin sudo-saving a user's
+    file), he sets its length and time to those of the file he aims at beforehand (`touch -r`). He then swaps in the link,
+    or turns the folder into a link where the names match. `seen` matches, and root writes the attacker's own text (plus
+    the edit) there. A sudoers file passes visudo if the text is valid sudoers.
+  - The fix I gave in H2 (time and length) was not enough. That is my error.
+  - Fix: keep from the open what identifies the file, and refuse a sudo save when any of it changed, after Overwrite too:
+    - the kind of name (plain or link);
+    - where it led (SFTP `realpath`, as the user);
+    - the owner `uid:gid`;
+    - `place`.
+    Or say plainly where the name now leads before writing. The owner alone stops the forged-time case: the attacker cannot
+    make a root-owned file.
+  - Test: a `SudoSaveTests` case with `seen` taken from a link to another root file of the same length and time, and an
+    App case where the name becomes a link and Overwrite is chosen. Nothing is written in either.
+- **J2 (high). Restore writes whatever the backup's name holds to wherever the link leads at Restore time, as root.**
+  - Where: `SudoSave.cs:51-57`. `run.CatAsync(backup)` is `sudo cat -- <backup>` (`SudoCommand.Cat`), which follows a link
+    and reads any file. `PutAsync(..., forceInPlace: true, seen: null)` then resolves the link again (`leads`) and
+    writes there.
+  - The backup sits in the link's folder (`spot = place`). That is the folder the attacker can write in H2's setting.
+    Without a sticky bit he can rename root's backup away and put his own file, or a link, at its name. He can re-point the
+    link at any time before the click.
+  - He can also cause the offer. Re-point the link just after the script ends. `ReadBackAsync` reads through the link over
+    SFTP (`SudoSave.cs:157`), finds his file, and throws `Mismatch` with the backup. `ServerFilesController.cs:589` records
+    it, and the banner offers Restore.
+  - Result: one Restore click writes the attacker's bytes into a root file he picks (a sudoers name gets the visudo-checked
+    swap, which valid sudoers text passes). Or it copies a root-only file (the backup's name a link to `/etc/shadow`) into a
+    world-readable one.
+  - Fix: tie Restore to the failed save. Have the `Leftover` carry the `expect`, `place` and `uid:gid` of that save, and
+    refuse when they differ. Read the backup only as a regular file, not a link, owned by root, held and checked as `held`
+    is (in the script, not by `cat` through the name).
+  - Test: a `SudoSaveTests` Restore where the backup's name is replaced by another file and the link re-pointed. Nothing
+    is written.
+- **J3 (low, test).** `SudoSaveTests.A_folder_turned_into_a_link_while_the_password_is_typed_writes_nothing` stops on the
+  `seen` length check, not on `place`. `OldText` is 33 bytes and `"root's\n"` is 7, so the Resolve comes from
+  `SudoSave.cs:118` and the script's `place` check is never reached. The script test does cover `place` on real `sh`. To
+  show what its name says, pass `seen: null` or give the two files the same length and time.
+- **J4 (low, docs).** `FakeServer.cs:249-262`. `TurnIntoLink` was put between `AddLink`'s summary and `AddLink`. It now has
+  two `<summary>` tags (the first, "A link to the path…", belongs to `AddLink`), and `AddLink` has none.
+
+**Not checked:**
+- J1 and J2 end to end, in the App or with real sudo. Both are reasoned from the order of calls at the lines named. No demo
+  was run this time.
+- Whether `SshNetLink.CanonicalFolderAsync` (`SshNetLink.cs:105`) returns the same canonical string as root's `readlink -f`
+  on every server. On OpenSSH both are `realpath(3)`. Elsewhere a mismatch would only refuse the save.
+- csh/tcsh and fish, FreeBSD and BusyBox `ln`/`mv`, and vfat/FUSE for Hold: as before.
+- The pictures: no UI changed in this range.
+
 ## Audit
 
 (commits, what was checked, what was not)
