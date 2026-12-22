@@ -167,6 +167,9 @@ public sealed class FakeServer : IRemoteLinks
     /// <summary>What a line of a bad sudoers file is: a text holding it is refused by the fake <c>visudo</c>.</summary>
     public const string BadSudoersLine = "THIS IS NOT A SUDOERS LINE";
 
+    /// <summary>A line that is good in its own file, but not with the rest of the sudoers configuration.</summary>
+    public const string ClashingSudoersLine = "User_Alias WEB = someone";
+
     /// <summary>How sudo answers on this server.</summary>
     public FakeSudo Sudo { get; set; } = FakeSudo.None;
 
@@ -584,7 +587,7 @@ public sealed class FakeServer : IRemoteLinks
 
     private static RemoteCommandResult Said(int exit, string errors, byte[]? output = null) => new(exit, output ?? [], errors);
 
-    /// <summary>The words of a line as a shell reads them, single quotes and <c>\'</c> only: what <see cref="PosixShell.Quote"/> writes.</summary>
+    /// <summary>The words of a line as a shell reads them, single quotes, <c>\'</c> and <c>\\</c> only: what <see cref="PosixShell.Quote"/> writes.</summary>
     private static List<string> ShellWords(string line)
     {
         List<string> words = [];
@@ -609,9 +612,9 @@ public sealed class FakeServer : IRemoteLinks
                 quoted = true;
                 inWord = true;
             }
-            else if (c == '\\' && at + 1 < line.Length && line[at + 1] == '\'')
+            else if (c == '\\' && at + 1 < line.Length && line[at + 1] is '\'' or '\\')
             {
-                word.Append('\'');
+                word.Append(line[at + 1]);
                 inWord = true;
                 at++;
             }
@@ -827,16 +830,20 @@ public sealed class FakeServer : IRemoteLinks
         {
             return Said((int)SudoStep.Copy, $"cat: {copy}: No such file or directory");
         }
-        string checkedCopy = RemotePath.Combine(RemotePath.Parent(real), RemotePath.Name(beside));
+        string checkedCopy = SudoCommand.CheckedCopy(real, beside);
         string[] lines = Encoding.UTF8.GetString(source.Bytes).Split('\n');
         int bad = Array.FindIndex(lines, text => text.Trim() == BadSudoersLine);
         if (bad >= 0)
         {
             return Said((int)SudoStep.Check, $"{checkedCopy}:{bad + 1}:1: syntax error\n{BadSudoersLine}\n^");
         }
-        nodes[checkedCopy] = New(RemoteKind.File, 0x120, 0, 0, [.. source.Bytes]);
-        nodes.Remove(real);
-        MoveTree(checkedCopy, real);
+        // Good alone, but not with the rest: the script swaps it in, checks the whole configuration, and puts the old file back.
+        int clash = Array.FindIndex(lines, text => text.Trim() == ClashingSudoersLine);
+        if (clash >= 0)
+        {
+            return Said((int)SudoStep.Check, $"{real}:{clash + 1}:1: Alias \"WEB\" already defined\n{ClashingSudoersLine}\n^");
+        }
+        nodes[real] = New(RemoteKind.File, 0x120, 0, 0, [.. source.Bytes]);
         ArmSudoReadBack(nodes[real]);
         return Said(0, string.Empty);
     }

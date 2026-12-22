@@ -26,6 +26,7 @@ public sealed class SudoCommandTests
     [InlineData("/srv/`x`", "'/srv/`x`'")]
     [InlineData("/srv/*", "'/srv/*'")]
     [InlineData("-rf", "'-rf'")]
+    [InlineData("/srv/a\\';id>p;#", "'/srv/a'\\\\''\\'';id>p;#'")]
     public void Every_path_is_quoted_as_one_word(string path, string quoted)
     {
         Assert.EndsWith(" -- " + quoted, SudoCommand.Remove(password: false, path), StringComparison.Ordinal);

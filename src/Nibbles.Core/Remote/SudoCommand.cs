@@ -34,7 +34,7 @@ public enum SudoStep
     /// <summary>Working out where a target really is.</summary>
     Resolve = 79,
 
-    /// <summary><c>visudo</c> refused a sudoers file.</summary>
+    /// <summary><c>visudo</c> refused a sudoers file, alone or with the rest of the configuration.</summary>
     Check = 80,
 
     /// <summary>The server has no <c>visudo</c>, so a sudoers file cannot be checked.</summary>
@@ -101,50 +101,82 @@ public static class SudoCommand
     private const string CopyExit = "71", OwnerExit = "72", ModeExit = "73", CompareExit = "74", SwapExit = "75";
     private const string BackupExit = "76", WriteExit = "77", LengthExit = "78", ResolveExit = "79", CheckExit = "80", NoVisudoExit = "81";
 
+    /// <summary>What the script's private folder adds to the name it is given.</summary>
+    private const string RoomSuffix = ".d";
+
     /// <summary>The root script, on one line (csh cannot read a quoted line break), with no single quote, backslash or
     /// <c>!</c> in it, so it passes as one word through sh, csh and fish. It finishes after a drop (it ignores HUP and PIPE and
-    /// says nothing on standard output), reads no leftover input, and makes every file new and exclusive.
+    /// says nothing on standard output) and reads no leftover input.
+    /// The target's folder may be one that others can write, so nothing is done to a name they could put a link at: every new
+    /// file is made in <c>room</c>, a folder of root's own (0700) made there, entered, and checked to be that very folder; a
+    /// file leaves it only by a rename onto its name, which follows no link; and a file written in place is written through
+    /// <c>held</c>, a hard link in the room to the file itself, so its name can no longer be turned elsewhere.
     /// It works out where the target really is, and a sudoers file there (<c>/etc/sudoers</c>, <c>/etc/sudoers.d/*</c>, found
     /// through any link) is always put by the checked swap: given root and mode 0440, checked with <c>visudo -c -f</c>, and only
-    /// then moved. That <c>case</c> comes before the choice of swap or in place, and nothing a caller passes skips it.</summary>
+    /// then moved; where the whole configuration was good before and is not with it, the old file is put back. That <c>case</c>
+    /// comes before the choice of swap or in place, and nothing a caller passes skips it.</summary>
     public const string Script =
         "trap \"\" HUP PIPE; exec </dev/null >/dev/null; umask 077; set -C; " +
         "copy=$1; target=$2; beside=$3; owner=$4; mode=$5; length=$6; kind=$7; " +
-        "die() { rm -f -- \"$beside\"; exit \"$1\"; }; " +
-        "real=$(readlink -f -- \"$target\" 2>/dev/null || realpath -- \"$target\" 2>/dev/null); " +
-        "[ -n \"$real\" ] || exit " + ResolveExit + "; " +
+        "name=${beside##*/}; room=$name" + RoomSuffix + "; over=-f; " +
+        "die() { { rm -f -- new old held; cd .. && rmdir -- \"$room\"; } 2>/dev/null; exit \"$1\"; }; " +
+        "where() { readlink -f -- \"$1\" 2>/dev/null || realpath -- \"$1\" 2>/dev/null; }; " +
+        "enter() { cd -P -- \"${1:-/}\" || exit \"$2\"; at=$(pwd -P); [ \"${at%/}\" = \"$1\" ] || exit " + ResolveExit + "; " +
+        "mkdir -m 0700 -- \"$room\" && cd -P -- \"$room\" || exit \"$2\"; " +
+        "[ \"$(pwd -P)\" = \"$1/$room\" ] && [ -O . ] || exit \"$2\"; " +
+        "case \"$(ls -ldn .)\" in drwx--[-S]---*) ;; *) exit \"$2\";; esac; " +
+        ": > new; mv -fT -- new old 2>/dev/null && over=-fT; rm -f -- new old; }; " +
+        "put() { [ -d \"../$2\" ] && return 1; mv $over -- \"$1\" \"../$2\"; }; " +
+        "real=$(where \"$target\"); folder=${real%/*}; base=${real##*/}; " +
+        "[ -n \"$base\" ] || exit " + ResolveExit + "; " +
         "case \"$real\" in /etc/sudoers|/etc/sudoers.d/*) " +
         "command -v visudo >/dev/null 2>&1 || exit " + NoVisudoExit + "; " +
-        "beside=${real%/*}/${beside##*/}; " +
-        "cat -- \"$copy\" > \"$beside\" || die " + CopyExit + "; " +
-        "chown 0:0 \"$beside\" || die " + OwnerExit + "; " +
-        "chmod 0440 \"$beside\" || die " + ModeExit + "; " +
-        "cmp -s -- \"$copy\" \"$beside\" || die " + CompareExit + "; " +
-        "visudo -c -f \"$beside\" >/dev/null || die " + CheckExit + "; " +
-        "mv -f -- \"$beside\" \"$real\" || die " + SwapExit + "; " +
-        "exit 0;; " +
+        "enter \"$folder\" " + CopyExit + "; " +
+        "cat -- \"$copy\" > new || die " + CopyExit + "; " +
+        "chown 0:0 new || die " + OwnerExit + "; " +
+        "chmod 0440 new || die " + ModeExit + "; " +
+        "cmp -s -- \"$copy\" new || die " + CompareExit + "; " +
+        "visudo -c -f \"$folder/$room/new\" >/dev/null || die " + CheckExit + "; " +
+        "whole=; visudo -c >/dev/null 2>&1 && whole=good; " +
+        "ln -- \"../$base\" old || die " + SwapExit + "; " +
+        "put new \"$base\" || die " + SwapExit + "; " +
+        "[ -z \"$whole\" ] || visudo -c >/dev/null || { put old \"$base\" || exit " + SwapExit + "; die " + CheckExit + "; }; " +
+        "die 0;; " +
         "*) case \"$kind\" in " +
         Swap + ") " +
-        "cat -- \"$copy\" > \"$beside\" || die " + CopyExit + "; " +
-        "chown \"$owner\" \"$beside\" || die " + OwnerExit + "; " +
-        "chmod \"$mode\" \"$beside\" || die " + ModeExit + "; " +
-        "cmp -s -- \"$copy\" \"$beside\" || die " + CompareExit + "; " +
-        "mv -f -- \"$beside\" \"$target\" || die " + SwapExit + "; " +
-        "exit 0;; " +
-        "*) cat -- \"$target\" > \"$beside\" || die " + BackupExit + "; " +
-        "chown \"$owner\" \"$beside\" || die " + OwnerExit + "; " +
-        "chmod \"$mode\" \"$beside\" || die " + ModeExit + "; " +
-        "cmp -s -- \"$target\" \"$beside\" || die " + BackupExit + "; " +
-        "msg=$(dd if=\"$copy\" of=\"$target\" conv=notrunc 2>&1) || { echo \"$msg\" >&2; exit " + WriteExit + "; }; " +
-        "msg=$(dd if=/dev/null of=\"$target\" bs=1 seek=\"$length\" 2>&1) || { echo \"$msg\" >&2; exit " + LengthExit + "; }; " +
-        "exit 0;; esac;; esac";
+        "enter \"$folder\" " + CopyExit + "; " +
+        "cat -- \"$copy\" > new || die " + CopyExit + "; " +
+        "chown \"$owner\" new || die " + OwnerExit + "; " +
+        "chmod \"$mode\" new || die " + ModeExit + "; " +
+        "cmp -s -- \"$copy\" new || die " + CompareExit + "; " +
+        "put new \"$base\" || die " + SwapExit + "; " +
+        "die 0;; " +
+        "*) spot=${beside%/*}; spot=$(where \"${spot:-/}\"); [ -n \"$spot\" ] || exit " + BackupExit + "; " +
+        "enter \"$folder\" " + BackupExit + "; " +
+        "ln -P -- \"../$base\" held 2>/dev/null || ln -- \"../$base\" held || die " + BackupExit + "; " +
+        "[ -h held ] && die " + BackupExit + "; [ -f held ] || die " + BackupExit + "; " +
+        // The backup's room is in the link's folder, which may be the same one: it has a name of its own.
+        "( room=$name.b; enter \"${spot%/}\" " + BackupExit + "; " +
+        "cat > new || die " + BackupExit + "; " +
+        "chown \"$owner\" new || die " + OwnerExit + "; " +
+        "chmod \"$mode\" new || die " + ModeExit + "; " +
+        "cmp -s - new <&3 || die " + BackupExit + "; " +
+        "put new \"$name\" || die " + BackupExit + "; " +
+        "die 0 ) <held 3<held || die \"$?\"; " +
+        "msg=$(dd if=\"$copy\" of=held conv=notrunc 2>&1) || { echo \"$msg\" >&2; die " + WriteExit + "; }; " +
+        "msg=$(dd if=/dev/null of=held bs=1 seek=\"$length\" 2>&1) || { echo \"$msg\" >&2; die " + LengthExit + "; }; " +
+        "die 0;; esac;; esac";
+
+    /// <summary>Where the script has <c>visudo</c> check a sudoers file's copy: the path its message names.</summary>
+    public static string CheckedCopy(string real, string beside) =>
+        RemotePath.Combine(RemotePath.Combine(RemotePath.Parent(real), RemotePath.Name(beside) + RoomSuffix), "new");
 
     /// <summary>Asks whether sudo needs no password: exit 0 says so, "a password is required" says it does.</summary>
     public static string Probe() => Prefix + NoPasswordFlags + "true";
 
     /// <summary>The line that puts the private copy in place of the target (see <see cref="Script"/>). <paramref name="inPlace"/>
-    /// is for a link, written through as it is; a plain file is swapped. <paramref name="beside"/> is the new file's, or the
-    /// backup's, path in the target's folder.</summary>
+    /// is for a link, written through as it is; a plain file is swapped. <paramref name="beside"/> is the backup's path, whose
+    /// name also names the script's private folder.</summary>
     public static string Put(bool inPlace, bool password, string copy, string target, string beside, uint uid, uint gid, int mode, long length) =>
         Prefix + Flags(password) + "sh -c " + PosixShell.Quote(Script) + " nibbles-sudo "
         + Arguments(copy, target, beside, uid.ToString(CultureInfo.InvariantCulture) + ":" + gid.ToString(CultureInfo.InvariantCulture),

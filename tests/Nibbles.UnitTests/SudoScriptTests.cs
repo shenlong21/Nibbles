@@ -62,7 +62,7 @@ public sealed class SudoScriptTests : IDisposable
 
     private static string Inode(string path) => Run("stat", "-c", "%i", path);
 
-    private string Leftovers() => string.Join(",", Directory.GetFiles(folder).Select(Path.GetFileName).Where(name => name!.Contains(".nibbles-", StringComparison.Ordinal)));
+    private string Leftovers() => string.Join(",", Directory.GetFileSystemEntries(folder).Select(Path.GetFileName).Where(name => name!.Contains(".nibbles-", StringComparison.Ordinal)));
 
     [RootScriptFact]
     public void A_swap_puts_the_copy_in_place_with_a_new_inode_and_the_mode_and_leaves_nothing()
@@ -159,6 +159,93 @@ public sealed class SudoScriptTests : IDisposable
         }
     }
 
+    // Found in review (F2): owner and mode were set on a name beside the target, where others could put a link.
+    [RootScriptFact]
+    public void A_link_or_a_folder_planted_where_the_script_works_stops_it_and_is_not_followed()
+    {
+        string victim = At("victim");
+        Directory.CreateDirectory(victim);
+        File.WriteAllText(At("t.conf"), "old\n");
+        File.WriteAllText(At("copy"), "new\n");
+        Run("chmod", "755", victim);
+        File.CreateSymbolicLink(At(".t.nibbles-7.tmp.d"), victim);
+
+        (int exit, _) = Script(At("copy"), At("t.conf"), At(".t.nibbles-7.tmp"), "swap", "600", 4);
+
+        Assert.Equal((int)SudoStep.Copy, exit);
+        Assert.Equal("old\n", File.ReadAllText(At("t.conf")));
+        Assert.Empty(Directory.GetFileSystemEntries(victim));
+        Assert.Equal("755", Run("stat", "-c", "%a", victim));
+    }
+
+    [RootScriptFact]
+    public void A_swap_through_a_linked_folder_or_beside_nothing_else_named_new_works()
+    {
+        Directory.CreateDirectory(At("real"));
+        Directory.CreateSymbolicLink(At("way"), At("real"));
+        File.WriteAllText(At("real/t.conf"), "old\n");
+        File.WriteAllText(At("real/new"), "theirs\n");
+        File.WriteAllText(At("copy"), "new\n");
+
+        (int exit, string errors) = Script(At("copy"), At("way/t.conf"), At("way/.t.nibbles-8.tmp"), "swap", "644", 4);
+
+        Assert.True(exit == 0, errors);
+        Assert.Equal("new\n", File.ReadAllText(At("real/t.conf")));
+        Assert.Equal("theirs\n", File.ReadAllText(At("real/new")));
+        Assert.Equal(2, Directory.GetFileSystemEntries(At("real")).Length);
+    }
+
+    [RootScriptFact]
+    public void A_link_in_another_folder_has_its_backup_beside_the_link_and_nothing_left_beside_the_file()
+    {
+        Directory.CreateDirectory(At("real"));
+        File.WriteAllText(At("real/t.conf"), "old text\n");
+        File.CreateSymbolicLink(At("t.conf"), At("real/t.conf"));
+        File.WriteAllText(At("copy"), "new\n");
+
+        (int exit, string errors) = Script(At("copy"), At("t.conf"), At(".t.nibbles-9.bak"), "inplace", "640", 4);
+
+        Assert.True(exit == 0, errors);
+        Assert.Equal("new\n", File.ReadAllText(At("real/t.conf")));
+        Assert.Equal("old text\n", File.ReadAllText(At(".t.nibbles-9.bak")));
+        Assert.Equal("640", Run("stat", "-c", "%a", At(".t.nibbles-9.bak")));
+        Assert.Single(Directory.GetFileSystemEntries(At("real")));
+        Assert.Equal(".t.nibbles-9.bak", Leftovers());
+    }
+
+    // Found in review (F3): the write went to the link's name, which could be turned to a sudoers file after the check.
+    [Fact]
+    public void The_target_is_named_once_to_find_where_it_is_and_written_only_through_the_held_file()
+    {
+        string script = SudoCommand.Script;
+        Assert.Equal(script.IndexOf("$target", StringComparison.Ordinal), script.LastIndexOf("$target", StringComparison.Ordinal));
+        Assert.Contains("real=$(where \"$target\")", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("$beside\"", script, StringComparison.Ordinal);
+        foreach (string piece in script.Split("of=").Skip(1))
+        {
+            Assert.StartsWith("held ", piece, StringComparison.Ordinal);
+        }
+        foreach (string word in new[] { "chown ", "chmod " })
+        {
+            foreach (string piece in script.Split(word).Skip(1))
+            {
+                Assert.Equal("new", piece.Split(' ')[1]);
+            }
+        }
+    }
+
+    // Found in review (F6): a file good alone can still break the whole configuration.
+    [Fact]
+    public void The_whole_configuration_is_checked_after_the_move_and_the_old_file_put_back()
+    {
+        string script = SudoCommand.Script;
+        int kept = script.IndexOf("ln -- \"../$base\" old", StringComparison.Ordinal);
+        int move = script.IndexOf("put new \"$base\"", StringComparison.Ordinal);
+        int whole = script.LastIndexOf("visudo -c >/dev/null", StringComparison.Ordinal);
+        int back = script.IndexOf("put old \"$base\"", StringComparison.Ordinal);
+        Assert.True(kept > 0 && kept < move && move < whole && whole < back, "keep the old file, move, check the whole, put it back");
+    }
+
     [Fact]
     public void The_sudoers_case_comes_before_the_choice_and_the_check_before_the_move()
     {
@@ -166,7 +253,7 @@ public sealed class SudoScriptTests : IDisposable
         int sudoers = script.IndexOf("/etc/sudoers|/etc/sudoers.d/*)", StringComparison.Ordinal);
         int choice = script.IndexOf("case \"$kind\"", StringComparison.Ordinal);
         int check = script.IndexOf("visudo -c -f", StringComparison.Ordinal);
-        int move = script.IndexOf("mv -f -- \"$beside\" \"$real\"", StringComparison.Ordinal);
+        int move = script.IndexOf("put new \"$base\"", StringComparison.Ordinal);
 
         Assert.True(sudoers > 0 && sudoers < choice, "the sudoers case is before the swap or in place choice");
         Assert.True(check > sudoers && check < move && move < choice, "inside it, visudo -c -f comes before its mv");

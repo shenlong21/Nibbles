@@ -73,13 +73,7 @@ public static class SudoSave
     {
         Runner run = new(commands, sudo, askPassword, cancel);
         await run.ProbeAsync();
-        (RemoteCommandResult result, SudoReply reply) = await run.RunAsync(password => SudoCommand.Resolve(password, path), SmallOutput);
-        if (reply.Answer != SudoAnswer.Done)
-        {
-            throw Failed(reply);
-        }
-        string real = Encoding.UTF8.GetString(result.Output).Trim();
-        return real.Length > 0 ? real : throw new SudoFailure(SudoAnswer.StepFailed, path + " cannot be resolved.", SudoStep.Resolve);
+        return await run.ResolveAsync(path);
     }
 
     private static async Task<SaveOutcome> PutAsync(
@@ -93,8 +87,9 @@ public static class SudoSave
         string name = RemotePath.Name(path);
         RemoteEntry named = await link.StatAsync(path, follow: false, cancel);
         RemoteEntry target = named.Kind == RemoteKind.Link ? await link.StatAsync(path, follow: true, cancel) : named;
-        bool inPlace = forceInPlace || named.Kind == RemoteKind.Link;
-        string beside = SafeSave.TemporaryName(RemotePath.Parent(path), name, inPlace ? "bak" : "tmp");
+        // Until the command that writes is sent there is no backup to name.
+        bool inPlace = false;
+        string beside = string.Empty;
         Runner run = new(commands, sudo, askPassword, cancel);
         string copy = await SafeSave.CreateTemporaryAsync(link, link.Home, string.Empty, "tmp", cancel);
         bool keepCopy = false;
@@ -109,6 +104,10 @@ public static class SudoSave
                 throw SafeSave.Mismatch(name + " (the private copy)", null, null, wrong);
             }
             await run.ProbeAsync();
+            // The script swaps a sudoers file at its real path even through a link, so that is no write in place, and has no backup.
+            string leads = named.Kind == RemoteKind.Link ? await run.ResolveAsync(path) : path;
+            inPlace = (forceInPlace || named.Kind == RemoteKind.Link) && !SudoCommand.IsSudoersName(leads);
+            beside = SafeSave.TemporaryName(RemotePath.Parent(path), name, inPlace ? "bak" : "tmp");
             (RemoteCommandResult _, SudoReply reply) = await run.RunAsync(
                 password => SudoCommand.Put(inPlace, password, copy, path, beside, target.Uid, target.Gid, target.Mode, bytes.Length), SmallOutput);
             if (reply.Answer != SudoAnswer.Done)
@@ -168,7 +167,7 @@ public static class SudoSave
     private static async Task<SudoFailure> FailedPutAsync(Runner run, SudoReply reply, string path, string beside, bool inPlace)
     {
         // A write that stopped partway keeps the backup, made first in the script; every step before it removed its own file.
-        string? backup = inPlace && reply.Step is SudoStep.Write or SudoStep.Length ? beside : null;
+        string? backup = inPlace && reply.Step is (SudoStep.Write or SudoStep.Length) ? beside : null;
         if (reply.Answer != SudoAnswer.CheckFailed)
         {
             return new SudoFailure(reply.Answer, reply.Words, reply.Step, backup);
@@ -177,18 +176,13 @@ public static class SudoSave
         string real = path;
         try
         {
-            (RemoteCommandResult found, SudoReply said) = await run.RunAsync(password => SudoCommand.Resolve(password, path), SmallOutput);
-            if (said.Answer == SudoAnswer.Done && Encoding.UTF8.GetString(found.Output).Trim() is { Length: > 0 } resolved)
-            {
-                real = resolved;
-            }
+            real = await run.ResolveAsync(path);
         }
         catch (RemoteFailure)
         {
             // The words still say what was wrong, on the name the person saw.
         }
-        string checkedCopy = RemotePath.Combine(RemotePath.Parent(real), RemotePath.Name(beside));
-        return new SudoFailure(reply.Answer, SudoCommand.OnTarget(reply.Words, checkedCopy, real), reply.Step);
+        return new SudoFailure(reply.Answer, SudoCommand.OnTarget(reply.Words, SudoCommand.CheckedCopy(real, beside), real), reply.Step);
     }
 
     private static SudoFailure Failed(SudoReply reply) => new(reply.Answer, reply.Words, reply.Step);
@@ -266,6 +260,18 @@ public static class SudoSave
         {
             (RemoteCommandResult result, SudoReply reply) = await RunAsync(password => SudoCommand.Cat(password, path), most);
             return reply.Answer == SudoAnswer.Done ? result.Output : throw Failed(reply);
+        }
+
+        /// <summary>Where a path really leads, as root sees it.</summary>
+        public async Task<string> ResolveAsync(string path)
+        {
+            (RemoteCommandResult result, SudoReply reply) = await RunAsync(password => SudoCommand.Resolve(password, path), SmallOutput);
+            if (reply.Answer != SudoAnswer.Done)
+            {
+                throw Failed(reply);
+            }
+            string real = Encoding.UTF8.GetString(result.Output).Trim();
+            return real.Length > 0 ? real : throw new SudoFailure(SudoAnswer.StepFailed, path + " cannot be resolved.", SudoStep.Resolve);
         }
 
         private async Task<SudoPassword> Ask()

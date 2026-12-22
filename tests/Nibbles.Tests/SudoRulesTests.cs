@@ -12,7 +12,9 @@ public sealed partial class SudoRulesTests
 {
     private const BindingFlags Every = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
 
-    [GeneratedRegex(@"\bsudo\s+(-|"")")]
+    // sudo with a flag, or as the command a string starts with or runs after a separator, or as a program's name. "sudo on" is
+    // how the words to the person name it.
+    [GeneratedRegex(@"\bsudo\s+(-|"")|(?:[""'|;&(]|\benv\s+\S+)\s*sudo\s+(?!on\b)\w|""sudo""")]
     private static partial Regex SudoCall();
 
     [Fact]
@@ -24,16 +26,43 @@ public sealed partial class SudoRulesTests
         Assert.Equal(["SudoCommand.cs"], files);
     }
 
+    [Theory]
+    [InlineData("\"sudo cat x\"", true)]
+    [InlineData("\"cd /etc && sudo rm x\"", true)]
+    [InlineData("\"env A=b sudo tee x\"", true)]
+    [InlineData("\"sudo -n true\"", true)]
+    [InlineData("Program(\"sudo\")", true)]
+    [InlineData("$\"sudo on {address} needs a terminal\"", false)]
+    [InlineData("\"Saved with sudo: later saves use it\"", false)]
+    public void The_rule_knows_a_call_from_words(string code, bool call) => Assert.Equal(call, SudoCall().IsMatch(code));
+
     [Fact]
     public void The_command_login_is_made_and_used_only_by_the_session_and_the_sudo_save()
     {
         Assert.Equal(["IRemoteLink.cs", "RemoteSessions.cs", "SshNetLinks.cs"], RemoteRunRulesTests.Callers("MakeCommands("));
         Assert.Equal(["ServerFilesController.Sudo.cs"], RemoteRunRulesTests.Callers("RunWithCommandsAsync("));
+        Assert.Equal(
+            ["IRemoteLink.cs", "RemoteSessions.cs", "ServerFilesController.Sudo.cs", "SshNetCommands.cs", "SshNetLinks.cs", "SudoSave.cs"],
+            RemoteRunRulesTests.Callers("IRemoteCommands"));
         List<string> runs = [.. RemoteRunRulesTests.Source()
-            .Where(file => Regex.IsMatch(RemoteRunRulesTests.CodeOf(file), @"\b(commands|made)\.RunAsync\("))
+            .Where(file => RunsCommands(RemoteRunRulesTests.CodeOf(file)))
             .Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)];
         Assert.Equal(["SudoSave.cs"], runs);
     }
+
+    /// <summary>Whether code runs a line on a command login, whatever it calls it: every name declared as one, made by
+    /// <c>MakeCommands</c>, or given to a lambda beside the link.</summary>
+    private static bool RunsCommands(string code) =>
+        Regex.Matches(code, @"\bIRemoteCommands\??\s+(\w+)|(\w+)\s*=\s*[\w.]*MakeCommands\(|\(\w+,\s*(\w+)\)\s*=>")
+            .SelectMany(match => match.Groups.Cast<Group>().Skip(1)).Where(group => group.Success && group.Value != "_").Select(group => group.Value).Distinct()
+            .Any(name => Regex.IsMatch(code, $@"\b{name}[?!]?\.RunAsync\("));
+
+    [Theory]
+    [InlineData("IRemoteCommands login = x; login.RunAsync(line)", true)]
+    [InlineData("var shell = links.MakeCommands(c); shell.RunAsync(line)", true)]
+    [InlineData("session.RunWithCommandsAsync((link, any) => any.RunAsync(line))", true)]
+    [InlineData("(_, commands) => SudoSave.RemoveAsync(commands); session.RunAsync(work)", false)]
+    public void The_rule_sees_a_command_login_under_any_name(string code, bool runs) => Assert.Equal(runs, RunsCommands(code));
 
     [Fact]
     public void The_password_is_named_only_where_the_sudo_save_needs_it()
@@ -64,7 +93,7 @@ public sealed partial class SudoRulesTests
         int sudoers = script.IndexOf("case \"$real\" in /etc/sudoers|/etc/sudoers.d/*)", StringComparison.Ordinal);
         int choice = script.IndexOf("case \"$kind\" in", StringComparison.Ordinal);
         int check = script.IndexOf("visudo -c -f", StringComparison.Ordinal);
-        int move = script.IndexOf("mv -f", StringComparison.Ordinal);
+        int move = script.IndexOf("put new \"$base\"", StringComparison.Ordinal);
         Assert.True(sudoers >= 0 && choice >= 0 && check >= 0 && move >= 0, "The script's sudoers case, its choice, its check or its move is gone.");
         Assert.True(sudoers < choice, "The sudoers case must come before the choice of swap or in place, or a link could steer around it.");
         Assert.True(sudoers < check && check < move && move < choice, "visudo -c -f must come before the move, both inside the sudoers case.");

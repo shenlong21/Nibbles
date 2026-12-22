@@ -21,6 +21,10 @@
 #      harmless line, also checked with visudo first). The sudo tests save over these, never over a real file.
 #   5. Writes nibbles-pw's password, once, to ~/.config/nibbles-tests/sudo-password of the user who ran sudo (mode 600).
 #
+# WHAT TO KNOW FIRST: nibbles-pw has a real password and full sudo, so whoever reads that file is root here, and so are you
+# through the helper and nibbles-nopw. If this Linux runs an sshd of its own, it should not let people log in with a password:
+#     sudo sshd -T | grep -i passwordauthentication
+#
 # WHAT IT NEVER DOES: write /etc/sudoers (it only reads it, to check that /etc/sudoers.d is included), touch a file you made, or
 # open a port beyond 127.0.0.1.
 #

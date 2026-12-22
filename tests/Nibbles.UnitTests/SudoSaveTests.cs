@@ -471,9 +471,45 @@ public sealed class SudoSaveTests : IDisposable
         Assert.Empty(Leftovers("/etc/sudoers.d"));
         Assert.Empty(Leftovers("/srv"));
 
+        // Found in review (F5): it was swapped, so it is no write in place and has no backup to offer.
+        Assert.True(outcome.Swapped);
+        Assert.Null(outcome.Reason);
+        Assert.Null(outcome.Left);
+        Server.SudoReadBackDiffers = true;
+        SaveFailure differs = await Assert.ThrowsAsync<SaveFailure>(() => SaveAsync("/srv/sudoers-link", "Defaults !lecture\n# via the link\n"));
+        Assert.Equal(RemoteFailureKind.Mismatch, differs.Kind);
+        Assert.Null(differs.Backup);
+
         SudoFailure bad = await Assert.ThrowsAsync<SudoFailure>(() => SaveAsync("/srv/sudoers-link", FakeServer.BadSudoersLine + "\n"));
         Assert.StartsWith(Sudoers + ":1:1: syntax error", bad.Message, StringComparison.Ordinal);
         Assert.Equal("Defaults !lecture\n# via the link\n", Server.Text(Sudoers));
+    }
+
+    [Fact]
+    public async Task A_sudoers_file_that_clashes_with_the_rest_is_put_back()
+    {
+        Server.Sudo = FakeSudo.NoPassword;
+        RootFile(Sudoers, GoodSudoers, 0x120, 0);
+
+        SudoFailure failed = await Assert.ThrowsAsync<SudoFailure>(() => SaveAsync(Sudoers, FakeServer.ClashingSudoersLine + "\n"));
+
+        Assert.Equal(SudoAnswer.CheckFailed, failed.Answer);
+        Assert.StartsWith(Sudoers + ":1:1: Alias", failed.Message, StringComparison.Ordinal);
+        Assert.Equal(GoodSudoers, Server.Text(Sudoers));
+        Assert.Empty(Leftovers("/etc/sudoers.d"));
+    }
+
+    // Found in review (F1).
+    [Fact]
+    public async Task A_name_with_a_backslash_and_a_quote_is_saved_as_that_name()
+    {
+        const string odd = "/srv/a\\';id>p;#";
+        Server.Sudo = FakeSudo.NoPassword;
+        RootFile(odd);
+
+        await SaveAsync(odd);
+
+        Assert.Equal(NewText, Server.Text(odd));
     }
 
     [Fact]
