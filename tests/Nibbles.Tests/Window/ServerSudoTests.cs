@@ -527,28 +527,24 @@ public sealed class ServerSudoTests
         Assert.Equal(commandLogins + 1, run.Server.CommandLogins);
     });
 
+    // The owner's A7: a link is never saved with sudo; the person opens the file it leads to.
     [Fact]
-    public Task A_left_root_backup_offers_Restore_through_sudo() => Headless.Run(async () =>
+    public Task A_link_is_not_saved_with_sudo_and_says_to_open_the_file_it_leads_to() => Headless.Run(async () =>
     {
-        // A link is written in place, with a root-owned backup first; a read-back that differs leaves the backup named.
         using Case run = Case.Open(FakeSudo.NoPassword);
         EditorTab tab = await run.OpenAsync(Live);
         await run.TypeAsync(tab, "mine ");
         await run.SaveRefusedAsync(tab);
-        run.Server.SudoReadBackDiffers = true;
+
         run.Press(ServerFilesWords.SaveWithSudo);
-        await Headless.Until(() => tab.Problem?.Contains("The file before the save is in", StringComparison.Ordinal) == true, "the backup to be named");
-        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        await Headless.Until(() => tab.Problem?.Contains("is a link", StringComparison.Ordinal) == true, "the refusal");
 
-        Assert.Contains(ServerFilesWords.Restore, run.Buttons);
-        Assert.Single(run.Work.LeftBehind);
-
-        run.Press(ServerFilesWords.Restore);
-        await Headless.Until(() => run.Work.LeftBehind.Count == 0, "the backup to be put back");
-
+        Assert.Equal("live.conf is a link, which Nibbles does not save with sudo: open the file it leads to and save that. Your edits are kept.", tab.Problem);
+        Assert.True(tab.Dirty);
         Assert.Equal(Old, run.Server.Text(Conf));
-        Assert.DoesNotContain(run.Server.Names(Folder), name => name.EndsWith(".bak", StringComparison.Ordinal));
-        await Headless.Until(() => tab.Editor.Text == Old, "the tab to read the file again");
+        Assert.Empty(run.Server.CommandLines);
+        Assert.Empty(run.Work.LeftBehind);
+        Assert.DoesNotContain(ServerFilesWords.Restore, run.Buttons);
     });
 
     [Fact]
@@ -596,25 +592,24 @@ public sealed class ServerSudoTests
             Assert.Equal(0u, run.Server.OwnerOf(Sudoers));
         }
 
-        // Through a link and with no password asked: its own question, answered once; no is no save.
-        using Case link = Case.Open(FakeSudo.NoPassword);
-        link.Confirmed = false;
-        EditorTab through = await link.OpenAsync("/home/user/sudoers-link");
-        await link.TypeAsync(through, "# ");
-        await link.SaveRefusedAsync(through);
-        Assert.DoesNotContain(ServerFilesWords.SudoersLine, through.Problem, StringComparison.Ordinal);
+        // With no password asked: its own question, answered once; no is no save.
+        using Case plain = Case.Open(FakeSudo.NoPassword);
+        plain.Confirmed = false;
+        EditorTab asked = await plain.OpenAsync(Sudoers);
+        await plain.TypeAsync(asked, "# ");
+        await plain.SaveRefusedAsync(asked);
 
-        link.Press(ServerFilesWords.SaveWithSudo);
-        await Headless.Until(() => link.Confirms.Count == 1 && through.Problem == ServerFilesWords.SudoCancelled("sudoers-link"), "the question, said no to");
-        Assert.Equal((ServerFilesWords.SudoTitle, ServerFilesWords.SudoersLine, ServerFilesWords.CheckAndSave), link.Confirms.Single());
-        Assert.Equal("Defaults !lecture\n", link.Server.Text(Sudoers));
+        plain.Press(ServerFilesWords.SaveWithSudo);
+        await Headless.Until(() => plain.Confirms.Count == 1 && asked.Problem == ServerFilesWords.SudoCancelled("web"), "the question, said no to");
+        Assert.Equal((ServerFilesWords.SudoTitle, ServerFilesWords.SudoersLine, ServerFilesWords.CheckAndSave), plain.Confirms.Single());
+        Assert.Equal("Defaults !lecture\n", plain.Server.Text(Sudoers));
 
-        link.Confirmed = true;
-        link.Press(ServerFilesWords.SaveWithSudo);
-        await Headless.Until(() => !through.Dirty, "the save after yes");
-        Assert.Equal(2, link.Confirms.Count);
-        Assert.Equal("# Defaults !lecture\n", link.Server.Text(Sudoers));
-        Assert.Equal(0x120, link.Server.ModeOf(Sudoers));
+        plain.Confirmed = true;
+        plain.Press(ServerFilesWords.SaveWithSudo);
+        await Headless.Until(() => !asked.Dirty, "the save after yes");
+        Assert.Equal(2, plain.Confirms.Count);
+        Assert.Equal("# Defaults !lecture\n", plain.Server.Text(Sudoers));
+        Assert.Equal(0x120, plain.Server.ModeOf(Sudoers));
     });
 
     [Fact]

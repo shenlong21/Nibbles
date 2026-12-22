@@ -50,10 +50,10 @@ public sealed class SudoSaveTests : IDisposable
         return (link, commands);
     }
 
-    private async Task<SaveOutcome> SaveAsync(string path = Path, string text = NewText, SudoState? state = null, Typing? typing = null, (DateTimeOffset, long)? seen = null)
+    private async Task<SaveOutcome> SaveAsync(string path = Path, string text = NewText, SudoState? state = null, Typing? typing = null)
     {
         (IRemoteLink link, IRemoteCommands commands) = await LoginAsync();
-        return await SudoSave.SaveAsync(link, commands, state ?? new SudoState(), path, Encoding.UTF8.GetBytes(text), (typing ?? new Typing()).AskAsync, seen);
+        return await SudoSave.SaveAsync(link, commands, state ?? new SudoState(), path, Encoding.UTF8.GetBytes(text), (typing ?? new Typing()).AskAsync);
     }
 
     private void RootFile(string path = Path, string text = OldText, int mode = 0x1A0, uint gid = 4)
@@ -101,7 +101,7 @@ public sealed class SudoSaveTests : IDisposable
         Assert.Equal(2, lines.Length);
         Assert.StartsWith("env LC_ALL=C sudo -n -- sh -c " + PosixShell.Quote(SudoCommand.Script) + " nibbles-sudo '/home/user/.nibbles-", lines[1], StringComparison.Ordinal);
         Assert.Contains(" '/etc/nginx/nginx.conf' '/etc/nginx/.nginx.conf.nibbles-", lines[1], StringComparison.Ordinal);
-        Assert.EndsWith(".tmp' '0:4' '640' '" + Encoding.UTF8.GetByteCount(NewText) + "' 'swap' '' '/etc/nginx'", lines[1], StringComparison.Ordinal);
+        Assert.EndsWith(".tmp' '0:4' '640' '/etc/nginx'", lines[1], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -163,51 +163,43 @@ public sealed class SudoSaveTests : IDisposable
     }
 
     [Fact]
-    public async Task A_read_back_that_differs_keeps_the_edits_and_an_in_place_backup()
+    public async Task A_read_back_that_differs_keeps_the_edits_and_leaves_no_backup()
     {
         Server.Sudo = FakeSudo.NoPassword;
-        RootFile("/srv/real.conf", OldText);
-        Server.AddLink("/srv/app.conf", "/srv/real.conf");
+        RootFile();
         Server.SudoReadBackDiffers = true;
 
-        SaveFailure failed = await Assert.ThrowsAsync<SaveFailure>(() => SaveAsync("/srv/app.conf"));
+        SaveFailure failed = await Assert.ThrowsAsync<SaveFailure>(() => SaveAsync());
 
         Assert.Equal(RemoteFailureKind.Mismatch, failed.Kind);
         Assert.NotNull(failed.DiffersAt);
-        Assert.True(failed.Sudo);
-        Assert.NotNull(failed.Backup);
-        Assert.Equal(OldText, Server.Text(failed.Backup));
+        Assert.Null(failed.Backup);
         Assert.Empty(Leftovers(Home));
-
-        // Swapped, the same mismatch has no backup to keep: the file as it was is gone, as in any swap.
-        Server.SudoReadBackDiffers = true;
-        SaveFailure swapped = await Assert.ThrowsAsync<SaveFailure>(() => SaveAsync("/srv/real.conf"));
-        Assert.Equal(RemoteFailureKind.Mismatch, swapped.Kind);
-        Assert.Null(swapped.Backup);
     }
 
+    // The owner's A7: a link is never saved with sudo (each way through one was a hole in review: G1, H2, J1, J2).
     [Fact]
-    public async Task A_link_is_written_in_place_never_emptied_with_a_backup_removed_after_the_match()
+    public async Task A_link_is_refused_before_anything_is_made_or_asked()
     {
-        Server.Sudo = FakeSudo.NoPassword;
-        RootFile("/srv/real.conf", "a long long old text of the file\n", mode: 0x1A4, gid: 0);
+        Server.Sudo = FakeSudo.WithPassword("right");
+        RootFile("/srv/real.conf", OldText);
         Server.AddLink("/srv/app.conf", "/srv/real.conf");
-        long inode = Server.Inode("/srv/real.conf");
+        RootFile(Sudoers, GoodSudoers, 0x120, 0);
+        Server.AddLink("/srv/sudoers-link", Sudoers);
+        Typing typing = new("right");
 
-        SaveOutcome outcome = await SaveAsync("/srv/app.conf", "short\n");
+        foreach (string link in new[] { "/srv/app.conf", "/srv/sudoers-link" })
+        {
+            SudoFailure failed = await Assert.ThrowsAsync<SudoFailure>(() => SaveAsync(link, typing: typing));
+            Assert.Equal(SudoAnswer.IsLink, failed.Answer);
+        }
 
-        Assert.False(outcome.Swapped);
-        Assert.Equal(InPlaceReason.Link, outcome.Reason);
-        Assert.True(outcome.Sudo);
-        Assert.Null(outcome.Left);
-        Assert.Equal("short\n", Server.Text("/srv/real.conf"));
-        Assert.Equal(inode, Server.Inode("/srv/real.conf"));
-        IReadOnlyList<long> lengths = Server.Lengths("/srv/real.conf");
-        Assert.All(lengths, length => Assert.True(length > 0, "never emptied first"));
-        Assert.Equal(6, lengths[^1]);
+        Assert.Empty(typing.Asked);
+        Assert.Empty(Server.CommandLines);
+        Assert.Equal(OldText, Server.Text("/srv/real.conf"));
+        Assert.Equal(GoodSudoers, Server.Text(Sudoers));
+        Assert.Empty(Leftovers(Home));
         Assert.Empty(Leftovers("/srv"));
-        Assert.Contains(Server.CommandLines, line => line.Contains("rm -f -- '/srv/.app.conf.nibbles-", StringComparison.Ordinal));
-        Assert.Equal(RemoteKind.Link, (await (await rig.LinkAsync()).StatAsync("/srv/app.conf", follow: false)).Kind);
     }
 
     [Fact]
@@ -370,50 +362,6 @@ public sealed class SudoSaveTests : IDisposable
         Assert.Empty(Leftovers(Folder));
     }
 
-    [Fact]
-    public async Task A_drop_in_place_names_the_backup_as_root_owned()
-    {
-        Server.Sudo = FakeSudo.NoPassword;
-        RootFile("/srv/real.conf");
-        Server.AddLink("/srv/app.conf", "/srv/real.conf");
-        Server.DropAfterCommand = true;
-
-        SaveFailure failed = await Assert.ThrowsAsync<SaveFailure>(() => SaveAsync("/srv/app.conf"));
-
-        Assert.True(failed.Sudo);
-        Assert.StartsWith("/srv/.app.conf.nibbles-", failed.Backup, StringComparison.Ordinal);
-    }
-
-    // ---- restore, remove, resolve ----
-
-    [Fact]
-    public async Task A_root_backup_is_put_back_in_place_and_removed()
-    {
-        Server.Sudo = FakeSudo.NoPassword;
-        RootFile("/srv/real.conf", "damaged\n");
-        Server.AddFile("/srv/.real.conf.nibbles-aa.bak", OldText, 0x1A0, 0, 4);
-        (IRemoteLink link, IRemoteCommands commands) = await LoginAsync();
-
-        await SudoSave.RestoreAsync(link, commands, new SudoState(), "/srv/real.conf", "/srv/.real.conf.nibbles-aa.bak", new Typing().AskAsync);
-
-        Assert.Equal(OldText, Server.Text("/srv/real.conf"));
-        Assert.False(Server.Exists("/srv/.real.conf.nibbles-aa.bak"));
-        Assert.Empty(Leftovers("/srv"));
-    }
-
-    [Fact]
-    public async Task Resolve_gives_the_real_path_of_a_link()
-    {
-        Server.Sudo = FakeSudo.NoPassword;
-        RootFile(Sudoers, GoodSudoers, 0x120, 0);
-        Server.AddLink("/srv/sudoers-link", Sudoers);
-        (_, IRemoteCommands commands) = await LoginAsync();
-
-        string real = await SudoSave.ResolveAsync(commands, new SudoState(), "/srv/sudoers-link", new Typing().AskAsync);
-
-        Assert.Equal(Sudoers, real);
-    }
-
     // ---- R9: sudoers files ----
 
     [Fact]
@@ -459,37 +407,6 @@ public sealed class SudoSaveTests : IDisposable
     }
 
     [Fact]
-    public async Task A_link_to_sudoers_is_resolved_and_swapped_at_its_target_after_the_check()
-    {
-        Server.Sudo = FakeSudo.NoPassword;
-        RootFile(Sudoers, GoodSudoers, 0x120, 0);
-        Server.AddFolder("/srv", 0x1ED, 0, 0);
-        Server.AddLink("/srv/sudoers-link", Sudoers);
-
-        SaveOutcome outcome = await SaveAsync("/srv/sudoers-link", "Defaults !lecture\n# via the link\n");
-
-        Assert.True(outcome.Sudo);
-        Assert.Equal("Defaults !lecture\n# via the link\n", Server.Text(Sudoers));
-        Assert.Equal(0x120, Server.ModeOf(Sudoers));
-        Assert.Equal(RemoteKind.Link, (await (await rig.LinkAsync()).StatAsync("/srv/sudoers-link", follow: false)).Kind);
-        Assert.Empty(Leftovers("/etc/sudoers.d"));
-        Assert.Empty(Leftovers("/srv"));
-
-        // Found in review (F5): it was swapped, so it is no write in place and has no backup to offer.
-        Assert.True(outcome.Swapped);
-        Assert.Null(outcome.Reason);
-        Assert.Null(outcome.Left);
-        Server.SudoReadBackDiffers = true;
-        SaveFailure differs = await Assert.ThrowsAsync<SaveFailure>(() => SaveAsync("/srv/sudoers-link", "Defaults !lecture\n# via the link\n"));
-        Assert.Equal(RemoteFailureKind.Mismatch, differs.Kind);
-        Assert.Null(differs.Backup);
-
-        SudoFailure bad = await Assert.ThrowsAsync<SudoFailure>(() => SaveAsync("/srv/sudoers-link", FakeServer.BadSudoersLine + "\n"));
-        Assert.StartsWith(Sudoers + ":1:1: syntax error", bad.Message, StringComparison.Ordinal);
-        Assert.Equal("Defaults !lecture\n# via the link\n", Server.Text(Sudoers));
-    }
-
-    [Fact]
     public async Task A_sudoers_file_that_clashes_with_the_rest_is_put_back()
     {
         Server.Sudo = FakeSudo.NoPassword;
@@ -503,58 +420,21 @@ public sealed class SudoSaveTests : IDisposable
         Assert.Empty(Leftovers("/etc/sudoers.d"));
     }
 
-    // Found in re-review (G1): what the script is given to check against.
-    [Fact]
-    public async Task A_link_is_written_only_where_root_found_it_leads_and_a_plain_file_at_its_own_name()
-    {
-        Server.Sudo = FakeSudo.NoPassword;
-        RootFile("/srv/real.conf", OldText);
-        Server.AddLink("/srv/app.conf", "/srv/real.conf");
-
-        await SaveAsync("/srv/app.conf");
-        await SaveAsync("/srv/real.conf", "plain\r\n");
-
-        string[] puts = [.. Server.CommandLines.Where(line => line.Contains(" sh -c ", StringComparison.Ordinal))];
-        Assert.EndsWith("'inplace' '/srv/real.conf' '/srv'", puts[0], StringComparison.Ordinal);
-        Assert.EndsWith("'swap' '' '/srv'", puts[1], StringComparison.Ordinal);
-        Assert.Contains("env LC_ALL=C sudo -n -- readlink -f -- '/srv/app.conf'", Server.CommandLines);
-    }
-
-    // Found in the second re-review (H2): where a link leads was taken after the password, and nothing checked it against
-    // the file the tab opened.
-    [Fact]
-    public async Task A_link_turned_elsewhere_while_the_password_is_typed_writes_nothing()
-    {
-        Server.Sudo = FakeSudo.WithPassword("right");
-        RootFile("/srv/real.conf", OldText);
-        RootFile("/srv/other.conf", "root's own other text\n");
-        Server.AddLink("/srv/app.conf", "/srv/real.conf");
-        RemoteEntry opened = await (await rig.LinkAsync()).StatAsync("/srv/app.conf", follow: true);
-        Typing typing = new("right") { WhileTyping = () => Server.AddLink("/srv/app.conf", "/srv/other.conf") };
-
-        SudoFailure failed = await Assert.ThrowsAsync<SudoFailure>(() => SaveAsync("/srv/app.conf", typing: typing, seen: (opened.Modified, opened.Size)));
-
-        Assert.Equal(SudoStep.Resolve, failed.Step);
-        Assert.Equal("root's own other text\n", Server.Text("/srv/other.conf"));
-        Assert.Equal(OldText, Server.Text("/srv/real.conf"));
-        Assert.Empty(Leftovers("/srv"));
-        Assert.Empty(Leftovers(Home));
-    }
-
     // Found in the second re-review (H1): a folder above a plain file turned into a link while the password is typed.
     [Fact]
     public async Task A_folder_turned_into_a_link_while_the_password_is_typed_writes_nothing()
     {
         Server.Sudo = FakeSudo.WithPassword("right");
         RootFile("/home/bob/site/app.conf", OldText);
-        RootFile("/etc/apt/conf.d/app.conf", "root's\n");
-        RemoteEntry opened = await (await rig.LinkAsync()).StatAsync("/home/bob/site/app.conf", follow: true);
+        // Nothing but the folder's check can stop it (J3).
+        RootFile("/etc/apt/conf.d/app.conf", OldText);
         Typing typing = new("right") { WhileTyping = () => Server.TurnIntoLink("/home/bob/site", "/etc/apt/conf.d") };
 
-        SudoFailure failed = await Assert.ThrowsAsync<SudoFailure>(() => SaveAsync("/home/bob/site/app.conf", typing: typing, seen: (opened.Modified, opened.Size)));
+        SudoFailure failed = await Assert.ThrowsAsync<SudoFailure>(() => SaveAsync("/home/bob/site/app.conf", typing: typing));
 
         Assert.Equal(SudoStep.Resolve, failed.Step);
-        Assert.Equal("root's\n", Server.Text("/etc/apt/conf.d/app.conf"));
+        Assert.Equal(OldText, Server.Text("/etc/apt/conf.d/app.conf"));
+        Assert.Equal(SudoAnswer.StepFailed, failed.Answer);
         Assert.Empty(Leftovers("/etc/apt/conf.d"));
     }
 

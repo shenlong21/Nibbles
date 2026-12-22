@@ -302,20 +302,25 @@ public sealed class SudoServerTests : IClassFixture<SudoServers>, IDisposable
         Assert.Equal(OldApp, Show("app"));
     }
 
+    // The owner's A7: a link is never saved with sudo, whatever it leads to.
     [SudoFact]
-    public async Task A_link_into_a_root_folder_is_written_in_place_and_stays_a_link()
+    public async Task A_link_is_refused_and_what_it_leads_to_is_untouched()
     {
         RemoteSession session = Open(SudoServers.NoPassword);
-        string inode = Stat("%i", Guard(Real));
+        string real = Show("real");
+        string sudoers = Show("sudoers");
 
-        SaveOutcome outcome = await SaveAsync(session, Link, "r=1\n", Never);
+        foreach (string link in new[] { Link, SudoersLink })
+        {
+            SudoFailure failed = await Assert.ThrowsAsync<SudoFailure>(() => SaveAsync(session, link, "r=1\n", Never));
+            Assert.Equal(SudoAnswer.IsLink, failed.Answer);
+            Assert.Equal("symbolic link", Stat("%F", link));
+        }
 
-        Assert.False(outcome.Swapped);
-        Assert.Equal("r=1\n", Show("real"));
-        Assert.Equal(inode, Stat("%i", Real));
-        Assert.Equal("symbolic link", Stat("%F", Link));
+        Assert.Equal(real, Show("real"));
+        Assert.Equal(sudoers, Show("sudoers"));
         Assert.Empty(LeftIn(Folder));
-        Assert.Empty(LeftIn(Folder + "/second"));
+        Assert.Empty(LeftIn("/etc/sudoers.d"));
     }
 
     [SudoFact]
@@ -403,26 +408,6 @@ public sealed class SudoServerTests : IClassFixture<SudoServers>, IDisposable
             Assert.Equal(0, probe.Exit);
             return true;
         });
-    }
-
-    [SudoFact]
-    public async Task A_link_to_the_sudoers_fragment_is_checked()
-    {
-        RemoteSession session = Open(SudoServers.NoPassword);
-        const string good = "Defaults:nibbles-nosudo !lecture\n# through the link\n";
-
-        await SaveAsync(session, SudoersLink, good, Never);
-
-        Assert.Equal(good, Show("sudoers"));
-        Assert.Equal("root root 440", Stat("%U %G %a", Fragment));
-        Assert.Equal("symbolic link", Stat("%F", SudoersLink));
-
-        SudoFailure bad = await Assert.ThrowsAsync<SudoFailure>(() => SaveAsync(session, SudoersLink, "nonsense nonsense\n", Never));
-        Assert.Equal(SudoAnswer.CheckFailed, bad.Answer);
-        Assert.Contains(Fragment + ":1:", bad.Message, StringComparison.Ordinal);
-        Assert.Equal(good, Show("sudoers"));
-        Assert.Empty(LeftIn("/etc/sudoers.d"));
-        Assert.Empty(LeftIn(Folder));
     }
 }
 

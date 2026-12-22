@@ -35,54 +35,31 @@ internal sealed partial class ServerFilesController
     /// <summary>Whether the login being made is the command login sudo needs, whose question says so.</summary>
     private bool SudoLoginIn(Connection connection) => sudoLogins.Contains(connection.Id);
 
-    /// <summary>Puts the file's bytes in place with sudo. A sudoers file (by its name, or found through a link) is told of first
-    /// and saved only after visudo checks it; the script decides that for itself, whatever is told here. <paramref name="seen"/>
-    /// is the file as the person last saw it: nothing is written to another that the name leads to once the password is given.</summary>
-    private async Task<SaveOutcome> PutWithSudoAsync(FileState file, byte[] bytes, (DateTimeOffset Modified, long Size) seen)
+    /// <summary>Puts the file's bytes in place with sudo. A sudoers file, by its name, is told of first and saved only after
+    /// visudo checks it; the script decides that for itself, whatever is told here. A link is refused by the save.</summary>
+    private async Task<SaveOutcome> PutWithSudoAsync(FileState file, byte[] bytes)
     {
         RemoteSession session = file.Hold.Session;
         string path = file.Path;
-        bool first = !file.Sudo;
-        bool sudoers = SudoCommand.IsSudoersName(path);
-        bool told = false;
+        bool notice = !file.Sudo && SudoCommand.IsSudoersName(path);
         file.SudoOffered = true;
-
-        async Task<SudoPassword?> Ask(bool refused)
-        {
-            told |= sudoers && first;
-            return await AskPasswordAsync(file.Connection, refused, sudoers && first);
-        }
 
         async Task<SaveOutcome> Work(IRemoteLink link, IRemoteCommands commands)
         {
-            if (first && (sudoers || (await link.StatAsync(path, follow: false)).Kind == RemoteKind.Link))
+            if (notice)
             {
-                // Asks the password where one is needed, so that the question can carry the notice; a link is followed first.
-                sudoers |= SudoCommand.IsSudoersName(await SudoSave.ResolveAsync(commands, session.Sudo, path, Ask));
-                if (sudoers && !told && !await ConfirmSudoersAsync())
+                // The password's question carries the notice where one will be asked; else it is its own question, first.
+                await SudoSave.ProbeAsync(commands, session.Sudo);
+                if ((session.Sudo.NoPassword == true || session.Sudo.HasPassword) && !await ConfirmSudoersAsync())
                 {
                     throw new SudoFailure(SudoAnswer.Cancelled, string.Empty);
                 }
             }
-            return await SudoSave.SaveAsync(link, commands, session.Sudo, path, bytes, Ask, seen);
+            return await SudoSave.SaveAsync(link, commands, session.Sudo, path, bytes, refused => AskPasswordAsync(file.Connection, refused, notice));
         }
 
         return await RunWithSudoAsync(file.Connection, session, Work);
     }
-
-    private async Task RestoreWithSudoAsync(RemoteSession session, Leftover backup) =>
-        await RunWithSudoAsync(backup.Connection, session, async (link, commands) =>
-        {
-            await SudoSave.RestoreAsync(link, commands, session.Sudo, backup.File, backup.Path, refused => AskPasswordAsync(backup.Connection, refused, false));
-            return true;
-        });
-
-    private async Task RemoveWithSudoAsync(RemoteSession session, Leftover backup) =>
-        await RunWithSudoAsync(backup.Connection, session, async (_, commands) =>
-        {
-            await SudoSave.RemoveAsync(commands, session.Sudo, backup.Path, refused => AskPasswordAsync(backup.Connection, refused, false));
-            return true;
-        });
 
     /// <summary>Runs work on the command login, marking its own login as the sudo one so that a question it asks says so.</summary>
     private async Task<T> RunWithSudoAsync<T>(Connection connection, RemoteSession session, Func<IRemoteLink, IRemoteCommands, Task<T>> work)

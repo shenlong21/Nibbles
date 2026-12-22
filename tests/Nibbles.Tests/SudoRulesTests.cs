@@ -91,11 +91,11 @@ public sealed partial class SudoRulesTests
     {
         string script = SudoCommand.Script;
         int sudoers = script.IndexOf("case \"$real\" in /etc/sudoers|/etc/sudoers.d/*)", StringComparison.Ordinal);
-        int choice = script.IndexOf("*) case \"$kind\" in", StringComparison.Ordinal);
+        int choice = script.IndexOf("*) enter", StringComparison.Ordinal);
         int check = script.IndexOf("visudo -c -f", StringComparison.Ordinal);
         int move = script.IndexOf("put new \"$base\"", StringComparison.Ordinal);
         Assert.True(sudoers >= 0 && choice >= 0 && check >= 0 && move >= 0, "The script's sudoers case, its choice, its check or its move is gone.");
-        Assert.True(sudoers < choice, "The sudoers case must come before the choice of swap or in place, or a link could steer around it.");
+        Assert.True(sudoers < choice, "The sudoers case must come before the plain swap, or a sudoers file could be put without its check.");
         Assert.True(sudoers < check && check < move && move < choice, "visudo -c -f must come before the move, both inside the sudoers case.");
         Assert.Equal(check, script.LastIndexOf("visudo -c -f", StringComparison.Ordinal));
     }

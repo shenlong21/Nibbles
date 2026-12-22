@@ -246,7 +246,6 @@ public sealed class FakeServer : IRemoteLinks
         }
     }
 
-    /// <summary>A link to the path; it leads to a folder where that is one.</summary>
     /// <summary>A folder, and all in it, taken away and a link put at its name: what someone who can write its parent may do.</summary>
     public void TurnIntoLink(string path, string target)
     {
@@ -260,6 +259,7 @@ public sealed class FakeServer : IRemoteLinks
         AddLink(path, target);
     }
 
+    /// <summary>A link to the path; it leads to a folder where that is one.</summary>
     public void AddLink(string path, string target)
     {
         lock (gate)
@@ -711,13 +711,6 @@ public sealed class FakeServer : IRemoteLinks
                 return Said(0, string.Empty);
             case "cat":
                 return Catting(words[2], most);
-            case "rm":
-                nodes.Remove(words[3]);
-                return Said(0, string.Empty);
-            case "readlink":
-                return Resolve(words[3], follow: true) is { } found
-                    ? Said(0, string.Empty, Encoding.UTF8.GetBytes(found.Path + "\n"))
-                    : Said(1, string.Empty);
             case "sh":
                 if (DropBeforeCommand)
                 {
@@ -783,22 +776,20 @@ public sealed class FakeServer : IRemoteLinks
     /// <summary>The root script of <see cref="SudoCommand.Script"/>, step by step on the tree. The exit codes are the script's.</summary>
     private RemoteCommandResult RootScript(List<string> words)
     {
-        // sh -c <script> nibbles-sudo <copy> <target> <beside> <uid:gid> <mode> <length> <kind> <expect> <place>
-        if (words.Count != 13 || words[2] != SudoCommand.Script)
+        // sh -c <script> nibbles-sudo <copy> <target> <beside> <uid:gid> <mode> <place>
+        if (words.Count != 10 || words[2] != SudoCommand.Script)
         {
             return Said(127, "the fake server runs only the script of SudoCommand");
         }
-        (string copy, string target, string beside, string owner, string mode, string kind, string expect) =
-            (words[4], words[5], words[6], words[7], words[8], words[10], words[11]);
-        // A plain file is replaced at its own name; a link only where it still leads where root found it before the save.
-        // The folder the name is in (a plain file's) or the backup goes in (a link's) must be the one the program found.
-        string place = Resolve(RemotePath.Parent(kind == "swap" ? target : beside), follow: true)?.Path ?? string.Empty;
-        (string Path, Node Node)? looked = kind == "swap" ? Resolve(target, follow: false) : Resolve(target, follow: true);
-        if (place != words[12] || looked is not { } found || (kind == "swap" ? found.Node.Kind == RemoteKind.Link : found.Path != expect))
+        (string copy, string target, string beside, string owner, string mode, string place) =
+            (words[4], words[5], words[6], words[7], words[8], words[9]);
+        // A link at the name is refused, and the name's folder must be the one the program found.
+        string? folder = Resolve(RemotePath.Parent(target), follow: true)?.Path;
+        if (Resolve(target, follow: false) is { Node.Kind: RemoteKind.Link } || folder is null || folder != place)
         {
             return Said((int)SudoStep.Resolve, string.Empty);
         }
-        string real = found.Path;
+        string real = RemotePath.Combine(folder, RemotePath.Name(target));
         if (real == "/etc/sudoers" || real.StartsWith("/etc/sudoers.d/", StringComparison.Ordinal))
         {
             return CheckedSwap(copy, real, beside);
@@ -807,32 +798,13 @@ public sealed class FakeServer : IRemoteLinks
         uint uid = uint.Parse(ids[0], System.Globalization.CultureInfo.InvariantCulture);
         uint gid = uint.Parse(ids[1], System.Globalization.CultureInfo.InvariantCulture);
         int bits = Convert.ToInt32(mode, 8);
-        if (kind == "swap")
+        if (!nodes.TryGetValue(copy, out Node? source))
         {
-            if (!nodes.TryGetValue(copy, out Node? source) || !nodes.ContainsKey(RemotePath.Parent(beside)))
-            {
-                return Said((int)SudoStep.Copy, $"cat: {copy}: No such file or directory");
-            }
-            nodes[beside] = New(RemoteKind.File, bits, uid, gid, [.. source.Bytes]);
-            nodes.Remove(target);
-            MoveTree(beside, target);
-            ArmSudoReadBack(nodes[target]);
-            return Said(0, string.Empty);
+            return Said((int)SudoStep.Copy, $"cat: {copy}: No such file or directory");
         }
-        if (!nodes.TryGetValue(copy, out Node? text))
-        {
-            return Said((int)SudoStep.Write, $"dd: failed to open '{copy}': No such file or directory");
-        }
-        Node held = found.Node;
-        nodes[beside] = New(RemoteKind.File, bits, uid, gid, [.. held.Bytes]);
-        byte[] data = [.. text.Bytes];
-        byte[] old = held.Bytes;
-        held.Bytes = [.. data, .. old.AsSpan(Math.Min(data.Length, old.Length))];
-        held.Lengths.Add(held.Bytes.Length);
-        held.Bytes = data;
-        held.Lengths.Add(data.Length);
-        held.Modified = held.Modified.AddSeconds(5);
-        ArmSudoReadBack(held);
+        nodes.Remove(real);
+        nodes[real] = New(RemoteKind.File, bits, uid, gid, [.. source.Bytes]);
+        ArmSudoReadBack(nodes[real]);
         return Said(0, string.Empty);
     }
 

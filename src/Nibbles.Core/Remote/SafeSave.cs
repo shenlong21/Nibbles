@@ -45,12 +45,8 @@ public class SaveFailure(
     string? temporary = null,
     long? differsAt = null,
     Exception? inner = null,
-    bool sudo = false,
     bool writeRefused = false) : RemoteFailure(kind, words, inner)
 {
-    /// <summary>What is left (<see cref="Backup"/>) is owned by root: it is restored and removed through sudo.</summary>
-    public bool Sudo { get; } = sudo;
-
     /// <summary>The server refused the write over the file itself (not a stat, a read or a new file): the one sign that
     /// offers saving with sudo.</summary>
     public bool WriteRefused { get; } = writeRefused;
@@ -409,11 +405,11 @@ public static class SafeSave
         }
     }
 
-    internal static SaveFailure Mismatch(string where, string? backup, string? temporary, long at, bool sudo = false)
+    internal static SaveFailure Mismatch(string where, string? backup, string? temporary, long at)
     {
         string kept = backup is null ? string.Empty : " The file before the save is kept.";
         return new SaveFailure(RemoteFailureKind.Mismatch,
-            $"{where} on the server does not hold what was saved (it differs from byte {Count(at)}).{kept}", backup, temporary, at, sudo: sudo);
+            $"{where} on the server does not hold what was saved (it differs from byte {Count(at)}).{kept}", backup, temporary, at);
     }
 
     /// <summary>Where two byte runs first differ, counted from 1 (the end of the shorter, if one is a start of the other); null

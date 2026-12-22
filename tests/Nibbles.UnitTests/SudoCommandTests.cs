@@ -15,8 +15,6 @@ public sealed class SudoCommandTests
         Assert.Equal("env LC_ALL=C sudo -n -- true", SudoCommand.Probe());
         Assert.StartsWith("env LC_ALL=C sudo -n -- cat -- ", SudoCommand.Cat(password: false, "/etc/x"), StringComparison.Ordinal);
         Assert.StartsWith("env LC_ALL=C sudo -S -p '' -- cat -- ", SudoCommand.Cat(password: true, "/etc/x"), StringComparison.Ordinal);
-        Assert.Equal("env LC_ALL=C sudo -S -p '' -- rm -f -- '/a b'", SudoCommand.Remove(password: true, "/a b"));
-        Assert.Equal("env LC_ALL=C sudo -n -- readlink -f -- '/etc/l'", SudoCommand.Resolve(password: false, "/etc/l"));
     }
 
     [Theory]
@@ -29,21 +27,21 @@ public sealed class SudoCommandTests
     [InlineData("/srv/a\\';id>p;#", "'/srv/a'\\\\''\\'';id>p;#'")]
     public void Every_path_is_quoted_as_one_word(string path, string quoted)
     {
-        Assert.EndsWith(" -- " + quoted, SudoCommand.Remove(password: false, path), StringComparison.Ordinal);
-        string put = SudoCommand.Put(inPlace: false, password: false, "/home/u/.c", path, "/srv/.b", 0, 4, 0x1A0, 12);
+        Assert.EndsWith(" -- " + quoted, SudoCommand.Cat(password: false, path), StringComparison.Ordinal);
+        string put = SudoCommand.Put(password: false, "/home/u/.c", path, "/srv/.b", 0, 4, 0x1A0, "/srv");
         Assert.Contains(" " + quoted + " ", put, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Put_gives_the_script_once_as_one_word_and_the_numbers_as_arguments()
     {
-        string line = SudoCommand.Put(inPlace: true, password: true, "/home/u/.c", "/etc/t.conf", "/etc/.t.conf.nibbles-1.bak", 0, 4, 0x1A0 | RemoteEntry.SetGid, 12, "/etc/real.conf", "/etc");
+        string line = SudoCommand.Put(password: true, "/home/u/.c", "/etc/t.conf", "/etc/.t.conf.nibbles-1.tmp", 0, 4, 0x1A0 | RemoteEntry.SetGid, "/etc");
 
         Assert.Equal(
             "env LC_ALL=C sudo -S -p '' -- sh -c " + PosixShell.Quote(SudoCommand.Script) +
-            " nibbles-sudo '/home/u/.c' '/etc/t.conf' '/etc/.t.conf.nibbles-1.bak' '0:4' '2640' '12' 'inplace' '/etc/real.conf' '/etc'",
+            " nibbles-sudo '/home/u/.c' '/etc/t.conf' '/etc/.t.conf.nibbles-1.tmp' '0:4' '2640' '/etc'",
             line);
-        Assert.EndsWith(" 'swap' '' ''", SudoCommand.Put(inPlace: false, password: false, "/c", "/t", "/b", 1, 2, 0x1ED, 0), StringComparison.Ordinal);
+        Assert.EndsWith(" '0:4' '640' '/srv'", SudoCommand.Put(password: false, "/c", "/t", "/b", 0, 4, 0x1A0, "/srv"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -137,7 +135,7 @@ public sealed class SudoCommandTests
         Assert.Equal(SudoStep.Copy, copy.Step);
         Assert.Equal("cat: /home/u/.c: Permission denied", copy.Words);
         // A step that fails with words that sound like sudo's is still the step's.
-        Assert.Equal(SudoAnswer.StepFailed, SudoCommand.Read((int)SudoStep.Write, "dd: a password is required\n").Answer);
+        Assert.Equal(SudoAnswer.StepFailed, SudoCommand.Read((int)SudoStep.Swap, "mv: a password is required\n").Answer);
         Assert.Equal(SudoAnswer.NoVisudo, SudoCommand.Read((int)SudoStep.NoVisudo, string.Empty).Answer);
     }
 

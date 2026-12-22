@@ -565,7 +565,7 @@ internal sealed partial class ServerFilesController(IServerFilesHost host)
             }
             UserNames names = await NamesAsync(session);
             SaveOutcome outcome = sudo
-                ? await PutWithSudoAsync(file, bytes, (now.Modified, now.Size))
+                ? await PutWithSudoAsync(file, bytes)
                 : await session.RunAsync(link => SafeSave.SaveAsync(link, file.Path, bytes, names));
             // What was typed while it was written is not saved: the tab stays changed.
             if (tab.Editor.Text == text)
@@ -586,11 +586,11 @@ internal sealed partial class ServerFilesController(IServerFilesHost host)
         {
             if (failed.Backup is { } backup)
             {
-                leftovers.Add(new Leftover(file.Connection, true, backup, file.Path, failed.Sudo));
+                leftovers.Add(new Leftover(file.Connection, true, backup, file.Path));
             }
             if (failed.Temporary is { } temporary)
             {
-                leftovers.Add(new Leftover(file.Connection, false, temporary, file.Path, false));
+                leftovers.Add(new Leftover(file.Connection, false, temporary, file.Path));
             }
             // The server refused the write itself: sudo may be asked for it, and nothing was written with it until it is.
             file.SudoOffered |= failed.WriteRefused;
@@ -775,18 +775,11 @@ internal sealed partial class ServerFilesController(IServerFilesHost host)
         }
         try
         {
-            if (backup.Sudo)
-            {
-                await RestoreWithSudoAsync(session, backup);
-            }
-            else
-            {
-                await session.RunAsync(link => SafeSave.RestoreAsync(link, backup.File, backup.Path));
-            }
+            await session.RunAsync(link => SafeSave.RestoreAsync(link, backup.File, backup.Path));
         }
         catch (RemoteFailure failed)
         {
-            host.Say(failed is SudoFailure refusal ? ServerFilesWords.SudoRefused(refusal, RemotePath.Name(backup.File), backup.Connection.Address) : failed.Message);
+            host.Say(failed.Message);
             return;
         }
         leftovers.Remove(backup);
@@ -806,22 +799,7 @@ internal sealed partial class ServerFilesController(IServerFilesHost host)
     {
         if (sessions?.Find(backup.Connection.Id) is { State: RemoteState.Connected } session)
         {
-            try
-            {
-                if (backup.Sudo)
-                {
-                    await RemoveWithSudoAsync(session, backup);
-                }
-                else
-                {
-                    await session.RunAsync(link => SafeSave.DeleteLeftAsync(link, backup.Path));
-                }
-            }
-            catch (SudoFailure refusal)
-            {
-                host.Say(ServerFilesWords.SudoRefused(refusal, RemotePath.Name(backup.File), backup.Connection.Address));
-                return;
-            }
+            await session.RunAsync(link => SafeSave.DeleteLeftAsync(link, backup.Path));
         }
         leftovers.Remove(backup);
         ShowBackup(backup.Connection.Id);
@@ -875,7 +853,6 @@ internal sealed partial class ServerFilesController(IServerFilesHost host)
         public bool Gone { get; set; }
     }
 
-    /// <summary>A file a save or a transfer left on a server. <paramref name="Sudo"/>: it is owned by root, so it is restored and
-    /// removed through sudo.</summary>
-    private sealed record Leftover(Connection Connection, bool IsBackup, string Path, string File, bool Sudo = false);
+    /// <summary>A file a save or a transfer left on a server.</summary>
+    private sealed record Leftover(Connection Connection, bool IsBackup, string Path, string File);
 }
