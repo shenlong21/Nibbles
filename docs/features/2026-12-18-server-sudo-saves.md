@@ -684,6 +684,33 @@ passed, 50 skipped. 0 failed. WSL (`~/nibbles-linux` at 637d3c3, real
 - `SudoServerTests` (real sudo). The main session reports 10 of 11.
 - The pictures: no UI changed in this range.
 
+**Fixes after the re-review** (main session, 2026-12-22, `daf9728`, `HEAD`).
+- G1: the script acts only on what the program looked at. For a file the program saw as plain, the swap refuses a link at
+  its name and renames onto the name itself, in the folder it resolves; a rename follows no link. For a link, the program
+  has root resolve it first and passes that path as an eighth argument. The script writes nothing unless the link still
+  leads there, and only through the held file, whose owner and group must be the ones the program saw. A Restore is
+  written through that way too. A mismatch is the Resolve step, worded "changed while it was being saved … nothing was
+  written". Tests: `SudoScriptTests.A_file_turned_into_a_link_after_it_was_looked_at_is_never_followed` (the reviewer's
+  case: a link to a 0600 file planted after the look, for both kinds; that file is untouched and no backup is made),
+  `A_held_file_whose_owner_is_not_the_one_looked_at_is_not_written`,
+  `The_target_is_checked_against_what_was_looked_at_and_written_only_through_the_held_file`, and
+  `SudoSaveTests.A_link_is_written_only_where_root_found_it_leads_and_a_plain_file_at_its_own_name`. A swap whose folder is
+  not there now stops at Resolve too.
+- G2: `ln -P` is probed once in the room, as `mv -T` is. The script then uses it, or plain `ln` where there is no `-P`;
+  it no longer falls back after any failure.
+- G5: a hard link that is refused (a vfat or FUSE file system, a file bind-mounted into place) is a step of its own,
+  `SudoStep.Hold` (exit 82). Its words say the file system does not allow the hard link Nibbles holds the file by. Not
+  run: WSL has no such file system at hand.
+- G4: not changed. The room's name is the backup's name, which `SafeSave.TemporaryName` makes from random bytes, new for
+  each save. So a room left behind is clutter beside the file, never a block on the next save, and no one can guess it in
+  advance.
+- G3: not changed, recorded. Where `mv` has no `-T` (not GNU, not BusyBox 1.36 or later), a folder planted between `put`'s
+  check and the move takes root's new file inside it, with the person's text and the target's owner and mode. It writes
+  over nothing. The owner may decide whether that is worth refusing a sudo save where `mv -T` is missing.
+- Runs: Windows `Nibbles.UnitTests` 748 passed, 11 skipped (Linux only). WSL, real `sh`: the 87 `Sudo*` and `PosixShell`
+  unit tests passed. WSL, real sudo: 10 of 11; the eleventh waits for the owner to run the setup again (R8). Windows
+  `ServerSudo`, `SudoRules`, `KeyRules` and `DesignRules`: 80 passed.
+
 ## Audit
 
 (commits, what was checked, what was not)
