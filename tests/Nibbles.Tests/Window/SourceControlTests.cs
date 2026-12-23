@@ -127,14 +127,23 @@ public sealed class SourceControlTests
         double buttons = bar.GetVisualDescendants().OfType<Button>()
             .Where(button => button.IsEffectivelyVisible && !tabs.Tabs.Contains(button)).Min(button => rig.Of(button).Left);
         Assert.True(rig.Of(tabs).Right <= buttons + 0.5, $"The tabs end at {rig.Of(tabs).Right}, past the first button at {buttons}");
-        if (width > 160)
-        {
-            Assert.All(tabs.Tabs, tab => Assert.True(rig.Of(tab).Right <= buttons + 0.5, $"A tab ends at {rig.Of(tab).Right}, past the first button at {buttons}"));
-        }
-        else
-        {
-            Assert.True(tabs.ClipToBounds, "What has no room at the side's least is cut at the tabs' edge, not drawn under a button");
-        }
+        Assert.True(tabs.ClipToBounds, "What has no room is cut at the tabs' edge, not drawn under a button");
+        ToggleButton stashes = tabs.Tabs[1];
+        TextBlock name = stashes.GetVisualDescendants().OfType<TextBlock>().First();
+        Assert.True(name.Bounds.Width >= 28, $"Stashes has {name.Bounds.Width} for its name: the ellipsis alone");
+        Assert.Equal("Stashes 1", ToolTip.GetTip(stashes));
+
+        // Whatever the width, the wheel brings the last tab under the pointer, a click opens it, and it stays in view.
+        rig.Window.MouseWheel(rig.Of(tabs).Center, new Vector(0, -100));
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        Point at = new(rig.Of(tabs).Right - 8, rig.Of(tabs).Center.Y);
+        rig.Window.MouseMove(at);
+        rig.Window.MouseDown(at, MouseButton.Left);
+        rig.Window.MouseUp(at, MouseButton.Left);
+        await Headless.Until(() => Row(rig, "half done") is { Bounds.Height: > 0 }, "the stashes");
+        rig.Shot($"git-tabs-{width}-stashes");
+        Assert.Equal(1, tabs.Choice);
+        Assert.True(rig.Of(stashes).Left >= rig.Of(tabs).Left - 0.5, "The open tab is in view from its start");
     });
 
     [Fact]

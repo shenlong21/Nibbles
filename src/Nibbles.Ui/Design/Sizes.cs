@@ -230,8 +230,11 @@ public static class Sizes
 
     public const double TitleLeast = 32;
 
-    /// <summary>The least a tool window's tab narrows to: its margins, a few letters and the ellipsis.</summary>
-    public const double PanelTabLeast = 36;
+    /// <summary>The least a tool window's tab narrows to: its margins, a few letters and the ellipsis; and one that closes,
+    /// which has its × and the gap before it besides.</summary>
+    public const double PanelTabLeast = 56;
+
+    public const double PanelTabClosesLeast = 78;
 
     /// <summary>The room the status bar's words keep beside its items: a sentence of the bar's, so an item that goes whole goes
     /// before it is cut.</summary>
