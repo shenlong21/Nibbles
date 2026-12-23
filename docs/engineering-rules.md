@@ -38,6 +38,13 @@ can be written.
   as a secret goes to a log.
 - An action that is greyed out says why in its tip.
 
+## Features and animations
+- Every new feature, an animation included, is declared in `AppFeatures` and has one switch in Settings **(test:
+  `FeatureRulesTests`)**. What to write, and what off must mean: `docs/feature-switches.md`.
+- Nothing moves but through `Slide`, which writes the end state in one place, with the animation on or off **(test)**. A test
+  of one holds the clock (`HeldClock`).
+- A feature is tested off as well as on.
+
 ## Dependencies
 - Every package Nibbles ships, and every asset (icon, font, theme), is named in `THIRD_PARTY_NOTICES.md` in the same change
   **(test: shipped packages)**. Versions live only in `Directory.Packages.props`.

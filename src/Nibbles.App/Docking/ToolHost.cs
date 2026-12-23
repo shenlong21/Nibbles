@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Nibbles.Core.Features;
 
 namespace Nibbles.App.Docking;
 
@@ -46,7 +47,24 @@ internal sealed class ToolHost
         /// <summary>The width the side has, or comes back at.</summary>
         public GridLength Width { get; set; } = new(Sizes.SidePanel);
 
-        public bool Shown => Area.IsVisible;
+        /// <summary>Whether it is to show: said at once, while the slide that brings it in or takes it away still runs.</summary>
+        public bool Shown { get; set; }
+
+        /// <summary>Its width on the way in or out.</summary>
+        public required Slide Slide { get; init; }
+
+        /// <summary>The width it asks of the rest of the window: while it slides, as much of its own as it has come, so that the
+        /// other side gives way with it and not in one step.</summary>
+        public double Taken => Slide.Running && Area.SlideWidth is > 0 and { } full ? Width.Value * Math.Min(1, Column.Width.Value / full)
+            : Shown ? Column.Width.Value : 0;
+
+        /// <summary>Shows the area and its splitter, or neither.</summary>
+        public void Reveal(bool shown)
+        {
+            Area.IsVisible = shown;
+            Splitter.IsVisible = shown;
+            Gap.Width = new GridLength(shown ? Gaps.Tight : 0);
+        }
     }
 
     /// <param name="body">The left stripe, side, splitter, the work area, the right splitter, side and stripe, in that order
@@ -61,8 +79,15 @@ internal sealed class ToolHost
     {
         this.body = body;
         this.work = work;
-        left = new Side(atLeft.Stripe, atLeft.Area, atLeft.Splitter, body.ColumnDefinitions[1], body.ColumnDefinitions[2]);
-        right = new Side(atRight.Stripe, atRight.Area, atRight.Splitter, body.ColumnDefinitions[5], body.ColumnDefinitions[4]);
+        left = new Side(atLeft.Stripe, atLeft.Area, atLeft.Splitter, body.ColumnDefinitions[1], body.ColumnDefinitions[2])
+        {
+            Slide = new Slide(AppFeatures.SidePanelAnimation, width => SlideTo(left!, width), () => Settle(left!)),
+        };
+        right = new Side(atRight.Stripe, atRight.Area, atRight.Splitter, body.ColumnDefinitions[5], body.ColumnDefinitions[4])
+        {
+            Slide = new Slide(AppFeatures.SidePanelAnimation, width => SlideTo(right!, width), () => Settle(right!)),
+        };
+        right.Area.FromLeft = false;
         this.bottomArea = bottomArea;
         this.bottomSplitter = bottomSplitter;
         bottomGap = work.RowDefinitions[1];
@@ -76,7 +101,7 @@ internal sealed class ToolHost
             pane.Header.OptionsRequested += at => Ask(pane.Window, window => ShowOptions(window, at, atPointer: false));
             pane.Header.MaximizeRequested += () => Ask(pane.Window, ToggleMaximised);
         }
-        Lay();
+        Lay(animate: false);
     }
 
     private static void Ask(ToolWindow? window, Action<ToolWindow> run)
@@ -192,7 +217,7 @@ internal sealed class ToolHost
             open[spot] = window;
         }
         Buttons();
-        Lay();
+        Lay(animate: false);
     }
 
     private void Rearrange(bool byName)
@@ -206,7 +231,7 @@ internal sealed class ToolHost
         named = byName;
         List<ToolWindow> shown = [.. open.Values];
         open.Clear();
-        Lay();
+        Lay(animate: false);
         foreach (ToolWindow window in windows)
         {
             spots[window] = SpotOf(window);
@@ -216,7 +241,7 @@ internal sealed class ToolHost
             open[spots[window]] = window;
         }
         Buttons();
-        Lay();
+        Lay(animate: false);
     }
 
     /// <summary>Each stripe's buttons: its side's windows at its top, then those of the bottom half on its side at its foot.
@@ -225,7 +250,7 @@ internal sealed class ToolHost
     {
         left.Stripe.Clear();
         right.Stripe.Clear();
-        foreach (ToolWindow window in windows.OrderBy(window => spots[window] is ToolSpot.LeftBottom or ToolSpot.RightBottom))
+        foreach (ToolWindow window in windows.Where(window => window.Offered).OrderBy(window => spots[window] is ToolSpot.LeftBottom or ToolSpot.RightBottom))
         {
             bool atRight = spots[window] is ToolSpot.RightTop or ToolSpot.RightBottom or ToolSpot.BottomRight;
             (atRight ? right : left).Stripe.Add(window, GroupOf(spots[window]), () => Toggle(window.Id), named,
@@ -233,6 +258,16 @@ internal sealed class ToolHost
         }
         right.Stripe.IsVisible = !right.Stripe.Empty;
         Press();
+    }
+
+    /// <summary>Takes up which windows' features are on: one whose feature went off is put away and has no button.</summary>
+    public void FollowFeatures()
+    {
+        foreach (ToolWindow window in windows.Where(window => !window.Offered && IsShown(window.Id)))
+        {
+            Toggle(window.Id);
+        }
+        Buttons();
     }
 
     /// <summary>A window's stripe button, to be pointed at.</summary>
@@ -304,17 +339,18 @@ internal sealed class ToolHost
         }
     }
 
-    /// <summary>A side's width: the one held while its window is maximised, else as it is, or as it was while it is away.</summary>
+    /// <summary>A side's width: the one held while its window is maximised, else as it is, or as it was while it is away or sliding.</summary>
     private double WidthOf(Side side) =>
-        held is { Side: { } maximised } size && maximised == side ? size.Size : side.Shown ? side.Column.Width.Value : side.Width.Value;
+        held is { Side: { } maximised } size && maximised == side ? size.Size
+        : side.Shown && !side.Slide.Running ? side.Column.Width.Value
+        : side.Width.Value;
 
     private void Widen(Side side, double value)
     {
         side.Width = new GridLength(Math.Clamp(value, Sizes.SideLeast, Sizes.SideMost));
         if (side.Shown)
         {
-            side.Column.Width = side.Width;
-            Fit();
+            side.Slide.Land();
         }
     }
 
@@ -446,7 +482,7 @@ internal sealed class ToolHost
     public void Show(string id)
     {
         ToolWindow window = this[id];
-        if (window.Place == ToolPlace.Side && IsShown(id))
+        if (!window.Offered || (window.Place == ToolPlace.Side && IsShown(id)))
         {
             return;
         }
@@ -469,22 +505,22 @@ internal sealed class ToolHost
     /// window), or hides it.</summary>
     public void Place(string id, bool shown)
     {
-        if (shown)
+        if (!shown)
+        {
+            Close(id);
+        }
+        else if (this[id].Offered)
         {
             open[spots[this[id]]] = this[id];
             Lay();
-        }
-        else
-        {
-            Close(id);
         }
     }
 
     /// <summary>What the sides showed when they were last put away.</summary>
     private List<string> sidesAway = [];
 
-    /// <summary>Shows or hides both sides; shown again, each place has the window it had, or the first window is brought
-    /// where none was.</summary>
+    /// <summary>Shows or hides both sides; shown again, each place has the window it had, or the first window that
+    /// stands at a side is brought where none was.</summary>
     public void ShowSide(bool shown)
     {
         if (shown == SideShown)
@@ -493,7 +529,8 @@ internal sealed class ToolHost
         }
         if (shown)
         {
-            foreach (ToolWindow window in sidesAway.Count > 0 ? sidesAway.Select(id => this[id]) : windows.Take(1))
+            List<ToolWindow> back = [.. sidesAway.Select(id => this[id]).Where(window => window.Offered)];
+            foreach (ToolWindow window in back.Count > 0 ? back : windows.Where(window => window.Offered && SideSpots.Contains(spots[window])).Take(1))
             {
                 open[spots[window]] = window;
             }
@@ -509,16 +546,17 @@ internal sealed class ToolHost
         Lay();
     }
 
-    /// <summary>Gives every area what shows in it and its room.</summary>
-    private void Lay()
+    /// <summary>Gives every area what shows in it and its room. A side the person opens or shuts slides; one put in place by a
+    /// theme, a session or a move is there at once.</summary>
+    private void Lay(bool animate = true)
     {
         // What was maximised goes back before its area is laid again without it.
         if (held is { } maximised && !IsShown(maximised.Window.Id))
         {
             Unmaximise();
         }
-        LaySide(left, open.GetValueOrDefault(ToolSpot.LeftTop), open.GetValueOrDefault(ToolSpot.LeftBottom));
-        LaySide(right, open.GetValueOrDefault(ToolSpot.RightTop), open.GetValueOrDefault(ToolSpot.RightBottom));
+        LaySide(left, open.GetValueOrDefault(ToolSpot.LeftTop), open.GetValueOrDefault(ToolSpot.LeftBottom), animate);
+        LaySide(right, open.GetValueOrDefault(ToolSpot.RightTop), open.GetValueOrDefault(ToolSpot.RightBottom), animate);
 
         ToolWindow? atLeft = open.GetValueOrDefault(ToolSpot.BottomLeft), atRight = open.GetValueOrDefault(ToolSpot.BottomRight);
         bool shown = atLeft is not null || atRight is not null;
@@ -537,36 +575,95 @@ internal sealed class ToolHost
         Press();
     }
 
-    private static void LaySide(Side side, ToolWindow? upper, ToolWindow? lower)
+    private void LaySide(Side side, ToolWindow? upper, ToolWindow? lower, bool animate)
     {
-        bool shown = upper is not null || lower is not null;
+        bool wasShown = side.Shown;
+        side.Shown = upper is not null || lower is not null;
         // A width dragged to is kept before the column is given one again.
-        if (side.Shown && side.Column.Width.Value > 0)
+        if (wasShown && !side.Slide.Running && side.Column.Width.Value > 0)
         {
             side.Width = side.Column.Width;
         }
-        side.Column.Width = shown ? side.Width : new GridLength(0);
-        // Dragged no narrower than its views can be laid out in, nor wider than a saved width is kept to.
-        side.Column.MinWidth = shown ? Sizes.SideLeast : 0;
-        side.Area.IsVisible = shown;
-        side.Splitter.IsVisible = shown;
-        side.Gap.Width = new GridLength(shown ? Gaps.Tight : 0);
-        side.Area.Lay(upper, lower);
+        // What is going keeps its windows until it is gone (Settle).
+        if (side.Shown)
+        {
+            side.Area.Lay(upper, lower);
+        }
+        if (wasShown == side.Shown)
+        {
+            if (!side.Slide.Running || !animate)
+            {
+                side.Slide.Land();
+            }
+            return;
+        }
+        double full = FittedWidth(side);
+        double from = side.Slide.Running ? side.Column.Width.Value : wasShown ? full : 0;
+        side.Area.SlideWidth = full;
+        side.Slide.Run(animate && body.Bounds.Width > 0 ? TopLevel.GetTopLevel(body) : null, from, side.Shown ? full : 0, full);
     }
+
+    /// <summary>A side on its way: as wide as it has come, whatever it may be when it stands. Its splitter waits until then: a
+    /// drag would be undone by the next step.</summary>
+    private void SlideTo(Side side, double width)
+    {
+        side.Splitter.IsHitTestVisible = false;
+        side.Column.MinWidth = 0;
+        side.Column.MaxWidth = double.PositiveInfinity;
+        side.Column.Width = new GridLength(width);
+        side.Reveal(true);
+        Fit();
+    }
+
+    /// <summary>A side as it stands, shown or away. It is given the width it was left at; what there is room for is
+    /// <see cref="Fit"/>'s to say.</summary>
+    private void Settle(Side side)
+    {
+        side.Area.SlideWidth = null;
+        side.Splitter.IsHitTestVisible = true;
+        side.Column.Width = side.Shown ? side.Width : new GridLength(0);
+        // Dragged no narrower than its views can be laid out in, nor wider than a saved width is kept to.
+        side.Column.MinWidth = side.Shown ? Sizes.SideLeast : 0;
+        side.Reveal(side.Shown);
+        if (!side.Shown)
+        {
+            side.Area.Lay(null, null);
+        }
+        Fit();
+    }
+
+    private double Across() =>
+        body.Bounds.Width - left.Stripe.Bounds.Width - (right.Stripe.IsVisible ? right.Stripe.Bounds.Width : 0);
+
+    /// <summary>The most a side may be, beside the other one and the editor. Before the first layout there is no room to
+    /// measure against: the sizes are fitted once there is.</summary>
+    private double MostOf(Side side)
+    {
+        double across = Across();
+        return across > 0
+            ? Math.Clamp(across - EditorKeeps(across) - (side == left ? right : left).Taken, Sizes.SideLeast, Sizes.SideMost)
+            : Sizes.SideMost;
+    }
+
+    private double FittedWidth(Side side) => Math.Clamp(side.Width.Value, Sizes.SideLeast, MostOf(side));
 
     /// <summary>The most each area that shows may be, for the room there is now. The size it was given is kept, so a larger
     /// window brings it back.</summary>
     private void Fit()
     {
-        double across = body.Bounds.Width - left.Stripe.Bounds.Width - (right.Stripe.IsVisible ? right.Stripe.Bounds.Width : 0);
         double down = work.Bounds.Height - bottomGap.Height.Value;
-        foreach ((Side side, Side other) in new[] { (left, right), (right, left) })
+        foreach (Side side in new[] { left, right })
         {
-            double taken = other.Shown ? other.Column.Width.Value : 0;
-            // Before the first layout there is no room to measure against: the sizes are fitted once there is.
-            side.Column.MaxWidth = !side.Shown ? double.PositiveInfinity
-                : across > 0 ? Math.Clamp(across - EditorKeeps(across) - taken, Sizes.SideLeast, Sizes.SideMost)
-                : Sizes.SideMost;
+            if (!side.Slide.Running)
+            {
+                side.Column.MaxWidth = side.Shown ? MostOf(side) : double.PositiveInfinity;
+            }
+            else if (side.Shown)
+            {
+                // The room changed while it was on its way in.
+                side.Slide.To = FittedWidth(side);
+                side.Area.SlideWidth = side.Slide.To;
+            }
         }
         bottomRow.MaxHeight = Bottom is not null && down > 0
             ? Math.Max(Sizes.PanelLeast, down - EditorKeeps(down))

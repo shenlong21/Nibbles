@@ -96,10 +96,16 @@ internal sealed partial class MainWindow
         action.Run();
     }
 
-    /// <summary>A command's item in the menu: its keys at its end, greyed while it cannot run, ticked while it is on.</summary>
-    private static MenuItem Entry(AppAction action) => action.On is { } on
-        ? ListMenus.Toggle(action.Name, on(), action.Run, action.Keys)
-        : ListMenus.Item(action.Name, action.Run, action.Keys, action.Can(), action.Why);
+    /// <summary>A command's item in the menu: its keys at its end, greyed while it cannot run, ticked while it is on, and not
+    /// there while its feature is off.</summary>
+    internal static MenuItem Entry(AppAction action)
+    {
+        MenuItem item = action.On is { } on
+            ? ListMenus.Toggle(action.Name, on(), action.Run, action.Keys)
+            : ListMenus.Item(action.Name, action.Run, action.Keys, action.Can(), action.Why);
+        item.IsVisible = action.Offered;
+        return item;
+    }
 
     /// <summary>Every command, in the order the palette lists them: those of the file shown first.</summary>
     private sealed class Actions(MainWindow w)

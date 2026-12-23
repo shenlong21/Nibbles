@@ -62,6 +62,7 @@ internal sealed partial class MainWindow : Window
     public MainWindow(Settings settings, string folder)
     {
         this.settings = settings;
+        FeatureSwitches.PutInForce(settings);
         InitializeComponent();
 
         navigation = new NavigationController(this);

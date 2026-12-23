@@ -13,6 +13,7 @@ using Nibbles.App.Problems;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Remote;
 using Nibbles.Core.State;
+using Nibbles.Core.Theming;
 using Nibbles.Ui;
 using Xunit;
 
@@ -54,7 +55,149 @@ public sealed class PanelTests
         await Headless.Until(() => Rows(rig).Count == 2, "the folder to close");
 
         await rig.Click(Header(rig, IconKeys.Minimize));
-        Assert.Null(rig.Find<PanelView>());
+        await Headless.Until(() => rig.Find<PanelView>() is null, "the Explorer to slide shut");
+    });
+
+    [Fact]
+    public Task The_sidebar_slides_open_and_shut_while_resizing_the_editor() => Headless.Run(async () =>
+    {
+        using HeldClock clock = new();
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        ToolHost tools = rig.Window.Tools;
+        double fullWidth = tools.SideWidth;
+        double openEditorLeft = rig.Of(rig.Editor).Left;
+
+        tools.Toggle(ToolWindowIds.Explorer);
+        Assert.False(tools.IsShown(ToolWindowIds.Explorer));
+        Assert.Equal(fullWidth, tools.SideWidth);
+        // Part of the way, the panel is still sliding shut rather than vanishing at once.
+        clock.Pass(Timing.Slide / 4);
+        await Headless.Until(() => rig.Of(rig.Editor).Left < openEditorLeft - 1, "the Explorer to begin to slide shut");
+        Assert.NotNull(rig.Find<PanelView>());
+        double midCloseEditorLeft = rig.Of(rig.Editor).Left;
+
+        clock.Pass(Timing.Slide);
+        await Headless.Until(() => rig.Find<PanelView>() is null, "the Explorer to finish sliding shut");
+        Assert.Equal(fullWidth, tools.SideWidth);
+        await Headless.Until(() => rig.Of(rig.Editor).Left < midCloseEditorLeft, "the editor to take the room");
+        double closedEditorLeft = rig.Of(rig.Editor).Left;
+
+        tools.Toggle(ToolWindowIds.Explorer);
+        Assert.True(tools.IsShown(ToolWindowIds.Explorer));
+        clock.Pass(Timing.Slide / 4);
+        await Headless.Until(() => rig.Of(rig.Editor).Left > closedEditorLeft + (fullWidth / 4), "the Explorer to begin to slide open");
+        Assert.True(rig.Of(rig.Editor).Left < openEditorLeft - 1, "the Explorer is open before its time");
+
+        clock.Pass(Timing.Slide);
+        await Headless.Until(() => Math.Abs(rig.Of(rig.Editor).Left - openEditorLeft) < 0.5, "the Explorer to finish sliding open");
+        Assert.Equal(fullWidth, tools.SideWidth);
+    });
+
+    [Fact]
+    public Task A_side_opened_in_a_narrow_window_has_its_own_width_again_in_a_wide_one() => Headless.Run(async () =>
+    {
+        const double chosen = 600;
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        ToolHost tools = rig.Window.Tools;
+        tools.SideWidth = chosen;
+        tools.Toggle(ToolWindowIds.Explorer);
+        await Headless.Until(() => rig.Find<PanelView>() is null, "the Explorer to slide shut");
+
+        rig.Window.Width = 700;
+        await Headless.Pass(TimeSpan.FromMilliseconds(50));
+        tools.Toggle(ToolWindowIds.Explorer);
+        await Headless.Until(() => rig.Find<PanelView>() is { Bounds.Width: > Sizes.SideLeast and < chosen }, "the Explorer in the room there is");
+        await Headless.Pass(Timing.Slide + Timing.Slide);
+
+        rig.Window.Width = 1400;
+        await Headless.Until(() => rig.Find<PanelView>() is { Bounds.Width: chosen }, "the Explorer at the width it was given");
+    });
+
+    [Fact]
+    public Task With_little_room_one_side_gives_way_as_the_other_slides_in_and_not_in_one_step() => Headless.Run(async () =>
+    {
+        const double chosen = 600;
+        using HeldClock clock = new();
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        ToolHost tools = rig.Window.Tools;
+        rig.Window.Width = 1200;
+        tools.Move(ToolWindowIds.Git, ToolSpot.RightTop);
+        tools.Show(ToolWindowIds.Explorer);
+        if (tools.IsShown(ToolWindowIds.Git))
+        {
+            tools.Toggle(ToolWindowIds.Git);
+        }
+        clock.Pass(Timing.Slide * 2);
+        await Headless.Pass(TimeSpan.FromMilliseconds(50));
+        await Headless.Pass(TimeSpan.FromMilliseconds(50));
+        tools.SideWidth = chosen;
+        tools.RightWidth = 500;
+        SideArea left = rig.Window.GetVisualDescendants().OfType<SideArea>().First();
+        await Headless.Until(() => left.Bounds.Width is chosen, "the left side at its width");
+
+        tools.Show(ToolWindowIds.Git);
+        List<double> widths = [chosen];
+        for (int step = 0; step < 24; step++)
+        {
+            clock.Pass(Timing.Slide / 20);
+            // A frame to move, and one to be laid out.
+            await Headless.Pass(TimeSpan.FromMilliseconds(5));
+            await Headless.Pass(TimeSpan.FromMilliseconds(5));
+            widths.Add(left.Bounds.Width);
+        }
+        Assert.True(widths[^1] < chosen - 200, $"the left side gave no room: {string.Join(' ', widths)}");
+        double most = widths.Zip(widths.Skip(1), (before, after) => before - after).Max();
+        Assert.True(most < (chosen - widths[^1]) / 2, $"the left side jumped by {most}: {string.Join(' ', widths)}");
+    });
+
+    [Fact]
+    public Task A_side_on_its_way_in_is_not_dragged() => Headless.Run(async () =>
+    {
+        using HeldClock clock = new();
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        ToolHost tools = rig.Window.Tools;
+        HairlineSplitter[] splitters = [.. rig.Window.GetVisualDescendants().OfType<HairlineSplitter>()];
+        Assert.All(splitters, splitter => Assert.True(splitter.IsHitTestVisible));
+        tools.Toggle(ToolWindowIds.Explorer);
+        Assert.Contains(splitters, splitter => !splitter.IsHitTestVisible);
+        clock.Pass(Timing.Slide * 2);
+        await Headless.Until(() => splitters.All(splitter => splitter.IsHitTestVisible), "the splitter to be there to drag again");
+    });
+
+    [Fact]
+    public Task A_folder_slides_open_and_shut_in_the_explorer() => Headless.Run(async () =>
+    {
+        using HeldClock clock = new();
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        string folder = rig.PathOf("folder");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "one.txt"), "1\n");
+        File.WriteAllText(Path.Combine(folder, "two.txt"), "2\n");
+        File.WriteAllText(Path.Combine(folder, "three.txt"), "3\n");
+        await Headless.Until(() => Rows(rig).Count == 2, "the folder to be listed");
+
+        TreeViewItem folderRow = Rows(rig).Single(row => row.DataContext is Nibbles.App.Explorer.ExplorerNode { IsFolder: true });
+        TreeFold fold = folderRow.GetVisualDescendants().OfType<TreeFold>().First();
+        Nibbles.App.Explorer.ExplorerNode node = (Nibbles.App.Explorer.ExplorerNode)folderRow.DataContext!;
+
+        node.IsExpanded = true;
+        clock.Pass(Timing.Slide / 4);
+        await Headless.Until(() => fold.Bounds.Height > 1, "the folder to begin to open");
+        Assert.True(fold.Bounds.Height < (Sizes.Row * 3) - 1, "the folder is open before its time");
+        rig.Shot("folder-sliding");
+
+        clock.Pass(Timing.Slide);
+        await Headless.Until(() => Math.Abs(fold.Bounds.Height - (Sizes.Row * 3)) < 1, "the folder to finish expanding");
+        Assert.Equal(5, Rows(rig).Count);
+
+        node.IsExpanded = false;
+        clock.Pass(Timing.Slide / 4);
+        await Headless.Until(() => fold.Bounds.Height < (Sizes.Row * 3) - 1, "the folder to begin to close");
+        Assert.True(fold.IsVisible && fold.Bounds.Height > 1, "the folder is shut before its time");
+
+        clock.Pass(Timing.Slide);
+        await Headless.Until(() => !fold.IsVisible, "the folder to finish collapsing");
+        Assert.Equal(2, Rows(rig).Count);
     });
 
     [Theory]

@@ -9,12 +9,24 @@ internal static class ActionButtons
     /// <summary>A bar's icon button for the command.</summary>
     public static Button Of(string icon, AppAction action) => Give(new Button(), icon, action);
 
-    /// <summary>Makes a button a window's XAML declares the command's icon button.</summary>
+    /// <summary>Makes a button a window's XAML declares the command's icon button. It is not there while the command's feature
+    /// is off.</summary>
     public static T Give<T>(T button, string icon, AppAction action)
         where T : Button
     {
         ToolButtons.Give(button, icon, Tip(action), action.Keys);
         button.Click += (_, _) => action.Run();
+        if (action.Feature is { } feature)
+        {
+            void Follow() => button.IsVisible = action.Offered;
+            Follow();
+            button.AttachedToVisualTree += (_, _) =>
+            {
+                feature.Changed += Follow;
+                Follow();
+            };
+            button.DetachedFromVisualTree += (_, _) => feature.Changed -= Follow;
+        }
         return button;
     }
 

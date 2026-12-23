@@ -93,7 +93,8 @@ public sealed class ToolWindowOptionsTests
 
         // Hide, from the menu.
         tools.Place(ToolWindowIds.Explorer, true);
-        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        await Headless.Until(() => rig.Find<PanelView>() is { } view && Math.Abs(view.Bounds.Width - tools.SideWidth) < 1
+            && Math.Abs(rig.Of(view).Left - rig.Of(rig.Find<Stripe>()!).Right) < 1, "the Explorer to slide open");
         await Tool.Open(rig, ToolWindowIds.Explorer);
         await rig.Click(Tool.Item(rig, "Hide")!);
         await Headless.Until(() => !tools.IsShown(ToolWindowIds.Explorer), "the Explorer hidden");

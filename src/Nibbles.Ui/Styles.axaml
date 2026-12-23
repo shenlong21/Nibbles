@@ -369,7 +369,9 @@
               <ui:ChosenMark Corners="{TemplateBinding CornerRadius}" />
             </Panel>
           </Border>
-          <ItemsPresenter Name="PART_ItemsPresenter" IsVisible="{TemplateBinding IsExpanded}" ItemsPanel="{TemplateBinding ItemsPanel}" />
+          <ui:TreeFold IsOpen="{TemplateBinding IsExpanded}">
+            <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+          </ui:TreeFold>
         </StackPanel>
       </ControlTemplate>
     </Setter>

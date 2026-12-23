@@ -1,85 +1,41 @@
 (() => {
-  const themes = window.NIBBLES_THEMES || [];
-  const theme = themes[0];
-  const modeToggle = document.getElementById('mode-toggle');
-  const modeGlyph = document.getElementById('mode-glyph');
-  const modeLabel = document.getElementById('mode-label');
-  const tokenStrip = document.getElementById('token-strip');
+  const byId = id => document.getElementById(id);
 
-  let currentMode = localStorage.getItem('nibbles.mode') === 'light' ? 'light' : 'dark';
-
-  function contrastOn(hex) {
-    const clean = (hex || '').replace('#', '');
-    if (clean.length !== 6) return '#FFFFFF';
-    const r = parseInt(clean.slice(0, 2), 16);
-    const g = parseInt(clean.slice(2, 4), 16);
-    const b = parseInt(clean.slice(4, 6), 16);
-    const yiq = (r * 299 + g * 587 + b * 114) / 1000;
-    return yiq >= 155 ? '#0D1017' : '#FFFFFF';
-  }
-
-  function applyMode(mode) {
-    if (!theme) return;
-    const validMode = mode === 'light' ? 'light' : 'dark';
-    const p = theme[validMode];
-    const root = document.documentElement.style;
-
-    root.setProperty('--ground', p.ground);
-    root.setProperty('--frame', p.frame);
-    root.setProperty('--panel', p.panel);
-    root.setProperty('--tile', p.tile);
-    root.setProperty('--popup', p.popup);
-    root.setProperty('--border', p.border);
-    root.setProperty('--text', p.text);
-    root.setProperty('--muted', p.muted);
-    root.setProperty('--accent', p.accent);
-    root.setProperty('--accent-fg', contrastOn(p.accent));
-    root.setProperty('--glance', p.glance);
-    root.setProperty('--red', p.red);
-    root.setProperty('--orange', p.orange);
-    root.setProperty('--yellow', p.yellow);
-    root.setProperty('--green', p.green);
-    root.setProperty('--cyan', p.cyan);
-    root.setProperty('--blue', p.blue);
-    root.setProperty('--purple', p.purple);
-    root.setProperty('--pink', p.pink);
-    root.setProperty('--comment', p.comment);
-    root.setProperty('--chip', p.chip);
-    root.setProperty('--chip-text', p.chipText);
-    root.setProperty('--row', p.row);
-
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', p.ground);
-
-    currentMode = validMode;
-    localStorage.setItem('nibbles.mode', currentMode);
-
-    if (modeToggle && modeGlyph && modeLabel) {
-      const next = validMode === 'dark' ? 'light' : 'dark';
-      modeToggle.title = `Switch to ${next} theme`;
-      modeToggle.setAttribute('aria-label', `Switch to ${next} theme`);
-      modeGlyph.textContent = validMode === 'dark' ? '☾' : '☀';
-      modeLabel.textContent = validMode === 'dark' ? 'Dark' : 'Light';
-    }
-
-    if (tokenStrip) {
-      const pairs = [
-        ['ground', p.ground],
-        ['panel', p.panel],
-        ['accent', p.accent],
-        ['glance', p.glance],
-        ['green', p.green],
-        ['cyan', p.cyan],
-        ['blue', p.blue],
-      ];
-      tokenStrip.innerHTML = pairs.map(([k, hex]) =>
-        `<span class="token-swatch"><span class="swatch-dot" style="background:${hex}"></span>${k} ${hex}</span>`
+  // The theme's button and the footer's swatches follow theme.js.
+  const modeToggle = byId('mode-toggle');
+  const tokenStrip = byId('token-strip');
+  function showMode() {
+    const { mode, palette } = window.NibblesTheme;
+    const next = mode === 'dark' ? 'light' : 'dark';
+    modeToggle.title = `Switch to ${next} theme`;
+    modeToggle.setAttribute('aria-label', modeToggle.title);
+    byId('mode-glyph').textContent = mode === 'dark' ? '☾' : '☀';
+    byId('mode-label').textContent = mode === 'dark' ? 'Dark' : 'Light';
+    if (palette && tokenStrip) {
+      tokenStrip.innerHTML = ['ground', 'panel', 'accent', 'glance', 'green', 'cyan', 'blue'].map(name =>
+        `<span class="token-swatch"><span class="swatch-dot" style="background:${palette[name]}"></span>${name} ${palette[name]}</span>`
       ).join('');
     }
   }
+  modeToggle.addEventListener('click', () => window.NibblesTheme.toggle());
+  document.addEventListener('nibbles:mode', showMode);
+  showMode();
 
-  modeToggle?.addEventListener('click', () => applyMode(currentMode === 'dark' ? 'light' : 'dark'));
-  applyMode(currentMode);
+  // The menu on a narrow window
+  const menuToggle = byId('menu-toggle');
+  const nav = byId('site-nav');
+  function openMenu(open) {
+    nav.classList.toggle('open', open);
+    menuToggle.setAttribute('aria-expanded', String(open));
+  }
+  menuToggle.addEventListener('click', () => openMenu(!nav.classList.contains('open')));
+  nav.addEventListener('click', e => { if (e.target.closest('a')) openMenu(false); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && nav.classList.contains('open')) {
+      openMenu(false);
+      menuToggle.focus();
+    }
+  });
 
   // Accessible tab groups with keyboard arrows / Home / End
   function wireTabs(tablistSelector) {
@@ -116,33 +72,83 @@
   }
   wireTabs('[role="tablist"]');
 
-  // Panel 1: SSH profile switcher
-  const sshItems = document.querySelectorAll('.conn-item');
-  const statusEl = document.getElementById('preview-status');
-  sshItems.forEach(btn => {
-    btn.addEventListener('click', () => {
-      sshItems.forEach(x => x.classList.remove('selected'));
-      btn.classList.add('selected');
-      document.getElementById('ssh-target').textContent = btn.dataset.host;
-      document.getElementById('ssh-fp').textContent = btn.dataset.fp;
-      document.getElementById('ssh-os').textContent = btn.dataset.os;
-      document.getElementById('ssh-path').textContent = btn.dataset.path;
-      if (statusEl) statusEl.innerHTML = `<span class="status-dot"></span> Connected · ${btn.dataset.host}`;
-    });
-  });
-  document.getElementById('ssh-connect-btn')?.addEventListener('click', () => {
-    document.getElementById('tab-sftp')?.click();
-  });
+  // Panels 1 and 2: the connection picked in the first is the server whose folder the second lists.
+  const DIR = 'Directory · double-click or Enter opens it; Backspace or Alt+Up goes up.';
+  const FILE = 'Opens in the editor; Ctrl+S writes a checked copy beside it and swaps it in whole.';
+  const RUN = 'Script · Run in its menu, or F5 when open, runs it in the server\'s terminal and shows its exit code.';
+  const row = (mode, owner, size, modified, name, note, colour) => ({ mode, owner, size, modified, name, note, colour });
+  const dir = (owner, modified, name) => row('drwxr-xr-x', owner, '4096', modified, `${name}/`, DIR, 'c-blue');
+  const LISTINGS = {
+    web01: [
+      dir('root root', 'Dec 16 23:48', 'sites-available'),
+      row('-rw-r--r--', 'root root', '629', 'Dec 14 21:48', 'nginx.conf', FILE, 'c-text'),
+      row('-rw-r-----', 'root root', '61', 'Nov 16 00:48', 'ssl.conf', 'A save keeps the file\'s permissions and follows a symbolic link.', 'c-text'),
+      row('-rwxr-xr-x', 'admin ops', '1420', 'Dec 18 14:12', 'reload-check.sh', RUN, 'c-green'),
+      row('-rw-r--r--', 'root root', '629', 'Dec 05 00:48', 'nginx.conf.bak', 'Rename (F2), Cut and Paste, Delete (asked first), Copy as user@host:/path.', 'c-muted'),
+    ],
+    db01: [
+      dir('postgres postgres', 'Dec 11 09:20', 'conf.d'),
+      row('-rw-r--r--', 'postgres postgres', '29814', 'Dec 11 09:22', 'postgresql.conf', FILE, 'c-text'),
+      row('-rw-r-----', 'postgres postgres', '5002', 'Nov 28 17:05', 'pg_hba.conf', FILE, 'c-text'),
+      row('-rwxr-xr-x', 'ops ops', '880', 'Dec 17 08:31', 'check-replica.sh', RUN, 'c-green'),
+    ],
+    edge02: [
+      dir('deploy deploy', 'Dec 18 11:02', 'releases'),
+      row('-rw-r--r--', 'deploy deploy', '412', 'Dec 18 11:02', 'app.env.example', FILE, 'c-text'),
+      row('-rwxr-xr-x', 'deploy deploy', '1966', 'Dec 18 10:57', 'deploy.sh', RUN, 'c-green'),
+    ],
+    files01: [
+      dir('root root', 'Dec 19 02:00', 'daily'),
+      dir('root root', 'Dec 14 02:00', 'weekly'),
+      row('-rw-r--r--', 'root root', '1733', 'Dec 19 02:04', 'backup.log', FILE, 'c-text'),
+      row('-rwxr-xr-x', 'admin admin', '2410', 'Dec 02 16:40', 'prune-old.sh', RUN, 'c-green'),
+    ],
+  };
 
-  // Panel 2: SFTP row inspector
-  const sftpRows = document.querySelectorAll('.sftp-row:not(.sftp-head)');
-  const sftpNote = document.getElementById('sftp-note');
-  sftpRows.forEach(row => {
-    row.addEventListener('click', () => {
-      sftpRows.forEach(r => r.classList.remove('active'));
-      row.classList.add('active');
-      if (sftpNote) sftpNote.innerHTML = `<span class="c-cyan">${row.dataset.file}</span> — ${row.dataset.note}`;
+  const sshItems = document.querySelectorAll('.conn-item');
+  const sftpNote = byId('sftp-note');
+
+  function pickRow(button, entry) {
+    byId('sftp-rows').querySelectorAll('.sftp-row').forEach(each => each.classList.toggle('active', each === button));
+    const name = document.createElement('span');
+    name.className = 'c-cyan';
+    name.textContent = entry.name;
+    sftpNote.replaceChildren(name, ` · ${entry.note}`);
+  }
+
+  function pickServer(button) {
+    const name = button.querySelector('.conn-name').textContent;
+    sshItems.forEach(each => {
+      each.classList.toggle('selected', each === button);
+      each.setAttribute('aria-pressed', String(each === button));
     });
+    byId('ssh-target').textContent = button.dataset.host;
+    byId('ssh-fp').textContent = button.dataset.fp;
+    byId('ssh-os').textContent = button.dataset.os;
+    byId('ssh-path').textContent = button.dataset.path;
+    byId('preview-status').lastChild.textContent = ` Demo · ${button.dataset.host}`;
+    byId('sftp-crumbs').textContent = [name, ...button.dataset.path.split('/').filter(Boolean)].join('  /  ');
+    const rows = LISTINGS[name].map(entry => {
+      const each = document.createElement('button');
+      each.type = 'button';
+      each.className = 'sftp-row';
+      for (const [text, colour] of [[entry.mode, entry.colour === 'c-green' ? 'c-green' : 'c-muted'], [entry.owner], [entry.size], [entry.modified], [entry.name, entry.colour]]) {
+        const cell = document.createElement('span');
+        cell.textContent = text;
+        if (colour) cell.className = colour;
+        each.append(cell);
+      }
+      each.addEventListener('click', () => pickRow(each, entry));
+      return each;
+    });
+    byId('sftp-rows').replaceChildren(...rows);
+    pickRow(rows[1], LISTINGS[name][1]);
+  }
+  sshItems.forEach(button => button.addEventListener('click', () => pickServer(button)));
+  pickServer(sshItems[0]);
+  byId('ssh-connect-btn').addEventListener('click', () => {
+    byId('tab-sftp').click();
+    byId('tab-sftp').focus();
   });
 
   // Panel 3: Simulate drag-and-drop atomic transfer
@@ -154,13 +160,13 @@
     if (!transferBar || !transferState || !transferPct) return;
     transferBtn.disabled = true;
     transferBar.style.width = '0%';
-    transferState.textContent = 'Uploading temp copy…';
+    transferState.textContent = 'Uploading a copy…';
     transferPct.textContent = '0%';
     setTimeout(() => { transferBar.style.width = '68%'; transferPct.textContent = '68%'; }, 160);
     setTimeout(() => {
       transferBar.style.width = '92%';
       transferPct.textContent = '92%';
-      transferState.textContent = 'Swapping & reading back…';
+      transferState.textContent = 'Swapping in, reading back…';
     }, 520);
     setTimeout(() => {
       transferBar.style.width = '100%';
