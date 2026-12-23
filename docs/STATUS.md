@@ -150,6 +150,10 @@ The owner's order (2026-12-10): the release, then the differences from Passenger
 - Inlay hints (deferred by the owner); more of the language server protocol (code actions, find usages, workspace symbols,
   semantic colours, ShellCheck, TOML); a large-file viewer; TOML and `.env` highlighting, Python, macOS; `nibbles .` on the
   command line; a side-by-side Markdown split; a language picker for untitled files.
+- Server Explorer: opening a file only root can read (a sudoers file, most of `/etc/ssh`), by "Open with sudo…" where
+  an open is refused for permission, read with the sudo login and password a sudo save uses; it makes the visudo-checked
+  sudoers save reachable on a real server (the owner, 2026-12-23: "keep that in backlog";
+  [sudo saves](features/2026-12-18-server-sudo-saves.md), A9).
 - Version 2: an MCP server (files, search, tabs, Git status; no commands, commits or pushes).
 - Out of scope for version 1: extensions, a keybinding editor, a debugger, a build or test system, .NET project features,
   built-in AI chat, a merge tool, blame, a branch graph, WSL, Explorer right-click.
