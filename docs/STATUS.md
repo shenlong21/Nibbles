@@ -70,12 +70,13 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
       Executable for one row or many; F5 on an open remote script saves it and runs it there; arguments are set from the
       path bar and shown over the editor with Clear; every run asks first, "Don't ask again" kept per server. Checked by
       the owner by hand.
-    2. Saving files that need sudo (most of `/etc`): built and reviewed 2026-12-23, waiting for the owner's check by hand
+    2. ~~Saving files that need sudo~~ (most of `/etc`): done 2026-12-23, checked by the owner by hand
        ([ledger](features/2026-12-18-server-sudo-saves.md)). A save the server refuses offers Save with sudo…; the text
        goes to a private copy, then one root script swaps it in keeping owner, group and mode, and it is read back. The
        password is asked once per server and kept in memory only; NOPASSWD asks nothing. A sudoers file is saved only
        after `visudo` checks it, root 0440. A link, a folder moved since the tab opened, and a server whose `mv` has no
-       `-T` are refused, saying why; no backup is made.
+       `-T` are refused, saying why; no backup is made. A file only root can read (a sudoers file) is not opened yet:
+       its open says Permission denied (A9).
     3. ~~The terminal on the same login~~: dropped by the owner 2026-12-19 ("we can skip the server one login";
        [ledger](features/2026-12-18-server-one-login.md)): SSH.NET cannot share a login, so a server stays two.
     4. The audit's leftovers: focus after Escape in the typed path; the crumbs of a remote file's path bar opening what
@@ -101,7 +102,7 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
   colour. The window tests take it away; the app is unchanged and still hands a person's own `NO_COLOR` on. The README
   pictures and the GIF were made again with colour, after the server explorer's picture was fixed (its fake server's home
   had been left empty).
-- **Next:** the owner's check by hand of sudo saves (item 2); then the Server Explorer's items 4 to 6 above, in order; then the short list's items 6 and 7
+- **Next:** the Server Explorer's items 4 to 6 above, in order; then the short list's items 6 and 7
   (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
 
 ## Next, in order
@@ -155,6 +156,7 @@ The owner's order (2026-12-10): the release, then the differences from Passenger
 
 ## Done (with a ledger)
 
+- 2026-12-23 [Server Explorer: saving files that need sudo](features/2026-12-18-server-sudo-saves.md)
 - 2026-12-18 [Server Explorer: running scripts on the server](features/2026-12-18-server-scripts.md)
 - 2026-12-18 [Server Explorer: changing files on the server](features/2026-12-17-server-explorer-changes.md)
 - 2026-12-16 [Recent Files and Paste from History](features/2026-12-16-recent-files-paste-history.md)

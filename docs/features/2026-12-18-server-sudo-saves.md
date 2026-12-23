@@ -1,6 +1,6 @@
 # Server Explorer: saving files that need sudo
 
-status: review
+status: done
 branch: feature/server-sudo-saves
 
 ## Asks
@@ -26,6 +26,9 @@ The owner's words, as said, dated. Only ever added to.
 - A8 (2026-12-22) "Refuse without -T" (G3: where `mv` has no `-T`, a folder link planted between the check and the move
   takes root's new file into that folder as `new`). A server whose `mv` has no `-T` is not saved to with sudo, and is told
   why.
+- A9 (2026-12-23) "The check by hand passed, set it to done. the sudoers files will not be opened by the normal user, so
+  it is always a permission denied case." (A sudoers file is root's, 0440: a normal login cannot read it, so it is never
+  opened, and its sudo save is never offered. Opening a file only root can read is not part of this ledger.)
 
 ## Requirement
 
@@ -96,6 +99,9 @@ SSH.NET that is a second login to the server (Q5), until item 3 (one login per s
     `SudoScriptTests.The_sudoers_case_comes_before_the_plain_swap_and_the_check_before_the_move` (renamed) and
     `The_whole_configuration_is_checked_after_the_move_and_the_old_file_put_back`, and `ServerSudoTests.A_sudoers_file_says_first_that_visudo_checks_it`,
     whose own question is now asked for a file named as sudoers with NOPASSWD. The link tests it named are removed.
+  - A9 (2026-12-23): on a real server a sudoers file cannot be opened by a normal login (root's, 0440), so the open
+    says "Could not open …: Permission denied" and this item is reached only where the file is readable without sudo,
+    as in the tests. What R9 builds holds there; opening a file only root can read would make it reachable.
 - [x] R10 (A7) evidence: SudoSaveTests.A_link_is_refused_before_anything_is_made_or_asked, SudoScriptTests.A_link_at_the_name_is_refused_and_never_followed and A_link_to_a_sudoers_file_is_refused_like_any_link, ServerSudoTests.A_link_is_not_saved_with_sudo_and_says_to_open_the_file_it_leads_to, SudoServerTests.A_link_is_refused_and_what_it_leads_to_is_untouched (WSL, real sudo). A link is never saved with
   sudo: Save with sudo on a link says it is a link and to open the file it leads to, before anything is asked or run. A
   sudo save makes no backup, and there is no Restore or Delete with sudo.
@@ -1452,3 +1458,7 @@ own edits to two other ledgers, at their ask.
   FUSE folders.
 - A real race loop against the open (L1) and the save (K1); both are held by the order of calls and by tests that turn a
   folder into a link at the moment between.
+
+**The owner's check by hand** (2026-12-23): passed, on the owner's own server. The owner noted (A9) that a sudoers file
+cannot be opened by a normal login, so its sudo save is not reached on a real server; opening a file only root can read
+is left out of this ledger.
