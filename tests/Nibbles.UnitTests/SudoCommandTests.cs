@@ -140,6 +140,7 @@ public sealed class SudoCommandTests
         // A step that fails with words that sound like sudo's is still the step's.
         Assert.Equal(SudoAnswer.StepFailed, SudoCommand.Read((int)SudoStep.Swap, "mv: a password is required\n").Answer);
         Assert.Equal(SudoAnswer.NoVisudo, SudoCommand.Read((int)SudoStep.NoVisudo, string.Empty).Answer);
+        Assert.Equal(SudoAnswer.NoMoveOver, SudoCommand.Read((int)SudoStep.NoMoveOver, string.Empty).Answer);
     }
 
     [Fact]

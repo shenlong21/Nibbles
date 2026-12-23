@@ -127,7 +127,7 @@ public static class SudoCommand
         "mkdir -m 0700 -- \"$room\" && cd -P -- \"$room\" || exit \"$2\"; " +
         "[ \"$(pwd -P)\" = \"$1/$room\" ] && [ -O . ] || exit \"$2\"; " +
         "case \"$(ls -ldn .)\" in drwx--[-S]---*) ;; *) exit \"$2\";; esac; " +
-        ": > new; ln -P -- new old 2>/dev/null && link=-P; rm -f -- old; " +
+        ": > new || die \"$2\"; ln -P -- new old 2>/dev/null && link=-P; rm -f -- old; " +
         "mv -fT -- new old 2>/dev/null || die " + NoMoveOverExit + "; rm -f -- new old; }; " +
         "put() { [ -d \"../$2\" ] && return 1; mv -fT -- \"$1\" \"../$2\"; }; " +
         "[ -h \"$target\" ] && exit " + ResolveExit + "; " +

@@ -1307,15 +1307,22 @@ public sealed class FakeServer : IRemoteLinks
         public Task RenameAsync(string from, string to, CancellationToken cancel = default) => Run(() =>
         {
             server.Record($"rename {from} {to}");
+            // As a server: a link to a folder on the way to either name is followed, the last name is not.
+            string written = from;
+            if (server.Resolve(RemotePath.Parent(from), true) is { Node.Kind: RemoteKind.Folder } source)
+            {
+                from = RemotePath.Combine(source.Path, RemotePath.Name(from));
+            }
             if (!server.nodes.ContainsKey(from))
             {
-                throw NotFound(from);
+                throw NotFound(written);
             }
             string parent = RemotePath.Parent(to);
-            if (server.Resolve(parent, true) is not { Node.Kind: RemoteKind.Folder })
+            if (server.Resolve(parent, true) is not { Node.Kind: RemoteKind.Folder } into)
             {
                 throw NotFound(parent);
             }
+            to = RemotePath.Combine(into.Path, RemotePath.Name(to));
             if (server.nodes.ContainsKey(to))
             {
                 throw new RemoteFailure(RemoteFailureKind.Exists, $"{to}: File exists");

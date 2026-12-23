@@ -1326,6 +1326,105 @@ missing; `put` always moves with `mv -fT`. A sudoers file on such a server is re
 check for whether visudo is there at all. Runs: Windows `Nibbles.UnitTests` 747 passed, 10 skipped (the two sh-only
 tests); `ServerSudoTests` and `SudoRulesTests` 47 passed; WSL real `sh` 85 passed, real sudo `SudoServerTests` 10 of 10.
 
+**Seventh review** (reviewer, 2026-12-22, range `92e1019..621aa97`: `2a4aadb` M2-M4, `621aa97` A8).
+
+**Verdict: pass with findings.** A8 is built as asked. No path in the script moves without `-T` any more. A refusal at
+the probe removes `new`, `old` and the room, and never touches the target. No branch of the new `Follow` can send a sudo
+save anywhere other than the real folder that `file.Path` leads to at the save, because the save's two checks are
+unchanged. But the new first branch now refuses a case that worked before (N1). Nothing found is a hole.
+
+**Gates** (`-c Release`, in the worktree):
+- Build: 0 warnings, 0 errors.
+- `Nibbles.UnitTests`: 747 passed, 10 skipped, 0 failed.
+- `Nibbles.Tests`: 849 passed, 49 skipped, **1 failed**:
+  `ProcessRulesTests.Every_ledger_has_a_status_asks_and_items_that_name_their_ask_and_their_evidence`, which names
+  `2026-12-22-source-control-tabs.md: R2`. This is M1, from the merged branch, not sudo work. The suite stays red on this
+  branch until that ledger is fixed.
+- WSL: not run again by me. The main session reports real `sh` 85 passed and real sudo 10 of 10 at this content.
+
+**What holds:**
+- `621aa97`, the script (`SudoCommand.cs:131-132`):
+  - `put` is the only move, and it is always `mv -fT`. `put old` (the sudoers put-back) goes through it too. No `$over`
+    is left.
+  - The probe runs inside `enter`, so it runs after the room is made, entered and checked, and before `cat` writes the
+    copy. `die 83` removes `new` and `old`, then `cd ..` (to `$folder`, since `PWD` is the physical room) and
+    `rmdir` the empty room. The target is never named before that point.
+  - For a sudoers file, `command -v visudo || exit 81` comes before `enter`. So with neither tool, the answer is 81. The
+    fake mirrors that order (`FakeServer.cs:837-845`).
+  - The probe means what it says. `old` was just removed, so `mv -fT -- new old` is a plain rename in the room. GNU and
+    BusyBox 1.36 or later take it. Older BusyBox and the BSDs reject the option, so it fails.
+  - `SudoCommandTests.The_script_is_one_line_with_nothing_a_login_shell_would_read` passes (no line break, `'`, `\`, `!`
+    or backtick). `The_exit_codes_of_the_script_are_the_steps` finds `die 83`.
+  - `SudoScriptTests.An_mv_without_T_is_refused_before_anything_is_made` puts an `mv` that rejects any `-...T...` option
+    first on `PATH`. It asserts exit 83, the target's old text, and no leftovers.
+  - `SudoSaveTests.A_server_whose_mv_has_no_T_is_refused_and_nothing_changes` asserts the answer, the step, the file not
+    written, and the home copy removed.
+  - `ServerSudoTests.A_server_whose_mv_has_no_T_is_named_and_nothing_is_written` asserts the exact words, a dirty tab,
+    and the old text on the server.
+- `2a4aadb`, `Follow` (`ServerFilesController.Changes.cs:176-186`). Every sudo save still checks
+  `CanonicalFolderAsync(Parent(Path)) == Place` (`SudoSave.cs`), and the script checks `pwd -P` against `place` again.
+  So a stale `Place` can only refuse.
+  - The rebase branch: a prefix of the canonical `Place` is itself a real folder, so rebasing is exact.
+  - The keep branch (a link to the folder renamed): the real folder did not move. The save passes only while the link
+    still leads there.
+  - The as-written branch: the save passes only where that path has no link on it at the save.
+  - `A_file_opened_through_a_linked_folder_is_read_there_and_saves_after_the_link_is_renamed` holds M3: it reads
+    `/srv/real/nginx.conf` and never `/etc/nginx/nginx.conf`. It also holds the keep branch: before `2a4aadb`, `Place`
+    would have become `/etc/nginx-link`, and the save would have been refused (reasoned, not run at `92e1019`).
+- R1-R12 have their evidence. Every test R11 and R12 name exists and asserts what the item says. R12's "removes what it
+  made and stops before the copy is touched" matches the script. I untick none.
+
+**Findings**, most serious first:
+- **N1 (low, fails closed, a regression).** A file renamed inside a folder reached through a link can no longer be saved
+  with sudo. `ServerFilesController.Changes.cs:179-182`: `file.Path == from` is true for a rename of the file itself
+  (`Follow` at `:152`), not only for a move.
+  - Example: `/etc/nginx` → `/srv/real`, the tab opened as `/etc/nginx/nginx.conf` with `Place = /srv/real`, then
+    `nginx.conf` renamed in the explorer. `Place` becomes `/etc/nginx`, and the next sudo save says "is not where it was
+    opened". The only way out is to close the tab.
+  - Before `2a4aadb`, the parents were equal, so `Place` was kept and the save worked. The sixth review called that
+    "correct".
+  - A move into a folder reached through a link is still refused, as M2 said. M2's suggested fix was not taken.
+  - R11's "A file Nibbles itself moved takes its folder with it" is only true where the new folder is reached with no
+    link.
+  - Fix: set the as-written parent only when it differs from the old as-written parent (a real move), and keep `Place`
+    for a rename in the same folder. Add a window test that renames a file opened through a linked folder, then saves
+    with sudo.
+- **N2 (low, words).** The refusal blames `mv` for any failure of the room's probe.
+  - `: > new` and `ln` come before it, all silenced, with no `|| die` of their own. Where the server cannot make a file
+    in the room (inodes used up, the disk full for an inode, a security module denying a create or rename), `mv` has
+    nothing to move. The save then says "its mv has no -T", where before it would have stopped at step 71 with `cat`'s
+    own words.
+  - The words "cannot replace a file in one step" are also not what is missing. A plain `mv` replaces a file in one
+    step. What it cannot do is refuse to move *into* a folder found at the name.
+  - Nothing unsafe comes of either: the save writes nothing. Suggest `: > new || die 71` before the probe, and words
+    such as "its mv has no -T, which Nibbles needs to replace a file safely".
+  - Renaming a file over another file is not what the probe does (`old` is gone first), so a filesystem where that
+    fails is not mislabelled. It fails later, at `put` (75).
+- **N3 (low, tests).** No test covers a sudoers file on a server with no `-T`.
+  - The order (81 before 83 where `visudo` is also missing, else 83 before the check) is in the script and the fake, but
+    nothing asserts it.
+  - `SudoCommandTests` has no `Read(83)` case. `SudoSaveTests` reaches it through the fake.
+  - A unit case with `NoMoveOver` on `/etc/sudoers.d/x` (with and without `NoVisudo`) and a `Read` assert would hold it.
+- **M1 still open (gate).** The whole suite is red here on `2026-12-22-source-control-tabs.md` R2, as in the sixth
+  review. It is not sudo work. It is fixed on `main` in the owner's uncommitted edit. The branch cannot be merged red.
+
+**Not checked:**
+- WSL suites, not run again (the main session reports 85 and 10 of 10).
+- A real BusyBox or BSD `mv` (only the `PATH` wrapper).
+- A real inode-exhausted filesystem, for N2: reasoned from the script.
+- N1, not run: reasoned from the code before and after `2a4aadb`.
+- No pictures: nothing drawn changed.
+
+**Fixes after the seventh review** (main session, 2026-12-23).
+- N1: `Follow` takes the folder as written only when the file moved to another folder; a file renamed in its folder keeps
+  its real folder. Test: `ServerSudoTests.A_file_opened_through_a_linked_folder_saves_with_sudo_after_it_is_renamed`. The
+  fake's rename now follows a link to a folder on the way to either name, as a server does (the last name is not).
+- N2: the probe's first file in the room stops with the step it was given (`: > new || die "$2"`, 71), so a room where
+  nothing can be made is not taken for an `mv` without `-T`. The words now say "mv on {address} has no -T, which Nibbles
+  needs to put a file in place with sudo safely, so nothing was written."
+- N3: `SudoSaveTests.A_sudoers_file_on_a_server_with_neither_visudo_nor_mv_T_names_visudo`, and `SudoCommandTests` reads 83.
+- M1 is still the source-control-tabs ledger, not this work.
+
 ## Audit
 
 (commits, what was checked, what was not)

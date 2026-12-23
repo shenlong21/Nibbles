@@ -505,6 +505,21 @@ public sealed class SudoSaveTests : IDisposable
         Assert.Empty(Leftovers(Home));
     }
 
+    // Found in the seventh review (N3): a sudoers file asks for visudo before mv's -T, as the script does.
+    [Fact]
+    public async Task A_sudoers_file_on_a_server_with_neither_visudo_nor_mv_T_names_visudo()
+    {
+        Server.Sudo = FakeSudo.NoPassword;
+        RootFile(Sudoers, GoodSudoers, 0x120, 0);
+        Server.NoVisudo = true;
+        Server.NoMoveOver = true;
+
+        SudoFailure failed = await Assert.ThrowsAsync<SudoFailure>(() => SaveAsync(Sudoers, "Defaults !lecture\n# more\n"));
+
+        Assert.Equal(SudoAnswer.NoVisudo, failed.Answer);
+        Assert.Equal(GoodSudoers, Server.Text(Sudoers));
+    }
+
     [Fact]
     public async Task No_visudo_refuses_and_changes_nothing()
     {

@@ -626,6 +626,36 @@ public sealed class ServerSudoTests
         Assert.StartsWith("mine ", run.Server.Text("/srv/real/nginx.conf"), StringComparison.Ordinal);
     });
 
+    // Found in the seventh review (N1): renaming a file opened through a linked folder keeps where a sudo save writes.
+    [Fact]
+    public Task A_file_opened_through_a_linked_folder_saves_with_sudo_after_it_is_renamed() => Headless.Run(async () =>
+    {
+        using Case run = Case.Open(FakeSudo.NoPassword);
+        run.Server.AddFolder("/srv/real", 0x1ED, 0, 0);
+        run.Server.AddFile("/srv/real/nginx.conf", Old, 0x1A0, 0, 0);
+        run.Server.TurnIntoLink(Folder, "/srv/real");
+        EditorTab tab = await run.OpenAsync(Conf);
+        ServerPage page = await run.GoToAsync(Folder);
+        await run.Set.Pick(page, "nginx.conf");
+        run.Set.NameAnswer = "site.conf";
+        await run.Set.Rig.Press(PhysicalKey.F2);
+        await Headless.Until(() => run.Server.Exists("/srv/real/site.conf"), "the file renamed");
+        // The fake denies by the path as written: both ways to the folder and the file are denied, as a server would.
+        foreach (string folder in new[] { "/srv/real", Folder })
+        {
+            run.Server.Unwritable(folder);
+            run.Server.DenyWrite(folder + "/site.conf");
+        }
+        run.Set.Rig.Window.ShowTab(tab);
+        await run.TypeAsync(tab, "mine ");
+        await run.SaveRefusedAsync(tab);
+
+        run.Press(ServerFilesWords.SaveWithSudo);
+        await Headless.Until(() => !tab.Dirty, "the sudo save under the new name");
+
+        Assert.StartsWith("mine ", run.Server.Text("/srv/real/site.conf"), StringComparison.Ordinal);
+    });
+
     // Found in the fifth review (L2): a file Nibbles itself moved keeps saving with sudo in its new folder.
     [Fact]
     public Task A_moved_open_file_still_saves_with_sudo_in_its_new_folder() => Headless.Run(async () =>
@@ -762,7 +792,7 @@ public sealed class ServerSudoTests
         run.Press(ServerFilesWords.SaveWithSudo);
         await Headless.Until(() => tab.Problem != refused, "the words");
 
-        Assert.Equal("user@example.test cannot replace a file in one step (its mv has no -T), so Nibbles does not save with sudo there. Nothing was written. Your edits are kept.", tab.Problem);
+        Assert.Equal("mv on user@example.test has no -T, which Nibbles needs to put a file in place with sudo safely, so nothing was written. Your edits are kept.", tab.Problem);
         Assert.True(tab.Dirty);
         Assert.Equal(Old, run.Server.Text(Conf));
     });

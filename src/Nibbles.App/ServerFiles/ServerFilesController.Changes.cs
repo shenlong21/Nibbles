@@ -173,10 +173,11 @@ internal sealed partial class ServerFilesController
         foreach ((EditorTab tab, FileState file) in files.Where(pair => pair.Value.Connection.Id == connection.Id && RemotePath.Within(pair.Value.Path, from)).ToList())
         {
             string path = RemotePath.Rebase(file.Path, from, to);
-            // Where a sudo save may write follows it. The file itself moved: to the folder as written, which a sudo save refuses
-            // where it is not the real one. A real folder above it renamed: the same way. Anything else renamed (a link to its
-            // folder) leaves the real folder where it was, and a sudo save checks that it still is.
-            if (file.Path == from)
+            // Where a sudo save may write follows it. The file itself moved to another folder: to the folder as written, which a
+            // sudo save refuses where it is not the real one. A real folder above it renamed: the same way. Anything else (the
+            // file renamed in its folder, a link to its folder renamed) leaves the real folder where it was, and a sudo save
+            // checks that it still is.
+            if (file.Path == from && RemotePath.Parent(path) != RemotePath.Parent(file.Path))
             {
                 file.Place = RemotePath.Parent(path);
             }
