@@ -102,7 +102,7 @@ public class ShrinkingRow : Panel
         double gaps = Spacing * Math.Max(0, shown - 1);
         least += gaps;
         double leastBefore = LeastWidth;
-        LeastWidth = staysLeast + Spacing * Math.Max(0, staying - 1);
+        LeastWidth = LeastOf(staysLeast + Spacing * Math.Max(0, staying - 1));
         if (LeastWidth != leastBefore && Parent is ToolbarRow holder)
         {
             // Measured again alone, as its words grew, the row keeps the room given before until its holder hears its least.
@@ -161,9 +161,16 @@ public class ShrinkingRow : Panel
 
     private bool Gone(int i) => i is >= 0 and < Most && (gone & (1UL << i)) != 0;
 
+    /// <summary>The least the row says it gives way to, of its children's leasts together: less for a row that can show a
+    /// part of them.</summary>
+    protected virtual double LeastOf(double children) => children;
+
+    /// <summary>How far the children are moved to the left, in a row that shows a part of them: none but there.</summary>
+    protected virtual double Moved(IReadOnlyList<double> widths, double room) => 0;
+
     protected override Size ArrangeOverride(Size finalSize)
     {
-        double x = 0;
+        double x = -Moved(widths, finalSize.Width);
         for (int i = 0; i < Children.Count && i < widths.Length; i++)
         {
             Control child = Children[i];

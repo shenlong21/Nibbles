@@ -16,16 +16,16 @@ Fixes: no refinement (`docs/features/README.md`, "A fix").
 
 - [x] R1 No picture shows a person's name, home folder or real address. (A2) — evidence: the hero, Server Explorer and social
   pictures taken again, headless, past `Private.Check`, and looked at
-- [x] R2 No note to ourselves ("TODO") shows, and no claim goes past the app (one connection, dragging out, sudo). (A2) —
-  evidence: the page's text searched; the claims read against `docs/STATUS.md`
+- [x] R2 No note to ourselves ("TODO") shows, and no claim goes past the app (one connection, dragging out, sudo). (A2) — evidence: the
+  page's text searched; the claims read against `docs/STATUS.md`
 - [x] R3 The Linux command unpacks into a folder of its own, and the download buttons give the files. (A2) — evidence: the
   published archive's listing (no top folder); each file's address answers 200
 - [x] R4 The hero shows the app, and VS Code's memory beside Nibbles'. (A2) — evidence: looked at, 1440 and 375 wide
-- [x] R5 A menu on a phone; the install box keeps its Copy button; the system's light or dark from the first frame. (A2) —
-  evidence: looked at, 375 wide and light
+- [x] R5 A menu on a phone; the install box keeps its Copy button; the system's light or dark from the first frame. (A2) — evidence:
+  looked at, 375 wide and light
 - [x] R6 Nothing is asked of another host. (A2) — evidence: the browser's list of requests holds only the site's own
-- [x] R7 The small things: the tour under the header, the transfer starting at 0%, each server its own files, the code's
-  indentation, the links' contrast, the labels' size, WebP pictures. (A2) — evidence: looked at
+- [x] R7 The small things, listed here. (A2) — evidence: looked at. They are the tour under the header, the transfer starting
+  at 0%, each server its own files, the code's indentation, the links' contrast, the labels' size, WebP pictures.
 
 ## Audit
 

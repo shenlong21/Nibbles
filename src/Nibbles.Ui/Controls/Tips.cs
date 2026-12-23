@@ -26,6 +26,11 @@ public static class Tips
     /// <summary>A tip of words about what the control shows, none where <paramref name="text"/> is null.</summary>
     public static void Text(Control control, string? text) => ToolTip.SetTip(control, text);
 
+    /// <summary>A tip of the whole of <paramref name="words"/> on what holds them, only while they are shortened to an
+    /// ellipsis. Asked again after each layout, which is when they shorten.</summary>
+    public static void WhileShortened(Control control, TextBlock words) =>
+        Text(control, words.TextLayout.TextLines.Any(line => line.HasCollapsed) ? words.Text : null);
+
     /// <summary>A name and its keys as a tip says them.</summary>
     public static string Named(string name, string? keys) => keys is null ? name : $"{name} ({keys})";
 }

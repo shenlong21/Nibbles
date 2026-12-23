@@ -121,7 +121,8 @@
   <x:Double x:Key="Size.BranchLeast">76</x:Double>
   <x:Double x:Key="Size.ProjectNameMost">240</x:Double>
   <x:Double x:Key="Size.TitleLeast">32</x:Double>
-  <x:Double x:Key="Size.PanelTabLeast">36</x:Double>
+  <x:Double x:Key="Size.PanelTabLeast">56</x:Double>
+  <x:Double x:Key="Size.PanelTabClosesLeast">78</x:Double>
   <x:Double x:Key="Size.StatusSaidLeast">300</x:Double>
 
   <!-- Type -->
