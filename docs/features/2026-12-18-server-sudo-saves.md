@@ -1,6 +1,6 @@
 # Server Explorer: saving files that need sudo
 
-status: building
+status: review
 branch: feature/server-sudo-saves
 
 ## Asks
@@ -1427,4 +1427,28 @@ unchanged. But the new first branch now refuses a case that worked before (N1). 
 
 ## Audit
 
-(commits, what was checked, what was not)
+Main session, 2026-12-23, at 593fd66 (`main` merged in as cecb19d).
+
+**Commits.** From 9848f86 (the ledgers) to d993fd2: the build in groups A to C (11b1806 to c1721c7), the seven reviews
+and their fixes (F, G, H, J, K, L, M, N), the owner's narrowing A7 (04ca805) and A8 (621aa97). 593fd66 commits the owner's
+own edits to two other ledgers, at their ask.
+
+**What was checked.**
+- Windows, `dotnet test Nibbles.slnx -c Release` at 593fd66: `Nibbles.UnitTests` 749 passed, 10 skipped (the sh-only
+  script tests); `Nibbles.Tests` 880 passed, 49 skipped; none failed.
+- WSL Ubuntu 24.04, the committed branch checked out whole: the `Sudo*` and `PosixShell` unit tests under real `sh`, 86
+  passed; `SudoServerTests` against a real sshd and real sudo (the owner's one-time setup), 10 of 10: a NOPASSWD login, a
+  password login, a wrong password, a login with no sudo, owner, group and mode kept, a good sudoers fragment saved root
+  0440 after visudo and a bad one refused with sudo still working, a link refused.
+- R1 to R12 ticked, each with its evidence on its first line; the seventh review found R1 to R12 match what is built.
+- Pictures `server-sudo-offer`, `-password`, `-saved`, `-sudoers`, `-sudoers-refused`, light and Passenger dark, looked
+  at beside the reference (group C); nothing drawn changed since but words.
+
+**What was not checked.**
+- The owner's own server, by hand: Save with sudo on a real `/etc` file, a sudoers file through visudo, the password
+  asked once. This is what is left before `done`.
+- A real BusyBox or BSD `mv` (A8 is tested with an `mv` that rejects `-T`, under real `sh`); csh and fish as login shells
+  (the script's one-word rule is held by a test, fish is not installed); a filesystem with no inodes left (N2); vfat or
+  FUSE folders.
+- A real race loop against the open (L1) and the save (K1); both are held by the order of calls and by tests that turn a
+  folder into a link at the moment between.
