@@ -192,7 +192,8 @@ public static class SudoCommand
     /// <summary>Whether a path holds a control character (a line break), which no shell line can be trusted to carry.</summary>
     public static bool HasControl(string path) => path.Any(char.IsControl);
 
-    /// <summary>Makes sense of an answer. <paramref name="stderr"/> is read as sudo writes it in the C locale.</summary>
+    /// <summary>Makes sense of an answer. <paramref name="stderr"/> is read as sudo writes it in the C locale: the classic sudo,
+    /// or sudo-rs (the default of Ubuntu since 25.10), whose words are its own.</summary>
     public static SudoReply Read(int exit, string stderr)
     {
         if (exit == 0)
@@ -208,15 +209,17 @@ public static class SudoCommand
         {
             return new SudoReply(SudoAnswer.NoSudo);
         }
-        if (Find(lines, "a password is required") is not null)
+        if (Find(lines, "a password is required", "interactive authentication is required", "sudo: Interaction is required") is not null)
         {
             return new SudoReply(SudoAnswer.NeedsPassword);
         }
-        if (Find(lines, "incorrect password attempt", "Sorry, try again", "no password was provided") is not null)
+        if (Find(lines, "incorrect password attempt", "Sorry, try again", "no password was provided",
+            "Authentication failed, try again", "incorrect authentication attempt", "Authentication required but not attempted") is not null)
         {
             return new SudoReply(SudoAnswer.WrongPassword);
         }
-        if (Find(lines, "not in the sudoers file", "may not run sudo", "not allowed to execute", "not allowed to run sudo") is { } refusal)
+        if (Find(lines, "not in the sudoers file", "may not run sudo", "not allowed to execute", "not allowed to run sudo",
+            "I'm afraid I can't do that") is { } refusal)
         {
             return new SudoReply(SudoAnswer.NotAllowed, Words(refusal));
         }

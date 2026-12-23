@@ -86,12 +86,18 @@ install -o root -g root -m 0755 "$here/nibbles-sudo-fixture" "$helper"
 # 2. The sudoers file for the test users and for you. A name with a dot is one sudo never reads, so it is checked first and
 # only then moved to its real name.
 made=/etc/sudoers.d/.nibbles-users.new
+# The classic sudo asks a user with no rule for a password before it refuses; this has it say so at once. sudo-rs (Ubuntu
+# 26.04) always does, and its visudo refuses the setting, which it does not know.
+case "$(visudo --version 2>&1)" in
+    visudo-rs*) refuse_at_once="# (sudo-rs refuses a user with no rule at once, with no setting.)" ;;
+    *) refuse_at_once='Defaults:nibbles-nosudo !authenticate' ;;
+esac
 cat >"$made" <<EOF
 # Written by tests/RealServer/sudo-setup.sh for Nibbles' sudo tests. Remove it with the other files that script lists.
 nibbles-nopw ALL=(ALL) NOPASSWD: ALL
 nibbles-pw ALL=(ALL) ALL
 # The user with no rule is told so at once, without being asked for a password first.
-Defaults:nibbles-nosudo !authenticate
+$refuse_at_once
 # You may run the fixture helper as root, with no password, and nothing else.
 $tester ALL=(root) NOPASSWD: $helper
 EOF

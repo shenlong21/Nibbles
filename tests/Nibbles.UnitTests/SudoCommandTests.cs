@@ -103,7 +103,18 @@ public sealed class SudoCommandTests
         Assert.Equal(SudoAnswer.WrongPassword, SudoCommand.Read(1, "sudo: 3 incorrect password attempts\n").Answer);
     }
 
+    // sudo-rs, the default sudo of Ubuntu 26.04, has words of its own (its src/common/error.rs, src/pam/error.rs and src/sudo/pam.rs).
     [Theory]
+    [InlineData("sudo: interactive authentication is required\n", SudoAnswer.NeedsPassword)]
+    [InlineData("sudo: Interaction is required\n", SudoAnswer.NeedsPassword)]
+    [InlineData("\nsudo: Authentication failed, try again.\n\nsudo: Authentication required but not attempted\n", SudoAnswer.WrongPassword)]
+    [InlineData("\nsudo: maximum 1 incorrect authentication attempts\n", SudoAnswer.WrongPassword)]
+    public void Read_knows_the_password_answers_of_sudo_rs(string stderr, SudoAnswer answer) =>
+        Assert.Equal(answer, SudoCommand.Read(1, stderr).Answer);
+
+    [Theory]
+    [InlineData("sudo: I'm sorry me. I'm afraid I can't do that\n", "I'm sorry me. I'm afraid I can't do that")]
+    [InlineData("sudo: I'm sorry me. I'm afraid I can't do that.\nUse 'sudo --list' to check your permissions.\n", "I'm sorry me. I'm afraid I can't do that.")]
     [InlineData("me is not in the sudoers file.\n", "me is not in the sudoers file.")]
     [InlineData("sudo: me is not in the sudoers file.\n", "me is not in the sudoers file.")]
     [InlineData("Sorry, user me may not run sudo on box.\n", "Sorry, user me may not run sudo on box.")]

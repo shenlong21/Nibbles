@@ -271,10 +271,12 @@ public sealed class SudoSaveTests : IDisposable
         Assert.Equal("second\r\n", Server.Text(Path));
     }
 
-    [Fact]
-    public async Task A_wrong_password_asks_again_and_nothing_retries_by_itself()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_wrong_password_asks_again_and_nothing_retries_by_itself(bool rust)
     {
-        Server.Sudo = FakeSudo.WithPassword("right");
+        Server.Sudo = FakeSudo.WithPassword("right") with { Rust = rust };
         RootFile();
         Typing typing = new("wrong", "right");
         SudoState state = new();
@@ -303,16 +305,18 @@ public sealed class SudoSaveTests : IDisposable
         Assert.Empty(Leftovers(Home));
     }
 
-    [Fact]
-    public async Task A_login_that_may_not_use_sudo_gets_the_servers_words()
+    [Theory]
+    [InlineData(false, "me is not in the sudoers file.")]
+    [InlineData(true, "I'm sorry me. I'm afraid I can't do that")]
+    public async Task A_login_that_may_not_use_sudo_gets_the_servers_words(bool rust, string words)
     {
-        Server.Sudo = FakeSudo.NotAllowed;
+        Server.Sudo = FakeSudo.NotAllowed with { Rust = rust };
         RootFile();
 
         SudoFailure failed = await Assert.ThrowsAsync<SudoFailure>(() => SaveAsync());
 
         Assert.Equal(SudoAnswer.NotAllowed, failed.Answer);
-        Assert.Equal("me is not in the sudoers file.", failed.Message);
+        Assert.Equal(words, failed.Message);
         Assert.Equal(OldText, Server.Text(Path));
     }
 

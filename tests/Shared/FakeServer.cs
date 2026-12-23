@@ -783,18 +783,20 @@ public sealed class FakeServer : IRemoteLinks
             case FakeSudoKind.NeedsTty:
                 return Said(1, "sudo: sorry, you must have a tty to run sudo");
             case FakeSudoKind.NotAllowed:
-                return Said(1, "me is not in the sudoers file.");
+                return Said(1, Sudo.Rust ? "sudo: I'm sorry me. I'm afraid I can't do that" : "me is not in the sudoers file.");
             case FakeSudoKind.NoPassword:
                 return null;
             default:
                 if (!password)
                 {
-                    return Said(1, "sudo: a password is required");
+                    return Said(1, Sudo.Rust ? "sudo: interactive authentication is required" : "sudo: a password is required");
                 }
                 SudoAttempts++;
                 return Encoding.UTF8.GetString(input) == Sudo.Text + "\n"
                     ? null
-                    : Said(1, "Sorry, try again.\n\nsudo: no password was provided\nsudo: 1 incorrect password attempt");
+                    : Said(1, Sudo.Rust
+                        ? "\nsudo: Authentication failed, try again.\n\nsudo: Authentication required but not attempted"
+                        : "Sorry, try again.\n\nsudo: no password was provided\nsudo: 1 incorrect password attempt");
         }
     }
 
@@ -1551,8 +1553,9 @@ public enum FakeSudoKind
     NeedsTty,
 }
 
-/// <summary>What sudo does on a <see cref="FakeServer"/>: a kind, and for a password its text.</summary>
-public sealed record FakeSudo(FakeSudoKind Kind, string? Text = null)
+/// <summary>What sudo does on a <see cref="FakeServer"/>: a kind, for a password its text, and whether it answers in the words
+/// of sudo-rs (Ubuntu 26.04's) or of the classic sudo.</summary>
+public sealed record FakeSudo(FakeSudoKind Kind, string? Text = null, bool Rust = false)
 {
     public static FakeSudo None { get; } = new(FakeSudoKind.None);
 
