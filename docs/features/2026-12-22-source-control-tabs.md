@@ -15,8 +15,8 @@ A fix: no refinement (`docs/features/README.md`, "A fix").
 - [x] R1 In a narrow side, no tab of Source Control is drawn under the buttons beside it, and a test holds it. (A1) — evidence:
   `SourceControlTests.The_tabs_give_way_to_the_buttons_in_a_narrow_side`, at four widths: failed before the change, passes after;
   its pictures looked at (`git-tabs-217`, `git-tabs-280`)
-- [x] R2 The other windows that use the same tabs (Problems, the terminal, History, Find) still answer as they did. (A1) —
-  evidence: the whole suite, with `ToolWindowOptionsTests`, `StatusBarTests`, `HistoryTests` and `FindWindowTests`
+- [x] R2 The other windows that use the same tabs (Problems, the terminal, History, Find) still answer as they did. (A1) — evidence:
+  the whole suite, with `ToolWindowOptionsTests`, `StatusBarTests`, `HistoryTests` and `FindWindowTests`
 
 ## Design
 
