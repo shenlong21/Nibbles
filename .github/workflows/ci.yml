@@ -42,10 +42,14 @@ jobs:
         run: sudo apt-get install -y --no-install-recommends openssh-server
       # SudoServerTests save files with the machine's real sudo as three test users this makes (and root-owned files under
       # /srv/nibbles-sudo); they are skipped, saying so, where it has not been run. Read tests/RealServer/sudo-setup.sh first:
-      # it never writes /etc/sudoers.
+      # it never writes /etc/sudoers. The tests look into /etc/sudoers.d as plain users (that a save leaves nothing there),
+      # which the runner's image does not let them do, as an installed Ubuntu does: the folder is given Ubuntu's own mode, 755.
       - name: Set up the real-server sudo tests
         if: runner.os == 'Linux'
-        run: sudo bash tests/RealServer/sudo-setup.sh
+        run: |
+          stat -c '%a %U:%G %n' /etc/sudoers.d
+          sudo chmod 0755 /etc/sudoers.d
+          sudo bash tests/RealServer/sudo-setup.sh
       # Warnings are errors (Directory.Build.props), the code style's included.
       - name: Build
         run: dotnet build Nibbles.slnx -c Release --no-restore
