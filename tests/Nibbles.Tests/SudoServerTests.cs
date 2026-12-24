@@ -299,7 +299,8 @@ public sealed class SudoServerTests : IClassFixture<SudoServers>, IDisposable
         SudoFailure failed = await Assert.ThrowsAsync<SudoFailure>(() => SaveAsync(session, App, "no\r\n", refused => Task.FromResult<SudoPassword?>(refused ? null : new SudoPassword("whatever"))));
 
         Assert.Equal(SudoAnswer.NotAllowed, failed.Answer);
-        Assert.Contains("not in the sudoers file", failed.Message, StringComparison.Ordinal);
+        // The classic sudo's words, or those of sudo-rs (Ubuntu 26.04).
+        Assert.Matches("not in the sudoers file|I'm afraid I can't do that", failed.Message);
         Assert.Equal(OldApp, Show("app"));
     }
 

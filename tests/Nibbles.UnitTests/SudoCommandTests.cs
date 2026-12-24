@@ -103,7 +103,39 @@ public sealed class SudoCommandTests
         Assert.Equal(SudoAnswer.WrongPassword, SudoCommand.Read(1, "sudo: 3 incorrect password attempts\n").Answer);
     }
 
+    // sudo-rs, the default sudo of Ubuntu 26.04, has words of its own (its src/common/error.rs, src/pam/error.rs and src/sudo/pam.rs).
     [Theory]
+    [InlineData("sudo: interactive authentication is required\n", SudoAnswer.NeedsPassword)]
+    [InlineData("sudo: Interaction is required\n", SudoAnswer.NeedsPassword)]
+    [InlineData("\nsudo: Authentication failed, try again.\n\nsudo: Authentication required but not attempted\n", SudoAnswer.WrongPassword)]
+    [InlineData("\nsudo: maximum 1 incorrect authentication attempts\n", SudoAnswer.WrongPassword)]
+    public void Read_knows_the_password_answers_of_sudo_rs(string stderr, SudoAnswer answer) =>
+        Assert.Equal(answer, SudoCommand.Read(1, stderr).Answer);
+
+    // sudo-rs quotes each sudoers line it does not know before it answers: the quoted words are never the answer.
+    [Theory]
+    [InlineData(1, "sudo: interactive authentication is required\n", SudoAnswer.NeedsPassword, "")]
+    [InlineData(1, "sudo: Authentication failed, try again.\n", SudoAnswer.WrongPassword, "")]
+    [InlineData(1, "sudo: I'm sorry me. I'm afraid I can't do that\n", SudoAnswer.NotAllowed, "I'm sorry me. I'm afraid I can't do that")]
+    [InlineData(1, "sudo: Password expired, contact your system administrator\n", SudoAnswer.Failed, "Password expired, contact your system administrator")]
+    [InlineData((int)SudoStep.Copy, "cat: /home/u/.c: Permission denied\n", SudoAnswer.StepFailed, "cat: /home/u/.c: Permission denied")]
+    [InlineData((int)SudoStep.Check, "/etc/sudoers.d/web:3:12: syntax error: expected host name\nbad line\n           ^\nvisudo: invalid sudoers file\n", SudoAnswer.CheckFailed,
+        "/etc/sudoers.d/web:3:12: syntax error: expected host name\nbad line\n^\nvisudo: invalid sudoers file")]
+    public void Read_passes_over_what_sudo_rs_says_of_the_servers_sudoers(int exit, string stderr, SudoAnswer answer, string words)
+    {
+        const string complaints =
+            "/etc/sudoers:9:10: unknown setting: 'badpass_message'\nDefaults badpass_message=\"Sorry, try again\"\n         ^~~~~~~~~~~~~~~\n" +
+            "/etc/sudoers.d/old:1:10: unknown setting: 'requiretty'\nDefaults requiretty\n         ^~~~~~~~~~\n";
+
+        SudoReply reply = SudoCommand.Read(exit, complaints + stderr);
+
+        Assert.Equal(answer, reply.Answer);
+        Assert.Equal(words, reply.Words);
+    }
+
+    [Theory]
+    [InlineData("sudo: I'm sorry me. I'm afraid I can't do that\n", "I'm sorry me. I'm afraid I can't do that")]
+    [InlineData("sudo: I'm sorry me. I'm afraid I can't do that.\nUse 'sudo --list' to check your permissions.\n", "I'm sorry me. I'm afraid I can't do that.")]
     [InlineData("me is not in the sudoers file.\n", "me is not in the sudoers file.")]
     [InlineData("sudo: me is not in the sudoers file.\n", "me is not in the sudoers file.")]
     [InlineData("Sorry, user me may not run sudo on box.\n", "Sorry, user me may not run sudo on box.")]
@@ -152,6 +184,14 @@ public sealed class SudoCommandTests
         Assert.Equal(
             "/etc/sudoers.d/web:3:12: syntax error\nbad line\n^",
             SudoCommand.OnTarget(reply.Words, "/etc/sudoers.d/.web.nibbles-ab.tmp", "/etc/sudoers.d/web"));
+    }
+
+    [Fact]
+    public void Read_keeps_a_fault_the_classic_visudo_names_in_other_words()
+    {
+        SudoReply reply = SudoCommand.Read((int)SudoStep.Check, "/etc/sudoers.d/web:1:5: expected a fully-qualified path name\nbad line\n    ^\n");
+
+        Assert.Equal("/etc/sudoers.d/web:1:5: expected a fully-qualified path name\nbad line\n^", reply.Words);
     }
 
     [Fact]

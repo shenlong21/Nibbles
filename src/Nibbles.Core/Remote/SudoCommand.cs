@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Nibbles.Core.Remote;
 
@@ -92,7 +93,7 @@ public sealed record SudoReply(SudoAnswer Answer, string Words = "", SudoStep? S
 /// it): the script is a constant, every path an argument, each quoted, and no builder takes the password, which only goes to
 /// sudo's standard input. <c>env LC_ALL=C</c> keeps sudo's words readable and makes the line work under any login shell.
 /// </summary>
-public static class SudoCommand
+public static partial class SudoCommand
 {
     private const string Prefix = "env LC_ALL=C sudo ";
     private const string NoPasswordFlags = "-n -- ";
@@ -101,6 +102,9 @@ public static class SudoCommand
     // The exit codes of SudoStep, as the script writes them (a const string cannot hold a number: a test holds them equal).
     private const string CopyExit = "71", OwnerExit = "72", ModeExit = "73", CompareExit = "74", SwapExit = "75";
     private const string ResolveExit = "79", CheckExit = "80", NoVisudoExit = "81", NoMoveOverExit = "83";
+
+    /// <summary>The last line of sudo-rs's visudo for a file it refuses; the classic one has no such line.</summary>
+    private const string RustCheckFailed = "visudo: invalid sudoers file";
 
     /// <summary>What the script's private folder adds to the name it is given.</summary>
     private const string RoomSuffix = ".d";
@@ -192,14 +196,19 @@ public static class SudoCommand
     /// <summary>Whether a path holds a control character (a line break), which no shell line can be trusted to carry.</summary>
     public static bool HasControl(string path) => path.Any(char.IsControl);
 
-    /// <summary>Makes sense of an answer. <paramref name="stderr"/> is read as sudo writes it in the C locale.</summary>
+    /// <summary>Makes sense of an answer. <paramref name="stderr"/> is read as sudo writes it in the C locale: the classic sudo,
+    /// or sudo-rs (the default of Ubuntu since 25.10), whose words are its own.</summary>
     public static SudoReply Read(int exit, string stderr)
     {
         if (exit == 0)
         {
             return new SudoReply(SudoAnswer.Done);
         }
-        List<string> lines = [.. stderr.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0)];
+        // The classic visudo's answer to a check can look like a complaint, so there only sudo-rs's visudo is taken to follow one.
+        string answer = exit != (int)SudoStep.Check || stderr.Contains(RustCheckFailed, StringComparison.Ordinal)
+            ? Complaint().Replace(stderr, string.Empty)
+            : stderr;
+        List<string> lines = [.. answer.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0)];
         if (Enum.IsDefined((SudoStep)exit))
         {
             return ReadStep((SudoStep)exit, lines);
@@ -208,15 +217,17 @@ public static class SudoCommand
         {
             return new SudoReply(SudoAnswer.NoSudo);
         }
-        if (Find(lines, "a password is required") is not null)
+        if (Find(lines, "a password is required", "interactive authentication is required", "sudo: Interaction is required") is not null)
         {
             return new SudoReply(SudoAnswer.NeedsPassword);
         }
-        if (Find(lines, "incorrect password attempt", "Sorry, try again", "no password was provided") is not null)
+        if (Find(lines, "incorrect password attempt", "Sorry, try again", "no password was provided",
+            "Authentication failed, try again", "incorrect authentication attempt", "Authentication required but not attempted") is not null)
         {
             return new SudoReply(SudoAnswer.WrongPassword);
         }
-        if (Find(lines, "not in the sudoers file", "may not run sudo", "not allowed to execute", "not allowed to run sudo") is { } refusal)
+        if (Find(lines, "not in the sudoers file", "may not run sudo", "not allowed to execute", "not allowed to run sudo",
+            "I'm afraid I can't do that") is { } refusal)
         {
             return new SudoReply(SudoAnswer.NotAllowed, Words(refusal));
         }
@@ -227,6 +238,12 @@ public static class SudoCommand
         string? last = lines.LastOrDefault(line => line.StartsWith("sudo:", StringComparison.Ordinal)) ?? lines.LastOrDefault();
         return new SudoReply(SudoAnswer.Failed, last is null ? string.Empty : Words(last));
     }
+
+    /// <summary>What sudo-rs says of a line of the server's sudoers it does not know, on every call and before its answer:
+    /// <c>path:line:column: message</c>, the line itself and a pointer under it. The line may hold any words, so it is never
+    /// read as the answer. Its visudo writes the same with "syntax error" first, which is an answer and stays.</summary>
+    [GeneratedRegex(@"^/[^\n]*?:\d+:\d+: (?!syntax error)[^\n]*(?:\n|\z)(?:[^\n]*\n[^\S\n]*\^~*[^\S\n]*(?:\n|\z))?", RegexOptions.Multiline)]
+    private static partial Regex Complaint();
 
     private static SudoReply ReadStep(SudoStep step, List<string> lines)
     {
