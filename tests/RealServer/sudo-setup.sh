@@ -88,10 +88,10 @@ install -o root -g root -m 0755 "$here/nibbles-sudo-fixture" "$helper"
 made=/etc/sudoers.d/.nibbles-users.new
 # The classic sudo asks a user with no rule for a password before it refuses; this has it say so at once. sudo-rs (Ubuntu
 # 26.04) always does, and its visudo refuses the setting, which it does not know.
-case "$(visudo --version 2>&1)" in
-    visudo-rs*) refuse_at_once="# (sudo-rs refuses a user with no rule at once, with no setting.)" ;;
-    *) refuse_at_once='Defaults:nibbles-nosudo !authenticate' ;;
-esac
+refuse_at_once='Defaults:nibbles-nosudo !authenticate'
+if ! printf '%s\n' "$refuse_at_once" | visudo -c -f - >/dev/null 2>&1; then
+    refuse_at_once="# (This sudo does so with no setting.)"
+fi
 cat >"$made" <<EOF
 # Written by tests/RealServer/sudo-setup.sh for Nibbles' sudo tests. Remove it with the other files that script lists.
 nibbles-nopw ALL=(ALL) NOPASSWD: ALL
