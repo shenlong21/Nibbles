@@ -7,6 +7,8 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
 
 ## Now
 
+- **Saving with sudo on Ubuntu 26.04**, whose sudo is sudo-rs: done ([ledger](features/2026-12-23-sudo-rs.md)). Nibbles knows
+  its answers, and CI's setup of the real sudo tests works there.
 - **Feature switches, and the animations as the first of them:** done
   ([ledger](features/2026-12-22-feature-switches.md)): every new feature has one switch in Settings
   ([the rule](feature-switches.md)); Settings › Appearance › Animations turns off the side panels', the folders' and the
