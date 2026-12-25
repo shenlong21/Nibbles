@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.1.6 (2026-12-25)
+
+For Windows and Linux (x64). The same downloads as 0.1.5; an installed 0.1.5 offers this one by itself.
+
+### New since 0.1.5
+
+- **Server Explorer: save files that need sudo.**
+  - When the server refuses a save for permission (most of `/etc`), the notice offers Save with sudo…. Nothing uses sudo
+    until you choose it. Later saves of that file use sudo while its tab is open, and the path bar says "Saved with sudo".
+  - The sudo password is asked once per server and kept in memory only. A login that needs no password for sudo is not
+    asked. A wrong password asks again; nothing retries by itself.
+  - The text goes to a private copy first, then replaces the file in one step, keeping its owner, group and mode. The file
+    is read back and compared, and your edits stay in the tab if anything fails.
+  - A sudoers file is saved only after `visudo` accepts it. If it does not, you see its message and the file is unchanged.
+  - Links are refused: open the file the link leads to and save that. So is a file whose folder has moved or become a link
+    since you opened it, and a server whose `mv` has no `-T`.
+  - Works with the classic sudo and with sudo-rs, which Ubuntu 26.04 uses.
+- **Animations.** The side panels, the rows under a folder, and folded code slide open and shut. Settings › Appearance ›
+  Animations turns them off, all together or each on its own, at once and with no restart.
+- **A new app icon.**
+
+### Fixed
+
+- In a narrow side panel, Source Control's Changes and Stashes tabs ran under the buttons beside them. Tabs now shorten to
+  fit, show the whole name in a tip, and scroll with the wheel when there is still no room. The tabs of Find with many
+  searches do the same, and the open one stays in view.
+
+### Known to be wrong
+
+- The Server Explorer: a file only root can read (a sudoers file on most servers) cannot be opened yet, so it cannot be
+  saved with sudo either.
+- A save with sudo makes a new file in the old one's place, so another hard link to it keeps the old text. No backup is
+  made.
+- The palette can run the wrong command when Enter follows the letters at once: it picks before it filters.
+- The Server Explorer: after Escape in a typed path, the page has no keyboard focus until a click; file times show in
+  your time zone, not the server's.
+- Running a script assumes the server's login shell reads sh's syntax (bash, sh, zsh): under fish or csh the exit line,
+  or a name with a `'`, may come out wrong.
+
+### Not yet seen working
+
+- Save with sudo on a server with BusyBox or BSD tools, or with fish or csh as the login shell.
+- The animations and the shortened tabs by hand on Linux; there only the tests have run.
+
 ## 0.1.5 (2026-12-18)
 
 For Windows and Linux (x64). The same downloads as 0.1.4; an installed 0.1.4 offers this one by itself.
