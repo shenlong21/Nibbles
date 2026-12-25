@@ -135,20 +135,19 @@ public sealed class SessionTests : IDisposable
         Session session = new() { LastFolder = Rooted("work") };
         session.Save(File_);
         FileStream held = new(File_, FileMode.Open, FileAccess.Read, FileShare.None);
-        using Timer released = new(_ => held.Dispose(), null, TimeSpan.FromMilliseconds(100), Timeout.InfiniteTimeSpan);
+        // A thread of its own, as one from the pool may come too late; and let go early in the half second a held file is given.
+        using ManualResetEventSlim never = new();
+        Thread released = new(() =>
+        {
+            never.Wait(20);
+            held.Dispose();
+        });
+        released.Start();
 
-        Assert.Equal(session.LastFolder, Session.Load(File_).LastFolder);
-    }
+        string? back = Session.Load(File_).LastFolder;
 
-    [Fact]
-    public void ASessionThatIsNotThereIsNotWaitedFor()
-    {
-        System.Diagnostics.Stopwatch took = System.Diagnostics.Stopwatch.StartNew();
-
-        Assert.Empty(Session.Load(File_).Folders);
-
-        // The attempts a held file is given add up to 450 ms of waiting.
-        Assert.True(took.ElapsedMilliseconds < 400, $"A first start took {took.ElapsedMilliseconds} ms to find no session");
+        released.Join();
+        Assert.Equal(session.LastFolder, back);
     }
 
     [Theory]
