@@ -321,7 +321,7 @@ internal sealed class SourceControlController
     public async void Clone()
     {
         string beside = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(host.Folder)) ?? host.Folder;
-        if (await new CloneDialog(beside).ShowDialog<string?>(host.Owner) is { } cloned)
+        if (await Dialogs.ShowAsync<string>(new CloneDialog(beside), host.Owner) is { } cloned)
         {
             host.OpenFolder(cloned);
         }

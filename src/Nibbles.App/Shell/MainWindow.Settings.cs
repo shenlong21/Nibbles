@@ -14,7 +14,7 @@ internal sealed partial class MainWindow
     }
 
     /// <summary>Opens Settings on a page (the first where none is named), at a row where one is.</summary>
-    internal void ShowSettings(string? page = null, Setting<Settings>? row = null) => _ = new SettingsWindow(settings, page, row, Folder).ShowDialog(this);
+    internal void ShowSettings(string? page = null, Setting<Settings>? row = null) => _ = Dialogs.ShowAsync<object>(new SettingsWindow(settings, page, row, Folder), this);
 
     private void SettingChanged(Setting<Settings> setting)
     {

@@ -637,7 +637,7 @@ internal sealed partial class MainWindow
 
         public AppAction NewConnection { get; } = new("New Connection…", null, () => w.connections.Edit(null));
 
-        public AppAction About { get; } = new("About Nibbles", null, () => _ = new About.AboutWindow(w.ShowLicences).ShowDialog(w));
+        public AppAction About { get; } = new("About Nibbles", null, () => _ = Dialogs.ShowAsync<object>(new About.AboutWindow(w.ShowLicences), w));
 
         /// <summary>A command the editor does itself and hears the keys of; one that changes the text cannot run on text
         /// that is only read.</summary>

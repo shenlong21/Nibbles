@@ -127,6 +127,30 @@ public sealed class SessionTests : IDisposable
         Assert.Equal(Paths.IgnoreCase ? [again, c, b] : [again, c, b, a], session.Recent);
     }
 
+    /// <summary>A virus scanner or an indexer holds a file just written for a moment: a start then must not begin with nothing,
+    /// which the next save would put over all that was kept.</summary>
+    [Fact]
+    public void ASessionHeldAMomentByAnotherProgramIsWaitedFor()
+    {
+        Session session = new() { LastFolder = Rooted("work") };
+        session.Save(File_);
+        FileStream held = new(File_, FileMode.Open, FileAccess.Read, FileShare.None);
+        using Timer released = new(_ => held.Dispose(), null, TimeSpan.FromMilliseconds(100), Timeout.InfiniteTimeSpan);
+
+        Assert.Equal(session.LastFolder, Session.Load(File_).LastFolder);
+    }
+
+    [Fact]
+    public void ASessionThatIsNotThereIsNotWaitedFor()
+    {
+        System.Diagnostics.Stopwatch took = System.Diagnostics.Stopwatch.StartNew();
+
+        Assert.Empty(Session.Load(File_).Folders);
+
+        // The attempts a held file is given add up to 450 ms of waiting.
+        Assert.True(took.ElapsedMilliseconds < 400, $"A first start took {took.ElapsedMilliseconds} ms to find no session");
+    }
+
     [Theory]
     [InlineData("not json")]
     [InlineData("null")]

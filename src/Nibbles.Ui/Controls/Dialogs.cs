@@ -9,6 +9,12 @@ namespace Nibbles.Ui;
 
 public static class Dialogs
 {
+    /// <summary>Shows a dialog over a window and gives what it closed with. The one way a dialog is shown (a rule test holds
+    /// it): work that ends after its window has closed has nobody left to tell or ask, so there it shows nothing and answers
+    /// as a dialog that was cancelled, where Avalonia throws.</summary>
+    public static Task<T?> ShowAsync<T>(Window dialog, Window owner) =>
+        owner.IsVisible ? dialog.ShowDialog<T?>(owner) : Task.FromResult<T?>(default);
+
     /// <summary>Asks for a line of text; null when cancelled. <paramref name="check"/> reads the text as it is typed and
     /// answers why it will not do (shown under the box, Enter doing nothing meanwhile) or null when it will.
     /// <paramref name="wholeSelected"/> selects all of it at first, not a name without its extension.</summary>
@@ -46,7 +52,7 @@ public static class Dialogs
             box.SelectionStart = 0;
             box.SelectionEnd = end;
         };
-        return dialog.ShowDialog<string?>(owner);
+        return ShowAsync<string?>(dialog, owner);
     }
 
     /// <summary>Asks where to keep a file, typed: the box starts at <paramref name="start"/> (the folder), what is typed is read by
@@ -137,7 +143,7 @@ public static class Dialogs
             box.Focus();
             box.CaretIndex = box.Text?.Length ?? 0;
         };
-        return dialog.ShowDialog<string?>(owner);
+        return ShowAsync<string?>(dialog, owner);
     }
 
     /// <summary>The box a question is given so that it need not be asked again.</summary>
@@ -168,7 +174,7 @@ public static class Dialogs
             body.Children.Add(never);
         }
         dialog.Content = Layout(dialog, body, ok);
-        return dialog.ShowDialog<bool>(owner);
+        return ShowAsync<bool>(dialog, owner);
     }
 
     /// <summary>Puts a message with answers to choose from; null when cancelled.</summary>
@@ -188,7 +194,7 @@ public static class Dialogs
             body.Children.Add(never);
         }
         dialog.Content = WithFooter(body, [.. buttons]);
-        return dialog.ShowDialog<string?>(owner);
+        return ShowAsync<string?>(dialog, owner);
     }
 
     /// <summary>Asks for something that is not shown as it is typed; null when cancelled.</summary>
@@ -200,7 +206,7 @@ public static class Dialogs
         StackPanel body = new() { Spacing = Gaps.Normal, Children = { new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap }, box } };
         dialog.Content = Layout(dialog, body, ok);
         dialog.Opened += (_, _) => box.Focus();
-        return dialog.ShowDialog<string?>(owner);
+        return ShowAsync<string?>(dialog, owner);
     }
 
     /// <summary>Says something there is only to acknowledge.</summary>
@@ -209,7 +215,7 @@ public static class Dialogs
         DialogWindow dialog = Make(title);
         Button ok = Buttons.Default(run: dialog.Close);
         dialog.Content = Layout(dialog, new SelectableTextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, ok, cancellable: false);
-        return dialog.ShowDialog(owner);
+        return ShowAsync<object?>(dialog, owner);
     }
 
     private static DialogWindow Make(string title) => new(title, PopupFrame.Narrow);

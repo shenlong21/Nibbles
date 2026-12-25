@@ -61,7 +61,7 @@ internal sealed class ConnectionsController
     {
         string folder = host.Folder;
         SecretPlace place = await Secrets.PlaceAsync();
-        if (await new ConnectionDialog(connection, place).ShowDialog<ConnectionEdit?>(host.Owner) is not { } edit)
+        if (await Dialogs.ShowAsync<ConnectionEdit>(new ConnectionDialog(connection, place), host.Owner) is not { } edit)
         {
             return;
         }

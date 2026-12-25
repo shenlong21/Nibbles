@@ -143,7 +143,7 @@ internal sealed class Settings
     {
         try
         {
-            Settings settings = JsonSerializer.Deserialize<Settings>(File.ReadAllText(Location)) ?? new();
+            Settings settings = JsonSerializer.Deserialize<Settings>(Nibbles.Core.Files.AtomicFile.ReadText(Location)) ?? new();
             // A file from before themes and appearance were told apart: it named either.
             if (settings.Theme is "System" or "Dark" or "Light")
             {
