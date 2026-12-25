@@ -7,8 +7,6 @@ checks, the history table) is in Git: `git show 6138cea:docs/STATUS.md`.
 
 ## Now
 
-- **Server Explorer: the leftovers** (its item 4 below): being refined, waiting for the owner's answers and approval
-  ([ledger](features/2026-12-25-server-explorer-leftovers.md)).
 - **Saving with sudo on Ubuntu 26.04**, whose sudo is sudo-rs: done ([ledger](features/2026-12-23-sudo-rs.md)). Nibbles knows
   its answers, and CI's setup of the real sudo tests works there.
 - **Feature switches, and the animations as the first of them:** done
@@ -82,7 +80,8 @@ checks, the history table) is in Git: `git show 6138cea:docs/STATUS.md`.
        its open says Permission denied (A9).
     3. ~~The terminal on the same login~~: dropped by the owner 2026-12-19 ("we can skip the server one login";
        [ledger](features/2026-12-18-server-one-login.md)): SSH.NET cannot share a login, so a server stays two.
-    4. The audit's leftovers (being refined, [ledger](features/2026-12-25-server-explorer-leftovers.md)): focus
+    4. ~~The audit's leftovers~~: dropped by the owner 2026-12-26 ("existing functionality works fine";
+       [ledger](features/2026-12-25-server-explorer-leftovers.md)): focus
        after Escape in the typed path; the crumbs of a remote file's path bar opening what is beside them; times in the server's zone rather than the viewer's.
     5. More ways to connect (Q4): jump hosts, ssh-agent and Pageant, `~/.ssh/config`.
     6. Links in an SSH terminal: Ctrl+click a server path to open it through the Server Explorer (with the terminal
@@ -105,7 +104,7 @@ checks, the history table) is in Git: `git show 6138cea:docs/STATUS.md`.
   colour. The window tests take it away; the app is unchanged and still hands a person's own `NO_COLOR` on. The README
   pictures and the GIF were made again with colour, after the server explorer's picture was fixed (its fake server's home
   had been left empty).
-- **Next:** the Server Explorer's items 4 to 6 above, in order; then the short list's items 6 and 7
+- **Next:** the Server Explorer's items 5 and 6 above, in order; then the short list's items 6 and 7
   (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
 
 ## Next, in order

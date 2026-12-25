@@ -1,6 +1,6 @@
 # Server Explorer: the leftovers
 
-status: refining
+status: done
 branch: feature/server-explorer-leftovers
 
 The Server Explorer's item 4 in `docs/STATUS.md`: what the audit of `2026-12-16-server-explorer.md` left, "small, for later".
@@ -11,6 +11,8 @@ The Server Explorer's item 4 in `docs/STATUS.md`: what the audit of `2026-12-16-
   order kept in `docs/STATUS.md`: focus after Escape in the typed path; the crumbs of a remote file's path bar opening what
   is beside them; times in the server's zone rather than the viewer's.
 - A2 (2026-12-25) "Start item 4. Write the leftovers' ledger and fix the paperwork on that branch; no code yet"
+- A3 (2026-12-26) Asked to approve the requirement and the three recommendations: "no chnage needed, existing functionality
+  works fine"
 
 ## What happens today
 
@@ -28,34 +30,34 @@ Read in the code on 2026-12-25, not tried in the running app.
 
 ## Requirement
 
-Approved by the owner: not yet
+Not approved: the owner let all of it go on 2026-12-26 (A3). Nothing was built.
 
 Focus
-- [ ] R1 (A1) Escape in the page's typed path gives the crumbs back and puts the keys on the list, on the row that was chosen; in an
+- [x] ~~R1~~ (A1) — dropped: owner, 2026-12-26. Escape in the page's typed path gives the crumbs back and puts the keys on the list, on the row that was chosen; in an
   empty folder or one that could not be listed, on the page itself. The arrows, Enter, Backspace and Ctrl+L then work with no
   click.
-- [ ] R2 (A1) Leaving the typed path by a click elsewhere leaves the keys where the click put them.
+- [x] ~~R2~~ (A1) — dropped: owner, 2026-12-26. Leaving the typed path by a click elsewhere leaves the keys where the click put them.
 
 Crumbs of a remote file (as Q1 is answered)
-- [ ] R3 (A1) A click on a part of a remote file's path opens a menu of what is beside it on the server, as a local file's does:
+- [x] ~~R3~~ (A1) — dropped: owner, 2026-12-26. A click on a part of a remote file's path opens a menu of what is beside it on the server, as a local file's does:
   folders first, each a submenu listed only when it is opened, then files, in the page's order.
-- [ ] R4 (A1) A file chosen there opens as it does from the page, with the same refusals (not text, too large, permission); one
+- [x] ~~R4~~ (A1) — dropped: owner, 2026-12-26. A file chosen there opens as it does from the page, with the same refusals (not text, too large, permission); one
   already open comes to the front.
-- [ ] R5 (A1) The window never waits on the server: the menu says it is listing until the answer comes, and an answer that comes
+- [x] ~~R5~~ (A1) — dropped: owner, 2026-12-26. The window never waits on the server: the menu says it is listing until the answer comes, and an answer that comes
   after the menu was closed opens nothing.
-- [ ] R6 (A1) A folder that may not be listed, or a dropped session, says so in the menu in the server's words. Nothing reconnects
+- [x] ~~R6~~ (A1) — dropped: owner, 2026-12-26. A folder that may not be listed, or a dropped session, says so in the menu in the server's words. Nothing reconnects
   or asks for a password by itself, and it all goes over the login the file already has.
-- [ ] R7 (A1) Escape in the menu closes it and gives the keys back to the editor.
+- [x] ~~R7~~ (A1) — dropped: owner, 2026-12-26. Escape in the menu closes it and gives the keys back to the editor.
 
 Times (as Q2 is answered)
-- [ ] R8 (A1) The page's times are in the server's zone, summer time included, each as `ls -l` there shows it.
-- [ ] R9 (A1) The zone is found over the login the page already has, once a session: no command is run and no second login is made.
-- [ ] R10 (A1) Where the zone cannot be found, the times stay in this computer's zone, as today, and the page works as before.
-- [ ] R11 (A1) The page says which zone its times are in, in a tip.
-- [ ] R12 (A1) The question a clash asks gives both times in the zone the page uses, so that the two can be compared.
+- [x] ~~R8~~ (A1) — dropped: owner, 2026-12-26. The page's times are in the server's zone, summer time included, each as `ls -l` there shows it.
+- [x] ~~R9~~ (A1) — dropped: owner, 2026-12-26. The zone is found over the login the page already has, once a session: no command is run and no second login is made.
+- [x] ~~R10~~ (A1) — dropped: owner, 2026-12-26. Where the zone cannot be found, the times stay in this computer's zone, as today, and the page works as before.
+- [x] ~~R11~~ (A1) — dropped: owner, 2026-12-26. The page says which zone its times are in, in a tip.
+- [x] ~~R12~~ (A1) — dropped: owner, 2026-12-26. The question a clash asks gives both times in the zone the page uses, so that the two can be compared.
 
 All
-- [ ] R13 (A1) The checks a save makes for a file changed on the server compare the same moments as before, whatever zone is
+- [x] ~~R13~~ (A1) — dropped: owner, 2026-12-26. The checks a save makes for a file changed on the server compare the same moments as before, whatever zone is
   shown.
 
 ## Questions
@@ -90,4 +92,4 @@ too, as R9 needs for `/etc/localtime`; servers where it is a copy and not a link
 
 ## Audit
 
-(none yet)
+Dropped before the design; no code was written. What happens today, above, stays as it is by the owner's choice.
