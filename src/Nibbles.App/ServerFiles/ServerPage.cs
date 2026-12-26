@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Nibbles.Core.Features;
 using Nibbles.Core.Files;
 using Nibbles.Core.Remote;
 using Nibbles.Core.State;
@@ -337,7 +338,7 @@ internal sealed class ServerPage : ITab
     /// runs on a server.</summary>
     private static bool IsScript(RemoteEntry entry) => entry.Kind == RemoteKind.File && Languages.Of(entry.Name)?.RunsOnServer == true;
 
-    /// <summary>Run (where this login may run the script) or Make Executable and Run (where it may not), and Set Arguments…,
+    /// <summary>Run (where this login may run the script) or Make Executable and Run (where it may not), and Set Arguments… (while scripts' arguments are on),
     /// for a shell script among the rows chosen; greyed where several rows are chosen, and on a link, which is neither run nor
     /// given a mode.</summary>
     private IEnumerable<Control> RunItems(IReadOnlyList<RemoteEntry> rows)
@@ -356,7 +357,10 @@ internal sealed class ServerPage : ITab
         yield return may || script is null
             ? ListMenus.Item(ServerFilesWords.Run, () => RunRequested?.Invoke(target, false), enabled: enabled, why: why)
             : ListMenus.Item(ServerFilesWords.MakeExecutableAndRun, () => RunRequested?.Invoke(target, true), enabled: enabled, why: why);
-        yield return ListMenus.Item(ServerFilesWords.SetArguments, () => ArgumentsRequested?.Invoke(target), enabled: enabled, why: why);
+        if (AppFeatures.ScriptArguments.IsOn)
+        {
+            yield return ListMenus.Item(ServerFilesWords.SetArguments, () => ArgumentsRequested?.Invoke(target), enabled: enabled, why: why);
+        }
     }
 
     /// <summary>Make Executable where a chosen file lacks a run bit it could take, Remove Executable where one has a run bit

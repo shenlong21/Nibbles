@@ -6,7 +6,7 @@ using Passenger.Core;
 namespace Nibbles.App.Shell;
 
 /// <summary>The window as running a script on a server sees it (<see cref="IServerScriptsHost"/>): where a run goes (a local
-/// script to the terminal's own, a remote one to the server's terminal), and the arguments' button over the editor.</summary>
+/// script to the terminal's own, a remote one to the server's terminal).</summary>
 internal sealed partial class MainWindow : IServerScriptsHost
 {
     private ServerScriptsController scripts = null!;
@@ -18,20 +18,8 @@ internal sealed partial class MainWindow : IServerScriptsHost
 
     void IServerScriptsHost.Say(string text) => StatusBar.Said = text;
 
-    void IServerScriptsHost.ShowArgumentsNotice()
-    {
-        ShowProblem();
-        ShowArgumentsButton();
-    }
-
-    private void StartServerScripts()
-    {
-        ActionButtons.Give(ArgumentsButton, IconKeys.Arguments, actions.SetScriptArguments);
-        ShowArgumentsButton();
-    }
-
     /// <summary>Runs a tab's script: a file on a server on the server's terminal (the whole file, saved first; a selection is
-    /// never run there), a local one in a terminal here.</summary>
+    /// never run there), a local one in a terminal here, with its arguments.</summary>
     private void RunTab(EditorTab tab, string? selection)
     {
         if (tab.IsRemote)
@@ -40,10 +28,7 @@ internal sealed partial class MainWindow : IServerScriptsHost
         }
         else
         {
-            terminal.Run(tab, selection);
+            terminal.Run(tab, selection, scriptArguments.Of(tab));
         }
     }
-
-    /// <summary>The arguments' button at the right of the path bar shows while the tab in front is a script on a server.</summary>
-    private void ShowArgumentsButton() => ArgumentsButton.IsVisible = actions.SetScriptArguments.Can();
 }

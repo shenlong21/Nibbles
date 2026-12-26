@@ -24,31 +24,31 @@ What is there now: a server's script has its arguments ([Server scripts](2026-12
 (`.ps1`, `.sh`, `.bash`) runs with none, through `TerminalsController.Run`, `TerminalPanel.Run` and `Shells.Run`, each run in a new
 shell started in the open folder.
 
-- [ ] R1 (A1) The path bar's Set Arguments button and the palette's Set Script Arguments work for a local script in front, with
+- [x] R1 — evidence: ScriptArgumentsTests.The_button_and_the_palette_set_a_local_scripts_arguments, A_file_that_is_not_run_has_neither (A1) The path bar's Set Arguments button and the palette's Set Script Arguments work for a local script in front, with
   the same one-line dialog: it opens with the arguments set now, all selected, and an empty line clears them. A file that is
   not run has neither.
-- [ ] R2 (A1) While arguments are set, the notice over the editor says "Runs with arguments: …" with Clear, as for a server's script.
-- [ ] R3 (A1, A2) Every run of the whole file passes them: F5, Run Script in the menus and the palette, the gutter's Run. A
+- [x] R2 — evidence: ScriptArgumentsTests.The_notice_says_them_and_Clear_takes_them_away (A1) While arguments are set, the notice over the editor says "Runs with arguments: …" with Clear, as for a server's script.
+- [x] R3 — evidence: ScriptArgumentsTests.Every_run_of_the_whole_file_passes_them, A_selection_runs_without_them; LocalRunTests.The_window_passes_arguments_to_the_whole_file_alone (A1, A2) Every run of the whole file passes them: F5, Run Script in the menus and the palette, the gutter's Run. A
   selection runs without them.
-- [ ] R4 (A2) They are kept for each file while the window is open, closing and reopening its tab included, and are gone after a
+- [x] R4 — evidence: ScriptArgumentsTests.They_outlive_the_tab_and_not_the_window; ArgumentStoreTests (A2) They are kept for each file while the window is open, closing and reopening its tab included, and are gone after a
   restart. Two files never share them.
-- [ ] R5 (A1) A file, or a folder above it, renamed or moved in the Explorer keeps its arguments; one deleted there loses them.
-- [ ] R6 (A1, A2) PowerShell: the line is split into words, quotes keeping a word whole and an empty one (`""`) kept, and each is
+- [x] R5 — evidence: ScriptArgumentsTests.They_follow_a_rename_and_a_moved_folder_and_go_with_a_delete; ArgumentStoreTests (A1) A file, or a folder above it, renamed or moved in the Explorer keeps its arguments; one deleted there loses them.
+- [x] R6 — evidence: PowerShellArgumentsTests; ShellsTests.PowerShell_gets_each_word, Windows_PowerShell_gets_each_word; LocalRunTests.A_PowerShell_run_in_a_terminal_gets_each_word; ScriptArgumentsTests.A_refused_line_shows_under_the_box (A1, A2) PowerShell: the line is split into words, quotes keeping a word whole and an empty one (`""`) kept, and each is
   passed after `-File`. `-Name "John Smith" -Force` works. Nothing is evaluated: `$env:USERNAME` arrives as those letters, and
   `a,b` as one text, not a list. An unclosed quote is refused under the box.
-- [ ] R7 (A1) Bash: the line is read by the shell, as on a server: `$HOME` and `*` expand, `"b c"` is one word. What a server's
+- [x] R7 — evidence: ShellsTests.Bash_reads_the_line, Bash_expands_the_line_and_redirects_as_typed, Refused_arguments_are_not_run, Each_shell_has_its_own_rules (Git Bash and Linux) (A1) Bash: the line is read by the shell, as on a server: `$HOME` and `*` expand, `"b c"` is one word. What a server's
   line is refused for (an unclosed quote, a `#`, …) is refused here with the same words.
-- [ ] R8 (A1) The script's own path is still never read as code, whatever characters it or the arguments hold.
+- [x] R8 — evidence: ShellsTests.AScriptWithAnAwkwardPathRuns; ScriptRulesTests.A_local_script_is_run_only_by_the_terminal_panel (A1) The script's own path is still never read as code, whatever characters it or the arguments hold.
 - [ ] R9 (A2) Local and remote use one code for keeping, asking, showing and clearing arguments. A server's script behaves as it
   did, and its tests pass with what they check unchanged.
-- [ ] R10 (A1, A3, A4) One switch in Settings, Script arguments, on by default, for local scripts and a server's. Off, at once: no
+- [x] R10 — evidence: ScriptArgumentsTests.With_the_switch_off_nothing_of_it_is_there, Turning_it_off_and_on_holds_at_once (each local and server), A_rename_while_the_switch_is_off_is_still_followed; FeatureRulesTests (A1, A3, A4) One switch in Settings, Script arguments, on by default, for local scripts and a server's. Off, at once: no
   button, command, menu item or notice, and scripts run without arguments. Turned on again in the same window, the arguments set
   before come back, with their notice. (Q1, D2)
 - [ ] R11 (A1) Unit tests run the real shells with arguments (PowerShell, bash); window tests cover R1 to R5 and R10, off as well as
   on; pictures of the button and the notice in light and Passenger dark are looked at.
-- [ ] R12 (A3) A local bash run ends with the exit code its script returned, with or without arguments; a test runs a script that
+- [x] R12 — evidence: ShellsTests.A_bash_run_ends_with_its_scripts_code (Git Bash and Linux) (A3) A local bash run ends with the exit code its script returned, with or without arguments; a test runs a script that
   exits with 3 and reads 3.
-- [ ] R13 (A4) Ctrl+C in a local bash run stops the script alone: "[finished with exit code 130]" is shown and the shell's prompt
+- [x] R13 — evidence: LocalRunTests.Ctrl_C_in_a_local_bash_run_leaves_the_shell (a real terminal, Git Bash and Linux; it fails with the trap taken out) (A4) Ctrl+C in a local bash run stops the script alone: "[finished with exit code 130]" is shown and the shell's prompt
   comes. Tried in a real terminal, on Linux and in Git Bash.
 
 Not in it: arguments kept after a restart, several saved sets for one script, environment variables, choosing the folder a
@@ -135,14 +135,18 @@ still followed in the store, so that nothing comes back on the wrong file (D2).
   it is a letter, so `` `n `` stays two letters.
 - All else is letters: `$ , ; | & > ( ) { } @ # %` and curly quotes.
 - Refused, in `RemoteRun`'s words: an unclosed quote, a line break, a control character other than a tab.
-- Words after `-File <path>` are the script's, so `-NoExit`, `-Command` or `--%` there are not PowerShell's own options. Windows'
+- Words after `-File <path>` are the script's, so `-NoExit` or `-Command` there are not PowerShell's own options. One word does not
+  arrive, found while building: PowerShell itself drops `--%`, quoted or not, and passes the words after it. Windows'
   quoting is `WindowsCommandLine.Of`'s, already there: a word with a space, a `"` or a last backslash arrives whole.
 
 ### Bash's line (R7, R8, R12, R13)
 
 The text of `-c` is constant; the arguments travel in a variable, as `ShellMarks` sends its marks:
 
-    export -n NIBBLES_ARGUMENTS; (trap : INT; eval 'bash "$1" '"$NIBBLES_ARGUMENTS"); code=$?; echo; echo "[finished with exit code $code]"; exec bash -i
+    export -n NIBBLES_ARGUMENTS NIBBLES_SCRIPT; set -- "$NIBBLES_SCRIPT"; (trap : INT; eval 'bash "$1" '"$NIBBLES_ARGUMENTS"); code=$?; echo; echo "[finished with exit code $code]"; exec bash -i
+
+- **The path travels in a variable too,** found while building: Git Bash lost the `'` of a script's path that has one and no space
+  (`C:\it's\a.sh`), as it reads its command line by rules of its own, so such a script did not run at all before.
 
 - **Why not in the text**, as tried below: a line ending in `;`, `&` or `|` would then break the whole text, so the script would not
   run and the terminal would end; and Git Bash reads its Windows command line by rules of its own, which may change

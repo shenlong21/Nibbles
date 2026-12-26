@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Nibbles.App.ScriptArguments;
 using Nibbles.App.ServerFiles;
 using Nibbles.App.ServerScripts;
 using Nibbles.App.Shell;
@@ -71,6 +72,16 @@ public sealed class ServerScriptsTests
         public TerminalsController Terminals => set.Rig.Window.TerminalWork;
 
         public ServerScriptsController Scripts => set.Rig.Window.ScriptWork;
+
+        public ScriptArgumentsController Arguments => set.Rig.Window.ArgumentWork;
+
+        public string? ArgumentsOf(EditorTab tab) => Arguments.Of(tab);
+
+        public string? ArgumentsOf(Connection connection, string path) => Arguments.Of(ScriptKey.OnServer(connection.Id, path));
+
+        /// <summary>Asks a server script's arguments, as the page's Set Arguments does.</summary>
+        public Task SetArgumentsAsync(Connection connection, string path) =>
+            Arguments.AskAsync(new ScriptTarget(ScriptKey.OnServer(connection.Id, path), RemotePath.Name(path), ShellType.GitBash));
 
         public IEnumerable<string> Lines => Typed.Select(typed => typed.Line);
 
@@ -486,7 +497,7 @@ public sealed class ServerScriptsTests
         Assert.Equal("Set Arguments", ToolTip.GetTip(ArgumentsButton(run.Set)));
         Assert.Equal(string.Empty, NoticeText(run.Set));
         List<string> offered = [];
-        run.Scripts.ArgumentsAnswer = now =>
+        run.Arguments.ArgumentsAnswer = now =>
         {
             offered.Add(now);
             return Task.FromResult<string?>("a \"b c\"");
@@ -498,7 +509,7 @@ public sealed class ServerScriptsTests
         Assert.Equal("Runs with arguments: a \"b c\"", NoticeText(run.Set));
         Assert.Equal([string.Empty], offered);
         Button clear = Notice(run.Set).GetVisualDescendants().OfType<Button>().Single();
-        Assert.Equal(ServerScriptsWords.Clear, clear.Content);
+        Assert.Equal(ScriptArgumentsWords.Clear, clear.Content);
 
         // Another file has none, and the first still has its own on coming back.
         run.Set.Rig.Window.ShowTab(txt);
@@ -508,19 +519,19 @@ public sealed class ServerScriptsTests
 
         Press(Notice(run.Set).GetVisualDescendants().OfType<Button>().Single());
         await Headless.Until(() => NoticeText(run.Set) == string.Empty, "Clear to take it away");
-        Assert.Null(run.Scripts.ArgumentsOf(tab));
+        Assert.Null(run.ArgumentsOf(tab));
 
         // An empty line clears too, and the dialog offers what is set.
-        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("x");
+        run.Arguments.ArgumentsAnswer = _ => Task.FromResult<string?>("x");
         await run.Set.Rig.Click(ArgumentsButton(run.Set));
-        await Headless.Until(() => run.Scripts.ArgumentsOf(tab) == "x", "x to be set");
-        run.Scripts.ArgumentsAnswer = now =>
+        await Headless.Until(() => run.ArgumentsOf(tab) == "x", "x to be set");
+        run.Arguments.ArgumentsAnswer = now =>
         {
             offered.Add(now);
             return Task.FromResult<string?>("  ");
         };
         await run.Set.Rig.Click(ArgumentsButton(run.Set));
-        await Headless.Until(() => run.Scripts.ArgumentsOf(tab) is null, "an empty line to clear");
+        await Headless.Until(() => run.ArgumentsOf(tab) is null, "an empty line to clear");
         Assert.Equal([string.Empty, "x"], offered);
     });
 
@@ -530,16 +541,16 @@ public sealed class ServerScriptsTests
         using Run run = Open();
         ServerPage page = await run.Set.Explore();
         Connection other = new(Guid.NewGuid(), "other", "other.example.test", 22, "user");
-        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("one \"two three\" $HOME");
-        await run.Scripts.SetArgumentsAsync(run.Set.Connection, "/home/user/mine.sh");
-        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("--yes");
-        await run.Scripts.SetArgumentsAsync(run.Set.Connection, "/home/user/plain.sh");
+        run.Arguments.ArgumentsAnswer = _ => Task.FromResult<string?>("one \"two three\" $HOME");
+        await run.SetArgumentsAsync(run.Set.Connection, "/home/user/mine.sh");
+        run.Arguments.ArgumentsAnswer = _ => Task.FromResult<string?>("--yes");
+        await run.SetArgumentsAsync(run.Set.Connection, "/home/user/plain.sh");
 
         // Not another file's, not another server's.
-        Assert.Equal("one \"two three\" $HOME", run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/mine.sh"));
-        Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/tool.bash"));
-        Assert.Null(run.Scripts.ArgumentsOf(other, "/home/user/mine.sh"));
-        Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/HOME/user/mine.sh"));
+        Assert.Equal("one \"two three\" $HOME", run.ArgumentsOf(run.Set.Connection, "/home/user/mine.sh"));
+        Assert.Null(run.ArgumentsOf(run.Set.Connection, "/home/user/tool.bash"));
+        Assert.Null(run.ArgumentsOf(other, "/home/user/mine.sh"));
+        Assert.Null(run.ArgumentsOf(run.Set.Connection, "/HOME/user/mine.sh"));
 
         // The page's Run, F5, and Make Executable and Run each pass them, as written.
         // (A run puts the keys in the terminal, so the file is opened first.)
@@ -575,12 +586,12 @@ public sealed class ServerScriptsTests
         Press(Named(dialog, "OK"));
         await Headless.Pass(TimeSpan.FromMilliseconds(60));
         Assert.True(dialog.IsVisible, "Enter does nothing while the line is refused");
-        Assert.Null(run.Scripts.ArgumentsOf(tab));
+        Assert.Null(run.ArgumentsOf(tab));
 
         box.Text = "a 'b'";
         await Headless.Pass(TimeSpan.FromMilliseconds(60));
         Press(Named(dialog, "OK"));
-        await Headless.Until(() => run.Scripts.ArgumentsOf(tab) == "a 'b'", "the line to be set");
+        await Headless.Until(() => run.ArgumentsOf(tab) == "a 'b'", "the line to be set");
     });
 
     [Fact]
@@ -589,10 +600,10 @@ public sealed class ServerScriptsTests
         using Run run = Open();
         ServerPage page = await run.Set.Explore();
         EditorTab tab = await OpenTab(run, page, "mine.sh");
-        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("-v");
+        run.Arguments.ArgumentsAnswer = _ => Task.FromResult<string?>("-v");
 
         Click(Item(await MenuFor(run.Set, page, "mine.sh"), ServerFilesWords.SetArguments));
-        await Headless.Until(() => run.Scripts.ArgumentsOf(tab) == "-v", "the arguments to be set from the page");
+        await Headless.Until(() => run.ArgumentsOf(tab) == "-v", "the arguments to be set from the page");
 
         // The path bar's notice is the same file's.
         run.Set.Rig.Window.ShowTab(tab);
@@ -604,22 +615,22 @@ public sealed class ServerScriptsTests
     {
         using Run run = Open();
         ServerPage page = await run.Set.Explore();
-        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("-v");
-        await run.Scripts.SetArgumentsAsync(run.Set.Connection, "/home/user/mine.sh");
-        await run.Scripts.SetArgumentsAsync(run.Set.Connection, "/home/user/bin/job.sh");
+        run.Arguments.ArgumentsAnswer = _ => Task.FromResult<string?>("-v");
+        await run.SetArgumentsAsync(run.Set.Connection, "/home/user/mine.sh");
+        await run.SetArgumentsAsync(run.Set.Connection, "/home/user/bin/job.sh");
 
         await run.Set.Pick(page, "mine.sh");
         run.Set.NameAnswer = "yours.sh";
         await run.Set.Rig.Press(PhysicalKey.F2);
-        await Headless.Until(() => run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/yours.sh") == "-v", "the arguments to follow");
-        Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/mine.sh"));
+        await Headless.Until(() => run.ArgumentsOf(run.Set.Connection, "/home/user/yours.sh") == "-v", "the arguments to follow");
+        Assert.Null(run.ArgumentsOf(run.Set.Connection, "/home/user/mine.sh"));
 
         // A folder moved takes the arguments of what is in it.
         await run.Set.Pick(page, "bin");
         run.Set.NameAnswer = "tools";
         await run.Set.Rig.Press(PhysicalKey.F2);
-        await Headless.Until(() => run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/tools/job.sh") == "-v", "the folder's arguments to follow");
-        Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/bin/job.sh"));
+        await Headless.Until(() => run.ArgumentsOf(run.Set.Connection, "/home/user/tools/job.sh") == "-v", "the folder's arguments to follow");
+        Assert.Null(run.ArgumentsOf(run.Set.Connection, "/home/user/bin/job.sh"));
     });
 
     [Fact]
@@ -627,8 +638,8 @@ public sealed class ServerScriptsTests
     {
         using Run run = Open();
         ServerPage page = await run.Set.Explore();
-        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("-v");
-        await run.Scripts.SetArgumentsAsync(run.Set.Connection, "/home/user/mine.sh");
+        run.Arguments.ArgumentsAnswer = _ => Task.FromResult<string?>("-v");
+        await run.SetArgumentsAsync(run.Set.Connection, "/home/user/mine.sh");
         await run.Set.Pick(page, "mine.sh");
 
         ListBox list = ServerChangesTests.Setup.ListOf(page);
@@ -639,8 +650,8 @@ public sealed class ServerScriptsTests
         run.Set.Rig.Window.DragDrop(at, RawDragEventType.DragOver, data, DragDropEffects.Move, RawInputModifiers.None);
         run.Set.Rig.Window.DragDrop(at, RawDragEventType.Drop, data, DragDropEffects.Move, RawInputModifiers.None);
 
-        await Headless.Until(() => run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/bin/mine.sh") == "-v", "the arguments to follow the drag");
-        Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/mine.sh"));
+        await Headless.Until(() => run.ArgumentsOf(run.Set.Connection, "/home/user/bin/mine.sh") == "-v", "the arguments to follow the drag");
+        Assert.Null(run.ArgumentsOf(run.Set.Connection, "/home/user/mine.sh"));
     });
 
     [Fact]
@@ -648,8 +659,8 @@ public sealed class ServerScriptsTests
     {
         using Run run = Open();
         ServerPage page = await run.Set.Explore();
-        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("-v");
-        await run.Scripts.SetArgumentsAsync(run.Set.Connection, "/home/user/mine.sh");
+        run.Arguments.ArgumentsAnswer = _ => Task.FromResult<string?>("-v");
+        await run.SetArgumentsAsync(run.Set.Connection, "/home/user/mine.sh");
 
         await run.Set.Pick(page, "mine.sh");
         await run.Set.Rig.Press(PhysicalKey.X, RawInputModifiers.Control);
@@ -658,8 +669,8 @@ public sealed class ServerScriptsTests
         await Headless.Until(() => page.Folder == "/home/user/bin" && page.Entries.Any(entry => entry.Name == "job.sh"), "the folder");
         await run.Set.Rig.Press(PhysicalKey.V, RawInputModifiers.Control);
 
-        await Headless.Until(() => run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/bin/mine.sh") == "-v", "the arguments to follow the paste");
-        Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/mine.sh"));
+        await Headless.Until(() => run.ArgumentsOf(run.Set.Connection, "/home/user/bin/mine.sh") == "-v", "the arguments to follow the paste");
+        Assert.Null(run.ArgumentsOf(run.Set.Connection, "/home/user/mine.sh"));
     });
 
     [Fact]
@@ -673,10 +684,10 @@ public sealed class ServerScriptsTests
             server.AddFile("/home/user/other/bin/job.sh", "#!/bin/sh\n# there\n", Executable);
         });
         ServerPage page = await run.Set.Explore();
-        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("-a");
-        await run.Scripts.SetArgumentsAsync(run.Set.Connection, "/home/user/bin/job.sh");
-        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("-b");
-        await run.Scripts.SetArgumentsAsync(run.Set.Connection, "/home/user/bin/new.sh");
+        run.Arguments.ArgumentsAnswer = _ => Task.FromResult<string?>("-a");
+        await run.SetArgumentsAsync(run.Set.Connection, "/home/user/bin/job.sh");
+        run.Arguments.ArgumentsAnswer = _ => Task.FromResult<string?>("-b");
+        await run.SetArgumentsAsync(run.Set.Connection, "/home/user/bin/new.sh");
 
         // job.sh has its name taken in the folder merged into, and is skipped: it stays where it was.
         run.Set.Work.ClashAnswer = _ => Task.FromResult(new ClashAnswer(ClashChoice.Skip));
@@ -687,11 +698,11 @@ public sealed class ServerScriptsTests
         await Headless.Until(() => page.Folder == "/home/user/other", "the folder");
         await run.Set.Rig.Press(PhysicalKey.V, RawInputModifiers.Control);
 
-        await Headless.Until(() => run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/other/bin/new.sh") == "-b", "new.sh's arguments to follow");
+        await Headless.Until(() => run.ArgumentsOf(run.Set.Connection, "/home/user/other/bin/new.sh") == "-b", "new.sh's arguments to follow");
         Assert.True(run.Set.Server.Exists("/home/user/bin/job.sh"));
-        Assert.Equal("-a", run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/bin/job.sh"));
-        Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/other/bin/job.sh"));
-        Assert.Null(run.Scripts.ArgumentsOf(run.Set.Connection, "/home/user/bin/new.sh"));
+        Assert.Equal("-a", run.ArgumentsOf(run.Set.Connection, "/home/user/bin/job.sh"));
+        Assert.Null(run.ArgumentsOf(run.Set.Connection, "/home/user/other/bin/job.sh"));
+        Assert.Null(run.ArgumentsOf(run.Set.Connection, "/home/user/bin/new.sh"));
     });
 
     [Fact]
@@ -826,8 +837,8 @@ public sealed class ServerScriptsTests
         using Run run = Open();
         ServerPage page = await run.Set.Explore();
         run.Set.Rig.Window.ScriptWork.RunAnswer = null;
-        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("--yes \"two words\"");
-        await run.Scripts.SetArgumentsAsync(run.Set.Connection, "/home/user/plain.sh");
+        run.Arguments.ArgumentsAnswer = _ => Task.FromResult<string?>("--yes \"two words\"");
+        await run.SetArgumentsAsync(run.Set.Connection, "/home/user/plain.sh");
 
         foreach ((Avalonia.Styling.ThemeVariant variant, string name) in Looks)
         {
@@ -851,7 +862,7 @@ public sealed class ServerScriptsTests
         using Run run = Open();
         ServerPage page = await run.Set.Explore();
         EditorTab tab = await OpenTab(run, page, "mine.sh");
-        run.Scripts.ArgumentsAnswer = _ => Task.FromResult<string?>("--target web-1 \"two words\"");
+        run.Arguments.ArgumentsAnswer = _ => Task.FromResult<string?>("--target web-1 \"two words\"");
         await run.Set.Rig.Click(ArgumentsButton(run.Set));
         await Headless.Until(() => NoticeText(run.Set) != string.Empty, "the notice");
 
@@ -865,14 +876,14 @@ public sealed class ServerScriptsTests
         // The dialog that sets them, with a line it refuses: drawn in Passenger dark, the theme set before it shows.
         Avalonia.Application.Current!.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
         run.Set.Rig.Window.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
-        run.Scripts.ArgumentsAnswer = null;
+        run.Arguments.ArgumentsAnswer = null;
         await run.Set.Rig.Click(ArgumentsButton(run.Set));
         Avalonia.Controls.Window dialog = await Dialog(run.Set);
         dialog.GetVisualDescendants().OfType<TextBox>().Single().Text = "a 'b";
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
         Rig.Shot(dialog, "server-run-arguments-refused-dark");
         dialog.Close();
-        Assert.Equal("--target web-1 \"two words\"", run.Scripts.ArgumentsOf(tab));
+        Assert.Equal("--target web-1 \"two words\"", run.ArgumentsOf(tab));
     });
 
     [Fact]

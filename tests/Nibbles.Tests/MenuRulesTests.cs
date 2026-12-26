@@ -1,7 +1,7 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Nibbles.App.ServerFiles;
-using Nibbles.App.ServerScripts;
+using Nibbles.App.ScriptArguments;
 using Nibbles.App.Shell;
 using Nibbles.App.SourceControl;
 using Nibbles.Editor;
@@ -116,7 +116,7 @@ public sealed class MenuRulesTests
         await Headless.Until(() => !run.Can(), "a file that is no script");
         Assert.False(refresh.Can());
         Assert.False(arguments.Can());
-        Assert.Equal(ServerScriptsWords.SetArgumentsWhy, arguments.Why);
+        Assert.Equal(ScriptArgumentsWords.Why, arguments.Why);
     });
 
     /// <summary>Keys as what they press: the modifiers and key of each gesture, so "Ctrl+Add" and "Control+Add" are one.</summary>
