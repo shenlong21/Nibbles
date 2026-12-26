@@ -171,6 +171,12 @@ internal static class Demo
         server.AddFolder("/var/log/nginx", 0x1ED, 0, 4);
         server.AddFile("/var/log/nginx/access.log", "203.0.113.7 - - [16/Dec/2026:09:12:01 +0000] \"GET / HTTP/1.1\" 200 612\n", 0x1A0, 0, 4, Ago(0, 1));
         server.AddFile("/var/log/nginx/error.log", string.Empty, 0x1A0, 0, 4, Ago(0, 6));
+        // The trouble itself: a file a day for each log, kept for 52 days.
+        for (int day = 1; day <= 52; day++)
+        {
+            DateTimeOffset made = Ago(day);
+            server.AddFile($"/var/log/nginx/shop.log-{made:yyyyMMdd}", new string('x', 3100 + day * 37 % 900), 0x1A0, 33, 4, made);
+        }
         // In the fake's own home, the folder a page lists first (FakeServer.Home, which it does not let a test move).
         server.AddFile($"{server.Home}/.bashrc", "alias ll='ls -la'\n", 0x1A4, 1000, 1000, Ago(60));
         return server;

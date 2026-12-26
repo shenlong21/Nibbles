@@ -2,7 +2,7 @@
 
 Nibbles is a small, fast editor for system administrators: scripts, a terminal, Git and your servers' files in one window, on Windows and Linux.
 
-![Nibbles with a disk report script open, its folder beside it, and a web server reported low on disk in the terminal](site/assets/images/opening/passenger-dark-2x.webp)
+![Nibbles with a disk report script open, its folder beside it, and a web server reported low on disk in the terminal](site/assets/images/opening/passenger-dark-terminal.webp)
 
 **Download:** [Windows installer](https://github.com/shenlong21/Nibbles/releases/latest/download/Nibbles-win-x64-Setup.exe) · [Windows portable zip](https://github.com/shenlong21/Nibbles/releases/latest/download/Nibbles-win-x64-portable.zip) · [Linux tar.gz](https://github.com/shenlong21/Nibbles/releases/latest/download/Nibbles-linux-x64.tar.gz)
 
@@ -33,6 +33,7 @@ Where sudo wants a password, Nibbles asks once for that server.
 
 ![The disk report run again, with no disk low](site/assets/images/check-2x.webp)
 
+In web01's terminal, run `sudo gzip /var/log/nginx/*.log-*` once, so that the new rule counts the old files too.
 After logrotate has run, run the check again: web01 is ok.
 
 ### 5. Commit the change

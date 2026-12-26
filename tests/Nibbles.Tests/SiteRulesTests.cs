@@ -1,11 +1,14 @@
+using System.Globalization;
+using System.Text.Json;
 using System.Text.RegularExpressions;
+using Nibbles.App.ServerFiles;
 using Nibbles.Core.Files;
 using Xunit;
 
 namespace Nibbles.Tests;
 
 /// <summary>What holds the site to the app and to the owner's asks: its colours are the palettes' own and are read at WCAG AA
-/// in every theme it offers; its five parts, its pictures, its theme picker and its one version; nothing from another host,
+/// in every theme it offers; its parts, its pictures, its story, its theme picker and its version; nothing from another host,
 /// nothing built, and nothing that moves unasked (docs/features/2026-12-26-readme-and-site.md).</summary>
 public sealed partial class SiteRulesTests
 {
@@ -57,34 +60,150 @@ public sealed partial class SiteRulesTests
     private static string Page => Read("site/index.html");
 
     [Fact]
-    public void The_page_has_its_five_parts_in_order()
+    public void The_page_has_its_parts_in_order()
     {
         string[] parts = [.. Regex.Matches(Page, "<section\\b(?:[^>]*?\\bid=\"(?<id>[^\"]*)\")?").Select(match => match.Groups["id"].Value)];
-        Assert.Equal(["opening", "story", "safe", "themes", "download"], parts);
+        Assert.Equal(["opening", "story", "does", "fast", "safe", "themes", "download", "news"], parts);
     }
 
+    /// <summary>The first screen's window is the app's own picture at each thing the heading names, light and dark, and wide
+    /// enough for its words to be read.</summary>
     [Fact]
-    public void The_opening_picture_is_wide_enough_to_read()
+    public void The_opening_shows_the_app_at_each_thing_its_heading_names()
     {
-        string opening = Regex.Match(Page, "<section id=\"opening\".*?</section>", RegexOptions.Singleline).Value;
-        string[] wide = [.. Regex.Matches(opening, "<(source|img) [^>]*1x\\.webp [^>]*>").Select(match => match.Value)];
-        Assert.True(wide.Length == 2 && wide.All(tag => Regex.IsMatch(tag, "1x\\.webp 1280w, [^\"]*2x\\.webp 2560w\"")
-            && Regex.IsMatch(tag, "sizes=\"[^\"]*\\b1280px")),
-            "The opening's light and dark pictures offer 1280w and 2560w, and sizes offers 1280px");
-    }
+        string opening = Part("opening");
+        string[] shown = [.. Regex.Matches(opening, "<(?:source|img) [^>]*assets/images/([\\w/-]+\\.webp)\"").Select(match => match.Groups[1].Value)];
+        Assert.Equal(["opening/passenger-light-terminal.webp", "opening/passenger-dark-terminal.webp"], shown);
+        Assert.Contains("width=\"1920\" height=\"1080\"", opening, StringComparison.Ordinal);
 
-    /// <summary>The story shows the app, not a drawing of it, and each still is one a picture test takes.</summary>
-    [Fact]
-    public void The_story_is_pictures_of_the_app()
-    {
-        Match drawn = Regex.Match(Page, "<(canvas|iframe|svg|object|embed)\\b|class=\"[^\"]*\\b(mock|fake|titlebar|traffic)");
-        Assert.False(drawn.Success, $"The site shows real pictures, not a drawn window: {drawn.Value}");
+        string[] named = [.. Regex.Matches(opening, "<span data-view=\"(\\w+)\">").Select(match => match.Groups[1].Value)];
+        Assert.Equal(["scripts", "terminal", "git", "servers"], named);
+        string script = Read("site/app.js");
         string scenes = Read("tests/Nibbles.Tests/Window/ReadmePictures.cs");
-        string story = Regex.Match(Page, "<section id=\"story\".*?</section>", RegexOptions.Singleline).Value;
-        string[] stills = [.. Regex.Matches(story, @"assets/images/(\w+)-(?:1x|2x|phone)\.webp").Select(match => match.Groups[1].Value).Distinct()];
-        Assert.Equal(5, stills.Length);
-        Assert.All(stills, still => Assert.True(scenes.Contains($"\"{still}\"", StringComparison.Ordinal), $"No scene in ReadmePictures.cs takes '{still}'"));
+        Assert.All(named, view =>
+        {
+            Assert.True(script.Contains($"\n    {view}: ", StringComparison.Ordinal), $"app.js says what the picture '{view}' shows");
+            Assert.True(scenes.Contains($"{{name}}-{view}.png", StringComparison.Ordinal), $"No scene in ReadmePictures.cs takes '{view}'");
+        });
     }
+
+    /// <summary>The story is a small copy of the app that can be clicked: three steps of three moments, each with its scene, all of it
+    /// in the page itself, so that it is read without a script too. What it shows of the server's file is the demo's file.</summary>
+    [Fact]
+    public void The_story_is_three_steps_of_three_moments()
+    {
+        string story = Part("story");
+        string[] steps = [.. story.Split("role=\"tabpanel\"").Skip(1)];
+        Assert.Equal(3, steps.Length);
+        Assert.Equal(3, Regex.Count(story, "role=\"tab\""));
+        Assert.All(steps, step => Assert.Equal((3, 3), (Regex.Count(step, "<li data-beat>"), Regex.Count(step, "<div class=\"scene\" data-scene>"))));
+        Assert.Contains("data-playing", story, StringComparison.Ordinal);
+
+        string file = Read("docs/demo/ops-scripts/web01/logrotate.d/nginx").Trim();
+        Assert.Equal(file, Editor(steps[0]));
+        Assert.Equal(file.Replace("rotate 52", "rotate 14\n    compress", StringComparison.Ordinal), Editor(steps[1]));
+
+        // The words in a step's first editor, without its line numbers and notes.
+        static string Editor(string step)
+        {
+            string editor = Regex.Match(step, "<div class=\"code mono edit\">(.*?)\n                </div>\n                <div class=\"bar\">", RegexOptions.Singleline).Groups[1].Value;
+            IEnumerable<string> lines = Regex.Matches(editor, "<div(?: class=\"\\w+\")?><span class=\"ln\">\\d+</span>(.*?)</div>")
+                .Select(line => Regex.Replace(Regex.Replace(line.Groups[1].Value, "<span class=\"line note\">.*?</span>", string.Empty), "<[^>]*>", string.Empty));
+            return System.Net.WebUtility.HtmlDecode(string.Join('\n', lines));
+        }
+    }
+
+    /// <summary>What the story's window quotes of the app and of the demo is what they say.</summary>
+    [Fact]
+    public void The_story_quotes_the_app_and_the_demo()
+    {
+        string story = System.Net.WebUtility.HtmlDecode(Regex.Replace(Part("story"), "<[^>]*>", string.Empty));
+        const string Address = "admin@web01.example.test";
+        foreach (string said in new[]
+        {
+            ServerFilesWords.SaveWithSudo, ServerFilesWords.SavedWithSudo("nginx"), ServerFilesWords.Connected(Address),
+            $"You may not write nginx on {Address} (Permission denied). Your edits are kept.",
+            $"Password for sudo on {Address} (the password of admin):",
+        })
+        {
+            Assert.True(story.Contains(said, StringComparison.Ordinal), $"The story quotes the app: {said}");
+        }
+        string words = Read("src/Nibbles.App/ServerFiles/ServerFilesWords.cs");
+        Assert.Contains("$\"You may not write {name} on {address} (Permission denied). Your edits are kept.\"", words, StringComparison.Ordinal);
+        Assert.Contains("Password for sudo on {address} (the password of {user}):", words, StringComparison.Ordinal);
+
+        using JsonDocument servers = JsonDocument.Parse(Read("docs/demo/ops-scripts/servers.json"));
+        foreach (JsonElement server in servers.RootElement.GetProperty("servers").EnumerateArray())
+        {
+            foreach (JsonElement disk in server.GetProperty("disks").EnumerateArray())
+            {
+                double size = disk.GetProperty("sizeGB").GetDouble(), free = disk.GetProperty("freeGB").GetDouble();
+                string row = string.Create(CultureInfo.InvariantCulture,
+                    $"{Regex.Escape(server.GetProperty("name").GetString()!)} +{Regex.Escape(disk.GetProperty("mount").GetString()!)} +{size} +{free:0.00} +{Math.Round(100 * free / size, 1):0.00} ");
+                Assert.True(Regex.IsMatch(story, row), $"The report in the story has the demo's figures: {row}");
+            }
+        }
+    }
+
+    /// <summary>The drawings of what was measured are to the scale their cards name, of the figures beside them.</summary>
+    [Fact]
+    public void The_measures_are_drawn_to_scale()
+    {
+        string[] cards = [.. Regex.Matches(Part("fast"), "<article class=\"card.*?</article>", RegexOptions.Singleline).Select(match => match.Value)];
+        (double Ours, double Theirs) Said(int card)
+        {
+            Match said = Regex.Match(cards[card], "<strong>([\\d.,]+)</strong>.*?VS Code: ([\\d.,]+)", RegexOptions.Singleline);
+            return (double.Parse(said.Groups[1].Value, CultureInfo.InvariantCulture), double.Parse(said.Groups[2].Value, CultureInfo.InvariantCulture));
+        }
+        double Percent(string text, string pattern) => double.Parse(Regex.Match(text, pattern).Groups[1].Value, CultureInfo.InvariantCulture);
+
+        // The track is a second and a half long.
+        string sheet = Read("site/styles.css");
+        Assert.Equal(Said(0).Ours / 1.5 * 100, Percent(sheet, "\\.run\\.ours \\{ width: ([\\d.]+)%"), 0.1);
+        Assert.Equal(Said(0).Theirs / 1.5 * 100, Percent(sheet, "\\.run\\.theirs \\{ width: ([\\d.]+)%"), 0.1);
+        Assert.Equal(Said(0).Ours / 1.5 * 100, Percent(cards[0], "mini ours\" style=\"--at: ([\\d.]+)%"), 0.1);
+        Assert.Equal(Said(0).Theirs / 1.5 * 100, Percent(cards[0], "mini theirs\" style=\"--at: ([\\d.]+)%"), 0.1);
+
+        // A square is 10 MB, and Nibbles' stand among the whole of VS Code's.
+        int ours = Regex.Count(Regex.Match(cards[1], "class=\"ours\" d=\"([^\"]*)").Groups[1].Value, "M");
+        int rest = Regex.Count(Regex.Match(cards[1], "class=\"theirs\" d=\"([^\"]*)").Groups[1].Value, "M");
+        Assert.Equal(((int)Math.Round(Said(1).Ours / 10), (int)Math.Round(Said(1).Theirs / 10)), (ours, ours + rest));
+
+        // A box is a process.
+        Assert.Equal(Said(2).Ours + Said(2).Theirs, Regex.Count(cards[2], "<rect "));
+
+        // A bar is 10 MiB: VS Code's are drawn, and Nibbles' cover them as far as its own reach (a bar 8.4 wide, one each 11.4).
+        double bars = Said(3).Ours / 10;
+        Assert.Equal(Said(3).Theirs / 10, Regex.Count(Regex.Match(cards[3], "<g class=\"theirs\">.*?</g>").Value, "<rect "));
+        Assert.Equal(Math.Floor(bars) * 11.4 + (bars - Math.Floor(bars)) * 8.4, Percent(cards[3], "<clipPath id=\"nine\"><rect width=\"([\\d.]+)\""), 1.0);
+    }
+
+    /// <summary>A card shows its point, drawn from the page's own parts, and the drawing is not read out twice.</summary>
+    [Fact]
+    public void Every_card_shows_its_point()
+    {
+        foreach ((string part, int count) in new[] { ("does", 6), ("fast", 4), ("safe", 4) })
+        {
+            string[] cards = [.. Regex.Matches(Part(part), "<article class=\"card.*?</article>", RegexOptions.Singleline).Select(match => match.Value)];
+            Assert.True(cards.Length == count, $"'{part}' has {cards.Length} cards, not {count}");
+            Assert.All(cards, card => Assert.Matches("class=\"(art|drawing)\" aria-hidden=\"true\"", card));
+        }
+        Match held = Regex.Match(Page, "<(canvas|iframe|object|embed|video)\\b");
+        Assert.False(held.Success, $"The page draws with its own parts and shows the app in pictures: {held.Value}");
+    }
+
+    /// <summary>A style whose class nothing has is what an earlier page left behind.</summary>
+    [Fact]
+    public void Every_class_of_the_sheet_is_used()
+    {
+        string sheet = Regex.Replace(Read("site/styles.css"), @"/\*.*?\*/|\{[^{}]*\}", " ", RegexOptions.Singleline);
+        string used = Page + Read("site/app.js") + Read("site/theme.js");
+        string[] unused = [.. Regex.Matches(sheet, @"\.([a-zA-Z][\w-]*)").Select(match => match.Groups[1].Value).Distinct()
+            .Where(name => !Regex.IsMatch(used, $@"(?<![\w-]){Regex.Escape(name)}(?![\w-])"))];
+        Assert.True(unused.Length == 0, $"styles.css styles classes that nothing has: {string.Join(", ", unused)}");
+    }
+
+    private static string Part(string id) => Regex.Match(Page, $"<section id=\"{id}\".*?</section>", RegexOptions.Singleline).Value;
 
     [Fact]
     public void The_picker_offers_the_palettes()
@@ -96,17 +215,23 @@ public sealed partial class SiteRulesTests
         string[] darkOnly = [.. Regex.Matches(Regex.Match(Read("site/theme.js"), @"darkOnly = new Set\(\[(.*?)\]\)").Groups[1].Value, "'([^']*)'")
             .Select(match => match.Groups[1].Value)];
         Assert.Equal(palettes.Where(each => each.Palette.Light is null).Select(each => each.Slug), darkOnly);
-        // Each look has its three pictures, and there are no others: ReadmeRulesTests, which holds every picture.
+        // Each look has its pictures, and there are no others: ReadmeRulesTests, which holds every picture.
     }
 
     [Fact]
-    public void The_version_has_one_home_and_no_theme_count_is_written()
+    public void Every_version_is_the_released_one_and_no_theme_count_is_written()
     {
         string released = Regex.Match(Read("CHANGELOG.md"), @"^## (\d+\.\d+\.\d+)[^\n]*\(\d{4}-\d{2}-\d{2}\)", RegexOptions.Multiline).Groups[1].Value;
         string[] written = [.. Regex.Matches(Page, "<span data-release>([^<]*)</span>").Select(match => match.Groups[1].Value)];
-        Assert.True(written is [var one] && one == released, $"The page's one data-release says {released}, the newest dated heading of CHANGELOG.md");
+        Assert.True(written.Length > 0 && written.All(each => each == released),
+            $"Every data-release says {released}, the newest dated heading of CHANGELOG.md, not {string.Join(", ", written)}");
+        foreach (string part in new[] { "<header .*?</header>", "<section id=\"download\".*?</section>", "<section id=\"news\".*?</section>" })
+        {
+            Assert.True(Regex.Match(Page, part, RegexOptions.Singleline).Value.Contains("data-release", StringComparison.Ordinal), $"The version stands in {part}");
+        }
 
-        string rest = Regex.Replace(Page, "<span data-release>[^<]*</span>|<(\\w+)[^>]*\\bdata-measured\\b.*?</\\1>", string.Empty, RegexOptions.Singleline)
+        // A drawing's path has numbers that look like a version.
+        string rest = Regex.Replace(Page, "<span data-release>[^<]*</span>|<path [^>]*>|<(\\w+)[^>]*\\bdata-measured\\b.*?</\\1>", string.Empty, RegexOptions.Singleline)
             + Read("site/app.js") + Read("site/theme.js");
         Match other = Regex.Match(rest, @"(?<![\d.])\d+\.\d+\.\d+(?![\d.])");
         Assert.False(other.Success, $"The site writes a version ({other.Value}) outside data-release and data-measured");
