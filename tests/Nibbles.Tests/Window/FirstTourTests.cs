@@ -236,6 +236,7 @@ public sealed class FirstTourTests
     [InlineData("Cubicle")]
     [InlineData("Harbour")]
     [InlineData("Orbit")]
+    [InlineData("Dracula")]
     public Task A_theme_is_looked_at_with_its_marks_shown(string theme) => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.cs", """

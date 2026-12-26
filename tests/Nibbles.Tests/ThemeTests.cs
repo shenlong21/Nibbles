@@ -161,6 +161,24 @@ public partial class ThemeTests
         Assert.True(t.Solid("EditorTextBrush").Contrast(t.Solid("LineBrush")) >= 4.5, $"{name}: text on the current line");
     }
 
+    /// <summary>The colours of Dracula's specification, which contrast may move by no more than the eye lets pass.</summary>
+    [Fact]
+    public void Dracula_by_day_is_Alucard()
+    {
+        ThemeColours t = Colours("Dracula", dark: false);
+        Assert.Equal(Colour.Parse("#FFFBEB"), t.Solid(BrushKeys.Editor));
+        Assert.Equal(Colour.Parse("#CFCFDE"), t.Solid(BrushKeys.EditorSelection));
+        foreach ((string kind, string colour) in new[]
+        {
+            ("keyword", "#A3144D"), ("string", "#846E15"), ("number", "#644AC9"), ("type", "#036A96"), ("method", "#14710A"),
+            ("comment", "#6C664B"), ("text", "#1F1F1F"),
+        })
+        {
+            Colour asked = Colour.Parse(colour), made = t.Syntax[kind];
+            Assert.True(Math.Abs(asked.R - made.R) <= 8 && Math.Abs(asked.G - made.G) <= 8 && Math.Abs(asked.B - made.B) <= 8, $"{kind} is {made}, not {asked}");
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Variants))]
     public void Hints_and_what_is_marked_can_be_read(string name, bool dark)

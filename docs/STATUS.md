@@ -72,7 +72,7 @@ Ideas, in no order.
 - `crash.log` keeps an exception whole: a secret in its message is not masked.
 - In a side 160 wide, "Sign-off" is drawn under the history button by Source Control's message box.
 - The History window says "No earlier versions yet." of a list it could not read.
-- Contrast and colour choices are not settled; Dracula has no light variant of its own (Next, 5).
+- Contrast and colour choices are not settled (Next, 5).
 
 Tests that fail now and then are in `tests/FLAKES.md`.
 

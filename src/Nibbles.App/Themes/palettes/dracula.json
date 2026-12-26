@@ -1,13 +1,24 @@
 {
   "format": 1,
   "name": "Dracula",
-  "description": "A violet night of hot pink keywords, lemon strings and mint calls. The colours of Dracula Theme by the Dracula Theme team (MIT).",
+  "description": "A violet night of hot pink keywords, lemon strings and mint calls; by day its Alucard, the same on warm paper. The colours of Dracula Theme by the Dracula Theme team (MIT).",
   "tabs": "rounded",
   "italicComments": true,
   "dark": {
     "ground": "#282A36", "text": "#F8F8F2", "muted": "#B9BCD0", "accent": "#BD93F9", "glance": "#FFB86C",
     "red": "#FF5555", "orange": "#FFB86C", "yellow": "#F1FA8C", "green": "#50FA7B", "cyan": "#8BE9FD",
-    "blue": "#8EA0E6", "purple": "#BD93F9", "pink": "#FF79C6", "comment": "#6272A4", "member": "#F8F8F2"
+    "blue": "#8EA0E6", "purple": "#BD93F9", "pink": "#FF79C6", "comment": "#6272A4", "member": "#F8F8F2",
+    "override": { "textSelection": "#44475A", "line": "#353747" }
+  },
+  "light": {
+    "ground": "#FFFBEB", "text": "#1F1F1F", "muted": "#6C664B", "accent": "#644AC9", "glance": "#A34D14",
+    "red": "#CB3A2A", "orange": "#A34D14", "yellow": "#846E15", "green": "#14710A", "cyan": "#036A96",
+    "blue": "#3F5DC4", "purple": "#644AC9", "pink": "#A3144D", "comment": "#6C664B", "member": "#1F1F1F",
+    "override": {
+      "frame": "#DEDCCF", "panel": "#ECE9DF", "field": "#FFFBEB", "list": "#FFFBEB", "button": "#FFFBEB",
+      "popup": "#EFEDDC", "popupBorder": "#CECCC0", "divider": "#CECCC0", "titleBar": "#DEDCCF",
+      "textSelection": "#CFCFDE", "line": "#F8F4E3"
+    }
   },
   "code": {
     "keyword": "pink", "string": "yellow", "escape": "cyan", "number": "purple", "type": "cyan", "struct": "cyan",

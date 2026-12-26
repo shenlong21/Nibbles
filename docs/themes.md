@@ -5,7 +5,7 @@ worked out from them when the theme is chosen, and each is moved in lightness un
 (words at 4.5:1, marks and edges at 3:1, WCAG's), so a palette never has to be tuned colour by colour. The method is that
 of [Passenger](https://github.com/Zaneris/passenger)'s theme generator (MIT), ported to `src/Nibbles.Core/Theming`.
 
-Nibbles carries fifteen, in `src/Nibbles.App/Themes/palettes`: **Passenger** (the default) and **Dracula**; Passenger's
+Nibbles carries fifteen, in `src/Nibbles.App/Themes/palettes`: **Passenger** (the default) and **Dracula** (its light variant is Dracula's own Alucard); Passenger's
 **Cubicle** and **High Contrast**; and those of its themes repository, **Harbour**, **Sorbet**, **Saffron**, **Bonbon**,
 **Ledger**, **Orbit**, **Moss**, **Phosphor**, **Nocturne**, **Slate** and **Nightjar**. Their pictures are in
 `src/Nibbles.App/Themes/pictures`. Your own go in `%APPDATA%\Nibbles\themes`, one `.json` file each
