@@ -59,9 +59,137 @@ script runs in.
 
 ## Design
 
-(architect)
+### To know first
 
-What was tried or read for this ledger, for the design to start from:
+Nothing asked is missing from the Requirement. These are its edges; D2 and D3 are the owner's.
+
+- **D1. Settled by trying it (2026-12-26, PowerShell 7 and Windows PowerShell); nothing for the owner.** A value that begins with a
+  dash works: `-Offset -5` and `-Name -foo` arrive. Only a value that is itself a parameter's name of that script is taken for the
+  parameter. `-Force:$false` and `:$true` are a real false and true in PowerShell 7, and fail in Windows PowerShell with its own
+  message; `-Force`, or leaving it out, works in both. That is PowerShell's own, held in a test and said in
+  `passenger-decisions.md`.
+- **D2. Arguments set before the switch goes off (R10 does not say).** Recommended: they come back when it is turned on again in
+  the same window, with the notice, as a feature's part "comes back as it was". The other choice is to forget them.
+- **D3. Ctrl+C in a local bash run.** Tried on Linux in a real terminal: today Ctrl+C ends the script and the shell with it, with no
+  finished line and no prompt, and so would the line below. With `trap : INT;` first in its subshell, as a server's line has,
+  "[finished with exit code 130]" and the prompt come. Not tried in Git Bash. It is outside R12 as written. Recommended: add the
+  trap, as a new R item if the owner agrees.
+- **A warning about the file still comes before the arguments' notice**, as for a server's script (R2): changed on disk, a very
+  large file. A language server's offer to install comes after it.
+- **R9's tests change in names only:** the arguments' test hook and words move to the shared feature. One text does change, the
+  palette's reason, "no script on a server is in front", now untrue: it becomes "no script is in front".
+
+### How it works
+
+The person sees what a server's script has: the path bar's button, the palette's command, the one-line box, the notice with Clear.
+
+**Core, `Scripts/`** (no Avalonia):
+- `ScriptKey`: which script. `Local(path)` (made full, compared by `Paths.Comparer`) or `OnServer(connection id, path)` (compared
+  exactly). Equality is the key's own, so one dictionary holds both and neither can be taken for the other.
+- `ArgumentStore`: `Of`, `Set` (trimmed; empty clears), `Clear`, `Moved(from, to)` and `Removed(path)` for local paths through
+  `Paths.Moved` and `Paths.Within`, `KeysOf(connection)` and `Move(key, key)` for a server's page, and `Changed`. A local move
+  first takes out what moves, then drops anything left under the new name, so a file never inherits a vanished one's arguments
+  (R4); a rename of case alone keeps them.
+- `PowerShellArguments`: `Check` (why not, or null) and `Split`.
+- `Shells.CheckArguments(shell, line)`: the one place that picks the rules. PowerShell's are the splitter's; bash's stay in
+  `RemoteRun.CheckArguments`, where its tests need no edit.
+- `Shells.Run(shell, script, arguments = null)`; `LaunchCommand` gains optional `Variables`. Refused arguments throw, as in `RemoteRun.Line`.
+
+**App, new folder `ScriptArguments/`**, feature `AppFeatures.ScriptArguments`:
+- `ScriptArgumentsController` owns the store, the question (`Dialogs.AskAsync`, `wholeSelected`), the notice's words and Clear, and
+  the tests' `ArgumentsAnswer`. It works on a `ScriptTarget` (key, name, shell). `Of(...)` answers null while the feature is off:
+  the one gate for both kinds of run and the notice.
+- `IScriptArgumentsHost` (`Shell/MainWindow.ScriptArguments.cs`): the owner window, showing the notice and button again, and
+  `ServerTarget(tab)`, which the window answers from `ServerScriptsController.TargetOf`. A local target the controller works out
+  itself (`Shells.ForScript`). So it knows nothing of servers' controllers.
+- `ScriptArgumentsWords`: the words now in `ServerScriptsWords` (title, notice, Clear, action, reason) and "Set Arguments…", which
+  `ServerFilesWords.SetArguments` then takes from it.
+
+**Who takes what.** `ServerScriptsController` takes `ScriptArgumentsController` (a controller may take another's) and loses its own
+dictionary, dialog and notice. It keeps the page's request, `went` on a move, and the only call of `RemoteRun.Line`.
+`TerminalsController` takes no feature: `Run(tab, selection, arguments)` is handed the line by the window's `RunTab`, ignores it for
+a selection, and checks it again before running (a `.sh` renamed to `.ps1` changes its rules), saying why in the status bar.
+`SetScriptArguments` stays one `AppAction`, now run by the shared controller and naming the feature. F5, the menus, the palette
+and the gutter already all go through `RunTab` (R3). `IExplorerHost.Moved` and `Removed` call the store too (R5).
+
+**Shared part extended:** `ActionButtons.Give` shows a feature's button whenever the feature is on, which would put this one over a
+text file. It gains `whileItCan`, following `Can()` instead. Everything else seen is used as it is (`Banner`, `Dialogs`, `IconKeys.Arguments`).
+
+### The switch (R10)
+
+`Settings.ScriptArguments`, on by default, a `ToggleSetting` on the Terminal page. Off, at once and with no restart: the command is
+in no palette and its button is gone (`AppAction.Feature`), the server page's menu is built without Set Arguments…, the window
+hears `Changed` and takes the notice away (letting go as it closes), and both kinds of run get no arguments. A rename or delete is
+still followed in the store, so that nothing comes back on the wrong file (D2).
+
+### PowerShell's line (R6)
+
+- White space outside quotes parts words. A quote may open anywhere in a word and the word goes on after it: `-Path:"a b"\c` is one.
+- `'…'`: all as written, `''` is a `'`. `"…"`: `""` is a `"`. `""` or `''` alone is an empty word.
+- A backtick, outside single quotes, before a quote, a backtick, `$` or white space gives that character; before anything else
+  it is a letter, so `` `n `` stays two letters.
+- All else is letters: `$ , ; | & > ( ) { } @ # %` and curly quotes.
+- Refused, in `RemoteRun`'s words: an unclosed quote, a line break, a control character other than a tab.
+- Words after `-File <path>` are the script's, so `-NoExit`, `-Command` or `--%` there are not PowerShell's own options. Windows'
+  quoting is `WindowsCommandLine.Of`'s, already there: a word with a space, a `"` or a last backslash arrives whole.
+
+### Bash's line (R7, R8, R12)
+
+The text of `-c` is constant; the arguments travel in a variable, as `ShellMarks` sends its marks:
+
+    export -n NIBBLES_ARGUMENTS; (eval 'bash "$1" '"$NIBBLES_ARGUMENTS"); code=$?; echo; echo "[finished with exit code $code]"; exec bash -i
+
+- **Why not in the text**, as tried below: a line ending in `;`, `&` or `|` would then break the whole text, so the script would not
+  run and the terminal would end; and Git Bash reads its Windows command line by rules of its own, which may change
+  backslashes and quotes. `eval` reads the line as the shell would. Tried in Git Bash and on Linux (2026-12-26), with lines
+  ending in `;`, `&` and `|`, `; exit 4`, `> file` and a quote in the script's name: the right code and the prompt came each time.
+- **The subshell** does what the server's does: `; exit`, `; cd /tmp` or a syntax error in the line ends only itself, and the finished
+  line and the prompt still come. So `CheckArguments`' refusals mean the same here.
+- `;`, `&`, `|`, `>` and matched `( )` act as on a server: `a > out.txt` sends the script's output there and not the finished line;
+  after `a; b` or `a | b` the code is the last command's.
+- The path is still `$1`, never text (R8). `code` is read before the empty line is printed (R12).
+- The variable is always given, empty for none (which takes an inherited one away), and `export -n` keeps it from the script and
+  from the shell left open.
+- Two differences from a server: `*` is read in the open folder, where a local run starts, and `!` is a plain letter.
+
+### Untitled files and Save As
+
+An untitled file is kept as `.txt` and is never run, so it has no button and no arguments. Saved as `x.ps1` it opens as that file,
+with none, or with those already set for that path if it replaces a script. "Save as" in the status bar changes only the encoding.
+
+### R item → proof
+
+Window tests are in the new `Window/ScriptArgumentsTests`, unit tests in `Nibbles.UnitTests`.
+
+| Item | Shown by |
+|---|---|
+| R1 | `The_button_and_the_palette_set_a_local_scripts_arguments` (opens with them all selected, empty clears); `A_file_that_is_not_run_has_neither` (text, untitled) |
+| R2 | `The_notice_says_them_and_Clear_takes_them_away` |
+| R3 | `Every_run_of_the_whole_file_passes_them` (F5, menu, palette, gutter, through `Launching`); `A_selection_runs_without_them` |
+| R4 | `They_outlive_the_tab_and_not_the_window`; `ArgumentStoreTests` (case by system, server and local apart, a vanished file's not inherited) |
+| R5 | `They_follow_a_rename_and_a_moved_folder_and_go_with_a_delete`; `ArgumentStoreTests` |
+| R6 | `PowerShellArgumentsTests` (a table of the rules); `ShellsTests.PowerShell_gets_each_word` with the real shell, and Windows PowerShell where it is; `A_refused_line_shows_under_the_box` |
+| R7 | `ShellsTests.Bash_reads_the_line` (`$HOME`, `*`, `"b c"`, backslashes; lines ending in `;`, `&`, `\|`; `; exit 4`; `> file`), the finished line in each; `RemoteRunTests` unedited |
+| R8 | `ShellsTests.AScriptWithAnAwkwardPathRuns`, now with awkward arguments too; a rule test that only `TerminalPanel` calls `Shells.Run` |
+| R9 | `ServerScriptsTests`, `ServerModesTests`, `MenuRulesTests`, `RemoteRunRulesTests`; a rule test that only `ScriptArgumentsController` makes an `ArgumentStore` |
+| R10 | `FeatureRulesTests`; `With_the_switch_off_nothing_of_it_is_there` and `Turning_it_off_and_on_holds_at_once`, each for a local and a server's script, with a text file in front as it is turned on |
+| R11 | the above; pictures `script-arguments-light` and `-dark`, and `script-arguments-refused-dark`, looked at |
+| R12 | `ShellsTests.A_bash_run_ends_with_its_scripts_code` (3, with and without arguments). `A_bash_run_ends_with_the_finished_line` reads the old text and changes with it |
+
+### Groups for the Plan
+
+1. **Core and the terminal:** `Core/Scripts/*`, `App/Terminals/*`, `Shell/MainWindow.Terminals.cs` (the host
+   gains `Say`), the unit tests.
+2. **The switch and the button:** `AppFeatures`, `Settings`, `Declared`, `SettingsWords`, `ActionButtons`, `SettingsWindowTests` (its list
+   of the Terminal page's rows grows by one), `docs/feature-list.md`.
+3. **The feature, after 1 and 2:** `App/ScriptArguments/*`, `App/ServerScripts/*`, `ServerPage`, `ServerFilesWords`, the other
+   `Shell/MainWindow.*` files, the window and rule tests, `docs/architecture.md`, `docs/look.md`, and `docs/passenger-decisions.md`: Passenger keeps a
+   script's arguments as one command line in a saved run (its `RunsFile.cs`; how it splits them was not found), Nibbles keeps
+   them for each file while the window is open, by the owner's word (A2).
+
+1 and 2 share no file and can be built side by side.
+
+### What was tried or read before the design
 
 - `-File` was tried in PowerShell 7 and Windows PowerShell: a quoted word, a switch and an empty word arrive as they should;
   `$env:USERNAME` and `a,b` arrive as text (R6).
