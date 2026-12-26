@@ -96,11 +96,18 @@ internal sealed class TerminalsController
         panel.Open(type, folder);
     }
 
-    /// <summary>Saves, then runs the file, or the selected text where there is some.</summary>
-    public void Run(EditorTab tab, string? selection)
+    /// <summary>Saves, then runs the file, or the selected text where there is some. The arguments go to the whole file only;
+    /// ones its shell refuses (a .sh renamed to .ps1 changes the rules) are said in the status bar and nothing runs.</summary>
+    public void Run(EditorTab tab, string? selection, string? arguments = null)
     {
         if (Shells.ForScript(tab.Path) is not { } shell)
         {
+            return;
+        }
+        string? passed = selection is null ? arguments : null;
+        if (passed is not null && Shells.CheckArguments(shell, passed) is { } why)
+        {
+            host.Say(why);
             return;
         }
         tab.Save();
@@ -113,7 +120,7 @@ internal sealed class TerminalsController
         {
             string script = selection is null ? tab.Path : Shells.WriteSelection(shell, runFolder, selection);
             host.ShowPanel();
-            panel.Run(shell, script, tab.Path);
+            panel.Run(shell, script, tab.Path, passed);
         });
     }
 
