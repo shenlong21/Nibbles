@@ -24,7 +24,8 @@ public sealed record FileVersion(DateTimeOffset Time, VersionKind Kind, string H
 /// <summary>Local History: the versions Nibbles has seen of each file, whether or not Git has them. A folder per file under
 /// <paramref name="root"/> holds the list and each content once, compressed. Saves that follow one another within a minute
 /// count as one version, and a file keeps its newest <see cref="Most"/> of the last <see cref="Days"/> days. Keeping history
-/// never gets in the way of what is being done: what cannot be written is let go.</summary>
+/// never gets in the way of what is being done: what cannot be written is let go. A list that is there and cannot be read (held
+/// by another program, damaged) is never taken for an empty one: nothing of that file's history is written or removed.</summary>
 public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
 {
     public const int Most = 100;
@@ -55,7 +56,7 @@ public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
         try
         {
             string folder = FolderOf(path);
-            List<FileVersion> versions = List(folder);
+            List<FileVersion> versions = Listed(folder);
             byte[] bytes = Encoding.UTF8.GetBytes(text);
             string hash = Hash(bytes);
             if (versions.Count > 0 && versions[^1].Hash == hash)
@@ -104,19 +105,26 @@ public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
                 File.Delete(stale);
             }
         }
-        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or JsonException)
         {
             return;
         }
         Changed?.Invoke(path);
     }
 
-    /// <summary>A file's versions, the newest first.</summary>
+    /// <summary>A file's versions, the newest first; none where they cannot be read.</summary>
     public IReadOnlyList<FileVersion> Of(string path)
     {
-        List<FileVersion> versions = List(FolderOf(path));
-        versions.Reverse();
-        return versions;
+        try
+        {
+            List<FileVersion> versions = Listed(FolderOf(path));
+            versions.Reverse();
+            return versions;
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return [];
+        }
     }
 
     /// <summary>The text a version holds, or null where it cannot be read any more.</summary>
@@ -165,17 +173,22 @@ public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
 
     private static string BlobOf(string folder, string hash) => Path.Combine(folder, hash + ".gz");
 
-    private static List<FileVersion> List(string folder)
+    /// <summary>The versions listed in a file's folder, the oldest first: none only where there is no list.</summary>
+    /// <exception cref="IOException">The list is held by another program, past the wait it is given.</exception>
+    /// <exception cref="UnauthorizedAccessException">The list may not be read.</exception>
+    /// <exception cref="JsonException">The list is damaged.</exception>
+    private static List<FileVersion> Listed(string folder)
     {
+        string text;
         try
         {
-            string list = Path.Combine(folder, ListName);
-            return File.Exists(list) ? JsonSerializer.Deserialize<Kept>(File.ReadAllText(list))?.Versions ?? [] : [];
+            text = AtomicFile.ReadText(Path.Combine(folder, ListName));
         }
-        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception failed) when (failed is FileNotFoundException or DirectoryNotFoundException)
         {
             return [];
         }
+        return JsonSerializer.Deserialize<Kept>(text)?.Versions ?? throw new JsonException("The list of versions holds none.");
     }
 
     private static byte[] Squeeze(byte[] bytes)
