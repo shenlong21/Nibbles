@@ -83,7 +83,7 @@ checks, the history table) is in Git: `git show 6138cea:docs/STATUS.md`.
     4. ~~The audit's leftovers~~: dropped by the owner 2026-12-26 ("existing functionality works fine";
        [ledger](features/2026-12-25-server-explorer-leftovers.md)): focus
        after Escape in the typed path; the crumbs of a remote file's path bar opening what is beside them; times in the server's zone rather than the viewer's.
-    5. More ways to connect (Q4): jump hosts, ssh-agent and Pageant, `~/.ssh/config`.
+    5. More ways to connect (Q4), **in the backlog for now** (the owner, 2026-12-26: "lets keep it in the backlog"): jump hosts, ssh-agent and Pageant, `~/.ssh/config`.
     6. Links in an SSH terminal: Ctrl+click a server path to open it through the Server Explorer (with the terminal
        links, `feature/terminal-links`, whose ledger has the owner's answers to Q2 and Q3; Q1 and Q4 wait).
     - Not yet tried: a login that asks more than the password (a one-time code). The window tests passed on Linux
@@ -104,7 +104,7 @@ checks, the history table) is in Git: `git show 6138cea:docs/STATUS.md`.
   colour. The window tests take it away; the app is unchanged and still hands a person's own `NO_COLOR` on. The README
   pictures and the GIF were made again with colour, after the server explorer's picture was fixed (its fake server's home
   had been left empty).
-- **Next:** the Server Explorer's items 5 and 6 above, in order; then the short list's items 6 and 7
+- **Next:** to be chosen by the owner. Open: the Server Explorer's item 6 above (its item 5 is in the backlog); the short list's items 6 and 7
   (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
 
 ## Next, in order
