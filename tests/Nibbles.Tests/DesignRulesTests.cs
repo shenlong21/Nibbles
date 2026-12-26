@@ -50,6 +50,16 @@ public sealed partial class DesignRulesTests
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                 && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
 
+    /// <summary>A dialog shown by hand throws where its window has closed meanwhile, on a path nothing catches.</summary>
+    [Fact]
+    public void Every_dialog_is_shown_through_Dialogs()
+    {
+        List<string> wrong = [.. Files("*.cs")
+            .Where(file => Path.GetFileName(file) != "Dialogs.cs" && File.ReadAllText(file).Contains(".ShowDialog", StringComparison.Ordinal))
+            .Select(Short)];
+        Assert.True(wrong.Count == 0, "Show it with Dialogs.ShowAsync: " + string.Join(", ", wrong));
+    }
+
     private static string Short(string file) => Path.GetRelativePath(Root, file);
 
     /// <summary>Every token of the C# classes, by the name XAML knows it as, with its value as text.</summary>

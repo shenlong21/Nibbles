@@ -127,6 +127,29 @@ public sealed class SessionTests : IDisposable
         Assert.Equal(Paths.IgnoreCase ? [again, c, b] : [again, c, b, a], session.Recent);
     }
 
+    /// <summary>A virus scanner or an indexer holds a file just written for a moment: a start then must not begin with nothing,
+    /// which the next save would put over all that was kept.</summary>
+    [Fact]
+    public void ASessionHeldAMomentByAnotherProgramIsWaitedFor()
+    {
+        Session session = new() { LastFolder = Rooted("work") };
+        session.Save(File_);
+        FileStream held = new(File_, FileMode.Open, FileAccess.Read, FileShare.None);
+        // A thread of its own, as one from the pool may come too late; and let go early in the half second a held file is given.
+        using ManualResetEventSlim never = new();
+        Thread released = new(() =>
+        {
+            never.Wait(20);
+            held.Dispose();
+        });
+        released.Start();
+
+        string? back = Session.Load(File_).LastFolder;
+
+        released.Join();
+        Assert.Equal(session.LastFolder, back);
+    }
+
     [Theory]
     [InlineData("not json")]
     [InlineData("null")]

@@ -212,6 +212,23 @@ public static class AtomicFile
         }
     }
 
+    /// <summary>A file's whole text, as UTF-8 or as its byte order mark says. A file another program holds for a moment is
+    /// tried again as a write is; one that is not there is said to be so at once.</summary>
+    public static string ReadText(string path)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return File.ReadAllText(path);
+            }
+            catch (Exception held) when (held is (IOException and not FileNotFoundException and not DirectoryNotFoundException) or UnauthorizedAccessException && attempt < Attempts)
+            {
+                Thread.Sleep(attempt * Pause);
+            }
+        }
+    }
+
     /// <summary>The same as <see cref="Attempted"/>, waiting without holding a thread.</summary>
     private static async Task AttemptedAsync(Action place, CancellationToken cancel)
     {

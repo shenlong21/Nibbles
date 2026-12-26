@@ -58,12 +58,13 @@ public sealed class Session
             .Take(11)];
     }
 
-    /// <summary>A session that cannot be read is not worth failing a start over.</summary>
+    /// <summary>A session that cannot be read is not worth failing a start over; one held a moment by another program is
+    /// waited for, as an empty one in its place would be saved over it.</summary>
     public static Session Load(string path)
     {
         try
         {
-            Session session = JsonSerializer.Deserialize<Session>(File.ReadAllText(path)) ?? new();
+            Session session = JsonSerializer.Deserialize<Session>(AtomicFile.ReadText(path)) ?? new();
             session.Folders ??= [];
             session.Layout ??= new();
             session.Recent ??= [];

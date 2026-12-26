@@ -12,6 +12,20 @@ namespace Nibbles.Tests.Window;
 /// <summary>About, Go to Line, Clone Repository, where a folder opens, and asking before a delete.</summary>
 public sealed class DialogTests
 {
+    /// <summary>Work that ends after its window has closed (a Git command that fails) has nobody left to tell or ask: it is let
+    /// go, where showing a dialog over a closed window would throw where nothing catches it.</summary>
+    [Fact]
+    public Task A_dialog_for_a_window_that_has_closed_is_let_go_and_answers_as_cancelled() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        Avalonia.Controls.Window closed = rig.Window;
+        closed.Close();
+
+        await Dialogs.TellAsync(closed, "Git", "It failed.");
+        Assert.Null(await Dialogs.AskAsync(closed, "New Branch", string.Empty));
+        Assert.False(await Dialogs.ConfirmAsync(closed, "Delete Branch", "Delete it?", "Delete"));
+    });
+
     [Fact]
     public Task About_says_which_copy_this_is() => Headless.Run(async () =>
     {

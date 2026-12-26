@@ -5,6 +5,8 @@ Newest first.
 
 | Date | Test | Where | Cause |
 |---|---|---|---|
+| 2026-12-25 | `ToolWindowOptionsTests.Where_a_window_was_moved_is_kept_over_a_restart_and_a_theme_until_Reset_Layout` | Windows CI | Not proven: the restarted window had no kept layout. A session file held for a moment read as an empty session, which gives exactly that, and is fixed; `Rig.Reopen` now says so if it was the save that failed. |
+| 2026-12-25 | A second test of the same run, its name cut from the log | Windows CI | Found: a Git command that failed after its window had closed showed its dialog over the closed window. `Dialogs.ShowAsync` lets such a dialog go. |
 | 2026-12-22 | `TerminalTypingTests.ReadyAsyncWaitsOnWhileOutputKeepsComingWithinTheQuietTime` | Windows, the suite in six parts at once | Found, by reading: it says a line every 60 ms against a quiet time of 300 ms, so a stall of the machine longer than that is a true quiet. Passed alone. It needs a clock it holds. |
 | 2026-12-22 | `PathCrumbsTests.A_click_on_the_empty_end_puts_a_field_with_the_current_path_in_the_crumbs_place` | Windows, the suite in six parts at once | Not found: the click on a crumb was not heard (the test took 18 s). It checks at once after a guessed 50 ms. Passed alone. |
 | 2026-12-09 | Two window tests (names not kept) | Windows, full Debug run under load | Not found; both passed alone and on the rerun. Record the names next time. |

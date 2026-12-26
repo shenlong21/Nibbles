@@ -8,6 +8,7 @@ using Nibbles.App.Shell;
 using Nibbles.Editor;
 using Nibbles.Ui;
 using Passenger.Editor;
+using Xunit;
 
 namespace Nibbles.Tests.Window;
 
@@ -53,7 +54,10 @@ internal sealed class Rig : IDisposable
     /// <summary>Closes the window and opens another on the same folder, as quitting and starting again does.</summary>
     public async Task Reopen(bool keepSession = false)
     {
+        DateTime kept = File.GetLastWriteTimeUtc(MainWindow.SessionFile);
         Window.Close();
+        // A save the disk refuses is let go by the window: said here, so it is not taken for a layout or a tab that was lost.
+        Assert.True(!keepSession || File.GetLastWriteTimeUtc(MainWindow.SessionFile) != kept, "The window's session was not saved as it closed.");
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
         Window = Show();
         // What the window kept as it closed, as a start brings it back; else a start with nothing kept.
