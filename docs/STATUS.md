@@ -13,6 +13,7 @@ The one page to read for what is being worked on, what comes next and what waits
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
 - [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.
 - [Three layout faults in small windows](features/2026-12-26-small-windows.md): fixed, in review.
+- [The Explorer losing its chosen row](features/2026-12-26-explorer-refresh-choice.md) when files come and go: fixed, in review.
 
 ## Next, in order
 
