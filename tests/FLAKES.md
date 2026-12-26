@@ -5,6 +5,7 @@ Newest first.
 
 | Date | Test | Where | Cause |
 |---|---|---|---|
+| 2026-12-26 | `LocalRunTests.Ctrl_C_in_a_local_bash_run_leaves_the_shell` | Windows, the suite in parts at once | Found, by measuring: Ctrl+C sent as soon as the script's first line shows, before its `sleep` has started, was lost 2 times of 30 under load, and 0 of 30 when sent 1.5 s later; a second press always stopped it. The test presses again. |
 | 2026-12-26 | `BookmarkTests.Kept_per_folder_and_back_on_carried_lines` | Windows, the suite in three parts at once | Not proven: "The window's session was not saved as it closed." Each run has its own `NIBBLES_HOME`, so no other run wrote the file. `RememberSession` lets an `IOException` go, so a write still refused after `AtomicFile`'s retries gives exactly this. Alone 5 of 5 passed, and with its class. |
 | 2026-12-25 | `ToolWindowOptionsTests.Where_a_window_was_moved_is_kept_over_a_restart_and_a_theme_until_Reset_Layout` | Windows CI | Not proven: the restarted window had no kept layout. A session file held for a moment read as an empty session, which gives exactly that, and is fixed; `Rig.Reopen` now says so if it was the save that failed. |
 | 2026-12-25 | A second test of the same run, its name cut from the log | Windows CI | Found: a Git command that failed after its window had closed showed its dialog over the closed window. `Dialogs.ShowAsync` lets such a dialog go. |
