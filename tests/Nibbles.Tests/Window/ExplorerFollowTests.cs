@@ -46,6 +46,46 @@ public sealed class ExplorerFollowTests
         await Headless.Until(() => InView(rig, "f85.txt"), "the file's row in view");
     });
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("sub")]
+    public Task A_chosen_row_keeps_the_choice_and_the_keys_as_files_come_and_go_beside_it(string folder) => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        string In(string name) => rig.PathOf(Path.Combine(folder, name));
+        Directory.CreateDirectory(rig.PathOf(folder));
+        File.WriteAllText(In("m.txt"), "m\n");
+        File.WriteAllText(In("gone.txt"), "g\n");
+        await Headless.Until(() => Row(rig, folder.Length > 0 ? folder : "gone.txt") is not null, "the new files in the tree");
+        rig.Window.OpenFile(In("m.txt"));
+        await Headless.Until(() => Chosen(rig) == In("m.txt") && InView(rig, "m.txt") && Row(rig, "gone.txt") is not null, "the file chosen");
+        // The editor takes the keys a moment after its file opens; they are given to the row after that.
+        await Headless.Until(() => rig.Editor.IsKeyboardFocusWithin, "the editor to have the keys");
+        await BookmarkTests.ChooseRow(rig, "m.txt");
+
+        File.WriteAllText(In("b.txt"), "b\n");
+        File.WriteAllText(In("z.txt"), "z\n");
+        File.Delete(In("gone.txt"));
+        await Headless.Until(() => Row(rig, "b.txt") is not null && Row(rig, "z.txt") is not null && Row(rig, "gone.txt") is null, "the tree to be read again");
+
+        Assert.Equal(In("m.txt"), Chosen(rig));
+        Assert.True(Row(rig, "m.txt")!.IsKeyboardFocusWithin);
+        TreeView tree = rig.Find<TreeView>()!;
+        List<string> names = [.. tree.GetVisualDescendants().OfType<TreeViewItem>().Select(row => ((ExplorerNode)row.DataContext!).Name)
+            .Where(name => name is "b.txt" or "m.txt" or "z.txt")];
+        Assert.Equal(["b.txt", "m.txt", "z.txt"], names);
+
+        // F2 goes to it.
+        string? asked = null;
+        rig.Window.NameAsker = (_, current) =>
+        {
+            asked = current;
+            return Task.FromResult<string?>(null);
+        };
+        await rig.Press(PhysicalKey.F2);
+        Assert.Equal("m.txt", asked);
+    });
+
     [Fact]
     public Task A_tab_clicked_Ctrl_Tab_and_Back_each_choose_the_files_row() => Harness.Three(async rig =>
     {

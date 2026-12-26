@@ -85,6 +85,32 @@ internal sealed class ExplorerNode : INotifyPropertyChanged
         }
     }
 
+    /// <summary>Makes the children those given by changing only what differs. Emptying the list and filling it again would take
+    /// the choice and the keys from the tree's row each time anything came or went in the folder.</summary>
+    private void TakeUp(List<ExplorerNode> now)
+    {
+        HashSet<ExplorerNode> stays = [.. now];
+        for (int i = Children.Count - 1; i >= 0; i--)
+        {
+            if (!stays.Contains(Children[i]))
+            {
+                Children.RemoveAt(i);
+            }
+        }
+        HashSet<ExplorerNode> there = [.. Children];
+        for (int i = 0; i < now.Count; i++)
+        {
+            if (!there.Contains(now[i]))
+            {
+                Children.Insert(i, now[i]);
+            }
+            else if (!ReferenceEquals(Children[i], now[i]))
+            {
+                Children.Move(Children.IndexOf(now[i]), i);
+            }
+        }
+    }
+
     /// <summary>Reads the folder again, keeping the nodes that are still there, with what they have expanded.</summary>
     public void Refresh()
     {
@@ -99,14 +125,7 @@ internal sealed class ExplorerNode : INotifyPropertyChanged
             before.GetValueOrDefault((entry.FullName, entry is DirectoryInfo))
             ?? new ExplorerNode(entry.FullName, entry is DirectoryInfo, statuses))];
         read = true;
-        if (!now.SequenceEqual(Children))
-        {
-            Children.Clear();
-            foreach (ExplorerNode child in now)
-            {
-                Children.Add(child);
-            }
-        }
+        TakeUp(now);
         foreach (ExplorerNode child in now)
         {
             child.Refresh();
