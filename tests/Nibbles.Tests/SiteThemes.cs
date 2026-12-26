@@ -17,7 +17,7 @@ internal static class SiteThemes
     public sealed record Look(string Slug, string Name, bool Dark, IReadOnlyDictionary<string, Colour> Colours);
 
     /// <summary>The grounds words stand on, and the words.</summary>
-    public static readonly string[] Grounds = ["page", "band", "surface"], Read = ["text", "muted", "link"];
+    public static readonly string[] Grounds = ["page", "band", "surface"], Read = ["text", "muted", "link", "good", "warn", "bad", "cyan", "yellow", "purple"];
 
     public static IReadOnlyList<(string Slug, ThemePalette Palette)> Palettes(string root) =>
     [
@@ -64,6 +64,12 @@ internal static class SiteThemes
             ["accent-text"] = accentText,
             ["edge"] = Opaque(BrushKeys.FieldBorder).Legible(grounds, Marks, dark),
             ["mark"] = Opaque(BrushKeys.ChosenMark).Legible(grounds, Marks, dark),
+            ["good"] = Opaque(BrushKeys.GitAdded).Legible(grounds, Words, dark),
+            ["warn"] = Opaque(BrushKeys.DiagnosticWarning).Legible(grounds, Words, dark),
+            ["bad"] = Opaque(BrushKeys.DiagnosticError).Legible(grounds, Words, dark),
+            ["cyan"] = variant.Hue("cyan").Over(page).Legible(grounds, Words, dark),
+            ["yellow"] = variant.Hue("yellow").Over(page).Legible(grounds, Words, dark),
+            ["purple"] = variant.Hue("purple").Over(page).Legible(grounds, Words, dark),
         };
     }
 

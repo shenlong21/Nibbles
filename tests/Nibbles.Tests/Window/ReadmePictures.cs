@@ -8,6 +8,8 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
+using Nibbles.App.Docking;
+using Nibbles.App.Explorer;
 using Nibbles.App.ServerFiles;
 using Nibbles.App.SourceControl;
 using Nibbles.Core.Remote;
@@ -33,6 +35,7 @@ public sealed class ReadmePictures
     private const string Done = "Done:";
     private const string Low = "Low on space: web01.example.test /var/log has 10.5% free";
     private const int Wide = 1280;
+    private const int ChangesWide = 1040, ChangesHigh = 640;
 
     private static string Picture(string name) => Path.Combine(PicturesFactAttribute.Folder!, name);
 
@@ -193,14 +196,6 @@ public sealed class ReadmePictures
         rig.ShotTo(Picture(file), scale);
     }
 
-    /// <summary>The window made as narrow as a phone's picture needs, so that its words are read there: the same window, not a drawing.</summary>
-    private static async Task Resize(Rig rig, double width, double height)
-    {
-        rig.Window.Width = width;
-        rig.Window.Height = height;
-        await Headless.Pass(TimeSpan.FromMilliseconds(400));
-    }
-
     /// <summary>The side window shown or put away, whichever side the theme keeps it on.</summary>
     private static async Task Side(Rig rig, bool shown)
     {
@@ -225,25 +220,19 @@ public sealed class ReadmePictures
 
     private const int OpeningHigh = 720;
 
+    /// <summary>One picture for every screen: sharp enough for a dense one, and light enough for each word to have its own.</summary>
+    private const double OpeningScale = 1.5;
+
     /// <summary>A step's window: narrow enough to stand beside its words at its own size.</summary>
     private const int StepWide = 920, StepHigh = 560;
-
-    /// <summary>The narrowest the window goes, which a phone's picture is taken at.</summary>
-    private static readonly double PhoneWide = Sizes.WindowLeastWidth;
 
     /// <summary>What the fix makes of the line that keeps the logs.</summary>
     private const string Fixed = "14\n    compress";
 
-    /// <summary>A step's three pictures: its window at both sizes, then as narrow as a phone's.</summary>
-    private static async Task TakeStep(Rig rig, string name, bool hideSideOnPhone = false)
+    /// <summary>A step's picture in the README, twice as dense.</summary>
+    private static async Task TakeStep(Rig rig, string name)
     {
-        await TakeBoth(rig, name);
-        await Resize(rig, PhoneWide, StepHigh);
-        if (hideSideOnPhone)
-        {
-            await Side(rig, false);
-        }
-        await TakeAt(rig, $"{name}-phone.png", 2);
+        await TakeAt(rig, $"{name}-2x.png", 2);
         rig.Window.SetRenderScaling(1);
     }
 
@@ -293,54 +282,126 @@ public sealed class ReadmePictures
 
     private static readonly string Palettes = Path.Combine(Repo.Root, "src", "Nibbles.App", "Themes", "palettes");
 
-    /// <summary>The whole story in one window, once in every built-in theme's every variant, for the site's picker.</summary>
+    private static GitPanel? Changes(Rig rig) => rig.Window.GetVisualDescendants().OfType<GitPanel>().FirstOrDefault(panel => panel.IsEffectivelyVisible);
+
+    private static async Task PutTerminalAway(Rig rig)
+    {
+        if (rig.Find<TerminalView>() is { IsEffectivelyVisible: true } terminal)
+        {
+            terminal.Focus();
+            await rig.Press(PhysicalKey.Backquote, RawInputModifiers.Control);
+            await Headless.Until(() => rig.Find<TerminalView>() is not { IsEffectivelyVisible: true }, "the terminal to be put away");
+            await Headless.Pass(TimeSpan.FromMilliseconds(300));
+        }
+    }
+
+    /// <summary>The opening's one window at each of the four things its heading names, in every theme's every variant.</summary>
     [PicturesFact]
-    public Task The_opening_in_every_theme() => Headless.Run(async () =>
+    public Task The_headings_words_in_every_theme() => Headless.Run(async () =>
     {
         string hosts = Path.Combine(Path.GetTempPath(), $"nibbles-known-{Guid.NewGuid():N}");
         try
         {
-            string folder = await Demo.Lay();
+            string folder = await Demo.Repository();
+            string nginx = Path.Combine(folder, "web01", "logrotate.d", "nginx");
+            File.WriteAllText(nginx, Demo.Replaced(File.ReadAllText(nginx), "rotate 52", "rotate 14\n    compress"));
             Connection web = Demo.Connection();
             using Rig rig = await AtWork(folder, Wide, OpeningHigh, 40);
-            object script = rig.Window.FrontTab!;
-            (ServerPage page, ServerFilesController work) = await Explore(rig, web, hosts);
-            await GoTo(rig, page, Demo.LogRotate);
-            await PickAndOpen(rig, page, "nginx", work);
-            rig.Window.ShowTab((EditorTab)script);
-            await Headless.Until(() => rig.Window.FrontTab == script, "the script to come back to the front");
+            ITab script = rig.Window.FrontTab!;
+            (ServerPage page, _) = await Explore(rig, web, hosts);
+            ITab server = rig.Window.FrontTab!;
+            await GoTo(rig, page, "/var/log/nginx");
 
-            Assert.True(Printed(rig, "Low on space: web01.example.test /var/log"));
-            foreach (bool phone in (bool[])[false, true])
+            foreach (string file in Directory.EnumerateFiles(Palettes, "*.json").Order(StringComparer.Ordinal))
             {
-                if (phone)
+                ThemePalette palette = ThemePalette.Parse(File.ReadAllText(file));
+                foreach (ThemeVariant variant in palette.Light is null ? (ThemeVariant[])[ThemeVariant.Dark] : [ThemeVariant.Dark, ThemeVariant.Light])
                 {
-                    await Resize(rig, PhoneWide, 700);
-                }
-                foreach (string file in Directory.EnumerateFiles(Palettes, "*.json").Order(StringComparer.Ordinal))
-                {
-                    ThemePalette palette = ThemePalette.Parse(File.ReadAllText(file));
-                    foreach (ThemeVariant variant in palette.Light is null ? (ThemeVariant[])[ThemeVariant.Dark] : [ThemeVariant.Dark, ThemeVariant.Light])
+                    string name = $"opening/{Path.GetFileNameWithoutExtension(file)}-{(variant == ThemeVariant.Dark ? "dark" : "light")}";
+                    await Look(rig, palette.Name, variant);
+                    rig.Window.ShowTab(script);
+                    if (rig.Window.GetVisualDescendants().OfType<ExplorerView>().All(view => !view.IsEffectivelyVisible))
                     {
-                        await Look(rig, palette.Name, variant);
-                        await Side(rig, !phone);
-                        await ShowTerminal(rig);
-                        string name = $"opening/{Path.GetFileNameWithoutExtension(file)}-{(variant == ThemeVariant.Dark ? "dark" : "light")}";
-                        if (phone)
-                        {
-                            await TakeAt(rig, $"{name}-phone.png", 2);
-                        }
-                        else
-                        {
-                            await TakeBoth(rig, name);
-                        }
+                        await rig.Press(PhysicalKey.E, CtrlShift);
                     }
+                    await ShowTerminal(rig);
+                    // Off what the look before was clicked at, where this one may have a tab with a tip.
+                    await rig.PointAt(new Point(Wide / 2, 1));
+                    await Headless.Pass(TimeSpan.FromMilliseconds(400));
+                    await TakeAt(rig, $"{name}-terminal.png", OpeningScale);
+
+                    await PutTerminalAway(rig);
+                    await TakeAt(rig, $"{name}-scripts.png", OpeningScale);
+
+                    await ShowTerminal(rig);
+                    rig.Window.ShowTab(server);
+                    // Off the list, where it would show a row's tip.
+                    await rig.PointAt(new Point(Wide / 2, 1));
+                    await Headless.Pass(TimeSpan.FromMilliseconds(400));
+                    await TakeAt(rig, $"{name}-servers.png", OpeningScale);
+
+                    if (Changes(rig) is null)
+                    {
+                        await rig.Press(PhysicalKey.G, CtrlShift);
+                    }
+                    await Headless.Until(() => Changes(rig) is { } listed && Row(listed, "nginx") is not null, "the change to be listed", 30);
+                    await rig.Click(Row(Changes(rig)!, "nginx")!);
+                    await Headless.Until(() => rig.Window.GetVisualDescendants().OfType<CodeEditor>().Any(editor => editor.IsEffectivelyVisible && editor.Text.Contains("rotate 14", StringComparison.Ordinal)), "the diff");
+                    await Headless.Pass(TimeSpan.FromMilliseconds(300));
+                    await TakeAt(rig, $"{name}-git.png", OpeningScale);
                 }
             }
         }
         finally
         {
             File.Delete(hosts);
+            Tidy();
+        }
+    });
+
+    /// <summary>The site's themes part: Source Control beside a change, in every theme's every variant.</summary>
+    [PicturesFact]
+    public Task The_changes_in_every_theme() => Headless.Run(async () =>
+    {
+        try
+        {
+            string folder = await Demo.Repository();
+            string nginx = Path.Combine(folder, "web01", "logrotate.d", "nginx");
+            File.WriteAllText(nginx, File.ReadAllText(nginx).Replace("rotate 52", "rotate 14\n    compress", StringComparison.Ordinal));
+            NewFigures(folder);
+            using Rig rig = Rig.On(folder, ChangesWide, ChangesHigh);
+            await rig.Press(PhysicalKey.G, CtrlShift);
+            await Headless.Until(() => Changes(rig) is { } listed && Row(listed, "nginx") is not null && Row(listed, "servers.json") is not null, "the changes to be listed", 30);
+            foreach (string file in Directory.EnumerateFiles(Palettes, "*.json").Order(StringComparer.Ordinal))
+            {
+                ThemePalette palette = ThemePalette.Parse(File.ReadAllText(file));
+                foreach (ThemeVariant variant in palette.Light is null ? (ThemeVariant[])[ThemeVariant.Dark] : [ThemeVariant.Dark, ThemeVariant.Light])
+                {
+                    await Look(rig, palette.Name, variant);
+                    // A theme's own layout may put another side window in its place.
+                    if (Changes(rig) is null)
+                    {
+                        await rig.Press(PhysicalKey.G, CtrlShift);
+                    }
+                    await Headless.Until(() => Changes(rig) is { } shown && Row(shown, "nginx") is not null, "the changes to show again", 30);
+                    // A layout that keeps the Explorer on the other side leaves the change no room in a window this narrow.
+                    rig.Window.Tools.Close(ToolWindowIds.Explorer);
+                    GitPanel panel = Changes(rig)!;
+                    await rig.Click(Row(panel, "nginx")!);
+                    await Headless.Until(() => rig.Window.GetVisualDescendants().OfType<CodeEditor>().Any(editor => editor.IsEffectivelyVisible && editor.Text.Contains("rotate 14", StringComparison.Ordinal)), "the diff");
+                    TextBox message = panel.GetVisualDescendants().OfType<TextBox>().Single();
+                    if (string.IsNullOrEmpty(message.Text))
+                    {
+                        message.Focus();
+                        await rig.Type("Keep 14 days of web01's nginx logs, compressed");
+                    }
+                    await Headless.Pass(TimeSpan.FromMilliseconds(300));
+                    await TakeBoth(rig, $"themes/{Path.GetFileNameWithoutExtension(file)}-{(variant == ThemeVariant.Dark ? "dark" : "light")}");
+                }
+            }
+        }
+        finally
+        {
             Tidy();
         }
     });
@@ -353,7 +414,7 @@ public sealed class ReadmePictures
             using Rig rig = await AtWork(await Demo.Lay(), StepWide, StepHigh, above: 7);
 
             Assert.True(Printed(rig, Low));
-            await TakeStep(rig, "find", hideSideOnPhone: true);
+            await TakeStep(rig, "find");
         }
         finally
         {
@@ -387,35 +448,6 @@ public sealed class ReadmePictures
         }
     });
 
-    /// <summary>The fix on the server: the edit, the refusal with its offer of sudo, and the file saved with it.</summary>
-    [PicturesFact]
-    public Task Saving_with_sudo() => Headless.Run(async () =>
-    {
-        string hosts = Path.Combine(Path.GetTempPath(), $"nibbles-known-{Guid.NewGuid():N}");
-        try
-        {
-            string folder = await Demo.Lay();
-            Connection web = Demo.Connection();
-            using Rig rig = Rig.On(folder, StepWide, StepHigh);
-            await Look(rig, "Passenger", ThemeVariant.Dark);
-            await Side(rig, false);
-            (ServerPage page, ServerFilesController work) = await Explore(rig, web, hosts);
-            await GoTo(rig, page, Demo.LogRotate);
-            EditorTab tab = await OpenLogRotate(rig, page, work);
-            Fix(rig, tab);
-            await Refused(rig, tab);
-            await TakeStep(rig, "save");
-
-            await Resize(rig, StepWide, StepHigh);
-            await SaveWithSudo(tab, work, await Refused(rig, tab));
-        }
-        finally
-        {
-            File.Delete(hosts);
-            Tidy();
-        }
-    });
-
     [PicturesFact]
     public Task Running_the_check_again() => Headless.Run(async () =>
     {
@@ -431,7 +463,7 @@ public sealed class ReadmePictures
             await Headless.Pass(TimeSpan.FromMilliseconds(500));
 
             Assert.True(Printed(rig, "59.00 ok"));
-            await TakeStep(rig, "check", hideSideOnPhone: true);
+            await TakeStep(rig, "check");
         }
         finally
         {
@@ -475,12 +507,7 @@ public sealed class ReadmePictures
 
             Assert.All(new[] { "nginx", "servers.json" }, name =>
                 Assert.True(Row(panel, name)!.GetVisualDescendants().OfType<CheckBox>().Single().IsChecked));
-            await TakeBoth(rig, "commit");
-            // A phone's window has no room for the diff's notice beside the list: the changed file itself, with its change bars.
-            await Resize(rig, PhoneWide, StepHigh);
-            await OpenDemoFile(rig, Path.Combine("web01", "logrotate.d", "nginx"), "nginx");
-            await Headless.Until(() => rig.Editor.ChangeMarks.Count > 0, "the change bars", 30);
-            await TakeAt(rig, "commit-phone.png", 2);
+            await TakeStep(rig, "commit");
         }
         finally
         {
@@ -571,7 +598,8 @@ public sealed class ReadmePictures
 
     private const int SheetWide = 1280, SheetHigh = 640, SheetMargin = 64, ShotTop = 184;
 
-    private const string Headline = "web01 is low on disk. Fix it from one window.";
+    /// <summary>The site's own heading, held to it by <see cref="ReadmeRulesTests"/>.</summary>
+    private const string Headline = "Scripts, terminal, Git, and SSH servers. One native window.";
 
     /// <summary>The sentence that says what Nibbles is, as the README's first paragraph has it.</summary>
     private static string Sentence() => string.Join(' ', File.ReadLines(Path.Combine(Repo.Root, "README.md"))
@@ -593,7 +621,6 @@ public sealed class ReadmePictures
 
             IBrush Brush(string key) => rig.Window.TryFindResource(key, rig.Window.ActualThemeVariant, out object? found)
                 ? (IBrush)found! : throw new InvalidOperationException($"The theme has no {key}.");
-            FontFamily code = (FontFamily)Application.Current!.Resources[ResourceKeys.CodeFont]!;
             FontFamily words = new("fonts:Inter#Inter");
             FormattedText Written(string text, FontFamily family, FontWeight weight, double size, string brush) =>
                 new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(family, weight: weight), size, Brush(brush))
@@ -605,7 +632,7 @@ public sealed class ReadmePictures
             using (DrawingContext context = sheet.CreateDrawingContext())
             {
                 context.FillRectangle(Brush(BrushKeys.Editor), new Rect(0, 0, SheetWide, SheetHigh));
-                context.DrawText(Written(Headline, code, FontWeight.Bold, 38, BrushKeys.Text), new Point(SheetMargin, 40));
+                context.DrawText(Written(Headline, words, FontWeight.Bold, 38, BrushKeys.Text), new Point(SheetMargin, 40));
                 context.DrawText(Written(sentence, words, FontWeight.Normal, 21, BrushKeys.Muted), new Point(SheetMargin, 108));
                 using Bitmap window = new(shot);
                 Rect into = new(SheetMargin, ShotTop, window.Size.Width, window.Size.Height);

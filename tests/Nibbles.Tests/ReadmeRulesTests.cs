@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Globalization;
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -44,12 +43,16 @@ public sealed partial class ReadmeRulesTests
     [Fact]
     public void Every_picture_linked_is_there_and_every_picture_there_is_linked()
     {
-        const string Built = "assets/images/opening/${look}-${size}.webp";
-        Assert.True(Read("site/app.js").Contains(Built, StringComparison.Ordinal),
-            $"site/app.js builds the theme pictures' names: it no longer has '{Built}', so change what this test expands");
-        // app.js builds these from the swatch's name; the palettes are the swatches.
+        // app.js builds these names from the swatch and the heading's word; the palettes are the swatches.
+        foreach (string built in new[] { "assets/images/opening/${look}-${view}.webp", "assets/images/themes/${look}-${size}.webp" })
+        {
+            Assert.True(Read("site/app.js").Contains(built, StringComparison.Ordinal),
+                $"site/app.js builds the theme pictures' names: it no longer has '{built}', so change what this test expands");
+        }
+        string[] views = [.. Regex.Matches(Page, "data-view=\"(\\w+)\"").Select(match => $"opening/{{0}}-{match.Groups[1].Value}.webp")];
         IEnumerable<string> linked = SiteThemes.Looks(Root)
-            .SelectMany(look => new[] { "1x", "2x", "phone" }.Select(size => $"opening/{look.Slug}-{(look.Dark ? "dark" : "light")}-{size}.webp"))
+            .SelectMany(look => views.Concat(["themes/{0}-1x.webp", "themes/{0}-2x.webp"])
+                .Select(name => name.Replace("{0}", $"{look.Slug}-{(look.Dark ? "dark" : "light")}", StringComparison.Ordinal)))
             .Concat(Picture().Matches(Readme).Select(match => match.Groups["file"].Value))
             .Concat(SiteFile().Matches(Page).Select(match => match.Groups["file"].Value));
         string[] shown = [.. linked.Distinct(StringComparer.Ordinal)];
@@ -66,27 +69,27 @@ public sealed partial class ReadmeRulesTests
     public void Pictures_have_their_fixed_size_and_stay_small()
     {
         List<string> wrong = [];
-        long opening = 0;
+        Dictionary<string, long> sets = new() { ["opening/"] = 0, ["themes/"] = 0 };
         foreach (string file in Directory.EnumerateFiles(Images, "*", SearchOption.AllDirectories))
         {
             string name = Path.GetRelativePath(Images, file).Replace('\\', '/');
             long length = new FileInfo(file).Length;
-            bool first = name.StartsWith("opening/", StringComparison.Ordinal);
-            opening += first ? length : 0;
-            string kind = name[(name.LastIndexOfAny(['-', '/']) + 1)..];
-            // The sizes the picture tests draw; the weights are limits a page can bear, each opening picture its own.
-            ((int Width, int Height)? size, long most) = (kind, first) switch
+            string set = name[..(name.IndexOf('/', StringComparison.Ordinal) + 1)];
+            if (sets.ContainsKey(set))
             {
-                ("1x.webp", true) => (((int, int)?)(1280, 720), 500 * KB),
-                ("2x.webp", true) => ((2560, 1440), 500 * KB),
-                ("phone.webp", true) => ((1280, 1400), 500 * KB),
-                ("1x.webp", false) => ((920, 560), 110 * KB),
-                ("2x.webp", false) => ((1840, 1120), 260 * KB),
-                ("phone.webp", false) => ((1280, 1120), 200 * KB),
-                ("film.gif", false) => ((920, 560), 3 * MB),
-                ("film.mp4", false) => (null, 3 * MB / 2),
-                ("social.png", false) => ((1280, 640), 500 * KB),
-                _ => (null, 0L),
+                sets[set] += length;
+            }
+            string kind = set + name[(name.LastIndexOfAny(['-', '/']) + 1)..];
+            // The sizes the picture tests draw; the weights are limits a page can bear.
+            ((int Width, int Height) size, long most) = kind switch
+            {
+                "opening/terminal.webp" or "opening/scripts.webp" or "opening/git.webp" or "opening/servers.webp" => ((1920, 1080), 200 * KB),
+                "themes/1x.webp" => ((1040, 640), 80 * KB),
+                "themes/2x.webp" => ((2080, 1280), 200 * KB),
+                "2x.webp" => ((1840, 1120), 260 * KB),
+                "film.gif" => ((920, 560), 3 * MB),
+                "social.png" => ((1280, 640), 500 * KB),
+                _ => ((0, 0), 0L),
             };
             if (most == 0)
             {
@@ -97,15 +100,12 @@ public sealed partial class ReadmeRulesTests
             {
                 wrong.Add($"{name} is {length / KB} KB, over {most / KB} KB");
             }
-            if (size is { } fixedSize && SizeOf(file) is var real && real != fixedSize)
+            if (SizeOf(file) is var real && real != size)
             {
-                wrong.Add($"{name} is {real.Width}x{real.Height}, not {fixedSize.Width}x{fixedSize.Height}");
+                wrong.Add($"{name} is {real.Width}x{real.Height}, not {size.Width}x{size.Height}");
             }
         }
-        if (opening > 8 * MB)
-        {
-            wrong.Add($"opening/ is {opening / KB} KB, over 8 MB");
-        }
+        wrong.AddRange(sets.Where(set => set.Value > 8 * MB).Select(set => $"{set.Key} is {set.Value / KB} KB, over 8 MB"));
         Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
     }
 
@@ -138,31 +138,35 @@ public sealed partial class ReadmeRulesTests
     [Fact]
     public void The_README_and_the_site_tell_the_same_story()
     {
-        const string MadeUp = "The app in these pictures is real. The servers and figures are made up.";
+        const string MadeUp = "The servers and figures are made up.";
         Assert.True(Readme.Contains(MadeUp, StringComparison.Ordinal) && Page.Contains(MadeUp, StringComparison.Ordinal),
             $"Both say: {MadeUp}");
 
-        Match[] told = [.. ReadmeStep().Matches(Section(Readme, "One low disk")).Cast<Match>()];
-        Match[] shown = [.. SiteStep().Matches(Page).Cast<Match>()];
-        Assert.True(told.Length == 5 && shown.Length == 5, $"Five steps in both: the README has {told.Length}, the site {shown.Length}");
-        for (int i = 0; i < told.Length; i++)
+        // The README tells it in pictures and the site in a window to click: the same server, fault, fix and end.
+        string told = Section(Readme, "One low disk");
+        string shown = Text(Regex.Match(Page, "<section id=\"story\".*?</section>", RegexOptions.Singleline).Value);
+        foreach (string fact in new[] { "web01's", "10.5% free", "/etc/logrotate.d", "nginx", "14 days", "compress", "Save with sudo…", "ommit" })
         {
-            string title = told[i].Groups["title"].Value;
-            Assert.Equal((i + 1, title), (int.Parse(told[i].Groups["number"].Value, CultureInfo.InvariantCulture), shown[i].Groups["title"].Value));
-            string mine = Picture().Match(told[i].Groups["body"].Value).Groups["file"].Value;
-            // The third step is the film: the README shows it as a GIF, the site as a video over the save's still.
-            string[] theirs = mine == "film.gif" ? ["assets/images/save-1x.webp", "assets/images/film.mp4"] : [$"assets/images/{mine.Replace("-2x", "-1x", StringComparison.Ordinal)}"];
-            Assert.True(mine.Length > 0 && theirs.All(file => shown[i].Groups["body"].Value.Contains(file, StringComparison.Ordinal)),
-                $"Step '{title}' shows {mine} in the README: the site's step shows {string.Join(" and ", theirs)}");
+            Assert.True(told.Contains(fact, StringComparison.Ordinal) && shown.Contains(fact, StringComparison.Ordinal),
+                $"The low disk's story says '{fact}' in the README and on the site");
         }
+    }
+
+    [Fact]
+    public void A_shared_link_shows_the_sites_heading()
+    {
+        string heading = Text(Regex.Match(Page, "<h1>(.*?)</h1>", RegexOptions.Singleline).Groups[1].Value);
+        Assert.True(Read("tests/Nibbles.Tests/Window/ReadmePictures.cs").Contains($"Headline = \"{heading}\"", StringComparison.Ordinal),
+            $"social.png is drawn with the site's heading, '{heading}': change Headline and take it again (scripts/pictures.ps1 -Filter The_social)");
     }
 
     [Fact]
     public void The_sentence_is_the_same_everywhere()
     {
         string sentence = Blocks(Readme)[1];
-        string visible = Text(Page[Page.IndexOf("<body", StringComparison.Ordinal)..]);
-        Assert.True(visible.Contains(sentence, StringComparison.Ordinal), $"The site's text does not say the README's sentence: {sentence}");
+        // The site's heading has said what is in the window, so its first line keeps to what Nibbles is and for whom.
+        string what = sentence[..sentence.IndexOf(':', StringComparison.Ordinal)];
+        Assert.True(Page.Contains($"<p class=\"hero-sub\">{what}", StringComparison.Ordinal), $"The site's first line does not begin: {what}");
         foreach (string meta in new[] { "name=\"description\"", "property=\"og:description\"" })
         {
             Assert.True(Page.Contains($"{meta} content=\"{sentence}\"", StringComparison.Ordinal), $"The site's {meta} is not the README's sentence: {sentence}");
@@ -176,17 +180,28 @@ public sealed partial class ReadmeRulesTests
         Match names = Require(compare, @"\| \| Nibbles (\d+\.\d+\.\d+) \| VS Code (\d+\.\d+\.\d+) \|", "the table's head");
         Match start = Require(compare, @"\| Start[^|]*\| ([\d.]+) s \| ([\d.]+) s \|", "its Start row");
         Match memory = Require(compare, @"\| Memory[^|]*\| ([\d,]+) MB[^|]*\| ([\d,]+) MB", "its Memory row");
+        Match processes = Require(compare, @"\| Memory[^|]*\|[^|]*in (\d+) process \|[^|]*in (\d+) processes", "the processes in its Memory row");
+        Match installer = Require(compare, @"\| Windows installer \| (\d+) MiB \| (\d+) MiB", "its installer row");
         string ours = $@"Nibbles {Regex.Escape(names.Groups[1].Value)}\D*?{Regex.Escape(start.Groups[1].Value)} s\D*?{memory.Groups[1].Value} MB";
         string theirs = $@"VS Code {Regex.Escape(names.Groups[2].Value)}\D*?{Regex.Escape(start.Groups[2].Value)} s\D*?{memory.Groups[2].Value} MB";
-        foreach ((string where, string text) in new[] { ("README.md", Readme), ("site/index.html", Text(Page)) })
-        {
-            Assert.True(Regex.IsMatch(text, $"{ours}.*?{theirs}", RegexOptions.Singleline),
-                $"{where} gives each product's version, start and memory together, as docs/compare.md has them");
-            // Any other start or memory figure would have no version of its own beside it. "10 s later" is when memory is read.
-            string rest = text.Replace("10 s later", string.Empty, StringComparison.Ordinal);
-            Assert.True(Regex.Count(rest, @"\d s\b") == 2 && Regex.Count(rest, @"\d MB\b") == 2,
-                $"{where} has a start or memory figure besides the two measured ones");
-        }
+        Assert.True(Regex.IsMatch(Readme, $"{ours}.*?{theirs}", RegexOptions.Singleline),
+            "README.md gives each product's version, start and memory together, as docs/compare.md has them");
+        // Any other start or memory figure would have no version of its own beside it.
+        Assert.True(Regex.Count(Readme, @"\d s\b") == 2 && Regex.Count(Readme, @"\d MB\b") == 2, "README.md has a start or memory figure besides the two measured ones");
+
+        // The site names the versions once, over the cards; each card has one measure, ours and theirs.
+        string fast = Regex.Match(Page, "<section id=\"fast\".*?</section>", RegexOptions.Singleline).Value;
+        Assert.Contains($"<p data-measured>Nibbles {names.Groups[1].Value} beside VS Code {names.Groups[2].Value}, ", fast, StringComparison.Ordinal);
+        string[] cards = [.. Regex.Matches(fast, "<p class=\"big\"><strong>([^<]*)</strong>([^<]*)</p>.*?<p class=\"other\">VS Code: ([^<]*)</p>", RegexOptions.Singleline)
+            .Select(card => $"{card.Groups[1].Value}{card.Groups[2].Value}".Trim() + " / " + card.Groups[3].Value)];
+        Assert.Equal(
+            [
+                $"{start.Groups[1].Value} s / {start.Groups[2].Value} s",
+                $"{memory.Groups[1].Value} MB / {memory.Groups[2].Value} MB",
+                $"{processes.Groups[1].Value} / {processes.Groups[2].Value}",
+                $"{installer.Groups[1].Value} MiB / {installer.Groups[2].Value} MiB",
+            ], cards);
+        Assert.False(Regex.IsMatch(Text(Page.Replace(fast, string.Empty, StringComparison.Ordinal)), @"\d (MB|MiB)\b"), "The site's measures stand in one part, under their versions");
         Assert.Contains("](docs/compare.md)", Readme, StringComparison.Ordinal);
         Assert.Contains("docs/compare.md", Page, StringComparison.Ordinal);
     }
@@ -415,9 +430,6 @@ public sealed partial class ReadmeRulesTests
 
     [GeneratedRegex(@"^### (?<number>\d)\. (?<title>[^\n]+)\n(?<body>.*?)(?=^### |\z)", RegexOptions.Multiline | RegexOptions.Singleline)]
     private static partial Regex ReadmeStep();
-
-    [GeneratedRegex(@"<li class=""step"">.*?<h3[^>]*>(?<title>[^<]+)</h3>(?<body>.*?)</li>", RegexOptions.Singleline)]
-    private static partial Regex SiteStep();
 
     [GeneratedRegex(@"\]\((?<to>[^)\s]+)\)")]
     private static partial Regex Link();

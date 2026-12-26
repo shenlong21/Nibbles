@@ -22,6 +22,29 @@ branch: docs/readme-and-site
 - A5 (2026-12-26) "Approved, build it" (the first look and the README's outline, as shown).
 - A6 (2026-12-26) The owner's measurement, by `scripts/measure.ps1`: "Nibbles 0.1.6 | 0.6 s | 159 MB | 1", "VS Code 1.151.1 | 1.3 s |
   1,419 MB | 11". The numbers written are these, no longer 0.1.4's. (Installers, asked of the servers the same day: 93.2 and 249.7 MiB.)
+- A7 (2026-12-26, after the first round was merged) "the site only have one story, previous ones was having some good content that we
+  can keep. Like the version number in the header. this attached ss, also this where ssh connect, sftp tree, drag and drop are shown
+  or this core capabilites ones, not the both as they are redundent. the next up and the latest ones was good there. in the
+  current, the themes ones is good, but that shows too much emphasis on themes, keep it a little down. Also can you make something
+  like the things that comes up here: https://winc.si/ or similar just the inspiration?" (With four pictures of the site of 0.1.5:
+  the opening, the four-tab demo, Core Capabilities, and the latest release beside the roadmap.)
+- A8 (2026-12-26) "i am saying with the things i told you, we can show more in our site, keeping things subtle."
+- A9 (2026-12-26, of the second round's first version) "the previous one;s heading and content showing was better, your story is better, with
+  the text coming animation is better. can you combine those both?" (Taken as: the 0.1.5 site's heading and way of showing its content, with
+  the story's tabs and the typed headings.)
+- A10 (2026-12-26) "skip for phone at this moment, focus on desktop only. the new ones dont seems to have a life. keep the overall
+  structue as the previous ones (the ones that is hosted as of now) and redract the repeating ones. Keep your header in that and the
+  animating text with this story."
+- A11 (2026-12-26) "remove the screenshots in the hosted with the themes ones that you have built" and "Keep the story as "Open, fix, run""
+  (Taken as: the themes part stands where the screenshots stood, and the story has those three steps.)
+- A12 (2026-12-26) "do the first three, yes, having only text in the card kills it, you can take inspiration from these SS" (With two pictures of
+  another editor's site: its measured numbers drawn, and its cards each with a small piece of the app. The first three: the story starts with
+  the low disk, its empty room is filled, and the themes show another view of the app than the opening.)
+- A13 (2026-12-26) "good work with the capabilites ones. i think we can elaborate a bit the open fix and run part."
+- A14 (2026-12-26) "the header, the one you created (not sticky) get that. the main page top ones, lets do something of it too." Then: "reimagine that
+  screen, the initial ones that you are doing right now." Then: "the image is too big the animation is good" (So the whole window fits the first screen.)
+- A15 (2026-12-26) "Approved, finish it" (R17 to R29, as shown), with "phone stays for later". Then: "one more thing, add some icons in the header".
+- A16 (2026-12-26) "after this, take a look at readme too,"
 
 ## What is there now
 
@@ -45,8 +68,8 @@ Approved by the owner: 2026-12-26, R1 to R16 (A4)
 ### Both
 
 - [x] R1 One story, told by both: a server is low on disk; find it, open its file, fix it, save it safely, run the check, commit. The same demo folder, words and pictures. (A1) — evidence: `ReadmeRulesTests` holds the same five headings, order and pictures in both; every step's picture seen
-- [x] R2 One sentence says what Nibbles is and for whom, the same in the README, the site, the shared-link picture and GitHub's description. (A1) — evidence: the README's sentence held to the site's text and descriptions by rule; `social.png` seen; GitHub's description handed to the owner with it
-- [x] R3 Every claim is true of the release it is published with, and each number says how it was measured. (A1) — evidence: reviewed against the v0.1.6 tag, findings 2, 3 and 5 mended; the page says its themes are the next version's; numbers are the owner's (A6), held beside their versions by rule. `docs/compare.md`'s Notepad++ plugin and licence rows were not checked again
+- [x] R2 One sentence says what Nibbles is and for whom, the same in the README, the site, the shared-link picture and GitHub's description. (A1) — evidence: the README's sentence held whole to the site's descriptions, and up to its colon to its first line, by rule; `social.png` seen; GitHub's description handed to the owner with it
+- [x] R3 Every claim is true of the release it is published with, and each number says how it was measured. (A1) — evidence: reviewed against the v0.1.6 tag, findings 2, 3 and 5 mended; the page says its themes are the next version's; numbers are the owner's (A6), held beside their versions by rule. `docs/compare.md`'s Notepad++ plugin and licence rows were not checked again; the second round's claims reviewed against the tag too, its findings 1 to 4 and 7 mended
 - [x] R4 The pictures and the film are made again in today's look, by `scripts/pictures.ps1`, and the site takes the same ones. (A1) — evidence: `scripts/pictures.ps1` ran to the end, 8 of 8 scenes; README and site use the one folder, `site/assets/images`, held by rule
 
 ### The README
@@ -66,6 +89,26 @@ Approved by the owner: 2026-12-26, R1 to R16 (A4)
 - [x] R14 On a phone it is no longer than half of today's, with no sideways scroll. (A1) — evidence: 6,102 px at 375 wide (limit 6,121), no sideways scroll at 375 or 320
 - [x] R15 Still plain HTML, CSS and JavaScript with no build step, and nothing asked of another host. (A1) — evidence: `SiteRulesTests`: nothing from another host, no build file; the page read with scripts off keeps its downloads and follows the system's light and dark
 - [x] R16 It works by keyboard, holds AA contrast in every theme offered, and stays still when the system asks for less motion. (A1) — evidence: arrow keys and the focus ring seen in the browser; AA in all 27 looks and motion only under no-preference, by rule
+
+### The site, second round (A7)
+
+Approved by the owner: 2026-12-26, R17 to R29 (A15), on the look as built; R30 asked with it. The second round is for the desktop: a phone's
+layout waits for the owner's word (A10, A15), so R14's length no longer holds. R17 and R18 change R9's five parts, and R21 may change R14's length.
+
+- [x] R17 The site says all that Nibbles does, in one part of six cards; the four-tab demo does not come back beside it. (A7) — evidence: `SiteRulesTests.Every_card_shows_its_point` (six cards in `does`), `The_page_has_its_parts_in_order`; no four-tab demo
+- [x] ~~R18 The low disk story stays, folded into its five steps as tabs, so that it is one part among others. (A7)~~ — dropped: owner, 2026-12-26, A11 (three steps, R25)
+- [x] R19 The version is in the header, held to CHANGELOG.md with the download's. (A7) — evidence: `Every_version_is_the_released_one_and_no_theme_count_is_written`: the header, the download and the newest release
+- [x] R20 The newest release and what comes next stand side by side; what is on main and in no release is only under next. (A7) — evidence: seen in the browser; the roadmap read against `docs/STATUS.md`, the release against CHANGELOG.md's 0.1.6
+- [x] R21 The themes come near the end and take less room; choosing one still recolours the page. (A7) — evidence: the parts' order by rule; all 27 looks chosen in the browser, each recoloured the page
+- [x] R22 Parts come up as they are reached, in Nibbles' own way (its terminal's caret types and prints them), taken from winc.si as an idea only. Nothing is hidden without JavaScript or with less motion, and nothing jumps. (A7) — evidence: seen: headings typed, cards printed as reached; read whole with the scripts taken out, and with less motion nothing runs (0 animations)
+- [x] ~~R23 The heading, its place beside the window, the labels, the cards and the roadmap look as the 0.1.5 site had them; the window beside the heading can be read. R10's wide picture moves to the themes. (A9)~~ — dropped: owner, 2026-12-26, A14: the heading stands over the window (R29). The labels, cards and roadmap kept 0.1.5's look
+- [x] R24 The page has the hosted site's structure and look, and says each thing once: the four-tab demo, the workflow comparison, the comparison table and the screenshots are gone. The phone waits. (A10) — evidence: the parts' order by rule; seen at 1440 and 1865 wide
+- [x] R25 The story is a working window of three steps, Open, Fix and Run, that a visitor can click through; themes stand where the screenshots stood. This replaces R18's five tabs. (A10, A11) — evidence: `The_story_is_three_steps_of_three_moments`, which also holds the drawn file to the demo's own
+- [x] R26 Each capability, security and speed card shows its point with a small drawn piece of the app or its measure, to scale, in our own look; the measured numbers have a part of their own, once. The story opens on the low disk. The themes' window shows Source Control. (A12) — evidence: `Every_card_shows_its_point`, `The_measured_numbers_stand_beside_their_versions`; the drawings seen in dark and light
+- [x] R27 Open, Fix and Run each show three moments of the job (find, browse, read; edit, save as root, test; the next day, the check, the commit). They play by themselves until the visitor takes over, with a Pause, and each can be opened by a click. (A13) — evidence: `The_story_is_three_steps_of_three_moments`; played through by itself in the browser, all nine moments, and taken over by a click
+- [x] R28 The header is the first round's: plain and not sticky, with the version beside the name. (A14, A6) — evidence: seen in the browser; the version in the header by rule
+- [x] R29 The first screen is one centred heading over one wide window. Four tools (editor, terminal, Git, SFTP) lie about and become that window; then the heading's words show in turn, or by a click, what they name, in the real app and the chosen theme. (A14) — evidence: `The_opening_shows_the_app_at_each_thing_its_heading_names`; the four windows, the turn of the words and a click seen, the window whole at 1440x900 and 1865x958
+- [x] R30 The header's links have icons, in the theme's own colour, beside their words. (A15) — evidence: seen in dark and light, drawn in the text's own colour (`currentColor`)
 
 ## Questions
 
@@ -309,6 +352,74 @@ version's, and that today's release differs. The 0.1.4 changelog's line on the b
 - `docs/compare.md`, not confirmed (no web): the plugin names NppLspClient, NppExec and NppFTP and what they do, Notepad++'s Git and
   Markdown plugins, the licence row, and both installer sizes, which rest on A6.
 
+## Review, second round
+
+Reviewed 2026-12-26: the uncommitted work over `f049ce5`, R17 to R30. **Verdict: pass with findings. 1 to 5 are to be mended before the
+commit.** R3 is unticked until 1 to 4 are. Build, tests and pictures were not run here, as asked: the main session has their counts.
+
+### Findings
+
+1. **The story's fix does not work as told** (`site/index.html:241`, `:252`, `:256`). With `dateext`, logrotate counts only the old files that
+   have the `compress` ending, so the 52 plain ones stay for good. Run with logrotate 3.21 in a temporary folder: 52 old files, `rotate 14` and
+   `compress` leave 53, not 14, and no room is made. `rotate 14` alone leaves 14; so does `compress` once the old files are
+   gzipped. Mend: gzip the old files once in web01's terminal (a moment of Fix), or leave `compress` out. The README's step 4 has the same fault (A16).
+2. **Language servers are promised more than they do** (`:385`). The installed JSON server names no `definitionProvider` and no
+   `renameProvider`, so F12 and F2 do nothing in JSON. Mend: say JSON has problems, hover, completion and formatting.
+3. **"With saved arguments" is not 0.1.6's** (`:371`). They are for a server's script only, and kept while the window is open
+   (`ServerScriptsController.cs:31` at the tag); a local script has none. Mend: "a server's script can be given arguments".
+4. **"From your file manager ... and back"** (`:356`). Nothing can be dragged out to the file manager (`DragAndDrop.Begin` carries only Nibbles'
+   own format; `docs/STATUS.md`, Later). The hosted page had it right: "back down into the Explorer".
+5. **With less motion, a story button can go dead** (`app.js:216`). There every wait is nothing, so clicking the moment already open starts a
+   new run that sets `onclick` before the old run's 100 ms timer fires; the old run then sets it to null. "Save with sudo…" does nothing from
+   then on. Read, not run. Mend: clear it only if it is still this run's own handler.
+6. **Pause does not pause** (`app.js:323`, `:186`). It only sets `alone`: the scene goes on typing and printing to its next button or its end, under
+   a button that already says Play. Play then starts the scene over, or the whole story if it was the last scene.
+7. **Words on trust that leave something out**, in the part that says it is plain about it:
+   - `:478`: the file used with no keyring is **unencrypted**; the app and the README both say so, the page does not.
+   - `:493-494`: "Swapped in, then read back" is true of a save to a server only. A local save is not read back, and has no backup where it is written
+     in place (`AtomicFile`). The card does not say "server".
+   - `:327` and the pill at `:136`: a save with sudo makes a second login (`RemoteSession.RunWithCommandsAsync`), which may ask again. True of the
+     page and its files as worded, but the story shows "one login" just before it saves with sudo.
+8. **The drawn window says things the app does not** (`:145`, `:214-216`, `:288`): "host key matches known_hosts", three ticked lines of a save, "Committed to
+   main". 0.1.6 says "Saved nginx with sudo" and no more. The page calls it "a small copy of Nibbles". Mend: word them as notes beside the window.
+9. **Rules that pass while the page is wrong:**
+   - The gauges are "to scale" by hand (`:420`, `:434`, `:457`): new measures change the words by rule and leave the drawings.
+   - The app's words in the story (the refusal, sudo's question) and the report's rows are held to neither `ServerFilesWords` nor `servers.json`. They match today.
+   - `Every_card_shows_its_point` takes "at least" six, four and four; R17 says six.
+   - R2's evidence is out of date: the site's visible text now has the sentence only up to its colon. The reason is given in the test.
+10. **Focus is lost when the story moves on by itself** (`app.js:273`). `held` looks only inside a scene: a keyboard user standing on a moment or on Next
+    loses their place when the next step hides that panel.
+11. **A picture that fails to load** (`app.js:36-39`, `:134-139`): the word is still marked and the old picture gets the new one's `alt`. One failed picture also
+    keeps the other window from changing theme (`:27`).
+12. Left over:
+    - `app.js:374`: `data-types="now"`, which nothing has.
+    - `styles.css:495-496`: `.ws-words p` and `strong`. The class rule cannot see these.
+    - `styles.css`: the first half still has 0.1.5's values that the second half sets again (`.hero`, `.hero h1`, `.hero-sub`, `.workspace-tabs`,
+      `.workspace-body`, `.ws-split`, `.cap-grid`, `.progress-fill`).
+    - `pictures.ps1` weighs `opening/` and not `themes/`; the rule test does both.
+    - Terminal links are "Planned" (`:603`), while `docs/STATUS.md` has them set aside until the owner says so.
+
+### Checked with nothing found
+
+- Against `v0.1.6`: the sudo refusal, question and "Saved" words, host keys, what the update check sends and who updates itself, npm and Node.js, connections
+  kept for each folder, the release's four lines, the downloads. The theme note tells the unreleased colours as the next version's.
+- The drawings' scale today; the numbers against `docs/compare.md`; the report's rows against `servers.json`.
+- No private name or path, no other product named, nothing from another host in the files listed. Tinted grounds read at 4.4 or more where used.
+
+### Not checked
+
+- The page in a browser, a screen reader, the phone (out of scope), the pictures (being taken again), the README's words (A16).
+- Rename in PowerShell's server.
+
+### Mended, second round, by the main session
+
+- 1: confirmed in WSL (53 files left with `compress`, 14 once the old ones are gzipped). The third moment of Fix, and the README's step 4,
+  gzip the old files once.
+- 2 to 11 as the review says. Seen in the browser: Pause in the middle of typing holds and Play goes on; a moment clicked three times
+  over with less motion keeps its buttons; a picture that fails leaves the old one, its words and the other window alone.
+- 9: `The_story_quotes_the_app_and_the_demo` and `The_measures_are_drawn_to_scale` are new; the cards are counted exactly.
+- 12: all but the sheet's first half, whose values the second half sets again: left, as it changes nothing seen.
+
 ## Audit
 
 2026-12-26. Nothing is merged, pushed or released.
@@ -332,3 +443,23 @@ version's, and that today's release differs. The 0.1.4 changelog's line on the b
 
 **Seen in the app, not mended here:** the stripe's "Find" and "Bookmarks" overlap at 720 high (Phosphor, Bonbon); a diff's notice
 is squeezed in a narrow window; a server's file names leave the view in a narrow window beside the Explorer.
+
+### The second round
+
+2026-12-26. Nothing is merged to `main`, pushed or released. `main`'s small-window fixes are in this branch, and the pictures show them.
+
+**Checked**
+
+- The whole suite, on Windows: unit 785 passed, 10 skipped; window and rule tests 1,026 in four parts run at once, 977 passed
+  and 49 skipped in the end. The same `TerminalTypingTests` timing test as in the first round failed once under that load and passed 3 times out of
+  3 alone. After it only the themes' picture scene changed; the picture scenes passed through `scripts/pictures.ps1`.
+- Seven of the rules shown to fail with the page broken for each by hand; the two made after the review were not.
+- The site in a browser at 1440x900, and its first screen at 1865x958, dark and light; the story played through by itself; with the scripts taken
+  out; and with less motion, by a copy of the page that takes the setting as on.
+- Every word's contrast against its ground in all 27 looks, measured in the browser: 4.5 or more, but for the drawings and what is switched off.
+- The pictures seen as contact sheets: the opening's and the themes' in every look, the README's four steps, `social.png`.
+
+**Not checked**
+
+- The phone (it waits for the owner), Linux, Firefox and Safari, a screen reader, the system's own less-motion setting.
+- The site as published, and the README as GitHub shows it.
