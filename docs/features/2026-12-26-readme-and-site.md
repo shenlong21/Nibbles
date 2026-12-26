@@ -45,6 +45,7 @@ branch: docs/readme-and-site
   screen, the initial ones that you are doing right now." Then: "the image is too big the animation is good" (So the whole window fits the first screen.)
 - A15 (2026-12-26) "Approved, finish it" (R17 to R29, as shown), with "phone stays for later". Then: "one more thing, add some icons in the header".
 - A16 (2026-12-26) "after this, take a look at readme too,"
+- A17 (2026-12-26) "get me a good ss for social png in github" Then, asked whether the site's shared link takes the same picture: "Yes, use it"
 
 ## What is there now
 
@@ -110,6 +111,7 @@ layout waits for the owner's word (A10, A15), so R14's length no longer holds. R
 - [x] R29 The first screen is one centred heading over one wide window. Four tools (editor, terminal, Git, SFTP) lie about and become that window; then the heading's words show in turn, or by a click, what they name, in the real app and the chosen theme. (A14) — evidence: `The_opening_shows_the_app_at_each_thing_its_heading_names`; the four windows, the turn of the words and a click seen, the window whole at 1440x900 and 1865x958
 - [x] R30 The header's links have icons, in the theme's own colour, beside their words. (A15) — evidence: seen in dark and light, drawn in the text's own colour (`currentColor`)
 - [x] R31 The README also says, in one short list above the story, the six things the site's cards say Nibbles does, and gives the measured numbers in a small table. (A16) — evidence: `README.md`, "What it does" and "Small and fast"; `What_it_does_is_one_short_list_above_the_story`; the owner saw it rendered and said "Yes, keep it" (2026-12-26)
+- [x] R32 The picture a shared link shows has the logo, the name, the heading and a whole window, readable at a card's size. It says who Nibbles is for in short, in place of R2's whole sentence. (A17) — evidence: `The_social_picture` draws it, `social.png` seen; the heading by `A_shared_link_shows_the_sites_heading`
 
 ## Questions
 
