@@ -1,4 +1,5 @@
 using System.Globalization;
+using Nibbles.App.ScriptArguments;
 using Nibbles.Core.Remote;
 using Nibbles.Core.Transfers;
 
@@ -286,7 +287,7 @@ internal static class ServerFilesWords
 
     public const string MakeExecutableAndRun = "Make Executable and Run";
 
-    public const string SetArguments = "Set Arguments…";
+    public const string SetArguments = ScriptArgumentsWords.SetArguments;
 
     public const string MakeExecutable = "Make Executable";
 

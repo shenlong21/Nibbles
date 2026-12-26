@@ -10,16 +10,30 @@ internal static class ActionButtons
     public static Button Of(string icon, AppAction action) => Give(new Button(), icon, action);
 
     /// <summary>Makes a button a window's XAML declares the command's icon button. It is not there while the command's feature
-    /// is off.</summary>
-    public static T Give<T>(T button, string icon, AppAction action)
+    /// is off. With <paramref name="whileItCan"/> it is there only while the command can run (<see cref="AppAction.Can"/>):
+    /// call <see cref="ShowWhileItCan"/> whenever that may have changed for another reason than the feature.</summary>
+    public static T Give<T>(T button, string icon, AppAction action, bool whileItCan = false)
         where T : Button
     {
         ToolButtons.Give(button, icon, Tip(action), action.Keys);
         button.Click += (_, _) => action.Run();
+        void Follow()
+        {
+            if (whileItCan)
+            {
+                ShowWhileItCan(button, action);
+            }
+            else
+            {
+                button.IsVisible = action.Offered;
+            }
+        }
+        if (whileItCan || action.Feature is not null)
+        {
+            Follow();
+        }
         if (action.Feature is { } feature)
         {
-            void Follow() => button.IsVisible = action.Offered;
-            Follow();
             button.AttachedToVisualTree += (_, _) =>
             {
                 feature.Changed += Follow;
@@ -29,6 +43,9 @@ internal static class ActionButtons
         }
         return button;
     }
+
+    /// <summary>Shows a button given with <c>whileItCan</c> only while its command can run.</summary>
+    public static void ShowWhileItCan(Button button, AppAction action) => button.IsVisible = action.Can();
 
     /// <summary>Greys the button while its command cannot be run (<see cref="AppAction.Can"/>), keeping its tip, which a
     /// greyed button still shows and which says why (<see cref="AppAction.Why"/>). Called again whenever that may have changed.</summary>

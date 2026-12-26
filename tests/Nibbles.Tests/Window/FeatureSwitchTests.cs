@@ -196,6 +196,35 @@ public sealed class FeatureSwitchTests
         return Task.CompletedTask;
     });
 
+    [Fact]
+    public Task A_button_given_while_it_can_shows_only_while_its_command_can_run() => Headless.Run(() =>
+    {
+        Feature trial = new("Trial");
+        bool script = false;
+        AppAction action = new("Trial", null, () => { }) { Feature = trial, Can = () => script };
+        Button button = ActionButtons.Give(new Button(), IconKeys.Bookmark, action, whileItCan: true);
+        Avalonia.Controls.Window window = new() { Content = button };
+        window.Show();
+        Assert.False(button.IsVisible, "it is there though its command cannot run");
+
+        script = true;
+        ActionButtons.ShowWhileItCan(button, action);
+        Assert.True(button.IsVisible);
+
+        trial.Turn(false);
+        Assert.False(button.IsVisible, "its button stays with its feature off");
+        script = false;
+        trial.Turn(true);
+        Assert.False(button.IsVisible, "turning the feature on brings it though its command cannot run");
+
+        trial.Turn(false);
+        script = true;
+        trial.Turn(true);
+        Assert.True(button.IsVisible);
+        window.Close();
+        return Task.CompletedTask;
+    });
+
     /// <summary>A window with one switch turned off as a person turns it, and time standing still: what is not there at once
     /// never comes.</summary>
     private static Task Off(string member, Func<Rig, Task> test) => Headless.Run(async () =>

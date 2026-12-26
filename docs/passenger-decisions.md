@@ -323,6 +323,15 @@ a run configuration, chosen in Edit Configurations and saved with the solution. 
    `CodeEditor`. It is listed in that folder's README and does nothing unless it is given a time.
 3. **Every new feature has a switch** (the owner, A3). How Passenger turns its own features off was not looked at.
 
+## Arguments for local scripts (2026-12-26, `docs/features/2026-12-26-script-arguments.md`)
+
+1. **Kept for each file while the window is open** (the owner, A2), not saved. Passenger keeps a script's arguments as one
+   command line in a saved run (its `RunsFile.cs`; how it splits them was not found).
+2. **PowerShell's line is split into words, each passed after `-File`**, so nothing in it is evaluated. What follows is
+   PowerShell's own, and held in a test: `-Force:$false` and `:$true` are a real false and true in PowerShell 7 and fail in
+   Windows PowerShell with its own message (`-Force`, or leaving it out, works in both); and `--%`, quoted or not, is dropped
+   by PowerShell, which passes the words after it.
+
 ## Proposed order
 
 1. The headless harness with `--screenshot` and `--hover`, and a test for each fault already found by hand.

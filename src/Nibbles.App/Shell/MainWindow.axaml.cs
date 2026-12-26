@@ -16,6 +16,7 @@ using Nibbles.App.SourceControl;
 using Nibbles.App.Terminals;
 
 using Nibbles.App.Connections;
+using Nibbles.App.ScriptArguments;
 using Nibbles.App.ServerFiles;
 using Nibbles.App.ServerScripts;
 
@@ -84,7 +85,8 @@ internal sealed partial class MainWindow : Window
         recentFiles = new RecentFilesController(this);
         pasteHistory = new PasteHistoryController(this);
         languageServers = new LanguageServersController(this, Notice);
-        scripts = new ServerScriptsController(this, server, connections);
+        scriptArguments = new ScriptArgumentsController(this);
+        scripts = new ServerScriptsController(this, server, connections, scriptArguments);
         // A password does not outlive the window that put it on the clipboard.
         Closed += (_, _) => connections.ClearCopiedSecret();
         // The sessions of the servers end with the window.
@@ -101,7 +103,7 @@ internal sealed partial class MainWindow : Window
         StartNavigation();
         StartStatus();
         StartTips();
-        StartServerScripts();
+        StartScriptArguments();
         Tabs.SelectionChanged += (_, _) => ShowActive();
         // The bar's empty room, not a list's row: what a row hears is ListKeys's.
         TabStrip.AddHandler(InputElement.DoubleTappedEvent, OnTabBarDoubleTapped);
@@ -356,9 +358,9 @@ internal sealed partial class MainWindow : Window
         {
             Notice.Show(tab.Notice, BannerKind.Notice, action);
         }
-        else if (scripts.ArgumentsNotice(tab) is { } arguments)
+        else if (tab?.Notice is null && scriptArguments.Notice(tab) is { } arguments)
         {
-            Notice.Show(arguments.Text, BannerKind.Notice, (ServerScriptsWords.Clear, arguments.Clear));
+            Notice.Show(arguments.Text, BannerKind.Notice, (ScriptArgumentsWords.Clear, arguments.Clear));
         }
         else if (tab?.Notice is null && languageServers.ShowNotice(tab))
         {

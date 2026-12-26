@@ -29,6 +29,9 @@ internal interface ITerminalsHost
     /// <summary>Gives the keys back to the editor in front.</summary>
     void FocusEditor();
 
+    /// <summary>Says something in the status bar.</summary>
+    void Say(string text);
+
     /// <summary>Does something that may fail on the disk, saying why in the status bar if it does.</summary>
     void Try(Action work);
 }

@@ -4,6 +4,8 @@ using Avalonia.Interactivity;
 using Nibbles.App.Bookmarks;
 using Nibbles.App.PasteHistory;
 using Nibbles.App.RecentFiles;
+using Nibbles.App.ScriptArguments;
+using Nibbles.Core.Features;
 using Nibbles.App.ServerFiles;
 using Nibbles.App.ServerScripts;
 using Nibbles.App.Docking;
@@ -129,12 +131,13 @@ internal sealed partial class MainWindow
             SharesKeys = true,
         };
 
-        // The path bar's button for a script on a server: its arguments are set there, not asked at each run.
-        public AppAction SetScriptArguments { get; } = new(ServerFilesWords.SetArguments, null, () => UnawaitedWork.Observe(w.scripts.SetArgumentsAsync(w.Active!)))
+        // The path bar's button for a script: its arguments are set there, not asked at each run.
+        public AppAction SetScriptArguments { get; } = new(ScriptArgumentsWords.SetArguments, null, () => UnawaitedWork.Observe(w.scriptArguments.SetAsync(w.Active!)))
         {
-            Can = () => w.scripts.IsScript(w.Active),
-            Why = ServerScriptsWords.SetArgumentsWhy,
-            Palette = ServerScriptsWords.SetArgumentsAction,
+            Feature = AppFeatures.ScriptArguments,
+            Can = () => w.scriptArguments.TargetOf(w.Active) is not null,
+            Why = ScriptArgumentsWords.Why,
+            Palette = ScriptArgumentsWords.PaletteAction,
             PaletteOnly = true,
         };
 

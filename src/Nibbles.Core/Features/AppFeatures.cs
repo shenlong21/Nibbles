@@ -16,5 +16,8 @@ public static class AppFeatures
     /// <summary>The lines under a fold in the editor slide as it folds and unfolds.</summary>
     public static readonly Feature CodeFoldAnimation = new("CodeFoldAnimation", Animations);
 
-    public static IReadOnlyList<Feature> All { get; } = [Animations, SidePanelAnimation, FolderAnimation, CodeFoldAnimation];
+    /// <summary>A script, local or on a server, can be given arguments that its runs pass to it.</summary>
+    public static readonly Feature ScriptArguments = new("ScriptArguments");
+
+    public static IReadOnlyList<Feature> All { get; } = [Animations, SidePanelAnimation, FolderAnimation, CodeFoldAnimation, ScriptArguments];
 }

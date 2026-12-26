@@ -192,6 +192,10 @@ internal static class Declared
     public static readonly ToggleSetting<Settings> TerminalCopyOnSelection = new(nameof(Settings.TerminalCopyOnSelection), s => s.TerminalCopyOnSelection, (s, v) => s.TerminalCopyOnSelection = v,
         Row(Pages.Terminal, SettingsWords.TerminalCopy.Label, SettingsWords.TerminalCopy.Note, SettingsWords.TerminalCopy.Search));
 
+    /// <summary>A feature's switch (FeatureSwitches).</summary>
+    public static readonly ToggleSetting<Settings> ScriptArguments = new(nameof(Settings.ScriptArguments), s => s.ScriptArguments, (s, v) => s.ScriptArguments = v,
+        Row(Pages.Terminal, SettingsWords.ScriptArguments.Label, SettingsWords.ScriptArguments.Note, SettingsWords.ScriptArguments.Search));
+
     // Version Control
 
     public static readonly ToggleSetting<Settings> DiffSideBySide = new(nameof(Settings.DiffSideBySide), s => s.DiffSideBySide, (s, v) => s.DiffSideBySide = v,
@@ -218,7 +222,7 @@ internal static class Declared
         EditorFont, FontSize, LineSpacing, Ligatures, LineNumbers, WheelZoom, ShowWhitespace, WordWrap,
         VimKeys, TrimOnSave, FinalNewlineOnSave,
         AlwaysSelectOpenedFile, OpenOnOneClick, DeleteUnasked,
-        TerminalShell, TerminalFont, TerminalFontSize, TerminalCursor, TerminalCopyOnSelection,
+        TerminalShell, TerminalFont, TerminalFontSize, TerminalCursor, TerminalCopyOnSelection, ScriptArguments,
         DiffSideBySide, GitByFolder, SignOff,
         FontSizeChosen, InstallingUpdate,
     ]);

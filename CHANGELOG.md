@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Arguments for local scripts.** A `.ps1`, `.sh` or `.bash` file has the Set Arguments button in the path bar and Set
+  Script Arguments in the palette, as a server's script does. While arguments are set, a notice over the editor shows them,
+  with Clear, and every run of the whole file passes them; a selection runs without. They are kept while the window is open.
+- PowerShell's line is split into words, quotes keeping a word whole, and nothing in it is evaluated. Bash reads the line as
+  its shell would.
+- **A switch for them.** Settings › Terminal › Script arguments turns arguments off for local and server scripts alike.
+
+### Fixed
+
+- A local Bash script always ended with "[finished with exit code 0]", whatever it returned.
+- Ctrl+C in a local Bash run closed the shell with the script. It now stops the script alone and leaves the prompt.
+- In Git Bash, a script whose path holds a `'` and no space did not run.
+
 ## 0.1.6 (2026-12-26)
 
 For Windows and Linux (x64). The same downloads as 0.1.5; an installed 0.1.5 offers this one by itself.
