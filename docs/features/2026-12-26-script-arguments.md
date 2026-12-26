@@ -297,4 +297,7 @@ windows on one folder, where a rename in one is not followed in the other.
 - The other window tests ran on Linux on `87e7c9b`, before the review's fixes: 473 passed, 8 skipped, 3 failed. One was this feature's
   own test, which took a language server's offer for the notice; it is fixed and passes. Two are `SmallWindowTests`, which fail the
   same way on `61e5ffc`, so not from this work.
+- Found after the merge: `They_follow_a_rename_and_a_moved_folder_and_go_with_a_delete` failed each time it was run alone or first; it had
+  passed only after its neighbours. The Explorer's refresh, a moment after the test makes a folder, cleared the row it had chosen
+  before F2, and a file just opened took the keys before Delete. The test waits for each first. The feature is unchanged.
 - Not checked: the running app by hand; two windows on one folder, where a rename in one is not followed in the other.
