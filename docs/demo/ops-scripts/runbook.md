@@ -15,6 +15,7 @@ What to do when `Get-DiskReport.ps1` says a disk is low. Every server here is ma
 - [x] Run `./Get-DiskReport.ps1` and note the servers marked **LOW**
 - [x] Check the largest folders: `du -xh --max-depth=1 /var/log | sort -h`
 - [ ] Rotate or compress old logs (`backup.sh` keeps a copy first)
+- [ ] For web logs, keep 14 days and compress: `/etc/logrotate.d/nginx` (`web01/logrotate.d/nginx` here)
 - [ ] If it is a data disk, open a ticket to grow it
 
 > Never delete a database's files by hand: ask the database team.

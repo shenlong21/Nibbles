@@ -1,39 +1,34 @@
-# Nibbles Site
+# The Nibbles site
 
-Static landing page for **Nibbles** (zero build step, zero npm dependencies).
+The page at <https://shenlong21.github.io/Nibbles/>: plain HTML, CSS and JavaScript, with no build step and no packages.
 
-## Preview locally
+## Preview
 
-```powershell
-# Python (any version)
-python -m http.server 8080
+From the repository's root, then open <http://localhost:8080>:
 
-# Or open index.html directly in your browser
+```
+py -m http.server 8080 --directory site
 ```
 
-Then visit `http://localhost:8080`.
+## What is made by a script
 
-## Assets
+| Files | Made by |
+|---|---|
+| `themes.css` | `scripts/site-themes.ps1`, from the app's palettes. Never edited by hand |
+| `assets/images/` | `scripts/pictures.ps1`, from the running app and the made-up demo in `docs/demo`. The README shows the same files |
+| `assets/fonts/` | `node scripts/site-assets.mjs font <in.ttf> <out.woff2>` (Inter and JetBrains Mono, SIL Open Font License, beside them) |
 
-- `assets/images/*.webp`: the app's pictures, 1920 by 1080. **A picture must show no person's name, home folder or real server**:
-  take it from a folder at the drive's root (`C:\ops-fleet`), not one under `C:\Users`, with a made-up server.
-- `assets/images/social.png`: the picture a shared link shows, 1280 by 640, drawn from `scripts/site-social.html`.
-- `assets/images/nibbles.gif`: the README's film, from `scripts/pictures.ps1`.
-- `assets/fonts/`: Inter and JetBrains Mono (SIL Open Font License, beside them), cut down to the letters the page uses by
-  `node scripts/site-assets.mjs font <in.ttf> <out.woff2>`. A letter the page newly needs is added to its list.
+A font holds only the letters the page uses: a letter the page newly needs is added to the script's list.
 
-## Themes
+## Rules
 
-`themes.js` contains the real **Passenger** dark and light palettes extracted directly from `Nibbles/src/Nibbles.App/Themes/palettes/passenger.json`. `theme.js` applies the visitor's own choice, else what their system asks for.
+- **The version has one home:** the `data-release` element in `index.html`'s download part. At a release, change it there.
+- **The measured numbers** are in the `data-measured` sentence, with the version they are of.
+- **Nothing is loaded from another host:** no script, style, font or picture. Links may lead away.
+- **The theme picker** is one radio button a palette in `index.html`; `theme.js` names the themes with no light variant.
+- Without JavaScript the page works, without the theme strip. Nothing moves where the system asks for less motion.
 
 ## Deployment
 
-Automatically deployed to `https://shenlong21.github.io/Nibbles/` by `.github/workflows/pages.yml` on pushes to `main` touching `site/`.
-
-One-time GitHub setup: **Settings → Pages → Source: GitHub Actions**.
-
-## Later
-
-- A 1080p recording (connect, browse, edit, save, run) in the GIF's place.
-- `assets/images/social.png` uploaded under **Settings > Social preview**.
-- At a release: the version in the header, the hero and "Latest", and what shipped.
+`.github/workflows/pages.yml` publishes this folder to GitHub Pages on a push to `main` that touches it. One-time setup on
+GitHub: **Settings > Pages > Source: GitHub Actions**.

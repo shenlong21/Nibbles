@@ -289,10 +289,12 @@ Passenger's `AtomicFile` keeps a replaced file's mode, owner, group, ACL and ext
 
 ## The README and its pictures (2026-12-16, `docs/features/2026-12-16-readme-rework.md`)
 
-1. **The pictures are PNGs in `docs/images`, and there is a GIF.** Passenger keeps `.webp` pictures in `site/images`, made
-   by a `just` recipe from sample projects it commits. Ours come from xUnit tests (skipped unless `NIBBLES_PICTURES` is set)
-   that draw the window headless from the made-up `docs/demo` folder, PNG being what Avalonia's capture writes;
-   `scripts/pictures.ps1` makes them again, and ffmpeg makes the GIF from frames the same tests draw.
+1. **The pictures are WebP in `site/assets/images`, with a GIF and an MP4, one set for the README and the site.** Passenger
+   also keeps `.webp` pictures with its site, made by a `just` recipe from sample projects it commits. Ours were PNGs in
+   `docs/images` until 2026-12-26 (`docs/features/2026-12-26-readme-and-site.md`); they moved so that the README and the
+   site cannot show different things, and nothing is kept twice. They come from xUnit tests (skipped unless
+   `NIBBLES_PICTURES` is set) that draw the window headless from the made-up `docs/demo` folder; `scripts/pictures.ps1`
+   runs them, and ffmpeg turns their PNGs and film frames into WebP, GIF and MP4.
 2. **Issues only, no pull requests yet** (the owner, A3); Passenger takes pull requests.
 3. **No GitHub Discussions** for now (A9).
 

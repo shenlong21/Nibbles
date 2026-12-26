@@ -93,11 +93,13 @@ internal static class Demo
         }
     }
 
-    /// <summary>The copy as a Git repository whose one commit is the demo as tracked, and then with changes: the restart script's
-    /// limit and its message, and a setting in <c>config.yaml</c>.</summary>
+    /// <summary>The copy as a Git repository whose one commit is the demo as tracked, clean: the story makes the changes.</summary>
     public static async Task<string> Repository()
     {
         string folder = await Lay();
+        // The server's file is kept here with the server's line ends, so that a download of it differs only where it was changed.
+        string rotation = Path.Combine(folder, "web01", "logrotate.d", "nginx");
+        File.WriteAllText(rotation, File.ReadAllText(rotation).Replace("\r\n", "\n", StringComparison.Ordinal));
         Said(folder, "init", "-q", "-b", "main");
         Said(folder, "config", "core.autocrlf", "false");
         Said(folder, "config", "user.name", "Demo");
@@ -105,14 +107,6 @@ internal static class Demo
         Said(folder, "config", "commit.gpgsign", "false");
         Said(folder, "add", ".");
         Said(folder, "commit", "-q", "-m", "Add the ops scripts");
-
-        string restart = Path.Combine(folder, "Restart-StaleServices.ps1");
-        string text = File.ReadAllText(restart);
-        text = Replaced(text, "[int] $MaxDays = 30", "[int] $MaxDays = 14");
-        text = Replaced(text, "\"Services running longer than $MaxDays days:\"", "\"Services up for more than $MaxDays days:\"");
-        File.WriteAllText(restart, text);
-        string config = Path.Combine(folder, "config.yaml");
-        File.WriteAllText(config, Replaced(File.ReadAllText(config), "uptimeDays: 41", "uptimeDays: 52"));
         return folder;
     }
 

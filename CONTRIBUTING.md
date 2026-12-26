@@ -68,11 +68,17 @@ The rules are written down, and most are held by tests that fail the build:
 
 Warnings are errors, the code style's included. A fix comes with a test that fails without it.
 
-### The README's pictures
+### The pictures
 
-They are drawn by tests from the made-up folder in `docs/demo`, never from a screen: `./scripts/pictures.ps1` makes them
-again (Windows; it needs ffmpeg, named by `NIBBLES_FFMPEG` or on the path, and PowerShell Editor Services installed in
-Nibbles). They are made again when the look changes.
+The README and the site show the same pictures and film, in `site/assets/images`. They are drawn by tests from the made-up
+folder in `docs/demo`, never from a screen: `./scripts/pictures.ps1` makes them again (Windows; it needs ffmpeg, named by
+`NIBBLES_FFMPEG` or on the path, and PowerShell Editor Services installed in Nibbles). They are made again when the look
+changes, and when the README's first sentence does, which the shared-link picture repeats.
+
+### The site's colours
+
+`site/themes.css` is made from the app's own palettes; do not edit it by hand. After a palette changes, run
+`./scripts/site-themes.ps1`. A test fails while the file is out of date.
 
 ### Releasing (the maintainer)
 

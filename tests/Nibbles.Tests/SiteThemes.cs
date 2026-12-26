@@ -63,7 +63,6 @@ internal static class SiteThemes
             ["accent-hover"] = Under(BrushKeys.AccentHover),
             ["accent-text"] = accentText,
             ["edge"] = Opaque(BrushKeys.FieldBorder).Legible(grounds, Marks, dark),
-            ["rule"] = Opaque(BrushKeys.BorderLine),
             ["mark"] = Opaque(BrushKeys.ChosenMark).Legible(grounds, Marks, dark),
         };
     }
