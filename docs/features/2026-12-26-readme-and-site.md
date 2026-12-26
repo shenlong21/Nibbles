@@ -1,6 +1,6 @@
 # The README and the site, imagined again
 
-status: refining
+status: approved
 branch: docs/readme-and-site
 
 ## Asks
@@ -9,6 +9,16 @@ branch: docs/readme-and-site
 - A2 (2026-12-26) "if you need anything skills of component that we can add give me the list i will add."
 - A3 (2026-12-26) "0.1.6 is already released. You are in ithe main branch, create a worktree to make changes there. added both of the
   plugins for you and yes you can use ffmpeg in the downloads folder."
+
+- A4 (2026-12-26) "Redo the Nibbles README and website from the plan in docs/features/2026-12-26-readme-and-site.md. [...] I approve
+  the ledger's Requirement (R1 to R16)." With the answers under Questions, and:
+  "Do the Design step in the ledger, then show me the README outline and a real first version of the site's opening and one story
+  step, at desktop and phone width. Wait for my yes on the look before building the rest." "Keep the site plain HTML, CSS and
+  JavaScript: no build step, and nothing loaded from another host." "No private names, paths or real servers in any picture or
+  file. Use the made-up demo in docs/demo." "If a rule test no longer fits the new README, change it to hold the new rule. Do not
+  just remove it." "Look at every picture, and at the site in dark, light and several themes, at 1440 and 375 wide. Run the full
+  tests before the last commit." "Do not push, merge, tag or release. At the end, give me the merge and push commands, the GitHub
+  description and topics to paste, and a short list of what was and was not checked."
 
 ## What is there now
 
@@ -27,7 +37,7 @@ Looked at 2026-12-26: the README, `site/`, and the published site at 1440 and 37
 
 ## Requirement
 
-Approved by the owner: not yet
+Approved by the owner: 2026-12-26, R1 to R16 (A4)
 
 ### Both
 
@@ -56,11 +66,11 @@ Approved by the owner: not yet
 
 ## Questions
 
-- Q1 The direction: one story told by both, and the site wearing the app's themes? — recommendation: yes — answer:
-- Q2 Written for 0.1.6, and merged when it is published? — recommendation: yes; sudo saves are half the story — answer: it is published (A3)
-- Q3 Measure 0.1.6 and VS Code again? It opens real windows on the owner's screen. — recommendation: yes, run by the owner — answer:
-- Q4 Name the other tools (Termius, WinSCP, PuTTY)? — recommendation: no; keep the facts table with VS Code and Notepad++, in `docs/` — answer:
-- Q5 Pictures and theme names from `main`, or from 0.1.6? — recommendation: `main`, with no words about its unreleased fixes — answer:
+- Q1 The direction: one story told by both, and the site wearing the app's themes? — recommendation: yes — answer: yes (A4): "a server is low on disk; find it, open the file, fix it, save it safely, run the check, commit. The site wears the app's themes."
+- Q2 Written for 0.1.6, and merged when it is published? — recommendation: yes; sudo saves are half the story — answer: write it for 0.1.6, which is published (A3, A4)
+- Q3 Measure 0.1.6 and VS Code again? It opens real windows on the owner's screen. — recommendation: yes, run by the owner — answer: yes (A4); the owner runs `scripts/measure.ps1`. Until the results come, the old numbers stay, labelled 0.1.4
+- Q4 Name the other tools (Termius, WinSCP, PuTTY)? — recommendation: no; keep the facts table with VS Code and Notepad++, in `docs/` — answer: do not name them; the facts table moves to `docs/` (A4)
+- Q5 Pictures and theme names from `main`, or from 0.1.6? — recommendation: `main`, with no words about its unreleased fixes — answer: from this branch (A4); its unreleased work (terminal key fix, editor fixes, new theme colours) is not described as part of 0.1.6; claims are checked against `CHANGELOG.md` and the `v0.1.6` tag
 
 ## Design
 
