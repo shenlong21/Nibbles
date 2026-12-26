@@ -67,7 +67,8 @@
       <!-- Tabs, breadcrumbs and editor, with the bottom tool windows under them -->
       <Grid Grid.Column="3" x:Name="Work" RowDefinitions="*,0,0">
       <DockPanel x:Name="EditorArea">
-        <Border x:Name="TabStrip" DockPanel.Dock="Top" Background="{DynamicResource FrameBrush}" Padding="{StaticResource Inset.TabStrip}">
+        <!-- Only while a tab is open: with none it is an empty bar, or an empty column. -->
+        <Border x:Name="TabStrip" IsVisible="{Binding !!#Tabs.ItemCount}" DockPanel.Dock="Top" Background="{DynamicResource FrameBrush}" Padding="{StaticResource Inset.TabStrip}">
         <Panel>
         <DockPanel>
         <Button x:Name="AllTabs" DockPanel.Dock="Right" Margin="{StaticResource Inset.TabTool}" IsVisible="False" />
