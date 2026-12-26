@@ -39,10 +39,13 @@ internal sealed class Film
     }
 
     /// <summary>The window as it is now, held for a time.</summary>
-    public void Frame(Rig rig, TimeSpan hold)
+    /// <param name="rig">The window filmed.</param>
+    /// <param name="hold">How long the frame is held.</param>
+    /// <param name="scale">How many pixels a unit is drawn with.</param>
+    public void Frame(Rig rig, TimeSpan hold, double scale = 1)
     {
         string file = string.Create(CultureInfo.InvariantCulture, $"frame-{frames.Count + 1:00000}.png");
-        rig.ShotTo(Path.Combine(Folder, file));
+        rig.ShotTo(Path.Combine(Folder, file), scale);
         frames.Add((file, hold));
     }
 

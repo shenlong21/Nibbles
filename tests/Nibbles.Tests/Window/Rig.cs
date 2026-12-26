@@ -212,8 +212,14 @@ internal sealed class Rig : IDisposable
 
     /// <summary>The window as it is drawn, written as a PNG to the path given (its folder made if need be) and not to
     /// <c>shots</c>. A window that draws nothing is a failure here, not a missing picture.</summary>
-    public void ShotTo(string path)
+    /// <param name="path">The file written.</param>
+    /// <param name="scale">How many pixels a unit is drawn with: 2 for a picture that stays sharp on a dense screen.</param>
+    public void ShotTo(string path, double scale = 1)
     {
+        if (Window.RenderScaling != scale)
+        {
+            Window.SetRenderScaling(scale);
+        }
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         using Avalonia.Media.Imaging.Bitmap frame = Window.CaptureRenderedFrame() ?? throw new InvalidOperationException("The window drew nothing to take a picture of.");
         frame.Save(path, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());

@@ -1,0 +1,13 @@
+# Rotates nginx's logs on web01, a made-up server.
+/var/log/nginx/*.log {
+    daily
+    dateext
+    rotate 52
+    missingok
+    notifempty
+    create 0640 www-data adm
+    sharedscripts
+    postrotate
+        invoke-rc.d nginx rotate >/dev/null 2>&1
+    endscript
+}

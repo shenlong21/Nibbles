@@ -22,7 +22,7 @@
       "role": "database",
       "disks": [
         { "mount": "/", "sizeGB": 60, "freeGB": 33.0 },
-        { "mount": "/var/lib/postgresql", "sizeGB": 500, "freeGB": 61.5 }
+        { "mount": "/var/lib/postgresql", "sizeGB": 500, "freeGB": 161.5 }
       ]
     },
     {

@@ -1,7 +1,9 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
@@ -9,7 +11,8 @@ using Avalonia.VisualTree;
 using Nibbles.App.ServerFiles;
 using Nibbles.App.SourceControl;
 using Nibbles.Core.Remote;
-using Nibbles.Core.Text;
+using Nibbles.Core.Transfers;
+using Nibbles.Core.Theming;
 using Nibbles.Editor;
 using Nibbles.Terminal;
 using Nibbles.Testing;
@@ -19,22 +22,20 @@ using Xunit;
 
 namespace Nibbles.Tests.Window;
 
-/// <summary>The pictures and the film the README shows, taken of the running window, headless, from the made-up demo folder
+/// <summary>The pictures and the film the README and the site show, taken of the running window, headless, from the made-up demo folder
 /// (<see cref="Demo"/>). Each is skipped, saying why, unless <c>NIBBLES_PICTURES</c> names the folder they go to
 /// (<c>./scripts/pictures.ps1</c>); each passes <see cref="Private.Check"/> before it is taken, and asserts the state it
-/// shows. They need PowerShell Editor Services, installed as the app installs it, for a script's problems.</summary>
+/// shows. They tell one story: web01 is low on disk; find it, open its file, fix it, run the check, commit.</summary>
 [Trait("Category", "Pictures")]
 public sealed class ReadmePictures
 {
     private const RawInputModifiers CtrlShift = RawInputModifiers.Control | RawInputModifiers.Shift;
     private const string Done = "Done:";
+    private const string Low = "Low on space: web01.example.test /var/log has 10.5% free";
     private const int Wide = 1280;
-    private const int High = 800;
-    private const int Social = 640;
 
     private static string Picture(string name) => Path.Combine(PicturesFactAttribute.Folder!, name);
 
-    /// <summary>The look every picture has: a built-in theme, in its dark or light variant.</summary>
     /// <summary>The app's own variant before a picture's look took it, given back after.</summary>
     private static ThemeVariant? before;
 
@@ -49,6 +50,7 @@ public sealed class ReadmePictures
         }
     }
 
+    /// <summary>The look every picture has: a built-in theme, in its dark or light variant.</summary>
     private static async Task Look(Rig rig, string theme, ThemeVariant variant)
     {
         before ??= Application.Current!.RequestedThemeVariant ?? ThemeVariant.Default;
@@ -58,9 +60,10 @@ public sealed class ReadmePictures
         await Headless.Pass(TimeSpan.FromMilliseconds(400));
     }
 
-    private static async Task OpenDemoFile(Rig rig, string name)
+    private static async Task OpenDemoFile(Rig rig, string path, string? name = null)
     {
-        rig.Window.OpenFile(rig.PathOf(name));
+        name ??= path;
+        rig.Window.OpenFile(rig.PathOf(path));
         await Headless.Until(() => rig.Find<CodeEditor>() is { Bounds.Height: > 0 } && rig.Window.FrontTab is EditorTab tab && tab.Name == name, $"{name} to show");
         rig.Editor.Focus();
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
@@ -94,7 +97,12 @@ public sealed class ReadmePictures
     }
 
     /// <summary>The window at work: the report script open with the Explorer beside it and its run in the terminal below.</summary>
-    private static async Task<Rig> AtWork(string folder, double width, double height, double lift = TerminalLift)
+    /// <param name="folder">The demo's folder.</param>
+    /// <param name="width">The window's width.</param>
+    /// <param name="height">The window's height.</param>
+    /// <param name="lift">How far the terminal is dragged up.</param>
+    /// <param name="above">The lines shown above the caret's.</param>
+    private static async Task<Rig> AtWork(string folder, double width, double height, double lift = TerminalLift, int above = 6)
     {
         Rig rig = Rig.On(folder, width, height);
         try
@@ -108,7 +116,11 @@ public sealed class ReadmePictures
             int loop = rig.Text.IndexOf("$free = Get-FreePercent", StringComparison.Ordinal);
             rig.CaretTo(0);
             rig.CaretTo(loop);
-            rig.Editor.ScrollTo(new Vector(0, rig.Editor.LineHeight * (rig.Editor.CaretPosition.Line - 6)));
+            // The keys back in the editor, so that the splitter that was dragged does not stay lit.
+            rig.Editor.Focus();
+            rig.Editor.ScrollTo(new Vector(0, rig.Editor.LineHeight * (rig.Editor.CaretPosition.Line - above)));
+            // The pointer away from the splitter it dragged, which would stay lit.
+            await rig.PointAt(new Point(width / 2, 0));
             await Headless.Pass(TimeSpan.FromMilliseconds(300));
             return rig;
         }
@@ -119,154 +131,212 @@ public sealed class ReadmePictures
         }
     }
 
-    private static async Task Take(Rig rig, string name)
-    {
-        await Headless.Pass(TimeSpan.FromMilliseconds(300));
-        Private.Check(rig);
-        rig.ShotTo(Picture(name));
-    }
-
-    [PicturesFact]
-    public Task The_window_at_work() => Headless.Run(async () =>
-    {
-        try
-        {
-            using Rig rig = await AtWork(await Demo.Lay(), Wide, High);
-
-            Assert.True(Printed(rig, Done));
-            Assert.NotNull(rig.Find<CodeEditor>());
-            await Take(rig, "hero.png");
-        }
-        finally
-        {
-            Tidy();
-        }
-    });
-
-    /// <summary>The editor of the front tab.</summary>
-    private static EditorTab Front(Rig rig) => (EditorTab)rig.Window.FrontTab!;
-
-    private static bool HasError(EditorTab tab) => tab.Marks.Items.Any(problem => problem.Severity == Severity.Error);
-
-    /// <summary>The report script with a bracket missing, as a person who forgot one would have it, in this copy only.</summary>
-    private const string Closed = "if ($SizeGB -le 0) {";
-
-    private const string Open = "if ($SizeGB -le 0 {";
-
-    private static async Task<(Rig Rig, int Brace)> Broken(string folder)
-    {
-        string script = Path.Combine(folder, "Get-DiskReport.ps1");
-        File.WriteAllText(script, Demo.Replaced(File.ReadAllText(script), Closed, Open));
-        Rig rig = Rig.On(folder, Wide, High);
-        try
-        {
-            await Look(rig, "Passenger", ThemeVariant.Dark);
-            await OpenDemoFile(rig, "Get-DiskReport.ps1");
-            await rig.Press(PhysicalKey.E, CtrlShift);
-            await Headless.Until(() => HasError(Front(rig)), "the language server to find the missing bracket", 90);
-            return (rig, rig.Text.IndexOf(Open, StringComparison.Ordinal) + Open.IndexOf('{', StringComparison.Ordinal));
-        }
-        catch
-        {
-            rig.Dispose();
-            throw;
-        }
-    }
-
-    /// <summary>The problem's card at the caret, pressed for until it shows (the problems are read a moment after the file opens).</summary>
-    private static async Task ShowCard(Rig rig, int at)
-    {
-        rig.CaretTo(at);
-        await Headless.Until(() =>
-        {
-            rig.Window.KeyPressQwerty(PhysicalKey.Q, RawInputModifiers.Control);
-            return rig.Card is not null;
-        }, "the card at the caret");
-        await Headless.Pass(TimeSpan.FromMilliseconds(300));
-    }
-
-    [PicturesFact]
-    public Task A_problem_and_its_card() => Headless.Run(async () =>
-    {
-        try
-        {
-            (Rig rig, int brace) = await Broken(await Demo.Lay());
-            using (rig)
-            {
-                await ShowCard(rig, brace);
-
-                Assert.True(HasError(Front(rig)));
-                Assert.NotNull(rig.Card);
-                await Take(rig, "problem-card.png");
-            }
-        }
-        finally
-        {
-            Tidy();
-        }
-    });
-
-    [PicturesFact]
-    public Task Changes_in_Git() => Headless.Run(async () =>
-    {
-        try
-        {
-            using Rig rig = Rig.On(await Demo.Repository(), Wide, High);
-            await Look(rig, "Passenger", ThemeVariant.Dark);
-            await OpenDemoFile(rig, "Restart-StaleServices.ps1");
-            await rig.Press(PhysicalKey.G, CtrlShift);
-            await Headless.Until(() => rig.Find<PanelView>() is GitPanel panel && Row(panel, "config.yaml") is not null, "the changes to be listed", 30);
-            await Headless.Until(() => rig.Editor.ChangeMarks.Count > 0, "the change bars", 30);
-
-            Assert.NotEmpty(rig.Editor.ChangeMarks);
-            await Take(rig, "git.png");
-        }
-        finally
-        {
-            Tidy();
-        }
-    });
-
     private static ListBoxItem? Row(Control panel, string name) => panel.GetVisualDescendants().OfType<ListBoxItem>()
         .FirstOrDefault(item => item.IsEffectivelyVisible && item.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == name));
 
+    /// <summary>A row of a server's page chosen, with the keys on it.</summary>
+    private static async Task Choose(ServerPage page, string name)
+    {
+        ListBox list = page.View.GetVisualDescendants().OfType<ListBox>().First();
+        await Headless.Until(() => list.Items.OfType<ListBoxItem>().Any(item => (item.Tag as RemoteEntry)?.Name == name), $"the row {name}");
+        list.SelectedItem = list.Items.OfType<ListBoxItem>().First(item => (item.Tag as RemoteEntry)?.Name == name);
+        list.ContainerFromItem(list.SelectedItem!)?.Focus();
+        await Headless.Pass(TimeSpan.FromMilliseconds(30));
+    }
+
+    private static async Task PickAndOpen(Rig rig, ServerPage page, string name, ServerFilesController work)
+    {
+        await Choose(page, name);
+        await rig.Press(PhysicalKey.Enter);
+        await Headless.Until(() => work.Files.Any(tab => tab.Name == name && tab.Editor.Bounds.Height > 0), $"{name} to open");
+    }
+
+    // ---- The story's scenes, on the made-up web01 ----
+
+    /// <summary>The page of the made-up web01, its connection saved for the folder and its server in memory.</summary>
+    private static async Task<(ServerPage Page, ServerFilesController Work)> Explore(Rig rig, Connection web, string knownHosts)
+    {
+        ServerFilesController work = rig.Window.ServerWork;
+        work.Links = Demo.Server();
+        work.Hosts = new KnownHosts([knownHosts], []);
+        work.Reveal = _ => Task.FromResult("not-a-real-password");
+        work.TrustAnswer = _ => Task.FromResult(true);
+        work.ChoiceAnswer = (_, _, _) => Task.FromResult<string?>(null);
+        work.Explore(web);
+        ServerPage page = work.Pages.Single();
+        await Headless.Until(() => page.Entries.Any(), "the page to list the home folder");
+        return (page, work);
+    }
+
+    private static async Task GoTo(Rig rig, ServerPage page, string folder)
+    {
+        page.View.GetVisualDescendants().OfType<ListBox>().First().ContainerFromIndex(0)!.Focus();
+        await rig.Press(PhysicalKey.L, RawInputModifiers.Control);
+        page.View.GetVisualDescendants().OfType<TextBox>().First(box => box.IsEffectivelyVisible).Text = folder;
+        await rig.Press(PhysicalKey.Enter);
+        await Headless.Until(() => page.Folder == folder && page.Entries.Any(), $"{folder} to be listed");
+    }
+
+    /// <summary>A picture at both of its sizes: as drawn, and twice as dense.</summary>
+    private static async Task TakeBoth(Rig rig, string name)
+    {
+        await TakeAt(rig, $"{name}-1x.png", 1);
+        await TakeAt(rig, $"{name}-2x.png", 2);
+        rig.Window.SetRenderScaling(1);
+    }
+
+    private static async Task TakeAt(Rig rig, string file, double scale)
+    {
+        rig.Window.SetRenderScaling(scale);
+        await Headless.Pass(TimeSpan.FromMilliseconds(300));
+        Private.Check(rig);
+        rig.ShotTo(Picture(file), scale);
+    }
+
+    /// <summary>The window made as narrow as a phone's picture needs, so that its words are read there: the same window, not a drawing.</summary>
+    private static async Task Resize(Rig rig, double width, double height)
+    {
+        rig.Window.Width = width;
+        rig.Window.Height = height;
+        await Headless.Pass(TimeSpan.FromMilliseconds(400));
+    }
+
+    /// <summary>The side window shown or put away, whichever side the theme keeps it on.</summary>
+    private static async Task Side(Rig rig, bool shown)
+    {
+        if (rig.Window.GetVisualDescendants().OfType<PanelView>().Any(panel => panel.IsEffectivelyVisible) != shown)
+        {
+            await rig.Press(PhysicalKey.B, RawInputModifiers.Control);
+            await Headless.Pass(TimeSpan.FromMilliseconds(400));
+        }
+    }
+
+    /// <summary>The terminal shown again where a theme's layout put it away, and the keys given back to the editor.</summary>
+    private static async Task ShowTerminal(Rig rig)
+    {
+        if (rig.Find<TerminalView>() is not { IsEffectivelyVisible: true })
+        {
+            await rig.Press(PhysicalKey.Backquote, RawInputModifiers.Control);
+            await Headless.Until(() => rig.Find<TerminalView>() is { IsEffectivelyVisible: true, Bounds.Height: > 0 }, "the terminal to show again");
+        }
+        rig.Editor.Focus();
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+    }
+
+    private const int OpeningHigh = 720;
+
+    /// <summary>A step's window: narrow enough to stand beside its words at its own size.</summary>
+    private const int StepWide = 920, StepHigh = 560;
+
+    /// <summary>The narrowest the window goes, which a phone's picture is taken at.</summary>
+    private static readonly double PhoneWide = Sizes.WindowLeastWidth;
+
+    /// <summary>What the fix makes of the line that keeps the logs.</summary>
+    private const string Fixed = "14\n    compress";
+
+    /// <summary>A step's three pictures: its window at both sizes, then as narrow as a phone's.</summary>
+    private static async Task TakeStep(Rig rig, string name, bool hideSideOnPhone = false)
+    {
+        await TakeBoth(rig, name);
+        await Resize(rig, PhoneWide, StepHigh);
+        if (hideSideOnPhone)
+        {
+            await Side(rig, false);
+        }
+        await TakeAt(rig, $"{name}-phone.png", 2);
+        rig.Window.SetRenderScaling(1);
+    }
+
+    /// <summary>web01's log settings opened from its page, as a person opens them.</summary>
+    private static async Task<EditorTab> OpenLogRotate(Rig rig, ServerPage page, ServerFilesController work)
+    {
+        await PickAndOpen(rig, page, "nginx", work);
+        EditorTab tab = work.Files.Single(file => file.Name == "nginx");
+        await Headless.Until(() => rig.Window.FrontTab == tab, "the server's file to come to the front");
+        rig.Editor.Focus();
+        return tab;
+    }
+
+    /// <summary>The fix made in one go: the logs kept for 14 days and compressed.</summary>
+    private static void Fix(Rig rig, EditorTab tab)
+    {
+        int kept = rig.Text.IndexOf("52", StringComparison.Ordinal);
+        tab.Editor.Document.Rewrite(kept, 2, Fixed);
+        rig.CaretTo(kept + Fixed.Length);
+    }
+
+    /// <summary>Saved, refused, and the refusal's offer of sudo: the button that takes it.</summary>
+    private static async Task<Button> Refused(Rig rig, EditorTab tab)
+    {
+        await rig.Press(PhysicalKey.S, RawInputModifiers.Control);
+        await Headless.Until(() => tab.Problem is not null, "the server's refusal to be said");
+        Banner notice = rig.Window.FindControl<Banner>("Notice")!;
+        Button? Offer() => notice.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => Equals(button.Content, ServerFilesWords.SaveWithSudo));
+        await Headless.Until(() => Offer() is { Bounds.Width: > 0 }, "the offer of sudo");
+        return Offer()!;
+    }
+
+    private static async Task SaveWithSudo(EditorTab tab, ServerFilesController work, Button offer)
+    {
+        offer.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Headless.Until(() => !tab.Dirty, "the save with sudo");
+        Assert.Contains("rotate 14", ((FakeServer)work.Links).Text(Demo.LogRotateNginx), StringComparison.Ordinal);
+    }
+
+    /// <summary>The check's figures for web01's logs after logrotate has run: made up, as all of them are.</summary>
+    private static void NewFigures(string folder)
+    {
+        string inventory = Path.Combine(folder, "servers.json");
+        string text = Demo.Replaced(File.ReadAllText(inventory), "\"freeGB\": 2.1 }", "\"freeGB\": 11.8 }");
+        File.WriteAllText(inventory, Demo.Replaced(text, "2026-12-01", "2026-12-02"));
+    }
+
+    private static readonly string Palettes = Path.Combine(Repo.Root, "src", "Nibbles.App", "Themes", "palettes");
+
+    /// <summary>The whole story in one window, once in every built-in theme's every variant, for the site's picker.</summary>
     [PicturesFact]
-    public Task The_server_explorer() => Headless.Run(async () =>
+    public Task The_opening_in_every_theme() => Headless.Run(async () =>
     {
         string hosts = Path.Combine(Path.GetTempPath(), $"nibbles-known-{Guid.NewGuid():N}");
         try
         {
             string folder = await Demo.Lay();
             Connection web = Demo.Connection();
-            FakeServer server = Demo.Server();
-            using Rig rig = Rig.On(folder, Wide, High);
-            await Look(rig, "Passenger", ThemeVariant.Dark);
-            rig.Window.Commands.First(action => action.Name == "Connections").Run();
-            await Headless.Until(() => Row(rig.Window, web.Name) is not null, "the connection to be listed");
-            ServerFilesController work = rig.Window.ServerWork;
-            work.Links = server;
-            work.Hosts = new KnownHosts([hosts], []);
-            work.Reveal = _ => Task.FromResult("not-a-real-password");
-            work.TrustAnswer = _ => Task.FromResult(true);
-            work.ChoiceAnswer = (_, _, _) => Task.FromResult<string?>(null);
+            using Rig rig = await AtWork(folder, Wide, OpeningHigh, 40);
+            object script = rig.Window.FrontTab!;
+            (ServerPage page, ServerFilesController work) = await Explore(rig, web, hosts);
+            await GoTo(rig, page, Demo.LogRotate);
+            await PickAndOpen(rig, page, "nginx", work);
+            rig.Window.ShowTab((EditorTab)script);
+            await Headless.Until(() => rig.Window.FrontTab == script, "the script to come back to the front");
 
-            work.Explore(web);
-            ServerPage page = work.Pages.Single();
-            await Headless.Until(() => page.Entries.Any(), "the page to list the home folder");
-            ListBox list = page.View.GetVisualDescendants().OfType<ListBox>().First();
-            list.ContainerFromIndex(0)!.Focus();
-            await rig.Press(PhysicalKey.L, RawInputModifiers.Control);
-            page.View.GetVisualDescendants().OfType<TextBox>().First(box => box.IsEffectivelyVisible).Text = "/etc/nginx";
-            await rig.Press(PhysicalKey.Enter);
-            await Headless.Until(() => page.Folder == "/etc/nginx" && page.Entries.Any(), "/etc/nginx to be listed");
-
-            await PickAndOpen(rig, page, "nginx.conf", work);
-            rig.Window.ShowTab(page);
-            await Headless.Until(() => rig.Window.FrontTab == page, "the page to come to the front");
-            await Headless.Until(() => rig.Window.GetVisualDescendants().OfType<StatusItem>().Any(item => item.Name == "ServerStatus" && item.Text?.StartsWith("Connected", StringComparison.Ordinal) == true), "the status bar to say connected");
-
-            Assert.Contains(page.Entries, entry => entry.Name == "nginx.conf");
-            await Take(rig, "server-explorer.png");
+            Assert.True(Printed(rig, "Low on space: web01.example.test /var/log"));
+            foreach (bool phone in (bool[])[false, true])
+            {
+                if (phone)
+                {
+                    await Resize(rig, PhoneWide, 700);
+                }
+                foreach (string file in Directory.EnumerateFiles(Palettes, "*.json").Order(StringComparer.Ordinal))
+                {
+                    ThemePalette palette = ThemePalette.Parse(File.ReadAllText(file));
+                    foreach (ThemeVariant variant in palette.Light is null ? (ThemeVariant[])[ThemeVariant.Dark] : [ThemeVariant.Dark, ThemeVariant.Light])
+                    {
+                        await Look(rig, palette.Name, variant);
+                        await Side(rig, !phone);
+                        await ShowTerminal(rig);
+                        string name = $"opening/{Path.GetFileNameWithoutExtension(file)}-{(variant == ThemeVariant.Dark ? "dark" : "light")}";
+                        if (phone)
+                        {
+                            await TakeAt(rig, $"{name}-phone.png", 2);
+                        }
+                        else
+                        {
+                            await TakeBoth(rig, name);
+                        }
+                    }
+                }
+            }
         }
         finally
         {
@@ -275,30 +345,93 @@ public sealed class ReadmePictures
         }
     });
 
-    private static async Task PickAndOpen(Rig rig, ServerPage page, string name, ServerFilesController work)
-    {
-        ListBox list = page.View.GetVisualDescendants().OfType<ListBox>().First();
-        await Headless.Until(() => list.Items.OfType<ListBoxItem>().Any(item => (item.Tag as RemoteEntry)?.Name == name), $"the row {name}");
-        list.SelectedItem = list.Items.OfType<ListBoxItem>().First(item => (item.Tag as RemoteEntry)?.Name == name);
-        list.ContainerFromItem(list.SelectedItem!)?.Focus();
-        await Headless.Pass(TimeSpan.FromMilliseconds(30));
-        await rig.Press(PhysicalKey.Enter);
-        await Headless.Until(() => work.Files.Any(tab => tab.Name == name && tab.Editor.Bounds.Height > 0), $"{name} to open");
-    }
-
     [PicturesFact]
-    public Task The_markdown_preview() => Headless.Run(async () =>
+    public Task Finding_the_low_disk() => Headless.Run(async () =>
     {
         try
         {
-            using Rig rig = Rig.On(await Demo.Lay(), Wide, High);
+            using Rig rig = await AtWork(await Demo.Lay(), StepWide, StepHigh, above: 7);
+
+            Assert.True(Printed(rig, Low));
+            await TakeStep(rig, "find", hideSideOnPhone: true);
+        }
+        finally
+        {
+            Tidy();
+        }
+    });
+
+    [PicturesFact]
+    public Task Opening_the_file_on_the_server() => Headless.Run(async () =>
+    {
+        string hosts = Path.Combine(Path.GetTempPath(), $"nibbles-known-{Guid.NewGuid():N}");
+        try
+        {
+            string folder = await Demo.Lay();
+            Connection web = Demo.Connection();
+            using Rig rig = Rig.On(folder, StepWide, StepHigh);
             await Look(rig, "Passenger", ThemeVariant.Dark);
-            await OpenDemoFile(rig, "runbook.md");
-            await rig.Press(PhysicalKey.V, CtrlShift);
-            await Headless.Until(() => rig.Find<MarkdownView>() is { Bounds.Height: > 0 }, "the preview to show");
+            await Side(rig, false);
+            (ServerPage page, _) = await Explore(rig, web, hosts);
+            await GoTo(rig, page, Demo.LogRotate);
+            await Choose(page, "nginx");
 
-            Assert.NotNull(rig.Find<MarkdownView>());
-            await Take(rig, "markdown-preview.png");
+            string chosen = Assert.Single(page.ChosenNames);
+            Assert.Equal("nginx", chosen);
+            await TakeStep(rig, "open");
+        }
+        finally
+        {
+            File.Delete(hosts);
+            Tidy();
+        }
+    });
+
+    /// <summary>The fix on the server: the edit, the refusal with its offer of sudo, and the file saved with it.</summary>
+    [PicturesFact]
+    public Task Saving_with_sudo() => Headless.Run(async () =>
+    {
+        string hosts = Path.Combine(Path.GetTempPath(), $"nibbles-known-{Guid.NewGuid():N}");
+        try
+        {
+            string folder = await Demo.Lay();
+            Connection web = Demo.Connection();
+            using Rig rig = Rig.On(folder, StepWide, StepHigh);
+            await Look(rig, "Passenger", ThemeVariant.Dark);
+            await Side(rig, false);
+            (ServerPage page, ServerFilesController work) = await Explore(rig, web, hosts);
+            await GoTo(rig, page, Demo.LogRotate);
+            EditorTab tab = await OpenLogRotate(rig, page, work);
+            Fix(rig, tab);
+            await Refused(rig, tab);
+            await TakeStep(rig, "save");
+
+            await Resize(rig, StepWide, StepHigh);
+            await SaveWithSudo(tab, work, await Refused(rig, tab));
+        }
+        finally
+        {
+            File.Delete(hosts);
+            Tidy();
+        }
+    });
+
+    [PicturesFact]
+    public Task Running_the_check_again() => Headless.Run(async () =>
+    {
+        try
+        {
+            string folder = await Demo.Lay();
+            using Rig rig = await AtWork(folder, StepWide, StepHigh, above: 7);
+            Assert.True(Printed(rig, Low));
+
+            NewFigures(folder);
+            await rig.Press(PhysicalKey.F5);
+            await Headless.Until(() => Printed(rig, "0 low."), "the second run's last line", 90);
+            await Headless.Pass(TimeSpan.FromMilliseconds(500));
+
+            Assert.True(Printed(rig, "59.00 ok"));
+            await TakeStep(rig, "check", hideSideOnPhone: true);
         }
         finally
         {
@@ -306,63 +439,52 @@ public sealed class ReadmePictures
         }
     });
 
-    private static readonly (string Theme, ThemeVariant Variant)[] Looks =
-    [
-        ("Passenger", ThemeVariant.Dark),
-        ("Passenger", ThemeVariant.Light),
-        ("Phosphor", ThemeVariant.Dark),
-        ("Saffron", ThemeVariant.Light),
-    ];
-
     [PicturesFact]
-    public Task Four_themes() => Headless.Run(async () =>
+    public Task Committing_the_change() => Headless.Run(async () =>
     {
-        string scratch = Path.Combine(Repo.Root, "artifacts", "pictures", "themes");
+        string hosts = Path.Combine(Path.GetTempPath(), $"nibbles-known-{Guid.NewGuid():N}");
         try
         {
-            Directory.CreateDirectory(scratch);
-            using Rig rig = await AtWork(await Demo.Lay(), Wide, High);
-            for (int each = 0; each < Looks.Length; each++)
-            {
-                await Look(rig, Looks[each].Theme, Looks[each].Variant);
-                await Headless.Pass(TimeSpan.FromMilliseconds(500));
-                Private.Check(rig);
-                rig.ShotTo(Path.Combine(scratch, $"{each}.png"));
-            }
+            string folder = await Demo.Repository();
+            Connection web = Demo.Connection();
+            using Rig rig = Rig.On(folder, StepWide, StepHigh);
+            await Look(rig, "Passenger", ThemeVariant.Dark);
+            await Side(rig, false);
+            (ServerPage page, ServerFilesController work) = await Explore(rig, web, hosts);
+            await GoTo(rig, page, Demo.LogRotate);
+            EditorTab tab = await OpenLogRotate(rig, page, work);
+            Fix(rig, tab);
+            await SaveWithSudo(tab, work, await Refused(rig, tab));
 
-            using RenderTargetBitmap together = new(new PixelSize(Wide, High));
-            using (DrawingContext context = together.CreateDrawingContext())
-            {
-                for (int each = 0; each < Looks.Length; each++)
-                {
-                    using Bitmap one = new(Path.Combine(scratch, $"{each}.png"));
-                    Rect into = new((each % 2) * (Wide / 2), (each / 2) * (High / 2), Wide / 2, High / 2);
-                    using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality }))
-                    {
-                        context.DrawImage(one, new Rect(one.Size), into);
-                    }
-                }
-            }
-            together.Save(Picture("themes.png"), new PngBitmapEncoderOptions());
+            // The server's file over the folder's copy of it, through the app's own Download, its question answered Replace.
+            string local = Path.Combine(folder, "web01", "logrotate.d");
+            work.ClashAnswer = _ => Task.FromResult(new ClashAnswer(ClashChoice.Replace, false));
+            work.Download(new ServerDrag(web.Id, [page.Entries.Single(entry => entry.Name == "nginx")]), local);
+            await Headless.Until(() => !work.Transferring && File.ReadAllText(Path.Combine(local, "nginx")).Contains("rotate 14", StringComparison.Ordinal), "the download", 30);
+            NewFigures(folder);
+
+            await rig.Press(PhysicalKey.G, CtrlShift);
+            await Headless.Until(() => rig.Find<PanelView>() is GitPanel found && Row(found, "nginx") is not null && Row(found, "servers.json") is not null, "the changes to be listed", 30);
+            GitPanel panel = (GitPanel)rig.Find<PanelView>()!;
+            await rig.Click(Row(panel, "nginx")!);
+            await Headless.Until(() => rig.Window.GetVisualDescendants().OfType<CodeEditor>().Any(editor => editor.IsEffectivelyVisible && editor.Text.Contains("rotate 14", StringComparison.Ordinal)), "the diff");
+            TextBox message = panel.GetVisualDescendants().OfType<TextBox>().Single();
+            message.Focus();
+            await rig.Type("Keep 14 days of web01's nginx logs, compressed");
+            await Headless.Pass(TimeSpan.FromMilliseconds(500));
+
+            Assert.All(new[] { "nginx", "servers.json" }, name =>
+                Assert.True(Row(panel, name)!.GetVisualDescendants().OfType<CheckBox>().Single().IsChecked));
+            await TakeBoth(rig, "commit");
+            // A phone's window has no room for the diff's notice beside the list: the changed file itself, with its change bars.
+            await Resize(rig, PhoneWide, StepHigh);
+            await OpenDemoFile(rig, Path.Combine("web01", "logrotate.d", "nginx"), "nginx");
+            await Headless.Until(() => rig.Editor.ChangeMarks.Count > 0, "the change bars", 30);
+            await TakeAt(rig, "commit-phone.png", 2);
         }
         finally
         {
-            Tidy();
-        }
-    });
-
-    [PicturesFact]
-    public Task The_social_preview() => Headless.Run(async () =>
-    {
-        try
-        {
-            using Rig rig = await AtWork(await Demo.Lay(), Wide, Social, 0);
-
-            Assert.True(Printed(rig, Done));
-            await Take(rig, "social.png");
-        }
-        finally
-        {
+            File.Delete(hosts);
             Tidy();
         }
     });
@@ -370,79 +492,131 @@ public sealed class ReadmePictures
     private static readonly TimeSpan FilmLeast = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan FilmMost = TimeSpan.FromSeconds(15);
 
+    /// <summary>The third step, moving: the file opened, fixed a key at a time, refused, and saved with sudo.</summary>
     [PicturesFact]
     public Task The_film() => Headless.Run(async () =>
     {
+        string hosts = Path.Combine(Path.GetTempPath(), $"nibbles-known-{Guid.NewGuid():N}");
         try
         {
             string folder = await Demo.Lay();
-            string script = Path.Combine(folder, "Get-DiskReport.ps1");
-            File.WriteAllText(script, Demo.Replaced(File.ReadAllText(script), Closed, Open));
-            using Rig rig = Rig.On(folder, Wide, High);
+            Connection web = Demo.Connection();
+            using Rig rig = Rig.On(folder, StepWide, StepHigh);
             Film film = Film.Start();
             await Look(rig, "Passenger", ThemeVariant.Dark);
-            await rig.Press(PhysicalKey.E, CtrlShift);
-            await Headless.Pass(TimeSpan.FromMilliseconds(300));
-            Frame(rig, film, 1.0);
+            await Side(rig, false);
+            (ServerPage page, ServerFilesController work) = await Explore(rig, web, hosts);
+            await GoTo(rig, page, Demo.LogRotate);
+            await Choose(page, "nginx");
+            await Frame(rig, film, 1.2);
 
-            // Go to File, and the name typed a key at a time.
-            await rig.Press(PhysicalKey.P, RawInputModifiers.Control);
-            await Headless.Pass(TimeSpan.FromMilliseconds(300));
-            Frame(rig, film, 0.7);
-            foreach (char key in "disk")
+            EditorTab tab = await OpenLogRotate(rig, page, work);
+            int kept = rig.Text.IndexOf("52", StringComparison.Ordinal);
+            rig.CaretTo(kept + 2);
+            await Frame(rig, film, 1.0);
+
+            // 52 made 14, and compress on a line of its own, a key at a time.
+            for (int digit = 0; digit < 2; digit++)
+            {
+                await rig.Press(PhysicalKey.Backspace);
+                await Frame(rig, film, 0.2);
+            }
+            foreach (char key in "14")
             {
                 await rig.Type(key.ToString());
-                await Headless.Pass(TimeSpan.FromMilliseconds(80));
-                Frame(rig, film, 0.12);
+                await Frame(rig, film, 0.2);
             }
-            await Headless.Pass(TimeSpan.FromMilliseconds(300));
-            Frame(rig, film, 0.6);
             await rig.Press(PhysicalKey.Enter);
-            await Headless.Until(() => rig.Window.FrontTab is EditorTab { Name: "Get-DiskReport.ps1" } && rig.Find<CodeEditor>() is { Bounds.Height: > 0 }, "the script to open");
-            rig.Editor.Focus();
+            await Frame(rig, film, 0.3);
+            foreach (char key in "compress")
+            {
+                await rig.Type(key.ToString());
+                await Frame(rig, film, 0.12);
+            }
+            await Frame(rig, film, 1.0);
+            Assert.Contains("rotate " + Fixed, rig.Text.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
 
-            // The problem, then its card.
-            await Headless.Until(() => HasError(Front(rig)), "the language server to find the missing bracket", 90);
-            await Headless.Pass(TimeSpan.FromMilliseconds(300));
-            Frame(rig, film, 1.2);
-            int brace = rig.Text.IndexOf(Open, StringComparison.Ordinal) + Open.IndexOf('{', StringComparison.Ordinal);
-            await ShowCard(rig, brace);
-            Frame(rig, film, 2.2);
-
-            // The fix: the bracket typed back, and the problem gone.
-            await rig.Press(PhysicalKey.Escape);
-            rig.CaretTo(brace - 1);
-            await rig.Type(")");
-            await Headless.Pass(TimeSpan.FromMilliseconds(200));
-            Frame(rig, film, 0.8);
-            await Headless.Until(() => !HasError(Front(rig)), "the problem to go", 60);
-            await Headless.Pass(TimeSpan.FromMilliseconds(300));
-            Frame(rig, film, 0.8);
-
-            // The run.
-            await rig.Press(PhysicalKey.F5);
-            await Headless.Until(() => rig.Find<TerminalView>() is { Session: not null, Bounds.Height: > 0 }, "the terminal to show");
-            await Headless.Pass(TimeSpan.FromMilliseconds(300));
-            Frame(rig, film, 0.6);
-            await Headless.Until(() => Printed(rig, Done), "the script's last line in the terminal", 90);
-            await Headless.Pass(TimeSpan.FromMilliseconds(500));
-            await Raise(rig, TerminalLift);
-            Frame(rig, film, 3.0);
+            Button offer = await Refused(rig, tab);
+            await Frame(rig, film, 2.5);
+            await rig.PointAt(rig.Of(offer).Center);
+            await Frame(rig, film, 0.6);
+            await SaveWithSudo(tab, work, offer);
+            await rig.PointAt(rig.MiddleOfText);
+            await Headless.Until(() => Shows(rig, ServerFilesWords.SavedWithSudoChip), "the chip that says it was saved with sudo");
+            await Frame(rig, film, 3.0);
             film.Finish();
 
             Assert.InRange(film.Length, FilmLeast, FilmMost);
-            Assert.True(Printed(rig, Done));
+        }
+        finally
+        {
+            File.Delete(hosts);
+            Tidy();
+        }
+    });
+
+    private static bool Shows(Rig rig, string words) =>
+        rig.Window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsEffectivelyVisible && text.Text == words);
+
+    /// <summary>One frame of the film, twice as dense, after the check that it shows nothing private.</summary>
+    private static async Task Frame(Rig rig, Film film, double seconds)
+    {
+        rig.Window.SetRenderScaling(2);
+        await Headless.Pass(TimeSpan.FromMilliseconds(80));
+        Private.Check(rig);
+        film.Frame(rig, TimeSpan.FromSeconds(seconds), 2);
+    }
+
+    // ---- The picture a shared link shows ----
+
+    private const int SheetWide = 1280, SheetHigh = 640, SheetMargin = 64, ShotTop = 184;
+
+    private const string Headline = "web01 is low on disk. Fix it from one window.";
+
+    /// <summary>The sentence that says what Nibbles is, as the README's first paragraph has it.</summary>
+    private static string Sentence() => string.Join(' ', File.ReadLines(Path.Combine(Repo.Root, "README.md"))
+        .SkipWhile(line => !line.StartsWith("Nibbles is ", StringComparison.Ordinal))
+        .TakeWhile(line => line.Length > 0));
+
+    [PicturesFact]
+    public Task The_social_picture() => Headless.Run(async () =>
+    {
+        string shot = Path.Combine(Repo.Root, "artifacts", "pictures", "social-window.png");
+        try
+        {
+            string sentence = Sentence();
+            Assert.NotEmpty(sentence);
+            using Rig rig = await AtWork(await Demo.Lay(), SheetWide - (2 * SheetMargin), SheetHigh - ShotTop, 60, above: 7);
+            Assert.True(Printed(rig, Low));
+            Private.Check(rig);
+            rig.ShotTo(shot);
+
+            IBrush Brush(string key) => rig.Window.TryFindResource(key, rig.Window.ActualThemeVariant, out object? found)
+                ? (IBrush)found! : throw new InvalidOperationException($"The theme has no {key}.");
+            FontFamily code = (FontFamily)Application.Current!.Resources[ResourceKeys.CodeFont]!;
+            FontFamily words = new("fonts:Inter#Inter");
+            FormattedText Written(string text, FontFamily family, FontWeight weight, double size, string brush) =>
+                new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(family, weight: weight), size, Brush(brush))
+                {
+                    MaxTextWidth = SheetWide - (2 * SheetMargin),
+                };
+
+            using RenderTargetBitmap sheet = new(new PixelSize(SheetWide, SheetHigh));
+            using (DrawingContext context = sheet.CreateDrawingContext())
+            {
+                context.FillRectangle(Brush(BrushKeys.Editor), new Rect(0, 0, SheetWide, SheetHigh));
+                context.DrawText(Written(Headline, code, FontWeight.Bold, 38, BrushKeys.Text), new Point(SheetMargin, 40));
+                context.DrawText(Written(sentence, words, FontWeight.Normal, 21, BrushKeys.Muted), new Point(SheetMargin, 108));
+                using Bitmap window = new(shot);
+                Rect into = new(SheetMargin, ShotTop, window.Size.Width, window.Size.Height);
+                context.DrawImage(window, into);
+                context.DrawRectangle(new Pen(Brush(BrushKeys.FieldBorder)), into);
+            }
+            sheet.Save(Picture("social.png"), new PngBitmapEncoderOptions());
         }
         finally
         {
             Tidy();
         }
     });
-
-    /// <summary>One frame of the film, after the check that it shows nothing private.</summary>
-    private static void Frame(Rig rig, Film film, double seconds)
-    {
-        Private.Check(rig);
-        film.Frame(rig, TimeSpan.FromSeconds(seconds));
-    }
 }

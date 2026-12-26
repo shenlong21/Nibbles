@@ -1,7 +1,7 @@
 # Status
 
-The one page to read for what is being worked on, what comes next and what waits. 0.1.5 is the newest release
-(2026-12-18); 0.1.6 was tagged on 2026-12-25 but its release run failed, so it was never published.
+The one page to read for what is being worked on, what comes next and what waits. 0.1.6 is the newest release
+(2026-12-26). On `main` since, in no release yet: the terminal key's fix, the editor's fixes and the themes' new colours.
 
 - What is finished is in its ledger (`docs/features/`, whose README says how work is run) and in `CHANGELOG.md`, not here.
 - A line here says what a thing is and links to the rest. A rule test holds that every open ledger is in Now, every waiting one
@@ -11,9 +11,8 @@ The one page to read for what is being worked on, what comes next and what waits
 ## Now
 
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
-- [The terminal's key](features/2026-12-26-terminal-key.md), which did not open it again: fixed, in review.
-- [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list; then **a solid README**.
-- **The release of 0.1.6** (the owner, 2026-12-26: "we make a release now"): prepared; the owner tags and publishes it.
+- [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.
+- [The README and the site](features/2026-12-26-readme-and-site.md), imagined again: built and reviewed; waiting for the owner's merge.
 
 ## Next, in order
 
