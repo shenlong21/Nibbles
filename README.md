@@ -125,8 +125,8 @@ Settings; Help, Check for Updates asks at once.
 
 Found something wrong, or missing? [Open an issue](https://github.com/shenlong21/Nibbles/issues/new/choose) (Help, Report a
 Problem opens the issues page). How to report a fault well, and how to build Nibbles yourself, are in
-[CONTRIBUTING.md](CONTRIBUTING.md). What is done and what comes next is in [docs/STATUS.md](docs/STATUS.md); what is known
-to be wrong in each release, in [CHANGELOG.md](CHANGELOG.md).
+[CONTRIBUTING.md](CONTRIBUTING.md). What is being worked on and what comes next is in
+[docs/STATUS.md](docs/STATUS.md); what is known to be wrong in each release, in [CHANGELOG.md](CHANGELOG.md).
 
 ## Licence
 

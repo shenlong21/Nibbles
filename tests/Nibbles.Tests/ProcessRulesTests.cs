@@ -22,7 +22,7 @@ public sealed partial class ProcessRulesTests
         return at ?? throw new InvalidOperationException("The repository was not found above the tests.");
     }
 
-    private static readonly string[] Statuses = ["refining", "approved", "building", "review", "done"];
+    private static readonly string[] Statuses = ["refining", "approved", "building", "review", "done", "waiting"];
 
     private static IEnumerable<string> Ledgers() =>
         Directory.EnumerateFiles(Path.Combine(Root, "docs", "features"), "*.md").Where(file => LedgerName().IsMatch(Path.GetFileName(file)));
@@ -76,6 +76,44 @@ public sealed partial class ProcessRulesTests
         }
         Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
     }
+
+    /// <summary>The most lines docs/STATUS.md may have: a page that is read whole. What is finished is in its ledger.</summary>
+    private const int StatusMost = 100;
+
+    [Fact]
+    public void The_status_page_has_every_open_ledger_no_finished_one_and_stays_a_page()
+    {
+        string[] page = File.ReadAllLines(Path.Combine(Root, "docs", "STATUS.md"));
+        List<string> wrong = [];
+        HashSet<string> now = Linked(page, "## Now"), backlog = Linked(page, "## Backlog");
+        foreach (string file in Ledgers())
+        {
+            string name = Path.GetFileName(file);
+            string? status = File.ReadLines(file).Select(line => StatusLine().Match(line)).FirstOrDefault(match => match.Success)?.Groups[1].Value;
+            switch (status)
+            {
+                case "done" when now.Contains(name):
+                    wrong.Add($"{name} is done: take it out of Now");
+                    break;
+                case "waiting" when !backlog.Contains(name) || now.Contains(name):
+                    wrong.Add($"{name} is waiting: link it in Backlog, and not in Now");
+                    break;
+                case not ("done" or "waiting") when !now.Contains(name):
+                    wrong.Add($"{name} is '{status}': link it in Now");
+                    break;
+            }
+        }
+        if (page.Length > StatusMost)
+        {
+            wrong.Add($"{page.Length} lines (at most {StatusMost}): what is finished is in its ledger, details are in the file a line links to");
+        }
+        Assert.True(wrong.Count == 0, "docs/STATUS.md:" + Environment.NewLine + string.Join(Environment.NewLine, wrong));
+    }
+
+    /// <summary>The ledgers a section of a page links to, by file name.</summary>
+    private static HashSet<string> Linked(string[] page, string section) =>
+        [.. page.SkipWhile(line => line != section).Skip(1).TakeWhile(line => !line.StartsWith("## ", StringComparison.Ordinal))
+            .SelectMany(line => LedgerLink().Matches(line)).Select(match => match.Groups[1].Value)];
 
     [Fact]
     public void Every_agent_says_its_name_what_it_is_for_and_its_model()
@@ -238,6 +276,9 @@ public sealed partial class ProcessRulesTests
 
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}-.+\.md$")]
     private static partial Regex LedgerName();
+
+    [GeneratedRegex(@"\(features/([\w.-]+\.md)\)")]
+    private static partial Regex LedgerLink();
 
     [GeneratedRegex(@"^status:\s*(\S+)")]
     private static partial Regex StatusLine();

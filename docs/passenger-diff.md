@@ -1,5 +1,8 @@
 # Nibbles against Passenger: the window, part by part
 
+A comparison to choose from, not a list of work: what is chosen, and its order, is in `STATUS.md`. Much of what is marked ✗ here
+has been built since.
+
 Compared afresh on 2026-12-10, at Passenger `a5b028d48` (0.5.2), not from the earlier study (that one is in Git:
 `git show d28406b:docs/passenger-diff.md`). The features are compared in `passenger-features.md`; this file is the
 window's parts, how they look and what they do.

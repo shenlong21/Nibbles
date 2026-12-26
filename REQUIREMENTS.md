@@ -191,4 +191,5 @@ Each ends with something to try, then a commit.
 13. Language servers (PowerShell, Bash, YAML, JSON); editing in the Git diff.
 14. Themes made from palettes (Passenger, Dracula, and the user's own).
 
-What is done, what is known to be wrong, and what is planned is kept in [docs/STATUS.md](docs/STATUS.md).
+What is being worked on, what is planned and what is known to be wrong is kept in [docs/STATUS.md](docs/STATUS.md);
+what is done, in [CHANGELOG.md](CHANGELOG.md).

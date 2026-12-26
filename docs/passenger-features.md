@@ -1,5 +1,7 @@
 # Every Passenger feature that isn't C# or .NET, against Nibbles
 
+A comparison to choose from, not a list of work: what is chosen, and its order, is in `STATUS.md`.
+
 10 December 2026, Passenger `a5b028d48` (0.5.2). Made fresh; the earlier list (8 December) is in Git:
 `git show d28406b:docs/passenger-features.md`.
 
@@ -108,7 +110,7 @@ Many of these are already in the copied editor (`EditorActions`) and only need a
 | Passenger | Nibbles | Take? |
 |---|---|---|
 | Sessions, find, command marks | ✓ | |
-| Links in the terminal: a file at a line opens in the editor, a folder in the file manager, an address in the browser | ✗ | Yes, S–M; already in STATUS's backlog |
+| Links in the terminal: a file at a line opens in the editor, a folder in the file manager, an address in the browser | ✗ | Yes, S–M; in the backlog (`STATUS.md`) |
 | Right-to-left text | ✗ | Maybe, M (an adapted copy) |
 | Show the log; an Output window | ✗ | Yes, S (open the log folder); the window, later |
 
@@ -144,8 +146,8 @@ Many of these are already in the copied editor (`EditorActions`) and only need a
 | A tree of pages with a search over every setting | ✓ (11 Dec) | Passenger (since 10 Dec): a search that finds nothing says so in the page's place, with Clear Search; yes, S |
 | Keymaps: Visual Studio, VS Code, IntelliJ | ✗ (VS Code's) | Decided: VS Code |
 | Edit a shortcut; mouse shortcuts | ✗ | Out of version 1 (keybinding editor) |
-| A theme gallery (every control in a theme) | ✗ | Already in STATUS, step 3 |
-| Trusted folders listed and taken back | ✗ | With trusting a folder (STATUS's backlog) |
+| A theme gallery (every control in a theme) | ✗ | In `STATUS.md`, with the themes |
+| Trusted folders listed and taken back | ✗ | With trusting a folder (`STATUS.md`, the foundations) |
 | The app in ten languages | ✗ | Needs your decision (see the architecture report) |
 | Check for updates, release notes, report a problem, about | ✓ | |
 | What's New shown after an update | ✗ (opens the web page) | Yes, S–M |
@@ -158,7 +160,7 @@ Many of these are already in the copied editor (`EditorActions`) and only need a
 | Crash log, said at the next start | ✓ | |
 | A language server past half the machine's memory restarted, said once | ✗ | Yes, S–M |
 
-The foundations (trust, state, programs started) are in STATUS's backlog; the window's parts and behaviour, popups and
+The foundations (trust, state, programs started) are in `STATUS.md`; the window's parts and behaviour, popups and
 rows included, are in `passenger-diff.md`.
 
 ## New in Passenger since 10 December
@@ -184,14 +186,14 @@ says whether ours was looked at.
 | **A dialog's answers stacked** where they don't fit side by side, each as wide as the widest | Not checked | Yes, S |
 | **An empty state's link** named by the action it runs | Not checked | Yes, S |
 | **A scrollbar's thumb dragged** stays under the pointer (an Avalonia 12.2.1 fault) | Not checked | Check ours, S |
-| **Dark and light switched** (by hand or the system at sunset) reach every colour at once | Not checked | With the theme sync (STATUS 5) |
+| **Dark and light switched** (by hand or the system at sunset) reach every colour at once | Not checked | With the theme sync (`STATUS.md`) |
 | **The Commit form** scrolls so three rows of changes stay in sight | Not checked | Yes, S |
 | **Leaving a folder ends the `git`** still running there (Windows keeps the folder locked) | Not checked | Yes, S; foundations |
 | **Local History** no longer copies and hashes a file at every write another program makes | Not checked | Yes, S; foundations |
 | **A console taking output a line at a time** no longer draws every row again | Not checked | Check the terminal, S |
 | **A helper's log** writes straight to standard error, so a loud helper no longer locks against its own protocol pipe | Not checked | Check the language servers, S |
 | **On Linux without a GPU** only what changed is drawn | Not checked | Maybe, M |
-| **Restart to Update** starts the app again even when the update went missing | Not checked | With the Velopack release (STATUS 3) |
+| **Restart to Update** starts the app again even when the update went missing | Not checked | With the next release (`STATUS.md`) |
 | **`apm_modules`** passed over as `node_modules` is, through one list of dependency folders | ✗ (`node_modules` only) | Yes, S |
 | **Text cut short** never splits an emoji or a letter from its marks (a build rule) | Not checked | Yes, S, a rule test |
 | **GraphQL** coloured (`.graphql`, `.gql`, `.graphqls`, MIT grammar) | ✗ | Yes, S, one `Languages` entry |
@@ -219,5 +221,5 @@ Small, useful every day, and mostly offering what the editor or the language ser
    11 Dec.
 4. ~~Bookmarks.~~ Done 16 Dec.
 5. ~~Recent Files with closed files; paste from history.~~ Done 16 Dec.
-6. Terminal links (already in STATUS's backlog).
-7. Images and the three-layout preview for Markdown, SVG and HTML; CSV as a table.
+6. Terminal links. In the backlog (`STATUS.md`).
+7. In the backlog too: images and the three-layout preview for Markdown, SVG and HTML; CSV as a table.
