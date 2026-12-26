@@ -213,8 +213,11 @@ public static class AtomicFile
     }
 
     /// <summary>A file's whole text, as UTF-8 or as its byte order mark says. A file another program holds for a moment is
-    /// tried again as a write is; one that is not there is said to be so at once.</summary>
-    public static string ReadText(string path)
+    /// tried again as a write is; one that is not there is said to be so at once, unless <paramref name="expected"/>.</summary>
+    /// <param name="path">The file.</param>
+    /// <param name="expected">The file is known to have been there: one that is missing is tried again too, as another window
+    /// swapping it in leaves its name empty for an instant on Windows.</param>
+    public static string ReadText(string path, bool expected = false)
     {
         for (int attempt = 1; ; attempt++)
         {
@@ -222,7 +225,8 @@ public static class AtomicFile
             {
                 return File.ReadAllText(path);
             }
-            catch (Exception held) when (held is (IOException and not FileNotFoundException and not DirectoryNotFoundException) or UnauthorizedAccessException && attempt < Attempts)
+            catch (Exception held) when (attempt < Attempts && held is IOException or UnauthorizedAccessException
+                && (expected || held is not (FileNotFoundException or DirectoryNotFoundException)))
             {
                 Thread.Sleep(attempt * Pause);
             }

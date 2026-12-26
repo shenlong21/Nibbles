@@ -127,6 +127,10 @@ public sealed class FileHistoryTests : IDisposable
     [InlineData("{\"File\":\"a.sh\",\"Versi")]
     [InlineData("null")]
     [InlineData("{}")]
+    [InlineData("{\"File\":\"a.sh\",\"Versions\":[]}")]
+    [InlineData("{\"File\":\"a.sh\",\"Versions\":[null]}")]
+    [InlineData("{\"File\":\"a.sh\",\"Versions\":[{}]}")]
+    [InlineData("{\"File\":\"a.sh\",\"Versions\":[null,{\"Time\":\"2026-01-10T12:00:00+00:00\",\"Kind\":0,\"Hash\":\"ab\"}]}")]
     public void A_damaged_list_leaves_the_history_as_it_is(string damaged)
     {
         FileHistory history = WithTwoVersions();
@@ -137,6 +141,78 @@ public sealed class FileHistoryTests : IDisposable
 
         Assert.Equal(before, OnDisk());
         Assert.Empty(history.Of(file));
+    }
+
+    /// <summary>Another window swapping its list in leaves the name empty for an instant on Windows: copies with no list are not
+    /// a file never seen.</summary>
+    [Fact]
+    public void Copies_whose_list_is_away_are_left_as_they_are()
+    {
+        FileHistory history = WithTwoVersions();
+        File.Delete(ListOnDisk);
+        Dictionary<string, string> before = OnDisk();
+
+        history.Keep(file, "abc", VersionKind.Saved);
+
+        Assert.Equal(2, before.Count);
+        Assert.Equal(before, OnDisk());
+    }
+
+    [Fact]
+    public void A_list_away_for_a_moment_is_waited_for_and_the_version_kept()
+    {
+        FileHistory history = WithTwoVersions();
+        string list = ListOnDisk;
+        File.Move(list, list + ".away");
+        using ManualResetEventSlim never = new();
+        Thread back = new(() =>
+        {
+            never.Wait(20);
+            File.Move(list + ".away", list, overwrite: true);
+        });
+        back.Start();
+
+        history.Keep(file, "abc", VersionKind.Saved);
+
+        back.Join();
+        Assert.Equal([(VersionKind.Saved, "abc"), (VersionKind.Saved, "ab"), (VersionKind.Opened, "a")], Held(history));
+    }
+
+    [Fact]
+    public void Forgetting_old_files_leaves_one_whose_list_has_only_just_gone()
+    {
+        FileHistory history = WithTwoVersions();
+        string list = ListOnDisk;
+        string folder = Path.GetDirectoryName(list)!;
+        File.Delete(list);
+        Directory.SetLastWriteTimeUtc(folder, now.UtcDateTime);
+
+        history.Prune();
+        Assert.Equal(2, OnDisk().Count);
+
+        Pass(120);
+        history.Prune();
+        Assert.False(Directory.Exists(folder));
+    }
+
+    [Fact]
+    public void Forgetting_an_old_file_takes_all_of_it_or_nothing()
+    {
+        FileHistory history = WithTwoVersions();
+        File.SetLastWriteTimeUtc(ListOnDisk, now.UtcDateTime.AddDays(-FileHistory.Days - 1));
+        Dictionary<string, string> before = OnDisk();
+        if (OperatingSystem.IsWindows())
+        {
+            // Only Windows refuses to delete a file that is held.
+            using (new FileStream(ListOnDisk, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                history.Prune();
+            }
+            Assert.Equal(before, OnDisk());
+        }
+
+        history.Prune();
+        Assert.Empty(OnDisk());
     }
 
     [Fact]

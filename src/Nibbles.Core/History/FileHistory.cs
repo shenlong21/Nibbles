@@ -24,8 +24,8 @@ public sealed record FileVersion(DateTimeOffset Time, VersionKind Kind, string H
 /// <summary>Local History: the versions Nibbles has seen of each file, whether or not Git has them. A folder per file under
 /// <paramref name="root"/> holds the list and each content once, compressed. Saves that follow one another within a minute
 /// count as one version, and a file keeps its newest <see cref="Most"/> of the last <see cref="Days"/> days. Keeping history
-/// never gets in the way of what is being done: what cannot be written is let go. A list that is there and cannot be read (held
-/// by another program, damaged) is never taken for an empty one: nothing of that file's history is written or removed.</summary>
+/// never gets in the way of what is being done: what cannot be written is let go. A list that cannot be read (held by another
+/// program, damaged, or away while copies are there) is never taken for an empty one: nothing of that file's history is written or removed.</summary>
 public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
 {
     public const int Most = 100;
@@ -37,6 +37,9 @@ public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
     private const string ListName = "versions.json";
 
     private static readonly TimeSpan Together = TimeSpan.FromMinutes(1);
+
+    /// <summary>Copies whose list has been away longer than this have lost it: no window is swapping it in.</summary>
+    private static readonly TimeSpan ListAway = TimeSpan.FromMinutes(1);
 
     private readonly Func<DateTimeOffset> now = clock ?? (() => DateTimeOffset.Now);
 
@@ -56,7 +59,7 @@ public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
         try
         {
             string folder = FolderOf(path);
-            List<FileVersion> versions = Listed(folder);
+            List<FileVersion> versions = Listed(folder, wait: true);
             byte[] bytes = Encoding.UTF8.GetBytes(text);
             string hash = Hash(bytes);
             if (versions.Count > 0 && versions[^1].Hash == hash)
@@ -112,12 +115,13 @@ public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
         Changed?.Invoke(path);
     }
 
-    /// <summary>A file's versions, the newest first; none where they cannot be read.</summary>
+    /// <summary>A file's versions, the newest first; none where they cannot be read. It is asked as the window is drawn, so it
+    /// never waits: the next look will do.</summary>
     public IReadOnlyList<FileVersion> Of(string path)
     {
         try
         {
-            List<FileVersion> versions = Listed(FolderOf(path));
+            List<FileVersion> versions = Listed(FolderOf(path), wait: false);
             versions.Reverse();
             return versions;
         }
@@ -155,8 +159,14 @@ public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
             DateTime oldest = now().UtcDateTime.AddDays(-Days);
             foreach (string folder in Directory.EnumerateDirectories(root).ToList())
             {
-                if (File.GetLastWriteTimeUtc(Path.Combine(folder, ListName)) < oldest)
+                string list = Path.Combine(folder, ListName);
+                bool forgotten = File.Exists(list)
+                    ? File.GetLastWriteTimeUtc(list) < oldest
+                    : Directory.GetLastWriteTimeUtc(folder) < now().UtcDateTime - ListAway;
+                if (forgotten)
                 {
+                    // The list first: where it is held nothing goes, rather than the copies it names.
+                    File.Delete(list);
                     Directory.Delete(folder, recursive: true);
                 }
             }
@@ -173,22 +183,24 @@ public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
 
     private static string BlobOf(string folder, string hash) => Path.Combine(folder, hash + ".gz");
 
-    /// <summary>The versions listed in a file's folder, the oldest first: none only where there is no list.</summary>
-    /// <exception cref="IOException">The list is held by another program, past the wait it is given.</exception>
+    /// <summary>The versions listed in a file's folder, the oldest first: none only where nothing is kept.</summary>
+    /// <param name="folder">The file's folder.</param>
+    /// <param name="wait">Waits for a list that is held, or away while another window swaps it in.</param>
+    /// <exception cref="IOException">The list is held by another program, or away, past the wait it is given.</exception>
     /// <exception cref="UnauthorizedAccessException">The list may not be read.</exception>
     /// <exception cref="JsonException">The list is damaged.</exception>
-    private static List<FileVersion> Listed(string folder)
+    private static List<FileVersion> Listed(string folder, bool wait)
     {
-        string text;
-        try
-        {
-            text = AtomicFile.ReadText(Path.Combine(folder, ListName));
-        }
-        catch (Exception failed) when (failed is FileNotFoundException or DirectoryNotFoundException)
+        string list = Path.Combine(folder, ListName);
+        if (!File.Exists(list) && !(Directory.Exists(folder) && Directory.EnumerateFiles(folder, "*.gz").Any()))
         {
             return [];
         }
-        return JsonSerializer.Deserialize<Kept>(text)?.Versions ?? throw new JsonException("The list of versions holds none.");
+        string text = wait ? AtomicFile.ReadText(list, expected: true) : File.ReadAllText(list);
+        // The newest version is always kept, so a list of none is as damaged as one with a version that names no copy.
+        return JsonSerializer.Deserialize<Kept>(text)?.Versions is { Count: > 0 } versions && versions.All(each => each?.Hash is { Length: > 0 })
+            ? versions
+            : throw new JsonException("The list of versions is damaged.");
     }
 
     private static byte[] Squeeze(byte[] bytes)
