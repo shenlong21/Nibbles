@@ -6,6 +6,20 @@ Nibbles is a small, fast editor for system administrators: scripts, a terminal, 
 
 **Download:** [Windows installer](https://github.com/shenlong21/Nibbles/releases/latest/download/Nibbles-win-x64-Setup.exe) · [Windows portable zip](https://github.com/shenlong21/Nibbles/releases/latest/download/Nibbles-win-x64-portable.zip) · [Linux tar.gz](https://github.com/shenlong21/Nibbles/releases/latest/download/Nibbles-linux-x64.tar.gz)
 
+## What it does
+
+- **SSH servers.** Save a connection for each folder and open a terminal on it at a click. Host keys are checked, and an
+  unknown one is shown before you trust it.
+- **Files on a server.** Browse as `ls -la` shows them, edit in a tab, and drag files and folders up, or down to
+  Nibbles' Explorer. One login does for both.
+- **Scripts.** F5 runs a local script or a server's in the terminal below it. Answer its questions, or stop it with Ctrl+C.
+- **Git.** Tick files to commit, push and pull; see diffs inline or side by side, a file's history, and stashes.
+- **Language servers, when you say yes.** Problems, hover, completion and formatting for PowerShell, Bash, YAML and JSON, and
+  Go to Definition and rename in scripts.
+- **Every day.** Find in Files, bookmarks, recent files, a Markdown preview, Local History, and light and dark themes.
+
+[Try it in the page's small copy of Nibbles](https://shenlong21.github.io/Nibbles/#story), or read the same job below.
+
 ## One low disk, start to finish
 
 The app in these pictures is real. The servers and figures are made up.
@@ -44,8 +58,12 @@ Download the server's file over the copy in your folder, look at the diff, tick 
 
 ## Small and fast
 
-Nibbles 0.1.6 showed a folder 0.6 s after starting and held 159 MB; VS Code 1.151.1 took 1.3 s and held 1,419 MB.
-[How this was measured](docs/compare.md).
+| | Start | Memory | Processes | Windows installer |
+|---|---|---|---|---|
+| Nibbles 0.1.6 | 0.6 s | 159 MB | 1 | 93 MiB |
+| VS Code 1.151.1 | 1.3 s | 1,419 MB | 11 | 250 MiB |
+
+One Windows laptop, a fresh profile, no extensions. Your numbers will differ. [How this was measured](docs/compare.md).
 
 ## What keeps your files and passwords safe
 
