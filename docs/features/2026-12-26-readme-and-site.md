@@ -1,6 +1,6 @@
 # The README and the site, imagined again
 
-status: review
+status: done
 branch: docs/readme-and-site
 
 ## Asks
@@ -109,6 +109,7 @@ layout waits for the owner's word (A10, A15), so R14's length no longer holds. R
 - [x] R28 The header is the first round's: plain and not sticky, with the version beside the name. (A14, A6) — evidence: seen in the browser; the version in the header by rule
 - [x] R29 The first screen is one centred heading over one wide window. Four tools (editor, terminal, Git, SFTP) lie about and become that window; then the heading's words show in turn, or by a click, what they name, in the real app and the chosen theme. (A14) — evidence: `The_opening_shows_the_app_at_each_thing_its_heading_names`; the four windows, the turn of the words and a click seen, the window whole at 1440x900 and 1865x958
 - [x] R30 The header's links have icons, in the theme's own colour, beside their words. (A15) — evidence: seen in dark and light, drawn in the text's own colour (`currentColor`)
+- [x] R31 The README also says, in one short list above the story, the six things the site's cards say Nibbles does, and gives the measured numbers in a small table. (A16) — evidence: `README.md`, "What it does" and "Small and fast"; `What_it_does_is_one_short_list_above_the_story`; the owner saw it rendered and said "Yes, keep it" (2026-12-26)
 
 ## Questions
 
@@ -446,7 +447,7 @@ is squeezed in a narrow window; a server's file names leave the view in a narrow
 
 ### The second round
 
-2026-12-26. Nothing is merged to `main`, pushed or released. `main`'s small-window fixes are in this branch, and the pictures show them.
+2026-12-26. The site is `f0c2a4a`, merged to `main` here by the owner; the README's part (R31) is the commit after it. Not released. `main`'s small-window fixes are in this branch, and the pictures show them.
 
 **Checked**
 
@@ -458,8 +459,10 @@ is squeezed in a narrow window; a server's file names leave the view in a narrow
   out; and with less motion, by a copy of the page that takes the setting as on.
 - Every word's contrast against its ground in all 27 looks, measured in the browser: 4.5 or more, but for the drawings and what is switched off.
 - The pictures seen as contact sheets: the opening's and the themes' in every look, the README's four steps, `social.png`.
+- The README rendered on this machine at 1100 wide, every picture loading; the rule for its list shown to fail with a line taken out.
 
 **Not checked**
 
+- The reviewer did not read the README's part (R31): it came after the review.
 - The phone (it waits for the owner), Linux, Firefox and Safari, a screen reader, the system's own less-motion setting.
 - The site as published, and the README as GitHub shows it.

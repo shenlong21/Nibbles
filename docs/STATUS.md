@@ -12,7 +12,6 @@ The one page to read for what is being worked on, what comes next and what waits
 
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
 - [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.
-- [The README and the site](features/2026-12-26-readme-and-site.md), imagined again: the second round of the site is built and approved, in review.
 - [Three layout faults in small windows](features/2026-12-26-small-windows.md): fixed, in review.
 
 ## Next, in order
@@ -43,6 +42,8 @@ Set aside by the owner; not started until they say so.
 - **More ways to connect to a server:** jump hosts, ssh-agent and Pageant, `~/.ssh/config`. 2026-12-26.
 - **Open with sudo…:** a server's file only root can read, as a sudoers file
   ([sudo saves](features/2026-12-18-server-sudo-saves.md), A9). 2026-12-23.
+- **The site on a phone:** the second round was made for the desktop only
+  ([ledger](features/2026-12-26-readme-and-site.md), A10). 2026-12-26.
 - **Inlay hints.**
 
 ## Later

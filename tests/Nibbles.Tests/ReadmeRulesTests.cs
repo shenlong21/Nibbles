@@ -305,6 +305,17 @@ public sealed partial class ReadmeRulesTests
     }
 
     [Fact]
+    public void What_it_does_is_one_short_list_above_the_story()
+    {
+        string does = Section(Readme, "What it does");
+        int things = Regex.Count(does, "^- \\*\\*", RegexOptions.Multiline);
+        int cards = Regex.Count(Regex.Match(Page, "<section id=\"does\".*?</section>", RegexOptions.Singleline).Value, "<article class=\"card");
+        Assert.True(things == cards, $"The README lists {things} things Nibbles does, the site shows {cards}");
+        Assert.True(Readme.IndexOf("\n## What it does", StringComparison.Ordinal) < Readme.IndexOf("\n## One low disk", StringComparison.Ordinal),
+            "What it does stands above the story");
+    }
+
+    [Fact]
     public void The_story_is_five_short_steps_with_a_picture_each()
     {
         Match[] steps = [.. ReadmeStep().Matches(Section(Readme, "One low disk")).Cast<Match>()];
