@@ -31,10 +31,19 @@ public sealed class Session
 {
     private const int MostFolders = 30;
 
+    /// <summary>The commands kept as last run: a few, which are seen at a glance above the rest.</summary>
+    public const int MostCommands = 5;
+
     public string? LastFolder { get; set; }
 
     /// <summary>The folders last left, the most recent first.</summary>
     public List<string> Recent { get; set; } = [];
+
+    /// <summary>The names of the commands last run from the palette, the most recent first.</summary>
+    public List<string> Commands { get; set; } = [];
+
+    /// <summary>Puts a command first among those last run.</summary>
+    public void Ran(string command) => Commands = [command, .. Commands.Where(name => name != command).Take(MostCommands - 1)];
 
     public WindowLayout Layout { get; set; } = new();
 
@@ -68,6 +77,7 @@ public sealed class Session
             session.Folders ??= [];
             session.Layout ??= new();
             session.Recent ??= [];
+            session.Commands ??= [];
             return session;
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or JsonException)

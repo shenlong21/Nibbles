@@ -56,10 +56,10 @@ internal sealed class Palette : PopupBox
             {
                 return row;
             }
-            // The note gives way to the name: cut short where it is longer than a row's detail may be.
+            // The note gives way to the name: cut short where it is longer than a row's detail may be, or half a narrow box.
             TextBlock note = ListRow.DetailText();
             note.Text = choice.Note;
-            note.MaxWidth = Sizes.RowDetail;
+            note.MaxWidth = Math.Min(Sizes.RowDetail, Width / 2);
             row.Children.Add(note);
             if (choice.Icon is { } icon)
             {

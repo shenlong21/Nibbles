@@ -12,7 +12,11 @@
       "frame": "#080B11", "panel": "#171C28", "field": "#0F131C", "list": "#10141E", "button": "#1F2638",
       "popup": "#1D2434", "popupBorder": "#2F384B", "fieldBorder": "#656E81", "divider": "#080B11",
       "titleBar": ["#1B3270", "#0E4552"], "popupCrown": ["#3D78F5", "#1FB5A5"],
-      "tile": "#161C29", "tileBorder": "#262F42", "chip": "#1B3366", "chipIcon": "#9CBBFF"
+      "tile": "#161C29", "tileBorder": "#262F42", "chip": "#1B3366", "chipIcon": "#9CBBFF",
+      "icon": "#B9C3D7", "hover": "#14A6C2FF", "row": "#1B3366", "chosenMark": "#5B8DFF", "stripe": "#1F3A75",
+      "stripeIcon": "#CFDDFF", "stripeRule": "#38425A", "tab": "#22304D", "textSelection": "#22407F", "line": "#161B27",
+      "lineNumber": "#7A869E", "searchMatch": "#3B3320", "searchCurrent": "#795A0A", "brace": "#2C3A57", "usageWrite": "#35223A",
+      "diffAdded": "#16362E", "folder": "#AEB4BF"
     }
   },
   "light": {
@@ -25,7 +29,9 @@
       "titleBar": ["#2C62E6", "#0E7F86"], "popupCrown": ["#2C62E6", "#0E9A8C"], "popupShadow": "#2E0B1E4A",
       "tile": "#F5F8FD", "tileBorder": "#DCE2EE", "chip": "#E3ECFF", "chipIcon": "#2F6BF2",
       "icon": "#4D596E", "hover": "#121F3A70", "row": "#DBE6FF", "chosenMark": "#1F55D6", "stripe": "#D3E0FF",
-      "stripeIcon": "#1F55D6", "textSelection": "#C9DBFF"
+      "stripeIcon": "#1F55D6", "textSelection": "#C9DBFF",
+      "stripeRule": "#B9C3D4", "line": "#F4F7FE", "searchCurrent": "#FFC861", "brace": "#C3E8E2", "usageWrite": "#FBE6F1",
+      "diffAdded": "#DDF5EA", "folder": "#7A8091"
     }
   },
   "code": {

@@ -157,6 +157,8 @@ runs; a copy that is not installed only says a newer one is out. Different:
 
 ### Themes (2026-12-09)
 
+- **By day the search marks are a clean yellow in every theme** (2026-12-26), as in Passenger's own and Harbour. Its other light
+  themes mix them from a yellow dark enough for words, which comes out brown.
 - **A theme is still a palette.** Passenger's files list every token; ours name a shape (`pill`, `card`, `soft`, `square`,
   `stark`, `glass`) and fix only the colours that differ from what is worked out.
 - **Tool windows by name** are names written down the stripes. Passenger removes the stripes and puts tabs at the foot of

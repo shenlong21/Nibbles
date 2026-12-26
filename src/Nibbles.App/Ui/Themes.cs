@@ -177,9 +177,9 @@ internal static class Themes
             _ => ThemeVariant.Default,
         };
         UseLive(app);
-        if (!followingSystem)
+        if (following != app)
         {
-            followingSystem = true;
+            following = app;
             app.ActualThemeVariantChanged += (_, _) =>
             {
                 UseLive(app);
@@ -189,7 +189,8 @@ internal static class Themes
         EditorTheme.RaiseChanged();
     }
 
-    private static bool followingSystem;
+    /// <summary>The application whose change between dark and light is followed: a test run makes one after another.</summary>
+    private static Application? following;
 
     /// <summary>The fonts the user chose for code and for the terminal (null: the theme's, and the code's), put ahead of the
     /// theme's. A theme applied later keeps them.</summary>

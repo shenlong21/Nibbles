@@ -21,7 +21,6 @@ internal sealed class ChangesPage : DockPanel
     private readonly GitPanel panel;
     private readonly ListBox list = new() { SelectionMode = SelectionMode.Multiple, Classes = { StyleClasses.Rows } };
     private readonly EmptyState nothing = new();
-    private readonly Button refresh = ToolButtons.Of(IconKeys.Rerun, "Refresh");
     private readonly Button rollback = ToolButtons.Of(IconKeys.Rollback, "Discard changes");
     private readonly Button diff = ToolButtons.Of(IconKeys.Diff, "Show diff");
     private readonly Button group = ToolButtons.Of(IconKeys.GroupBy, "Group by");
@@ -55,7 +54,7 @@ internal sealed class ChangesPage : DockPanel
     public ChangesPage(GitPanel panel)
     {
         this.panel = panel;
-        Tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Children = { refresh, rollback, diff, group } };
+        Tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Children = { rollback, diff, group } };
         commit = Buttons.PrimarySplit("Commit", () => Commit(push: false), ("Commit", () => Commit(push: false)), ("Commit and Push", () => Commit(push: true)));
 
         DockPanel.SetDock(history, Dock.Right);
@@ -82,7 +81,6 @@ internal sealed class ChangesPage : DockPanel
         Children.Add(form);
         Children.Add(new Panel { Children = { list, nothing } });
 
-        refresh.Click += (_, _) => panel.Refresh();
         rollback.Click += (_, _) => panel.Discard(Discardable());
         diff.Click += (_, _) => Open(Front);
         group.Click += (_, _) => ShowGrouping();
@@ -160,7 +158,6 @@ internal sealed class ChangesPage : DockPanel
         {
             return;
         }
-        refresh.IsEnabled = !panel.Busy;
         rollback.IsEnabled = !panel.Busy && Discardable() is { Count: > 0 } files && files.All(Git.CanDiscard);
         diff.IsEnabled = Front?.File is not null;
         commit.IsEnabled = CanCommit();

@@ -108,6 +108,11 @@
     <Setter Property="MinHeight" Value="{StaticResource Size.Control}" />
     <Setter Property="Padding" Value="{StaticResource Inset.Field}" />
   </Style>
+  <!-- The hint in an empty field, in its own quiet colour: Fluent fades that to half, too pale to read by day.
+       Named by its state: a style without one ranks below what the template sets. -->
+  <Style Selector="TextBox:empty /template/ TextBlock">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
   <!-- A menu's item: a rounded band in from the menu's frame, a row as tall as every other. -->
   <Style Selector="MenuItem">
     <Setter Property="Margin" Value="{StaticResource Inset.MenuRow}" />

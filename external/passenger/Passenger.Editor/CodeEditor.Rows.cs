@@ -16,6 +16,15 @@ public sealed partial class CodeEditor
 {
     /// <summary>The layer the scroll moves, the rows standing in it where the text puts them.</summary>
     private readonly Layer rowsLayer = new();
+
+    /// <summary>What the rows and the overlay show in: the view, down to the sideways bar while there is one.</summary>
+    private readonly Layer textArea = new() { ClipToBounds = true };
+
+    /// <summary>The height the sideways bar takes from the view's foot.</summary>
+    private double BarHeight => horizontal.IsVisible ? horizontal.DesiredSize.Height : 0;
+
+    /// <summary>Ends the rows where the sideways bar begins, so that it covers none of them.</summary>
+    private void PlaceTextArea() => textArea.Place(new Rect(0, 0, Bounds.Width, Math.Max(0, Bounds.Height - BarHeight)));
     private readonly Painted overlay;
 
     private readonly List<RowSlot> slots = [];
@@ -63,8 +72,9 @@ public sealed partial class CodeEditor
     /// <summary>The rows' layer and the overlay, under the scroll bars and the stripe.</summary>
     private void AddLayers()
     {
-        VisualChildren.Insert(0, rowsLayer);
-        VisualChildren.Insert(1, overlay);
+        VisualChildren.Insert(0, textArea);
+        textArea.Add(rowsLayer);
+        textArea.Add(overlay);
     }
 
     /// <summary>Asks the next frame to draw every row again: what a change to what they show needs.</summary>
@@ -202,6 +212,7 @@ public sealed partial class CodeEditor
 
         PlaceRows(shown, lineViews, rowsShownAt, stale, now);
         PlaceAbove(text, aboveShown, stale, now);
+        PlaceTextArea();
         rowsLayer.Place(new Rect(0, -scroll.Y, size.Width, size.Height));
         overlay.Place(new Rect(size));
         overlay.Redraw();

@@ -87,7 +87,7 @@ public static class ThemeBuilder
         Colour error = Hue("red").Legible(marks, Words, dark);
         Colour warning = (dark ? Hue("yellow") : Hue("orange")).Legible(marks, Words, dark);
         Colour selection = Solid("textSelection", editor.Mix(Hue("blue"), dark ? 0.3 : 0.22).Legible([textOn], Words, !dark));
-        Colour current = editor.Shift(dark ? 0.025 : -0.018);
+        Colour current = Solid("line", editor.Shift(dark ? 0.025 : -0.018));
         Colour[] codeGrounds = [editor, current];
 
         // ---- the window ----
@@ -161,7 +161,7 @@ public static class ThemeBuilder
         // The rule parting a stripe's windows, as Passenger's StripeSeparator: the frame a little of the way to the text.
         b[BrushKeys.StripeRule] = Solid("stripeRule", frame.Mix(text, 0.22));
         b[BrushKeys.StripeSelectedIcon] = Solid("stripeIcon", text.Mix(accent, 0.55).Legible([stripe, row], Marks, dark));
-        Colour tab = palette.FlatTabs || !dark ? editor : panel.Mix(accent, 0.14);
+        Colour tab = Solid("tab", palette.FlatTabs || !dark ? editor : panel.Mix(accent, 0.14));
         b[BrushKeys.TabActive] = tab;
         b[BrushKeys.ChosenMark] = Solid("chosenMark", accent.Legible([panel, frame, tab], Marks, dark));
 
@@ -183,7 +183,9 @@ public static class ThemeBuilder
             "ComboBoxBackgroundPointerOver", "ComboBoxBackgroundPressed");
         Set(fieldBorder, "TextControlBorderBrush", "ComboBoxBorderBrush", "CheckBoxCheckBackgroundStrokeUnchecked");
         Set(mutedOn, "TextControlBorderBrushPointerOver", "ComboBoxBorderBrushPointerOver", "CheckBoxCheckBackgroundStrokeUncheckedPointerOver",
-            "FieldHoverBorderBrush", "ComboBoxDropDownGlyphForeground", "MenuFlyoutItemKeyboardAcceleratorTextForeground");
+            "FieldHoverBorderBrush", "ComboBoxDropDownGlyphForeground",
+            // The hint in an empty field, which Fluent washes out by day.
+            "TextControlPlaceholderForeground", "TextControlPlaceholderForegroundPointerOver", "TextControlPlaceholderForegroundFocused", "MenuFlyoutItemKeyboardAcceleratorTextForeground");
         Set(accent, "TextControlBorderBrushFocused", "ComboBoxBorderBrushPressed", "ComboBoxBackgroundBorderBrushFocused",
             "CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundStrokeChecked");
         Set(accentHover, "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundStrokeCheckedPointerOver");
@@ -201,16 +203,19 @@ public static class ThemeBuilder
         // ---- the editor ----
         Colour editorText = text.Legible([editor, current, selection], Words, dark);
         b[BrushKeys.EditorText] = editorText;
-        b[BrushKeys.LineNumber] = muted.Mix(editor, 0.25).Legible([editor], Words, dark);
+        b[BrushKeys.LineNumber] = Solid("lineNumber", muted.Mix(editor, 0.25).Legible([editor], Words, dark));
         b[BrushKeys.LineNumberCurrent] = glance.Legible([editor], Words, dark);
         b[BrushKeys.Line] = current;
         b[BrushKeys.EditorSelection] = selection;
-        b[BrushKeys.EditorSearchMatch] = editor.Mix(Hue("yellow"), dark ? 0.22 : 0.3).Legible([editorText], Words, !dark);
-        b[BrushKeys.EditorSearchCurrent] = editor.Mix(Hue("orange"), dark ? 0.4 : 0.45).Legible([editorText], Words, !dark);
-        b[BrushKeys.EditorBrace] = editor.Mix(accent, dark ? 0.3 : 0.25).Legible([editorText], Words, !dark);
+        Colour Mark(string role, Colour hue, double much) => Solid(role, editor.Mix(hue, much).Legible([editorText], Words, !dark));
+        // By day the palette's yellow is dark enough to read as words, which washes out to mud: a marker's is the night's.
+        Colour marker = dark ? Hue("yellow") : palette.Dark.Hue("yellow");
+        b[BrushKeys.EditorSearchMatch] = Mark("searchMatch", marker, dark ? 0.22 : 0.45);
+        b[BrushKeys.EditorSearchCurrent] = Mark("searchCurrent", marker, dark ? 0.45 : 0.95);
+        b[BrushKeys.EditorBrace] = Mark("brace", accent, dark ? 0.3 : 0.25);
         // The uses of the symbol at the caret (Next Usage): a read in the accent's family, a write in red's.
-        b[BrushKeys.EditorUsageRead] = editor.Mix(Hue("blue"), dark ? 0.3 : 0.25).Legible([editorText], Words, !dark);
-        b[BrushKeys.EditorUsageWrite] = editor.Mix(Hue("red"), dark ? 0.3 : 0.25).Legible([editorText], Words, !dark);
+        b[BrushKeys.EditorUsageRead] = Mark("usageRead", Hue("blue"), dark ? 0.18 : 0.12);
+        b[BrushKeys.EditorUsageWrite] = Mark("usageWrite", Hue("red"), dark ? 0.2 : 0.14);
         b[BrushKeys.Caret] = glance.Legible(codeGrounds, Marks, dark);
         b[BrushKeys.SyntaxLink] = link;
         b[BrushKeys.EditorLinkUnderline] = Hue("blue");
@@ -234,10 +239,10 @@ public static class ThemeBuilder
         b[BrushKeys.TerminalAnsi15] = dark ? text.Shift(0.08) : editor.Mix(text, 0.32);
 
         // ---- Git, diffs and files ----
-        b[BrushKeys.DiffAdded] = editor.Mix(Hue("green"), dark ? 0.15 : 0.14).Legible([editorText], Words, !dark);
-        b[BrushKeys.DiffRemoved] = editor.Mix(Hue("red"), dark ? 0.15 : 0.14).Legible([editorText], Words, !dark);
+        b[BrushKeys.DiffAdded] = Mark("diffAdded", Hue("green"), dark ? 0.15 : 0.14);
+        b[BrushKeys.DiffRemoved] = Mark("diffRemoved", Hue("red"), dark ? 0.15 : 0.14);
         b[BrushKeys.GitAdded] = Hue("green").Legible([editor], Marks, dark);
-        b[BrushKeys.GitModified] = Hue("blue").Legible([editor], Marks, dark);
+        b[BrushKeys.GitModified] = Solid("modified", Hue("blue").Legible([editor], Marks, dark));
         b[BrushKeys.GitDeleted] = muted.Mix(panel, 0.15).Legible([editor], Marks, dark);
         b[BrushKeys.GitConflict] = Hue("red").Legible([editor], Marks, dark);
         b[BrushKeys.Bookmark] = Hue("yellow").Legible([editor], Marks, dark);
@@ -246,7 +251,7 @@ public static class ThemeBuilder
             b[$"File.{name}"] = Hue(name).Legible([panel], Marks, dark);
         }
         b[BrushKeys.FileGrey] = text.Mix(muted, 0.8).Legible([panel], Marks, dark);
-        b[BrushKeys.FileFolder] = text.Mix(muted, 0.6).Legible([panel], Marks, dark);
+        b[BrushKeys.FileFolder] = Solid("folder", text.Mix(muted, 0.6).Legible([panel], Marks, dark));
 
         // ---- the code's colours ----
         Colour Code(string role) => palette.Code[role] == "text" ? text : Hue(palette.Code[role]);

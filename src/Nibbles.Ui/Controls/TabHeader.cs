@@ -37,7 +37,7 @@ public sealed class TabHeader : Grid
         closer.Content = marks;
 
         Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Children = { glyph, name, pin, closer } });
-        Children.Add(new Border { Classes = { StyleClasses.ChosenMark, StyleClasses.Foot }, Margin = Insets.TabMark });
+        Children.Add(new Border { Classes = { StyleClasses.ChosenMark, StyleClasses.Foot } });
 
         PointerPressed += (_, e) =>
         {

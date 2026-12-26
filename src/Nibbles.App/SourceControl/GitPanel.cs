@@ -20,6 +20,7 @@ internal sealed class GitPanel : PanelView
     private readonly StashesPage stashes;
     private readonly EmptyState none = new();
     private readonly Border top;
+    private readonly Button refresh = ToolButtons.Of(IconKeys.Rerun, "Refresh");
     private readonly Border said;
 
     public GitPanel()
@@ -38,8 +39,12 @@ internal sealed class GitPanel : PanelView
         Children.Add(new Panel { Children = { changes, stashes, none } });
 
         tabs.Chosen += _ => ShowTab();
+        refresh.Click += (_, _) => Refresh();
         Update(null, null, []);
     }
+
+    /// <summary>The button for the header above this panel: what it does is for both tabs, which have no room for it each.</summary>
+    public Control Actions => refresh;
 
     /// <summary>Raised to open a change's diff, with whether it is the staged side.</summary>
     public event Action<GitChange, bool>? DiffRequested;
@@ -132,6 +137,7 @@ internal sealed class GitPanel : PanelView
         bool first = tabs.Choice == 0;
         top.IsVisible = repository;
         none.IsVisible = !repository;
+        refresh.IsVisible = repository;
         changes.IsVisible = changes.Tools.IsVisible = repository && first;
         stashes.IsVisible = stashes.Tools.IsVisible = repository && !first;
     }
@@ -235,6 +241,7 @@ internal sealed class GitPanel : PanelView
 
     private void Enable()
     {
+        refresh.IsEnabled = !Busy;
         changes.Enable();
         stashes.Enable();
     }

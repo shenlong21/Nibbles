@@ -12,12 +12,13 @@
     "blue": "#7AAEEB", "purple": "#C6A0E6", "pink": "#E094C4", "comment": "#6EAA62", "member": "#A9CFF2",
     "string": "#E0A584", "number": "#B9D9A4", "method": "#E6DCAB",
     "override": {
-      "frame": "#15161B", "panel": "#26272D", "field": "#1B1C21", "list": "#191A1F", "button": "#2D2E35",
-      "popup": "#2C2D33", "popupBorder": "#45464C", "fieldBorder": "#76777D", "divider": "#15161B",
-      "titleBar": "#15161B", "popupCrown": "#45464C", "popupShadow": "#80000000", "tile": "#222328",
+      "frame": "#1D2E4E", "panel": "#26272D", "field": "#1B1C21", "list": "#191A1F", "button": "#2D2E35",
+      "popup": "#2C2D33", "popupBorder": "#45464C", "fieldBorder": "#76777D", "divider": "#142443",
+      "titleBar": "#1D2E4E", "popupCrown": "#45464C", "popupShadow": "#80000000", "tile": "#222328",
       "tileBorder": "#323338", "chip": "#2B3851", "chipIcon": "#7EA3DC", "icon": "#BEC1C9", "hover": "#14EAEBEE",
-      "row": "#2B3851", "chosenMark": "#5598F8", "stripe": "#1E2E48", "stripeIcon": "#7EA3DC",
-      "textSelection": "#384659"
+      "row": "#2B3851", "chosenMark": "#5598F8", "stripe": "#234070", "stripeIcon": "#7EA3DC",
+      "textSelection": "#384659",
+      "stripeRule": "#42516D", "searchMatch": "#3D3C39", "brace": "#2D3D3E", "usageRead": "#2A313C", "usageWrite": "#362E37"
     }
   },
   "light": {
@@ -26,12 +27,13 @@
     "blue": "#1A55C2", "purple": "#7442B8", "pink": "#A6327E", "comment": "#3E7B39", "member": "#22548F",
     "string": "#A3361B", "number": "#8A2F9E", "method": "#6E4E00",
     "override": {
-      "frame": "#E2E3E5", "panel": "#F1F2F4", "field": "#FBFCFE", "list": "#FBFCFE", "button": "#FBFCFE",
-      "popup": "#FBFCFE", "popupBorder": "#D3D5D8", "fieldBorder": "#888A8D", "divider": "#D5D6D8",
-      "titleBar": "#E2E3E5", "popupCrown": "#D3D5D8", "popupShadow": "#2E000000", "tile": "#F6F7F9",
+      "frame": "#CCD8F0", "panel": "#F1F2F4", "field": "#FBFCFE", "list": "#FBFCFE", "button": "#FBFCFE",
+      "popup": "#FBFCFE", "popupBorder": "#D3D5D8", "fieldBorder": "#888A8D", "divider": "#BFCBE3",
+      "titleBar": "#CCD8F0", "popupCrown": "#D3D5D8", "popupShadow": "#2E000000", "tile": "#F6F7F9",
       "tileBorder": "#DEDFE2", "chip": "#D0DCEF", "chipIcon": "#23477C", "icon": "#393F47", "hover": "#121E2228",
-      "row": "#D0DCEF", "chosenMark": "#1F66C9", "stripe": "#BCCBE2", "stripeIcon": "#23477C",
-      "textSelection": "#C8D8F4"
+      "row": "#D0DCEF", "chosenMark": "#1F66C9", "stripe": "#AAC2EA", "stripeIcon": "#23477C",
+      "textSelection": "#C8D8F4",
+      "stripeRule": "#A2ACBF", "brace": "#D0E1E5", "usageRead": "#DAE5F8", "usageWrite": "#F2E0EB"
     }
   },
   "code": {

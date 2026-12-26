@@ -35,6 +35,19 @@ public sealed class SessionTests : IDisposable
     }
 
     [Fact]
+    public void The_commands_last_run_are_kept_the_newest_first_each_once_and_only_a_few()
+    {
+        Session session = new();
+        foreach (string name in new[] { "a", "b", "c", "d", "e", "f", "c" })
+        {
+            session.Ran(name);
+        }
+        session.Save(File_);
+
+        Assert.Equal(["c", "f", "e", "d", "b"], Session.Load(File_).Commands);
+    }
+
+    [Fact]
     public void WhereTheWindowsWereMovedIsKeptByNameAndComesBack()
     {
         Session session = new()

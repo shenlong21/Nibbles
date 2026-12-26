@@ -45,7 +45,9 @@ is wrong is named, with why, in Settings.
 - `scopes` gives a TextMate scope a hue of its own: `{ "markup.heading": "pink" }`.
 - `override` fixes colours instead of working them out: `frame`, `panel`, `field`, `list`, `button`, `popup`,
   `popupBorder`, `fieldBorder`, `divider`, `titleBar` and `popupCrown` (a colour, or two for a sweep), `popupShadow` (a colour with its alpha), the welcome page's `tile`, `tileBorder`, `chip` and `chipIcon`,
-  and `icon`, `hover`, `row` (a chosen row), `chosenMark`, `stripe` and `stripeIcon` (a chosen stripe button) and `textSelection`.
+  and `icon`, `hover`, `row` (a chosen row), `chosenMark`, `stripe` and `stripeIcon` (a chosen stripe button), `stripeRule` (the line parting a stripe's windows), `tab` (the open tab),
+  `folder` (a folder's icon), `modified` (a changed file) and, in the editor, `textSelection`, `line` (the caret's), `lineNumber`,
+  `searchMatch`, `searchCurrent`, `brace`, `usageRead`, `usageWrite`, `diffAdded` and `diffRemoved`.
 - A palette with no `light` leaves its light mode to Passenger's.
 
 ## Fonts, a picture, an arrangement

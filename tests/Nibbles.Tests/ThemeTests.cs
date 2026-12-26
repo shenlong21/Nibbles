@@ -163,6 +163,36 @@ public partial class ThemeTests
 
     [Theory]
     [MemberData(nameof(Variants))]
+    public void Hints_and_what_is_marked_can_be_read(string name, bool dark)
+    {
+        ThemeColours t = Colours(name, dark);
+        void Reads(string words, string ground, double least)
+        {
+            double seen = t.Solid(words).Contrast(t.Solid(ground));
+            Assert.True(seen >= least, $"{name} {(dark ? "dark" : "light")}: {words} on {ground} is {seen:0.0}:1");
+        }
+        foreach (string state in new[] { string.Empty, "PointerOver", "Focused" })
+        {
+            Reads("TextControlPlaceholderForeground" + state, BrushKeys.Field, 4.5);
+        }
+        foreach (string mark in new[]
+        {
+            BrushKeys.Line, BrushKeys.EditorSelection, BrushKeys.EditorSearchMatch, BrushKeys.EditorSearchCurrent, BrushKeys.EditorBrace,
+            BrushKeys.EditorUsageRead, BrushKeys.EditorUsageWrite, BrushKeys.DiffAdded, BrushKeys.DiffRemoved,
+        })
+        {
+            Reads(BrushKeys.EditorText, mark, 4.5);
+        }
+        Reads(BrushKeys.Text, BrushKeys.TabActive, 4.5);
+        Reads(BrushKeys.Text, BrushKeys.Selection, 4.5);
+        Reads(BrushKeys.FileFolder, BrushKeys.Panel, 3);
+        Reads(BrushKeys.GitModified, BrushKeys.Panel, 3);
+        Reads(BrushKeys.StripeSelectedIcon, BrushKeys.StripeSelected, 3);
+        Reads(BrushKeys.ChosenMark, BrushKeys.TabActive, 3);
+    }
+
+    [Theory]
+    [MemberData(nameof(Variants))]
     public void The_areas_of_the_window_are_told_apart(string name, bool dark)
     {
         ThemeColours t = Colours(name, dark);

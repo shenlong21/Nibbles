@@ -27,3 +27,7 @@ A change to a copied file is listed here, so that taking a newer Passenger does 
     `StepFoldSlide`; `SetFolded` calls `StartFoldSlide` before `Redraw`.
   - `CodeEditor.Rows.cs`: `PrepareFrame` calls `StepFoldSlide`, prepares the rows still sliding in and asks for the next
     frame while a slide runs; `Place` puts a sliding row on its way.
+- **The rows end where the sideways bar begins** (2026-12-26). Passenger draws the bar over the last row on screen. The rows'
+  layers are private to `CodeEditor`, so they could not be cut from beside it.
+  - `CodeEditor.Rows.cs`: `textArea`, `BarHeight` and `PlaceTextArea`; `AddLayers` puts the rows and the overlay in `textArea`.
+  - `CodeEditor.cs`: `UpdateScrollBars` calls `PlaceTextArea`; `ThirdDown` and `WithinRows` leave the bar its height.

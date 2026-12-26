@@ -275,9 +275,9 @@ public sealed class ToolWindowOptionsTests
         ToolHeader header = Tool.Header(rig, ToolWindowIds.Git);
         await Headless.Until(() => header.IsEffectivelyVisible && Tool.Buttons(rig, header).Count > 0 && rig.Find<PanelView>() is Nibbles.App.SourceControl.GitPanel { Status: not null, HasChanges: true }, "Source Control to read the repository");
 
-        // No more-actions button of its own: its header has ⋮ and Hide.
-        Assert.Equal(["Options", "Hide"], Tool.Buttons(rig, header).Select(Tool.Name));
-        await rig.Click(Tool.Buttons(rig, header)[0]);
+        // No more-actions button of its own: its header has Refresh, which is for both its tabs, then ⋮ and Hide.
+        Assert.Equal(["Refresh", "Options", "Hide"], Tool.Buttons(rig, header).Select(Tool.Name));
+        await rig.Click(Tool.Buttons(rig, header)[1]);
         await Headless.Until(() => Tool.Names(rig).Contains("Move to"), "Source Control's Options");
         Assert.Equal(["Pull", "Push", "Fetch", "Stash Changes…", "Move to", "Maximize", "Reset Layout", "Hide"], Tool.Names(rig));
         Assert.True(Tool.Item(rig, "Stash Changes…")!.IsEnabled);

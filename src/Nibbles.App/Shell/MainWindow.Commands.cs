@@ -112,7 +112,27 @@ internal sealed partial class MainWindow
         }
         commands.AddRange(connections.Saved().Select(saved => new Choice($"Connect: {saved.Name}", saved.Address, () => connections.Connect(saved))));
         commands.AddRange(connections.Saved().Select(saved => new Choice($"{ServerFilesWords.ExploreFiles}: {saved.Name}", saved.Address, () => server.Explore(saved))));
-        commandBox.Open("Commands", "Type a command", commands, searchNote: false);
+        commandBox.Open("Commands", "Type a command", LastRunFirst(commands), searchNote: false);
+    }
+
+    /// <summary>The commands with those last run from here first, the rest set apart under them in their own order.</summary>
+    private List<Choice> LastRunFirst(IEnumerable<Choice> commands)
+    {
+        List<Choice> all = [.. commands.Select(command => command with
+        {
+            Pick = () =>
+            {
+                session.Ran(command.Name);
+                command.Pick();
+            },
+        })];
+        List<Choice> ran = [.. session.Commands.Select(name => all.Find(command => command.Name == name)).OfType<Choice>()];
+        List<Choice> rest = [.. all.Except(ran)];
+        if (ran.Count > 0 && rest.Count > 0)
+        {
+            rest[0] = rest[0] with { Apart = true };
+        }
+        return [.. ran, .. rest];
     }
 
     /// <summary>The project button's drop-down: opening something, then the folders lately open, narrowed by typing.</summary>
