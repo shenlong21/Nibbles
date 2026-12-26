@@ -28,5 +28,7 @@ internal sealed partial class MainWindow : ITerminalsHost
 
     void ITerminalsHost.FocusEditor() => Active?.Editor.Focus();
 
+    void ITerminalsHost.Say(string text) => StatusBar.Said = text;
+
     void ITerminalsHost.Try(Action work) => Try(work);
 }

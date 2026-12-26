@@ -1,5 +1,6 @@
 using System.Text;
 using Nibbles.Core.Files;
+using Nibbles.Core.Remote;
 
 namespace Nibbles.Core.Scripts;
 
@@ -9,14 +10,31 @@ public enum ShellType
     GitBash,
 }
 
-/// <summary>A program and its arguments, to start in a terminal.</summary>
-public sealed record LaunchCommand(string Program, IReadOnlyList<string> Arguments);
+/// <summary>A program and its arguments, to start in a terminal, with the environment variables it needs set over the
+/// inherited ones (an empty value takes one away).</summary>
+public sealed record LaunchCommand(string Program, IReadOnlyList<string> Arguments,
+    IReadOnlyDictionary<string, string>? Variables = null);
 
 /// <summary>Where the shells are, and how a script is run in one.</summary>
 public static class Shells
 {
     /// <summary>The words that begin the line a run ends with, before the exit code and a closing bracket.</summary>
     public const string FinishedLine = "[finished with exit code ";
+
+    /// <summary>Where a bash run's line of arguments travels: the text of <c>-c</c> stays the same whatever they are.</summary>
+    public const string ArgumentsVariable = "NIBBLES_ARGUMENTS";
+
+    /// <summary>Where a bash run's script path travels too: Git Bash reads its Windows command line by rules of its own, in
+    /// which a <c>'</c> in a path with no space is a quote and is lost.</summary>
+    private const string ScriptVariable = "NIBBLES_SCRIPT";
+
+    /// <summary>A bash run's whole text. The line of arguments is read by <c>eval</c>, as the shell would read it typed; the
+    /// script's path is <c>$1</c>, taken from its variable, never text. The subshell ends alone for a <c>; exit</c> or a syntax
+    /// error in the line, and outlives Ctrl+C (<c>trap : INT</c>, which the script does not inherit), so the finished line and the prompt still
+    /// come. The variables are taken from what the script and the shell left open inherit.</summary>
+    private const string BashRun = $"export -n {ArgumentsVariable} {ScriptVariable}; set -- \"${ScriptVariable}\"; "
+        + $"(trap : INT; eval 'bash \"$1\" '\"${ArgumentsVariable}\"); "
+        + $"code=$?; echo; echo \"{FinishedLine}$code]\"; exec bash -i";
 
     /// <summary>The shell's name as the user knows it: bash is Git's on Windows, the system's elsewhere.</summary>
     public static string Name(ShellType type) =>
@@ -54,13 +72,37 @@ public static class Shells
         ? null
         : new LaunchCommand(program, type == ShellType.PowerShell ? ["-NoLogo"] : ["--login", "-i"]);
 
+    /// <summary>Why a line of arguments cannot be passed to a script of this shell, or null: PowerShell's is split into
+    /// words (<see cref="PowerShellArguments"/>), bash's is read by the shell, as on a server
+    /// (<see cref="RemoteRun.CheckArguments"/>).</summary>
+    public static string? CheckArguments(ShellType type, string line) =>
+        type == ShellType.PowerShell ? PowerShellArguments.Check(line) : RemoteRun.CheckArguments(line);
+
     /// <summary>A shell that runs the script and then stays, so its output can be read and worked with. The script's path
-    /// is an argument of its own, never part of a command's text, so no character in it is read as code.</summary>
-    public static LaunchCommand? Run(ShellType type, string script) => Find(type) is not { } program
-        ? null
-        : new LaunchCommand(program, type == ShellType.PowerShell
-            ? ["-NoLogo", "-NoExit", "-File", script]
-            : ["--login", "-c", $"bash \"$1\"; echo; echo \"{FinishedLine}$?]\"; exec bash -i", "nibbles", script]);
+    /// is an argument of its own, never part of a command's text, so no character in it is read as code. A line of
+    /// <paramref name="arguments"/> is passed to the script: split into words after <c>-File</c> for PowerShell, read by the
+    /// shell for bash.</summary>
+    /// <exception cref="ArgumentException">The arguments are ones <see cref="CheckArguments"/> refuses.</exception>
+    public static LaunchCommand? Run(ShellType type, string script, string? arguments = null)
+    {
+        string line = arguments ?? string.Empty;
+        if (CheckArguments(type, line) is { } why)
+        {
+            throw new ArgumentException(why);
+        }
+        if (Find(type) is not { } program)
+        {
+            return null;
+        }
+        if (type == ShellType.PowerShell)
+        {
+            return new LaunchCommand(program, ["-NoLogo", "-NoExit", "-File", script, .. PowerShellArguments.Split(line)]);
+        }
+        // The arguments' variable is always given, empty for none, which takes away one that was inherited. The path is the
+        // command's last argument as well, for whoever reads the command.
+        return new LaunchCommand(program, ["--login", "-c", BashRun, "nibbles", script],
+            new Dictionary<string, string> { [ArgumentsVariable] = line, [ScriptVariable] = script });
+    }
 
     /// <summary>Writes a selection out as a script of its own, for <see cref="Run"/>.</summary>
     public static string WriteSelection(ShellType type, string folder, string text)

@@ -150,8 +150,9 @@ internal sealed class TerminalPanel : BottomView
         Start(handle, Shells.Open(type), folder: folder);
     }
 
-    /// <summary>Runs a script in a tab of its own, which the next run of the same file takes over.</summary>
-    public void Run(ShellType type, string script, string source)
+    /// <summary>Runs a script in a tab of its own, which the next run of the same file takes over. The arguments are ones
+    /// <see cref="Shells.CheckArguments"/> takes.</summary>
+    public void Run(ShellType type, string script, string source, string? arguments = null)
     {
         Tab? before = tabs.FirstOrDefault(tab => string.Equals(tab.Handle.RunKey, source, Paths.Comparison));
         TerminalHandle handle = new($"Run: {Path.GetFileName(source)}", source, look);
@@ -161,7 +162,7 @@ internal sealed class TerminalPanel : BottomView
             // Closed once the new tab is there: closing the last tab would hide the panel.
             Close(before);
         }
-        Start(handle, Shells.Run(type, script));
+        Start(handle, Shells.Run(type, script, arguments));
     }
 
     /// <summary>Takes in a terminal that was shown elsewhere.</summary>
@@ -231,16 +232,21 @@ internal sealed class TerminalPanel : BottomView
             handle.Session.Say($"{handle.Title} was not found on this computer.\r\n");
             return;
         }
+        Dictionary<string, string> given = new(extra ?? []);
+        foreach ((string name, string value) in command.Variables ?? new Dictionary<string, string>())
+        {
+            given[name] = value;
+        }
         if (Launching is { } recorded)
         {
             // A test's: the command is recorded and nothing is started.
-            recorded(handle.Title, command, extra ?? []);
+            recorded(handle.Title, command, given);
             return;
         }
         try
         {
             // Keeps Git Bash in the folder it is started in.
-            Dictionary<string, string> variables = new(extra ?? []) { ["CHERE_INVOKING"] = "1" };
+            Dictionary<string, string> variables = new(given) { ["CHERE_INVOKING"] = "1" };
             IReadOnlyList<string> arguments = ShellMarks.Give(command.Program, command.Arguments, variables);
             await handle.Session.StartAsync(folder ?? Folder, command.Program, arguments, variables);
         }
