@@ -74,7 +74,137 @@ Approved by the owner: 2026-12-26, R1 to R16 (A4)
 
 ## Design
 
-(architect)
+Nothing here has been run; file and API names were read in the code. Objections first.
+
+### What cannot be as proposed
+
+- **The fix does not free space by itself.** Saving a logrotate file changes nothing until logrotate runs. Step 4 therefore begins
+  "After logrotate has run". The file also needs `dateext`: without it, logrotate leaves the old files behind when `rotate` is lowered.
+- **The check reads made-up figures** from `servers.json`; it measures no server. The picture test writes the new figures between the
+  two runs, and the README and site say once: "The app in these pictures is real; the servers and figures are made up."
+- **Not drivable headless:** a real login, a terminal on web01, logrotate itself, and the sudo password dialog (a window of its own,
+  while a picture is of the main one). The fake server's login needs no sudo password; the words say Nibbles asks for one once a server.
+- **R9 lists the themes as a part, and the strip sits under the opening.** One strip only, in the opening. The themes part is a
+  short text (light and dark, follows the system, your own from a palette file) with a link up to it. To confirm at the first look.
+- **CI skips `site/**`** (`ci.yml`, `paths-ignore`), so a site-only push would skip its rule tests. That line comes out of both lists.
+
+### The sentence and the story
+
+Sentence (R2), true of 0.1.6: "Nibbles is a small, fast editor for system administrators: scripts, a terminal, Git and your servers'
+files in one window, on Windows and Linux." Its home is the README's first paragraph. Site headline: "web01 is low on disk. Fix it
+from one window."
+
+| Step | What the picture shows | Driven by |
+|---|---|---|
+| 1 Find | `Get-DiskReport.ps1` run with F5: web01 `/var/log` has 10.5% free | the real script and shell |
+| 2 Open | Server Explorer at `/etc/logrotate.d`, `nginx` chosen, `root root 0644` | `FakeServer` |
+| 3 Fix and save | `rotate 52` made 14 and `compress` added; the save refused; Save with sudo…; the chip "Saved with sudo". The film is this step | `FakeServer`, sudo `NoPassword` |
+| 4 Check | the check run again under the first run: web01 ok, 0 low | the real script, new figures |
+| 5 Commit | the server's file downloaded over its copy in the folder: its diff, both files ticked, a message | `ServerWork.Download` answered Replace; real Git |
+
+The opening picture is the whole story in one window: the server's file open, the folder beside it, the check's LOW line in the terminal.
+
+**Demo changes.** New `docs/demo/ops-scripts/web01/logrotate.d/nginx` (daily, `dateext`, `rotate 52`, no `compress`), the one home of
+that text: `Demo.Server()` reads it. The server gets `/etc/logrotate.d` with a few neighbours, root-owned, `Unwritable` and `DenyWrite`.
+In `servers.json` db01's free space rises, so that web01 alone is low. `Demo.Repository()` commits the demo clean; the story makes the
+changes: `web01/logrotate.d/nginx` and `servers.json` (new figures and `updated`). `runbook.md` names the logrotate step.
+
+### Pictures and film
+
+- **One home, `site/assets/images`;** the README links there, as Passenger's does, so R4's "same ones" needs no copying.
+  `docs/images` goes. The worker amends item 1 of the README part of `docs/passenger-decisions.md`, and `CONTRIBUTING.md`.
+- `ReadmePictures.cs` becomes the story's scenes, `opening/`, the film and `social.png`. The problem card, Markdown, four themes and
+  folding pictures go.
+- **Sharp:** Avalonia.Headless 12.2 has `SetRenderScaling`. Each scene is taken at 1 and at 2; `Rig.ShotTo` gets a scale. If text or
+  layout is wrong at 2, only the 1x files are made and the owner is told.
+- **Sizes:** opening 1280x720 (so the strip sits higher on a laptop), story 1280x800; each as `-1280.webp`, `-2560.webp`, and
+  `-phone.webp`, a 960x1200 crop of the 2x picture round the control that matters (the test knows its bounds).
+- **Opening set:** `opening/<slug>-<dark|light>-<size>.webp`, slug being the palette's file name. 27 looks (Slate has no light
+  variant), taken in one window by changing theme.
+- **Budgets, starting values, set after the first look:** 1280 at 110 KB, 2560 at 260 KB, phone at 70 KB; `opening/` at 8 MB; the
+  film's GIF at 3 MB and MP4 at 1.5 MB.
+- **Loading:** only the opening in Passenger, light or dark by the system, loads at once (`<picture>`, `srcset`, `fetchpriority`).
+  A theme's picture is fetched when chosen, and swapped in once decoded; if it fails, the old one stays. Story pictures are
+  `loading="lazy"` with their width and height, in Passenger dark throughout.
+- **Film:** `film.gif` in the README; on the site `film.mp4` in a `<video controls muted playsinline preload="none">` with step 3 as
+  its poster. It never plays by itself, so it is still under reduced motion and works without JavaScript.
+- `pictures.ps1` turns the tests' PNGs into WebP, GIF and MP4, checks that ffmpeg has `libwebp` and `libx264`, and checks the budgets.
+- `social.png` is drawn by the picture test (as `Four_themes` drew its sheet) from the README's sentence and the opening;
+  `scripts/site-social.html` goes.
+
+### The site
+
+- **Colours: a generated `site/themes.css`, not `themes.js`.** CSS lets the page be right with no JavaScript: `:root` is Passenger
+  dark, a media query gives its light, then a rule for each `data-theme` and `data-mode`. A picker chip carries its own `data-theme`,
+  so it wears its own colours. `themes.js` goes; `theme.js` (in the head) only sets the two attributes, from the kept choice.
+- **Made by** `SiteThemes` in `tests/Nibbles.Tests`, through `ThemeBuilder`; `scripts/site-themes.ps1` writes the file, and a rule
+  test fails when it is stale, naming the script. The site is not Core's business, so nothing goes into `src/`.
+- **Brushes:** `Editor` (page), `Frame` (band), `Panel` (surface), `Text`, `Muted`, `SyntaxLink`, `Accent`, `AccentHover`,
+  `AccentText`, `FieldBorder` (edges), `BorderLine` (decorative rules), `ChosenMark` (focus ring, chosen chip). All opaque.
+- **AA:** the test takes every variant: words (`Text`, `Muted`, `SyntaxLink`) on page, band and surface, and `AccentText` on `Accent`
+  and `AccentHover`, at 4.5; `ChosenMark` on the three grounds at 3. Where an app colour misses, `SiteThemes` moves that one with
+  Core's `Colour.Legible`, never by hand. The app's palette is not touched. `styles.css` may hold no colour of its own, nor use
+  `--accent` as a text colour.
+- **Picker:** a `fieldset` of radio buttons (arrow keys for free), 14 names in `index.html`, wrapping on a phone, hidden until `app.js`
+  shows it. A Light/Dark button beside it; on Slate it is disabled and says "Slate is dark only".
+- **Counts and version:** no text says how many themes there are; the picker is the count, held against the palettes. The version
+  is written once, in the download part (`data-release`), held against the first **dated** heading of `CHANGELOG.md`: that is what
+  was published, while `Directory.Build.props` may be ahead. The README names no current version. The numbers' versions are marked
+  `data-measured` (0.1.4, VS Code 1.150).
+- **Download:** Windows then Linux in the HTML; `app.js` puts Linux first on desktop Linux, moving the elements so that Tab follows.
+  Links use `releases/latest/download`. macOS is "not yet".
+- **Look:** as the main session set it: left aligned, no card grid, no eyebrows, headings in JetBrains Mono, text in Inter, numbered
+  steps. The tour, lightbox, tabs and comparison go. Every transition is inside `prefers-reduced-motion: no-preference`.
+
+### The README and `docs/`
+
+Order: name, sentence, opening picture, download links; the five steps; "Small and fast" (two lines, 0.1.4's numbers, link to how);
+"What keeps your files and passwords safe"; "Not yet"; Install; links; Licence.
+**Not yet:** opening a file only root can read; jump hosts, ssh-agent and `~/.ssh/config`; macOS; signed downloads.
+
+- `docs/shortcuts.md`: the whole table, checked against `Shortcuts.cs` at the `v0.1.6` tag.
+- `docs/updates.md`: how updates work.
+- `docs/compare.md`: the facts table with VS Code and Notepad++, the measured table and how it was measured.
+
+### R item to proof
+
+`ReadmeRulesTests` keeps its rules, changed to the new home and order; `SiteRulesTests` is new, both in `tests/Nibbles.Tests`. "Seen"
+means the main session looks in a browser and writes it in the Audit.
+
+| R | Proof |
+|---|---|
+| R1 | Rule: README and site have the same five step headings, in order, with the same pictures. The scenes assert each state |
+| R2 | Rule: the README's sentence is in the site's text, `description` and `og:description`. `social.png` seen; GitHub's text given to the owner |
+| R3 | Rule: numbers sit beside their version and a link to `docs/compare.md`; Termius, WinSCP and PuTTY are not named. Each claim listed with its `CHANGELOG.md` line or `v0.1.6` file for the reviewer |
+| R4 | Rule: every picture linked exists and none is unused; right size and weight (a small WebP header reader). `pictures.ps1` run; all seen |
+| R5 | Rule: above the first `##`, only the name, sentence, one picture and download links (replaces "before the install") |
+| R6 | Rule: five steps, each one picture and at most three lines of text; seen on GitHub's width |
+| R7 | Rule: the three pages exist and are linked, every local link leads to a file, no shortcut table in the README |
+| R8 | Rule: one "Not yet" list; its items checked by the reviewer |
+| R9 | Rule: `main` has exactly five sections, with these ids in order |
+| R10 | Rule: the 1280 and 2560 files and `sizes`; seen at 1440: the picture at 1280 CSS px, its text read |
+| R11 | Rule: no drawn window in the HTML, all story pictures from the scenes, the film a file of theirs |
+| R12 | Rules: `themes.css` is fresh; picker names and variants equal the palettes'; every look has its three pictures. Seen in several themes |
+| R13 | Rules: one version, equal to the changelog's; no theme count in words. The order seen with Windows and Linux user agents |
+| R14 | Seen at 375: page at most 6,121 px high, `scrollWidth` 375. No browser runs in the tests |
+| R15 | Rule: no `src`, stylesheet, `url()`, `import` or `fetch` leads to another host; no package or build file in `site/`. Page seen with JavaScript off |
+| R16 | Rules: the AA test above; no motion outside the media query; no `autoplay`. Seen: the page used by keyboard alone |
+
+The demo's "nothing real" rule is extended to `site/`, the README and the three new pages, with GitHub's hosts allowed.
+
+### First look (the slice before the owner's yes)
+
+`themes.css` and its test; the demo changes; the opening scene (all 27 looks come from one loop, so the strip really works and the
+weights are known) and step 3's still; `index.html` with the opening, strip and step 3 only; `styles.css`, `theme.js`, `app.js` for those.
+Shown at 1440 and 375, dark and light. The README outline is given in chat. Not in it: the film, other steps, `docs/` pages.
+
+### Open points
+
+1. At 1440x900 the strip falls just under the fold, even with a 720-high picture. Seen at the first look: keep, or strip above picture.
+2. The themes part without a strip of its own (above).
+3. On a phone the opening is a crop, since a whole window cannot be read at 375.
+4. Pictures come from this branch, so Dracula and other themes look different in 0.1.6 (Q5 accepts this). The site does not say so.
+5. `social.png` can fall behind if the sentence changes; no test reads a picture. `pictures.ps1` must be run again then.
 
 ## Plan
 
