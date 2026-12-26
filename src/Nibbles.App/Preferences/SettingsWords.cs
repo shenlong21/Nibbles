@@ -329,6 +329,13 @@ internal static class SettingsWords
         public const string Search = "clipboard select";
     }
 
+    public static class ScriptArguments
+    {
+        public const string Label = "Script arguments";
+        public const string Note = "Run a script, here or on a server, with arguments you set.";
+        public const string Search = "parameters args run local remote powershell bash";
+    }
+
     // Version Control
 
     public static class DiffSideBySide

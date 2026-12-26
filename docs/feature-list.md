@@ -6,14 +6,14 @@ switch, is changed here too.
 
 | | Features |
 |---|---|
-| Have a switch | 4 (the animations) |
+| Have a switch | 5 (the animations and script arguments) |
 | Whole features with no switch yet | 20 |
 | Parts of the editor with no feature switch | 20 |
 | The window itself, which is always there | 11 |
 
 ## 1. Have a switch
 
-In Settings, Appearance, Animations.
+The animations in Settings, Appearance, Animations; Script arguments in Settings, Terminal.
 
 | Feature | Switch | What it does |
 |---|---|---|
@@ -21,6 +21,7 @@ In Settings, Appearance, Animations.
 | Side panels | `SidePanelAnimation` | A side panel slides open and shut |
 | Folders | `FolderAnimation` | The rows under a folder slide in the Explorer |
 | Folded code | `CodeFoldAnimation` | The lines under a fold slide in the editor |
+| Script arguments | `ScriptArguments` | Arguments for a script, local or on a server, passed when it runs |
 
 ## 2. Whole features, no switch yet
 

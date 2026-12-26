@@ -62,7 +62,7 @@ public sealed class SettingsWindowTests
 
         window.Body.Query = "terminal";
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
-        Assert.Equal(["Shell", "Font", "Font size", "Cursor", "Copy on selection"], window.Body.Shown);
+        Assert.Equal(["Shell", "Font", "Font size", "Cursor", "Copy on selection", "Script arguments"], window.Body.Shown);
 
         window.Body.Query = "nothing-is-called-this";
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
