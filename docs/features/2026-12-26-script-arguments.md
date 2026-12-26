@@ -1,6 +1,6 @@
 # Arguments for local scripts
 
-status: approved
+status: building
 branch: feature/script-arguments
 
 ## Asks
@@ -13,10 +13,12 @@ The owner's words, as said, dated. Only ever added to.
   arguments last while the window is open, as the remote ones do; they apply only when the whole file runs, not a selection; the
   parts local and remote share move out of `ServerScripts`, one code for both; PowerShell keeps `-File`, the line split into words.
 - A3 (2026-12-26) "Approve both. Starts the design with one switch for both and the exit code fix as R12"
+- A4 (2026-12-26) On the design's D2 and D3: "Yes, build with both. Arguments come back with the switch, Ctrl+C fix becomes R13,
+  then I plan and build"
 
 ## Requirement
 
-Approved by the owner: 2026-12-26 ("Approve both", A3)
+Approved by the owner: 2026-12-26 ("Approve both", A3; R10's last sentence and R13, A4)
 
 What is there now: a server's script has its arguments ([Server scripts](2026-12-18-server-scripts.md), R7). A local script
 (`.ps1`, `.sh`, `.bash`) runs with none, through `TerminalsController.Run`, `TerminalPanel.Run` and `Shells.Run`, each run in a new
@@ -39,12 +41,15 @@ shell started in the open folder.
 - [ ] R8 (A1) The script's own path is still never read as code, whatever characters it or the arguments hold.
 - [ ] R9 (A2) Local and remote use one code for keeping, asking, showing and clearing arguments. A server's script behaves as it
   did, and its tests pass with what they check unchanged.
-- [ ] R10 (A1, A3) One switch in Settings, Script arguments, on by default, for local scripts and a server's. Off, at once: no
-  button, command, menu item or notice, and scripts run without arguments. (Q1)
+- [ ] R10 (A1, A3, A4) One switch in Settings, Script arguments, on by default, for local scripts and a server's. Off, at once: no
+  button, command, menu item or notice, and scripts run without arguments. Turned on again in the same window, the arguments set
+  before come back, with their notice. (Q1, D2)
 - [ ] R11 (A1) Unit tests run the real shells with arguments (PowerShell, bash); window tests cover R1 to R5 and R10, off as well as
   on; pictures of the button and the notice in light and Passenger dark are looked at.
 - [ ] R12 (A3) A local bash run ends with the exit code its script returned, with or without arguments; a test runs a script that
   exits with 3 and reads 3.
+- [ ] R13 (A4) Ctrl+C in a local bash run stops the script alone: "[finished with exit code 130]" is shown and the shell's prompt
+  comes. Tried in a real terminal, on Linux and in Git Bash.
 
 Not in it: arguments kept after a restart, several saved sets for one script, environment variables, choosing the folder a
 script runs in.
@@ -61,7 +66,7 @@ script runs in.
 
 ### To know first
 
-Nothing asked is missing from the Requirement. These are its edges; D2 and D3 are the owner's.
+Nothing asked is missing from the Requirement. These are its edges. D2 and D3 were the owner's: both as recommended (A4), so D3 is R13.
 
 - **D1. Settled by trying it (2026-12-26, PowerShell 7 and Windows PowerShell); nothing for the owner.** A value that begins with a
   dash works: `-Offset -5` and `-Name -foo` arrive. Only a value that is itself a parameter's name of that script is taken for the
@@ -133,11 +138,11 @@ still followed in the store, so that nothing comes back on the wrong file (D2).
 - Words after `-File <path>` are the script's, so `-NoExit`, `-Command` or `--%` there are not PowerShell's own options. Windows'
   quoting is `WindowsCommandLine.Of`'s, already there: a word with a space, a `"` or a last backslash arrives whole.
 
-### Bash's line (R7, R8, R12)
+### Bash's line (R7, R8, R12, R13)
 
 The text of `-c` is constant; the arguments travel in a variable, as `ShellMarks` sends its marks:
 
-    export -n NIBBLES_ARGUMENTS; (eval 'bash "$1" '"$NIBBLES_ARGUMENTS"); code=$?; echo; echo "[finished with exit code $code]"; exec bash -i
+    export -n NIBBLES_ARGUMENTS; (trap : INT; eval 'bash "$1" '"$NIBBLES_ARGUMENTS"); code=$?; echo; echo "[finished with exit code $code]"; exec bash -i
 
 - **Why not in the text**, as tried below: a line ending in `;`, `&` or `|` would then break the whole text, so the script would not
   run and the terminal would end; and Git Bash reads its Windows command line by rules of its own, which may change
@@ -175,6 +180,7 @@ Window tests are in the new `Window/ScriptArgumentsTests`, unit tests in `Nibble
 | R10 | `FeatureRulesTests`; `With_the_switch_off_nothing_of_it_is_there` and `Turning_it_off_and_on_holds_at_once`, each for a local and a server's script, with a text file in front as it is turned on |
 | R11 | the above; pictures `script-arguments-light` and `-dark`, and `script-arguments-refused-dark`, looked at |
 | R12 | `ShellsTests.A_bash_run_ends_with_its_scripts_code` (3, with and without arguments). `A_bash_run_ends_with_the_finished_line` reads the old text and changes with it |
+| R13 | `Ctrl_C_in_a_local_bash_run_leaves_the_shell` in `Nibbles.Tests`: a real `TerminalSession` given Ctrl+C, on Windows (Git Bash) and Linux |
 
 ### Groups for the Plan
 
@@ -202,7 +208,27 @@ Window tests are in the new `Window/ScriptArgumentsTests`, unit tests in `Nibble
 
 ## Plan
 
-(main session, after the design)
+Groups 1 and 2 side by side, each in its own worktree, merged into the feature's branch; then group 3 on the merged branch.
+
+**Group 1, Core and the terminal** (R6, R7, R8, R12, R13, and the store of R4 and R5). Files: `src/Nibbles.Core/Scripts/*`,
+`src/Nibbles.App/Terminals/*`, `src/Nibbles.App/Shell/MainWindow.Terminals.cs`, `tests/Nibbles.UnitTests/{ShellsTests,ArgumentStoreTests,PowerShellArgumentsTests}.cs`,
+a new `tests/Nibbles.Tests/LocalRunTests.cs`.
+1. `ScriptKey`, `ArgumentStore`, `PowerShellArguments`, `Shells.CheckArguments`, each with its tests.
+2. `Shells.Run` with arguments, the bash line, `LaunchCommand.Variables`, taken by `TerminalPanel.Start`.
+3. `TerminalsController.Run(tab, selection, arguments = null)`: none for a selection; a refused line is said and nothing runs.
+4. Ctrl+C in a real terminal (R13).
+
+**Group 2, the switch and the button** (R10's part). Files: `src/Nibbles.Core/Features/*`, `src/Nibbles.Core/Preferences/*`, `ActionButtons`,
+`tests/Nibbles.Tests/Window/SettingsWindowTests.cs`, a test of `whileItCan`, `docs/feature-list.md`.
+1. `AppFeatures.ScriptArguments`, its setting, words and row on the Terminal page.
+2. `ActionButtons.Give(..., whileItCan)`, with its test.
+
+**Group 3, the feature** (R1 to R5, R9, R10, R11). Files: `src/Nibbles.App/{ScriptArguments,ServerScripts}/*`, `ServerPage`, `ServerFilesWords`, the
+other `src/Nibbles.App/Shell/MainWindow.*`, `tests/Nibbles.Tests` but group 1's and 2's, `docs/architecture.md`, `docs/look.md`, `docs/passenger-decisions.md`,
+`CHANGELOG.md`.
+1. `ScriptArgumentsController`, its host and words; `ServerScriptsController` moved onto it, its tests passing.
+2. The window: `RunTab`, the button, the notice, the switch, Explorer's moves and deletes.
+3. The window tests, the rule tests, the pictures, the docs.
 
 ## Review
 
