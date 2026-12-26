@@ -34,6 +34,7 @@ using Nibbles.Core.Files;
 using Nibbles.App.LanguageServers;
 
 using Nibbles.App.Modes;
+using Passenger.Editor;
 
 namespace Nibbles.App.Shell;
 
@@ -320,9 +321,17 @@ internal sealed partial class MainWindow : Window
         }
     }
 
+    private static string CaretSaid(CodeEditor editor)
+    {
+        IReadOnlyList<Passenger.Text.Selection> all = editor.Selections.Items;
+        Passenger.Text.TextSnapshot text = editor.Document.Snapshot;
+        return CaretWords.Of(editor.CaretPosition.Line + 1, editor.CaretPosition.Column + 1, all.Count, all.Sum(one => one.Length),
+            all.Where(one => !one.IsEmpty).Sum(one => text.GetLineFromOffset(one.End - 1) - text.GetLineFromOffset(one.Start) + 1));
+    }
+
     private void ShowCaret()
     {
-        caretStatus.Text = Active is { } tab ? $"{tab.Editor.CaretPosition.Line + 1}:{tab.Editor.CaretPosition.Column + 1}" : string.Empty;
+        caretStatus.Text = Active is { } tab ? CaretSaid(tab.Editor) : string.Empty;
         // A JSON file's mistake is told where its path is.
         string? path = Where(tabBar.Selected);
         StatusBar.Said = Active?.JsonProblem is { } problem

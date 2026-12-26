@@ -13,7 +13,14 @@ public sealed record SettingRow(string Page, string Label, string? Note, string 
 }
 
 /// <summary>What a row takes effect under, and the words said on it while it does not ("while wrapping is off").</summary>
-public sealed record SettingWhen<T>(Func<T, bool> Holds, string Why);
+public sealed record SettingWhen<T>(Func<T, bool> Holds, string Why)
+{
+    /// <summary>Another condition the row needs as well, with its own reason.</summary>
+    public SettingWhen<T>? And { get; init; }
+
+    /// <summary>Why the row is off in <paramref name="settings"/>; null while it is on.</summary>
+    public string? Off(T settings) => Holds(settings) ? And?.Off(settings) : Why;
+}
 
 /// <summary>The .editorconfig keys a folder's .editorconfig says over a row's setting by.</summary>
 public sealed record EditorConfigOver(IReadOnlyList<string> Keys)

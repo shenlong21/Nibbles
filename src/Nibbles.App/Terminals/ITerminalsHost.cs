@@ -14,6 +14,9 @@ internal interface ITerminalsHost
     /// <summary>Every open tab, terminals moved into the tab bar among them.</summary>
     IEnumerable<ITab> OpenTabs { get; }
 
+    /// <summary>Whether the terminal panel shows. The panel's own IsVisible does not say: it stays true while its area is away.</summary>
+    bool PanelShown { get; }
+
     /// <summary>Shows the terminal panel in the panel under the editor, as it stands (a terminal to be put in it).</summary>
     void ShowPanel();
 

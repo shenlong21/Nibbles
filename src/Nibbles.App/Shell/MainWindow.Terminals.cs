@@ -20,6 +20,8 @@ internal sealed partial class MainWindow : ITerminalsHost
 
     void ITerminalsHost.Activate(ITab tab) => tabBar.Show(tab);
 
+    bool ITerminalsHost.PanelShown => tools.IsShown(ToolWindowIds.Terminal);
+
     void ITerminalsHost.ShowPanel() => tools.Place(ToolWindowIds.Terminal, true);
 
     void ITerminalsHost.TogglePanel() => tools.Toggle(ToolWindowIds.Terminal);

@@ -150,6 +150,7 @@ internal sealed class Settings
                 settings.Appearance = settings.Theme;
                 settings.Theme = Themes.Default;
             }
+            settings.Theme = Themes.NameNow(settings.Theme);
 
             // What every setting allows: the one clamp, from the declarations.
             Declared.All.Clamp(settings);

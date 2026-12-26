@@ -463,10 +463,8 @@ internal sealed class DiffTab : ITab
                     continue;
                 }
                 char sign = line.Kind switch { DiffKind.Added => '+', DiffKind.Removed => '-', _ => ' ' };
-                frame.Label(string.Create(CultureInfo.InvariantCulture, $"{line.Before,5} {line.After,5}"), BrushKeys.LineNumber)
-                    .Draw(frame.Context, new Point(frame.Left, shown.Top));
-                frame.Label(sign.ToString(), BrushKeys.LineNumber)
-                    .Draw(frame.Context, new Point(frame.NumbersRight - frame.CharWidth, shown.Top));
+                Gutter.DrawLabel(frame, shown, string.Create(CultureInfo.InvariantCulture, $"{line.Before,5} {line.After,5}"), frame.Left);
+                Gutter.DrawLabel(frame, shown, sign.ToString(), frame.NumbersRight - frame.CharWidth);
             }
         }
 

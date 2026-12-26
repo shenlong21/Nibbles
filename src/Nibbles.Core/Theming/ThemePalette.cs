@@ -16,10 +16,24 @@ public sealed record PaletteVariant(
     /// <summary>The hue names a palette gives (member, string, number and method are optional).</summary>
     public static readonly string[] HueNames = ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink", "comment", "member", "string", "number", "method"];
 
+    /// <summary>The hues a file's icon is drawn in.</summary>
+    public static readonly string[] IconHues = ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink"];
+
+    /// <summary>The code's kinds a palette may fix one by one (<c>code.constant</c>); the plain text is <c>editorText</c>.</summary>
+    public static readonly string[] CodeKinds =
+        ["keyword", "comment", "docComment", "string", "escape", "number", "preprocessor", "type", "struct", "method", "variable", "constant", "event",
+         "tag", "attribute", "jsonKey", "yamlKey", "heading", "code", "quote", "link"];
+
     /// <summary>The colours a palette may fix instead of having them worked out.</summary>
     public static readonly string[] OverridableRoles =
         ["frame", "panel", "field", "list", "button", "popup", "popupBorder", "fieldBorder", "divider", "titleBar", "popupCrown", "popupShadow", "tile", "tileBorder", "chip", "chipIcon",
-         "icon", "hover", "row", "chosenMark", "stripe", "stripeIcon", "textSelection"];
+         "icon", "hover", "row", "chosenMark", "stripe", "stripeIcon", "stripeRule", "tab", "textSelection",
+         "line", "lineNumber", "searchMatch", "searchCurrent", "brace", "usageRead", "usageWrite", "diffAdded", "diffRemoved", "folder", "modified",
+         "accentText", "accentHover", "accentPressed", "buttonHover", "buttonPressed", "pressed", "banner", "titleText", "titleHover", "thumb", "thumbHover",
+         "error", "warning", "run", "added", "deleted", "conflict", "bookmark", "editorText", "lineNumberCurrent", "caret",
+         .. Enumerable.Range(0, 16).Select(n => $"ansi{n}"),
+         .. IconHues.Select(hue => $"icon.{hue}"), "icon.grey",
+         .. CodeKinds.Select(kind => $"code.{kind}")];
 
     /// <summary>A hue by name; one a palette leaves out is borrowed from a neighbour (string from green, member from blue,
     /// number from purple, method from yellow).</summary>
@@ -44,7 +58,7 @@ public readonly record struct Fill(Colour First, Colour? Second = null)
 public sealed record ThemeFonts(string? Code = null, double? CodeSize = null, string? Window = null);
 
 /// <summary>A theme: a name and a palette for each of its variants, and which hue the code's kinds take. A palette with no
-/// light variant leaves its light mode to the default palette.
+/// light variant is dark whatever the window's setting says.
 /// <paramref name="HighContrast"/> holds every word to 7:1 and every mark to 4.5:1. <paramref name="Scopes"/> gives a TextMate
 /// scope a hue of its own, over the code's (a Markdown heading, a JSON key). <paramref name="Shape"/> is one of
 /// <see cref="Shapes"/>: how round the window's corners are and how its tabs stand.</summary>

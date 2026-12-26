@@ -18,7 +18,8 @@
       "titleBar": "#06090F", "popupCrown": "#373B42", "popupShadow": "#80000000", "tile": "#12161C",
       "tileBorder": "#23272E", "chip": "#1C2C46", "chipIcon": "#7CA4E2", "icon": "#B9C0C9", "hover": "#14EFF2F6",
       "row": "#1C2C46", "chosenMark": "#468AF2", "stripe": "#0F213E", "stripeIcon": "#7CA4E2",
-      "textSelection": "#2C3F53"
+      "textSelection": "#2C3F53",
+      "searchMatch": "#2E2B24", "brace": "#21333A", "usageRead": "#1C2632", "usageWrite": "#29232D"
     }
   },
   "light": {
@@ -32,7 +33,8 @@
       "titleBar": "#E6E6E6", "popupCrown": "#D7D8D9", "popupShadow": "#2E000000", "tile": "#FAFAFA",
       "tileBorder": "#E1E2E3", "chip": "#D4E0F2", "chipIcon": "#244C83", "icon": "#3A4149", "hover": "#121E2329",
       "row": "#D4E0F2", "chosenMark": "#1D6DD4", "stripe": "#C0CFE5", "stripeIcon": "#244C83",
-      "textSelection": "#CAD9EE"
+      "textSelection": "#CAD9EE",
+      "brace": "#D2E1E3", "usageRead": "#DDE7F5", "usageWrite": "#F7E3E9"
     }
   },
   "code": {

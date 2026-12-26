@@ -90,9 +90,9 @@ What the rest stands on. It has no switch, by choice (`TheWindowItself` in `Feat
 |---|---|---|
 | Tabs | Open, pin, close, reopen and switch files | Ctrl+W, Ctrl+Shift+T, Ctrl+Tab |
 | Tool windows | Panels in six places: move, maximize, hide, reset | Ctrl+B |
-| Command palette | Every command by its name | Ctrl+Shift+P |
+| Command palette | Every command by its name, those last run first | Ctrl+Shift+P |
 | Go to | A file, a line, a symbol of the file | Ctrl+P, Ctrl+G, Ctrl+Shift+O |
-| Status bar | Branch, problems, line, line endings, encoding, indentation, language | |
+| Status bar | Branch, problems, line, what is selected, carets, line endings, encoding, indentation, language | |
 | Menus | The main menu and the right-click menus | |
 | Themes | 15 built in, light and dark, high contrast, and your own | |
 | Settings | Every setting, with a search | Ctrl+, |

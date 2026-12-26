@@ -608,7 +608,7 @@ public sealed partial class CodeEditor : Control
     private double ThirdDown(int offset)
     {
         double y = RowOfOffset(document.Snapshot, offset, LeansBack(offset)).Row * metrics.LineHeight;
-        double lastAtFoot = Math.Max(0, RowCount * metrics.LineHeight - Viewport.Height);
+        double lastAtFoot = Math.Max(0, RowCount * metrics.LineHeight - Viewport.Height + BarHeight);
         return Math.Min(y - Viewport.Height / 3, lastAtFoot);
     }
 
@@ -1081,6 +1081,7 @@ public sealed partial class CodeEditor : Control
         horizontal.Value = scroll.X;
         horizontal.IsVisible = ShowScrollBars && maxX > 0;
         updatingBars = false;
+        PlaceTextArea();
     }
 
     /// <summary>How far the view scrolls down: to where the last row stands at its top.</summary>
@@ -1091,7 +1092,7 @@ public sealed partial class CodeEditor : Control
     private double WithinRows(double y)
     {
         double max = softWrap && Wraps is null ? y : MaxScrollY;
-        return y <= max ? y : Math.Min(max, Math.Max(0, (RowCount * metrics.LineHeight) - Viewport.Height));
+        return y <= max ? y : Math.Min(max, Math.Max(0, (RowCount * metrics.LineHeight) - Viewport.Height + BarHeight));
     }
 
     /// <summary>Brings the view back within the rows once they are fewer (a shorter text, lines folded): past the last row

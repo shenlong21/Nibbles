@@ -46,6 +46,7 @@ internal sealed partial class MainWindow
         {
             Keys = Shortcuts.Git,
             View = gitPanel,
+            HeaderActions = gitPanel.Actions,
             Options = () => gitPanel.OptionItems(),
             Shown = () => scm.Read(),
         });

@@ -14,7 +14,6 @@ internal sealed class StashesPage : DockPanel
     private readonly ListBox list = new() { SelectionMode = SelectionMode.Single, Classes = { StyleClasses.Rows } };
     private readonly EmptyState nothing = new();
     private readonly Button add = ToolButtons.Of(IconKeys.Add, "Stash changes…");
-    private readonly Button refresh = ToolButtons.Of(IconKeys.Rerun, "Refresh");
     private readonly Button diff = ToolButtons.Of(IconKeys.Diff, "Show diff");
     private readonly Button pop;
     private readonly Button apply;
@@ -30,7 +29,7 @@ internal sealed class StashesPage : DockPanel
     public StashesPage(GitPanel panel)
     {
         this.panel = panel;
-        Tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Children = { add, refresh, diff } };
+        Tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Children = { add, diff } };
         pop = Buttons.Primary("Pop", () => Pop(Front?.Stash));
         apply = Buttons.Of("Apply", () => Apply(Front?.Stash));
         drop = Buttons.Of("Drop…", () => Drop(Front?.Stash));
@@ -60,7 +59,6 @@ internal sealed class StashesPage : DockPanel
         Children.Add(new Panel { Children = { list, nothing } });
 
         add.Click += (_, _) => panel.Stash();
-        refresh.Click += (_, _) => panel.Refresh();
         diff.Click += (_, _) => Act();
         list.SelectionChanged += (_, _) => Enable();
         ListKeys.Act(list, new ListActs { Enter = Act, Click = Act, Remove = () => Drop(Front?.Stash), Keys = Keys });
@@ -131,7 +129,6 @@ internal sealed class StashesPage : DockPanel
             return;
         }
         add.IsEnabled = !panel.Busy && panel.HasChanges;
-        refresh.IsEnabled = !panel.Busy;
         diff.IsEnabled = Front?.File is not null;
         pop.IsEnabled = apply.IsEnabled = drop.IsEnabled = !panel.Busy && Front is not null;
     }

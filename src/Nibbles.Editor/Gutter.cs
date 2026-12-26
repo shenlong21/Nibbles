@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Passenger.Editor;
 using Passenger.Text;
 
@@ -63,6 +64,14 @@ public sealed class Gutter : IGutterColumn
             }
             frame.Context.DrawGeometry(frame.Brush(BrushKeys.Run), null, play);
         }
+    }
+
+    /// <summary>Draws a column's words in the line numbers' colour, level with their line as the editor's own numbers are,
+    /// from <paramref name="x"/> or, where they <paramref name="ends"/>, up to it.</summary>
+    public static void DrawLabel(GutterFrame frame, GutterLine line, string words, double x, bool ends = false)
+    {
+        TextLine label = frame.Label(words, BrushKeys.LineNumber);
+        label.Draw(frame.Context, new Point(ends ? x - label.WidthIncludingTrailingWhitespace : x, line.Top + ((frame.LineHeight - label.Height) / 2)));
     }
 
     public GutterAnswer Press(GutterPress press)

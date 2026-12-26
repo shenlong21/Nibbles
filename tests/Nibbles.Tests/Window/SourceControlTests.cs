@@ -131,12 +131,13 @@ public sealed class SourceControlTests
         ToggleButton stashes = tabs.Tabs[1];
         TextBlock name = stashes.GetVisualDescendants().OfType<TextBlock>().First();
         Assert.True(name.Bounds.Width >= 28, $"Stashes has {name.Bounds.Width} for its name: the ellipsis alone");
-        Assert.Equal("Stashes 1", ToolTip.GetTip(stashes));
+        // Its tip says the name where that is cut short; at the side's first width it is whole.
+        Assert.Equal(width >= Sizes.SidePanel ? null : "Stashes 1", ToolTip.GetTip(stashes));
 
         // Whatever the width, the wheel brings the last tab under the pointer, a click opens it, and it stays in view.
         rig.Window.MouseWheel(rig.Of(tabs).Center, new Vector(0, -100));
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
-        Point at = new(rig.Of(tabs).Right - 8, rig.Of(tabs).Center.Y);
+        Point at = new(Math.Min(rig.Of(tabs).Right, rig.Of(stashes).Right) - 8, rig.Of(tabs).Center.Y);
         rig.Window.MouseMove(at);
         rig.Window.MouseDown(at, MouseButton.Left);
         rig.Window.MouseUp(at, MouseButton.Left);
@@ -290,7 +291,7 @@ public sealed class SourceControlTests
 
         // How long ago each was made is part of what is read, so a second later the list is made again.
         await Headless.Pass(TimeSpan.FromMilliseconds(1100));
-        await rig.Click(Panel(rig)!.GetVisualDescendants().OfType<Button>().Single(button => button.IsEffectivelyVisible
+        await rig.Click(rig.Window.GetVisualDescendants().OfType<Button>().Single(button => button.IsEffectivelyVisible
             && button.Content is PathIcon icon && icon.Data == Icons.Get(IconKeys.Rerun)));
         await Headless.Until(() => Row(rig, "older") is { } now && now != was, "the list to be made again");
 

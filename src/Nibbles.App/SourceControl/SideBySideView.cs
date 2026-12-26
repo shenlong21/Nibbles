@@ -115,8 +115,7 @@ internal sealed class SideBySideView : Grid
                 frame.Cover(shown.Line);
                 if (number(shown.Line) is { } value)
                 {
-                    var label = frame.Label(value.ToString(CultureInfo.InvariantCulture), BrushKeys.LineNumber);
-                    label.Draw(frame.Context, new Point(frame.NumbersRight - label.Width, shown.Top));
+                    Gutter.DrawLabel(frame, shown, value.ToString(CultureInfo.InvariantCulture), frame.NumbersRight, ends: true);
                 }
             }
         }

@@ -147,7 +147,8 @@ public sealed class StickyLines : Border
         DockPanel row = new() { Height = height, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand) };
         DockPanel.SetDock(count, Dock.Left);
         row.Children.Add(count);
-        row.Children.Add(new Canvas { ClipToBounds = true, Height = height, Children = { code } });
+        // A canvas gives its child all the width it asks for, and no height to stand in the middle of: the border gives that.
+        row.Children.Add(new Canvas { ClipToBounds = true, Height = height, Children = { new Border { Height = height, Child = code } } });
         row.PointerPressed += (_, e) =>
         {
             e.Handled = true;

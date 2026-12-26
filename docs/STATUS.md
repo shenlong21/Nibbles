@@ -11,6 +11,8 @@ The one page to read for what is being worked on, what comes next and what waits
 ## Now
 
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
+- [The terminal's key](features/2026-12-26-terminal-key.md), which did not open it again: fixed, in review.
+- [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list; then **a solid README**.
 - **The release of 0.1.6** (the owner, 2026-12-26: "we make a release now"): prepared; the owner tags and publishes it.
 
 ## Next, in order
@@ -21,9 +23,9 @@ As recommended on 2026-12-26; the owner has not settled it. Each gets its ledger
 2. **The palette running the wrong command** when Enter follows the letters at once.
 3. **A switch for each of the 20 older features** ([the list](feature-list.md), [the rule](feature-switches.md)), on the modules above.
 4. **Find in Files:** scopes, and a preview under the rows.
-5. **The themes:** taken again from Passenger's, the light palettes put right above all (the owner, 2026-12-10), the chosen row's
-   wash in Passenger dark with them; used by hand; then a theme gallery, one window with every control and state.
-6. **Small things:** the tabs' chosen mark, a button for tabs past the row's end, GraphQL's colours, and the other small rows of
+5. **The themes:** taken again from Passenger's on 2026-12-26; to be used by hand; then a theme gallery, one window with every
+   control and state.
+6. **Small things:** a button for tabs past the row's end, GraphQL's colours, and the other small rows of
    [Passenger's features](passenger-features.md) and [window](passenger-diff.md).
 7. **The foundations** left in the local audit (`reference/`, not in the repository): one starter for programs, rules for
    background work, lock files, everyday edges, then trusting a folder.
@@ -70,7 +72,7 @@ Ideas, in no order.
 - `crash.log` keeps an exception whole: a secret in its message is not masked.
 - In a side 160 wide, "Sign-off" is drawn under the history button by Source Control's message box.
 - The History window says "No earlier versions yet." of a list it could not read.
-- Contrast and colour choices are not settled; Dracula has no light variant of its own (Next, 5).
+- Contrast and colour choices are not settled (Next, 5).
 
 Tests that fail now and then are in `tests/FLAKES.md`.
 

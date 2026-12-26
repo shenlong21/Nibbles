@@ -57,37 +57,38 @@ public static class ThemeBuilder
 
         Colour ink = dark ? Colour.Rgb(255, 255, 255) : Colour.Rgb(0, 0, 0);
         Colour hover = Solid("hover", dark ? text.Mix(ink, 0.4).WithAlpha(0x14 / 255.0) : text.WithAlpha(0x12 / 255.0));
-        Colour selected = dark ? text.Mix(ink, 0.4).WithAlpha(0x24 / 255.0) : text.WithAlpha(0x21 / 255.0);
+        Colour selected = Solid("pressed", dark ? text.Mix(ink, 0.4).WithAlpha(0x24 / 255.0) : text.WithAlpha(0x21 / 255.0));
 
         // The accent, with words on it that read, and a mark that reads on the panel.
         Colour white = Colour.Rgb(255, 255, 255);
         Colour black = dark ? frame.Shift(-0.03) : Colour.Rgb(0x14, 0x14, 0x14);
-        Colour accentText = white.Contrast(v.Accent) >= black.Contrast(v.Accent) ? white : black;
-        bool darkWords = accentText != white;
+        Colour accentText = Solid("accentText", white.Contrast(v.Accent) >= black.Contrast(v.Accent) ? white : black);
+        bool darkWords = accentText.Lightness < 0.5;
         Colour accent = v.Accent.Legible([accentText], Words, darkWords);
         accent = accent.Legible([panel], Marks - 0.05, dark);
-        Colour accentHover = accent.Shift(darkWords ? 0.04 : -0.04);
-        Colour accentPressed = accentHover.Shift(accentHover.Lightness - accent.Lightness);
-        Colour buttonHover = hover.Over(button), buttonPressed = selected.Over(button);
+        Colour accentHover = Solid("accentHover", accent.Shift(darkWords ? 0.04 : -0.04));
+        Colour accentPressed = Solid("accentPressed", accentHover.Shift(accentHover.Lightness - accent.Lightness));
+        Colour buttonHover = Solid("buttonHover", hover.Over(button)), buttonPressed = Solid("buttonPressed", selected.Over(button));
         Colour row = Solid("row", panel.Mix(accent, dark ? 0.24 : 0.16));
-        Colour banner = editor.Mix(accent, 0.12);
+        // What a list's row draws reads on its ground, chosen and under the pointer too.
+        Colour[] rows = [panel, row, hover.Over(panel)];
+        Colour banner = Solid("banner", editor.Mix(accent, 0.12));
         Colour tile = Solid("tile", editor.Mix(panel, 0.5));
         Colour[] textGrounds =
-            [panel, frame, field, popup, list, hover.Over(panel), hover.Over(frame), selected.Over(panel), row, editor, button, banner, tile,
-             buttonHover, buttonPressed];
+            [panel, frame, field, popup, list, hover.Over(panel), hover.Over(frame), selected.Over(panel), row, editor, button, banner, tile];
 
         Colour edge = panel.Mix(text, 0.2);
         Colour fieldBorder = Solid("fieldBorder", edge.Legible([field, panel, popup], Marks - 0.05, dark));
         Colour popupBorder = Solid("popupBorder", popup.Mix(text, 0.16));
-        Colour textOn = text.Legible(textGrounds, Words, dark);
+        Colour textOn = text.Legible([.. textGrounds, buttonHover, buttonPressed], Words, dark);
         Colour mutedOn = muted.Legible(textGrounds, Words, dark);
-        Colour[] marks = [panel, frame, popup, editor];
+        Colour[] marks = [panel, frame, popup, editor, .. rows];
         Colour icon = Solid("icon", text.Mix(muted, 0.5).Legible(marks, Marks, dark));
         Colour link = Hue("blue").Legible(marks, Words, dark);
-        Colour error = Hue("red").Legible(marks, Words, dark);
-        Colour warning = (dark ? Hue("yellow") : Hue("orange")).Legible(marks, Words, dark);
+        Colour error = Solid("error", Hue("red").Legible(marks, Words, dark));
+        Colour warning = Solid("warning", (dark ? Hue("yellow") : Hue("orange")).Legible(marks, Words, dark));
         Colour selection = Solid("textSelection", editor.Mix(Hue("blue"), dark ? 0.3 : 0.22).Legible([textOn], Words, !dark));
-        Colour current = editor.Shift(dark ? 0.025 : -0.018);
+        Colour current = Solid("line", editor.Shift(dark ? 0.025 : -0.018));
         Colour[] codeGrounds = [editor, current];
 
         // ---- the window ----
@@ -108,9 +109,8 @@ public static class ThemeBuilder
         // The welcome page's action tiles: the tile, its edge, and the chip its icon stands on.
         Colour chip = Solid("chip", row);
         b[BrushKeys.WelcomeTile] = tile;
-        b[BrushKeys.WelcomeTileBorder] = Solid("tileBorder", tile.Mix(text, 0.12));
+        b[BrushKeys.WelcomeTileBorder] = Solid("tileBorder", tile.Mix(text, 0.1));
         b[BrushKeys.WelcomeChip] = chip;
-        b[BrushKeys.WelcomeChipIcon] = Solid("chipIcon", link.Legible([chip], Marks, dark));
         b[BrushKeys.BorderLine] = divider;
         b[BrushKeys.Text] = textOn;
         b[BrushKeys.Muted] = mutedOn;
@@ -128,8 +128,8 @@ public static class ThemeBuilder
         b[BrushKeys.FocusRing] = accent.WithAlpha(0.5);
         b[BrushKeys.Badge] = glance;
         b[BrushKeys.BadgeText] = dark ? field : white;
-        b[BrushKeys.Thumb] = dark ? Colour.Parse("#59808080") : Colour.Parse("#33000000");
-        b[BrushKeys.ThumbHover] = dark ? Colour.Parse("#8C808080") : Colour.Parse("#80000000");
+        b[BrushKeys.Thumb] = Solid("thumb", dark ? Colour.Parse("#59808080") : Colour.Parse("#33000000"));
+        b[BrushKeys.ThumbHover] = Solid("thumbHover", dark ? Colour.Parse("#8C808080") : Colour.Parse("#80000000"));
         b[BrushKeys.ScrollTrack] = Colour.Parse("#1A808080");
         b[BrushKeys.CloseHover] = Colour.Parse("#E81123");
         b[BrushKeys.ClosePressed] = Colour.Parse("#C50F1F");
@@ -137,14 +137,16 @@ public static class ThemeBuilder
         b[BrushKeys.DiagnosticError] = error;
         b[BrushKeys.DiagnosticWarning] = warning;
         b[BrushKeys.DiagnosticHint] = muted.Legible([editor], Marks, dark);
-        b[BrushKeys.Run] = Hue("green").Legible([panel, frame], Marks, dark);
-        b[BrushKeys.Passed] = Hue("green").Legible([frame], Marks, dark);
+        b[BrushKeys.Run] = b[BrushKeys.Passed] = Solid("run", Hue("green").Legible([.. rows, frame], Marks, dark));
         b[BrushKeys.MarkdownCode] = Hue("string").Legible(codeGrounds, Words, dark);
 
         // The title bar: the frame, or what the palette fixes (a sweep from one colour to another).
         Fill bar = v.Overrides.TryGetValue("titleBar", out Fill fixedBar) ? fixedBar : new Fill(frame);
         Colour[] bars = bar.Second is { } last ? [bar.First, last] : [bar.First];
-        Colour barHover = dark ? Colour.Parse("#26FFFFFF") : Colour.Parse("#2E06143A");
+        // Under the pointer and pressed: a step from the bar and one more, or washes over a sweep.
+        Colour barHover = Solid("titleHover", bar.IsGradient ? Colour.Parse(dark ? "#1FFFFFFF" : "#14000000") : bar.First.Shift(dark ? 0.05 : -0.05));
+        Colour barPressed = bar.IsGradient ? Colour.Parse(dark ? "#33FFFFFF" : "#24000000") : bar.First.Shift(dark ? 0.08 : -0.08);
+        bars = [.. bars, .. bars.SelectMany(stop => new[] { barHover.Over(stop), barPressed.Over(stop) })];
         b[BrushKeys.Title] = bar;
         // Its words are the window's own, or white or near black where the bar's colours need that to read.
         Colour barText = text.Legible(bars, Words, dark);
@@ -153,7 +155,7 @@ public static class ThemeBuilder
             Colour near = Colour.Rgb(0x14, 0x14, 0x14);
             barText = bars.Min(stop => white.Contrast(stop)) >= bars.Min(stop => near.Contrast(stop)) ? white : near;
         }
-        b[BrushKeys.TitleText] = barText;
+        b[BrushKeys.TitleText] = Solid("titleText", barText);
         b[BrushKeys.TitleHover] = barHover;
 
         Colour stripe = Solid("stripe", frame.Mix(accent, dark ? 0.28 : 0.2));
@@ -161,9 +163,10 @@ public static class ThemeBuilder
         // The rule parting a stripe's windows, as Passenger's StripeSeparator: the frame a little of the way to the text.
         b[BrushKeys.StripeRule] = Solid("stripeRule", frame.Mix(text, 0.22));
         b[BrushKeys.StripeSelectedIcon] = Solid("stripeIcon", text.Mix(accent, 0.55).Legible([stripe, row], Marks, dark));
-        Colour tab = palette.FlatTabs || !dark ? editor : panel.Mix(accent, 0.14);
+        b[BrushKeys.WelcomeChipIcon] = Solid("chipIcon", b[BrushKeys.StripeSelectedIcon].First.Legible([chip], Marks, dark));
+        Colour tab = Solid("tab", palette.FlatTabs || !dark ? editor : panel.Mix(accent, 0.14));
         b[BrushKeys.TabActive] = tab;
-        b[BrushKeys.ChosenMark] = Solid("chosenMark", accent.Legible([panel, frame, tab], Marks, dark));
+        b[BrushKeys.ChosenMark] = Solid("chosenMark", accent.Legible([.. rows, frame, popup, list, selected.Over(panel), selected.Over(frame), selected.Over(popup), tab, stripe, editor], Marks, dark));
 
         // ---- Fluent's own keys, which the controls read ----
         void Set(Fill fill, params string[] keys)
@@ -183,7 +186,9 @@ public static class ThemeBuilder
             "ComboBoxBackgroundPointerOver", "ComboBoxBackgroundPressed");
         Set(fieldBorder, "TextControlBorderBrush", "ComboBoxBorderBrush", "CheckBoxCheckBackgroundStrokeUnchecked");
         Set(mutedOn, "TextControlBorderBrushPointerOver", "ComboBoxBorderBrushPointerOver", "CheckBoxCheckBackgroundStrokeUncheckedPointerOver",
-            "FieldHoverBorderBrush", "ComboBoxDropDownGlyphForeground", "MenuFlyoutItemKeyboardAcceleratorTextForeground");
+            "FieldHoverBorderBrush", "ComboBoxDropDownGlyphForeground",
+            // The hint in an empty field, which Fluent washes out by day.
+            "TextControlPlaceholderForeground", "TextControlPlaceholderForegroundPointerOver", "TextControlPlaceholderForegroundFocused", "MenuFlyoutItemKeyboardAcceleratorTextForeground");
         Set(accent, "TextControlBorderBrushFocused", "ComboBoxBorderBrushPressed", "ComboBoxBackgroundBorderBrushFocused",
             "CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundStrokeChecked");
         Set(accentHover, "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundStrokeCheckedPointerOver");
@@ -199,19 +204,22 @@ public static class ThemeBuilder
         Set(textOn, "MenuFlyoutItemForeground", "MenuFlyoutItemForegroundPointerOver");
 
         // ---- the editor ----
-        Colour editorText = text.Legible([editor, current, selection], Words, dark);
+        Colour editorText = Solid("editorText", text.Legible([editor, current, selection], Words, dark));
         b[BrushKeys.EditorText] = editorText;
-        b[BrushKeys.LineNumber] = muted.Mix(editor, 0.25).Legible([editor], Words, dark);
-        b[BrushKeys.LineNumberCurrent] = glance.Legible([editor], Words, dark);
+        b[BrushKeys.LineNumber] = Solid("lineNumber", muted.Mix(editor, 0.25).Legible([editor], Words, dark));
+        b[BrushKeys.LineNumberCurrent] = Solid("lineNumberCurrent", glance.Legible([editor], Words, dark));
         b[BrushKeys.Line] = current;
         b[BrushKeys.EditorSelection] = selection;
-        b[BrushKeys.EditorSearchMatch] = editor.Mix(Hue("yellow"), dark ? 0.22 : 0.3).Legible([editorText], Words, !dark);
-        b[BrushKeys.EditorSearchCurrent] = editor.Mix(Hue("orange"), dark ? 0.4 : 0.45).Legible([editorText], Words, !dark);
-        b[BrushKeys.EditorBrace] = editor.Mix(accent, dark ? 0.3 : 0.25).Legible([editorText], Words, !dark);
+        Colour Mark(string role, Colour hue, double much) => Solid(role, editor.Mix(hue, much).Legible([editorText], Words, !dark));
+        // By day the palette's yellow is dark enough to read as words, which washes out to mud: a marker's is the night's.
+        Colour marker = dark ? Hue("yellow") : palette.Dark.Hue("yellow");
+        b[BrushKeys.EditorSearchMatch] = Mark("searchMatch", marker, dark ? 0.22 : 0.45);
+        b[BrushKeys.EditorSearchCurrent] = Mark("searchCurrent", marker, dark ? 0.45 : 0.95);
+        b[BrushKeys.EditorBrace] = Mark("brace", accent, dark ? 0.3 : 0.25);
         // The uses of the symbol at the caret (Next Usage): a read in the accent's family, a write in red's.
-        b[BrushKeys.EditorUsageRead] = editor.Mix(Hue("blue"), dark ? 0.3 : 0.25).Legible([editorText], Words, !dark);
-        b[BrushKeys.EditorUsageWrite] = editor.Mix(Hue("red"), dark ? 0.3 : 0.25).Legible([editorText], Words, !dark);
-        b[BrushKeys.Caret] = glance.Legible(codeGrounds, Marks, dark);
+        b[BrushKeys.EditorUsageRead] = Mark("usageRead", Hue("blue"), dark ? 0.18 : 0.12);
+        b[BrushKeys.EditorUsageWrite] = Mark("usageWrite", Hue("red"), dark ? 0.2 : 0.14);
+        b[BrushKeys.Caret] = Solid("caret", glance.Legible(codeGrounds, Marks, dark));
         b[BrushKeys.SyntaxLink] = link;
         b[BrushKeys.EditorLinkUnderline] = Hue("blue");
 
@@ -221,36 +229,40 @@ public static class ThemeBuilder
         b[BrushKeys.TerminalCursor] = glance.Legible([editor], Marks, dark);
         b[BrushKeys.TerminalSelection] = selection;
         string[] ansi = ["red", "green", "yellow", "blue", "purple", "cyan"];
-        double up = dark ? 0.07 : -0.07 * 0.6;
-        b[BrushKeys.TerminalAnsi0] = dark ? editor.Mix(text, 0.2) : text.Shift(-0.1);
+        double up = dark ? 0.07 : 0.07 * 0.6;
+        b[BrushKeys.TerminalAnsi0] = Solid("ansi0", dark ? editor.Mix(text, 0.2) : text.Shift(-0.1));
         for (int i = 0; i < ansi.Length; i++)
         {
             Colour basic = dark ? Hue(ansi[i]) : Hue(ansi[i]).Legible([editor], Marks - 0.1, dark);
-            b[$"Terminal.Ansi{i + 1}"] = basic;
-            b[$"Terminal.Ansi{i + 9}"] = basic.Shift(up);
+            b[$"Terminal.Ansi{i + 1}"] = basic = Solid($"ansi{i + 1}", basic);
+            b[$"Terminal.Ansi{i + 9}"] = Solid($"ansi{i + 9}", basic.Shift(up));
         }
-        b[BrushKeys.TerminalAnsi7] = muted.Mix(text, 0.3);
-        b[BrushKeys.TerminalAnsi8] = editor.Mix(text, 0.42);
-        b[BrushKeys.TerminalAnsi15] = dark ? text.Shift(0.08) : editor.Mix(text, 0.32);
+        b[BrushKeys.TerminalAnsi7] = Solid("ansi7", muted.Mix(text, 0.3));
+        b[BrushKeys.TerminalAnsi8] = Solid("ansi8", editor.Mix(text, 0.42));
+        b[BrushKeys.TerminalAnsi15] = Solid("ansi15", dark ? text.Shift(0.08) : editor.Mix(text, 0.32));
 
         // ---- Git, diffs and files ----
-        b[BrushKeys.DiffAdded] = editor.Mix(Hue("green"), dark ? 0.15 : 0.14).Legible([editorText], Words, !dark);
-        b[BrushKeys.DiffRemoved] = editor.Mix(Hue("red"), dark ? 0.15 : 0.14).Legible([editorText], Words, !dark);
-        b[BrushKeys.GitAdded] = Hue("green").Legible([editor], Marks, dark);
-        b[BrushKeys.GitModified] = Hue("blue").Legible([editor], Marks, dark);
-        b[BrushKeys.GitDeleted] = muted.Mix(panel, 0.15).Legible([editor], Marks, dark);
-        b[BrushKeys.GitConflict] = Hue("red").Legible([editor], Marks, dark);
-        b[BrushKeys.Bookmark] = Hue("yellow").Legible([editor], Marks, dark);
-        foreach (string name in new[] { "red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink" })
+        b[BrushKeys.DiffAdded] = Mark("diffAdded", Hue("green"), dark ? 0.15 : 0.14);
+        b[BrushKeys.DiffRemoved] = Mark("diffRemoved", Hue("red"), dark ? 0.15 : 0.14);
+        // A changed file's letter is a word in a row; the gutter's bars take the same.
+        Colour[] letters = [editor, .. rows];
+        b[BrushKeys.GitAdded] = Solid("added", Hue("green").Legible(letters, Words, dark));
+        b[BrushKeys.GitModified] = Solid("modified", Hue("blue").Legible(letters, Words, dark));
+        b[BrushKeys.GitDeleted] = Solid("deleted", muted.Mix(panel, 0.25).Legible(letters, Words, dark));
+        b[BrushKeys.GitConflict] = Solid("conflict", Hue("red").Legible(letters, Words, dark));
+        b[BrushKeys.Bookmark] = Solid("bookmark", Hue("blue").Legible([editor], Marks, dark));
+        foreach (string name in PaletteVariant.IconHues)
         {
-            b[$"File.{name}"] = Hue(name).Legible([panel], Marks, dark);
+            b[$"File.{name}"] = Solid($"icon.{name}", Hue(name).Legible(rows, Marks, dark));
         }
-        b[BrushKeys.FileGrey] = text.Mix(muted, 0.8).Legible([panel], Marks, dark);
-        b[BrushKeys.FileFolder] = text.Mix(muted, 0.6).Legible([panel], Marks, dark);
+        b[BrushKeys.FileGrey] = Solid("icon.grey", text.Mix(muted, 0.8).Legible(rows, Marks, dark));
+        b[BrushKeys.FileFolder] = Solid("folder", text.Mix(muted, 0.6).Legible(rows, Marks, dark));
 
         // ---- the code's colours ----
         Colour Code(string role) => palette.Code[role] == "text" ? text : Hue(palette.Code[role]);
         Colour Read(Colour colour) => colour.Legible(codeGrounds, Words, dark);
+        // A kind a list's row draws its words in too (a number, a method) reads there as well.
+        Colour InRows(Colour colour) => colour.Legible([.. codeGrounds, row, hover.Over(panel)], Words, dark);
         Dictionary<string, Colour> syntax = new()
         {
             ["text"] = editorText,
@@ -259,13 +271,13 @@ public static class ThemeBuilder
             ["docComment"] = Read(Hue("comment").Mix(Code("type"), 0.35)),
             ["string"] = Read(Code("string")),
             ["escape"] = Read(Code("escape")),
-            ["number"] = Read(Code("number")),
+            ["number"] = InRows(Code("number")),
             ["preprocessor"] = Read(muted.Mix(text, 0.2)),
             ["type"] = Read(Code("type")),
             ["struct"] = Read(Code("struct").Mix(text, 0.25)),
-            ["method"] = Read(Code("method")),
+            ["method"] = InRows(Code("method")),
             ["variable"] = Read(Code("member")),
-            ["constant"] = Read(Code("number")),
+            ["constant"] = InRows(Code("number")),
             ["event"] = Read(Code("event")),
             ["tag"] = Read(Code("tag")),
             ["attribute"] = Read(Code("attribute")),
@@ -276,6 +288,10 @@ public static class ThemeBuilder
             ["quote"] = Read(Hue("comment")),
             ["link"] = Read(Hue("blue")),
         };
+        foreach (string kind in PaletteVariant.CodeKinds)
+        {
+            syntax[kind] = Solid($"code.{kind}", syntax[kind]);
+        }
         // A kind badge's ground is its kind's colour in the code, its letter the badges' (BadgeText), as Passenger's.
         b[BrushKeys.KindKeyword] = syntax["keyword"];
         b[BrushKeys.KindType] = syntax["type"];

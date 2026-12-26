@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "Nightjar",
-  "description": "A navy night sky of violet keywords and apricot strings. The colours of Night Owl by Sarah Drasner (MIT).",
+  "description": "A navy night sky of violet keywords and apricot strings; by day Night Owl Light, the same on near white. The colours of Night Owl by Sarah Drasner (MIT).",
   "shape": "card",
   "italicComments": true,
   "fonts": {"code": {"family": "Victor Mono"}},
@@ -12,7 +12,44 @@
     "red": "#EF5350", "orange": "#F78C6C", "yellow": "#FFCB8B", "green": "#C5E478", "cyan": "#21C7A8",
     "blue": "#82AAFF", "purple": "#C792EA", "pink": "#FF5874", "comment": "#637777", "member": "#BAEBE2",
     "string": "#ECC48D",
-    "override": { "field": "#0B253A", "textSelection": "#1D3B53" }
+    "override": {
+      "field": "#0B253A", "textSelection": "#1D3B53",
+      "popupBorder": "#5F7E97", "row": "#234D70", "chip": "#234D70",
+      "chipIcon": "#7F9EB7", "chosenMark": "#929BAD", "stripeIcon": "#7F9EB7", "tab": "#0B2942", "titleHover": "#0A2234",
+      "error": "#FDA59F", "warning": "#D7B978", "run": "#22DA6E", "lineNumberCurrent": "#C5E4FD", "line": "#072435",
+      "searchMatch": "#063E5D", "searchCurrent": "#2E475C", "brace": "#02353F", "usageRead": "#32374D",
+      "usageWrite": "#2E3250", "diffAdded": "#162C31", "modified": "#A2BFFC", "conflict": "#CDC281",
+      "code.comment": "#7B8F8F", "code.docComment": "#7B8F8F", "code.number": "#FDA58B", "code.type": "#C5E478",
+      "code.struct": "#C5E478", "code.method": "#9EBCFC", "code.constant": "#9EBCFC", "code.event": "#C5E478",
+      "code.tag": "#CAECE6", "code.jsonKey": "#7FDBCA", "code.yamlKey": "#7FDBCA", "code.heading": "#82B1FF",
+      "code.code": "#C5E478", "code.quote": "#8188B0", "code.link": "#FF869A", "icon.green": "#22DA6E",
+      "icon.pink": "#C792EA", "icon.red": "#FB6B67", "icon.yellow": "#C5E478", "ansi0": "#011627", "ansi2": "#22DA6E",
+      "ansi3": "#C5E478", "ansi7": "#FFFFFF", "ansi8": "#575656", "ansi9": "#EF5350", "ansi10": "#22DA6E",
+      "ansi11": "#FFEB95", "ansi12": "#82AAFF", "ansi13": "#C792EA", "ansi14": "#7FDBCA", "ansi15": "#FFFFFF"
+    }
+  },
+  "light": {
+    "ground": "#FBFBFB", "text": "#403F53", "muted": "#5F6B7A", "accent": "#2AA298", "glance": "#5E7C8B",
+    "red": "#DE3D3B", "orange": "#AA0982", "yellow": "#E0AF02", "green": "#08916A", "cyan": "#2AA298",
+    "blue": "#288ED7", "purple": "#994CC3", "pink": "#D6438A", "comment": "#989FB1", "member": "#0C969B",
+    "string": "#C96765",
+    "override": {
+      "textSelection": "#E0E0E0",
+      "popup": "#F0F0F0", "popupBorder": "#D9D9D9", "accentHover": "#086B64", "accentPressed": "#025E58",
+      "accentText": "#F0F0F0", "row": "#D3E8F8", "banner": "#E1EBE9", "chip": "#D3E8F8", "chipIcon": "#403F53",
+      "chosenMark": "#0D7870", "stripe": "#BDCCCA", "stripeIcon": "#403F53", "tab": "#F6F6F6", "titleHover": "#DFDFDF",
+      "warning": "#7B5E0E", "run": "#028F68", "lineNumber": "#5E7580", "lineNumberCurrent": "#403F53",
+      "line": "#F0F0F0", "brace": "#D6E9E7", "usageRead": "#D3E8F8", "usageWrite": "#A3CFEE", "caret": "#748B96",
+      "added": "#017351", "modified": "#1168A7", "deleted": "#646374", "conflict": "#C41D21", "code.keyword": "#9548BF",
+      "code.comment": "#616B89", "code.docComment": "#646B7D", "code.type": "#3A68C8", "code.struct": "#3A68C8",
+      "code.method": "#3260C0", "code.variable": "#08787D", "code.constant": "#3260C0", "code.event": "#3A68C8",
+      "code.tag": "#9548BF", "code.attribute": "#3A68C8", "code.jsonKey": "#08787D", "code.yamlKey": "#111111",
+      "code.heading": "#3A68C8", "code.code": "#3A68C8", "code.quote": "#616890", "code.link": "#B94054",
+      "icon.green": "#08916A", "icon.purple": "#D6438A", "icon.yellow": "#9E7B16", "ansi0": "#403F53", "ansi3": "#E0AF02",
+      "ansi5": "#D6438A", "ansi7": "#93A1A1", "ansi8": "#403F53", "ansi9": "#DE3D3B", "ansi10": "#08916A",
+      "ansi11": "#DAAA01", "ansi12": "#288ED7", "ansi13": "#D6438A", "ansi14": "#2AA298", "ansi15": "#93A1A1",
+      "icon.cyan": "#1D8D84"
+    }
   },
   "code": {
     "keyword": "purple", "string": "string", "escape": "orange", "number": "orange", "type": "yellow",
