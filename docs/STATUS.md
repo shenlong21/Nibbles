@@ -83,8 +83,8 @@ checks, the history table) is in Git: `git show 6138cea:docs/STATUS.md`.
     4. ~~The audit's leftovers~~: dropped by the owner 2026-12-26 ("existing functionality works fine";
        [ledger](features/2026-12-25-server-explorer-leftovers.md)): focus
        after Escape in the typed path; the crumbs of a remote file's path bar opening what is beside them; times in the server's zone rather than the viewer's.
-    5. More ways to connect (Q4), **in the backlog for now** (the owner, 2026-12-26: "lets keep it in the backlog"): jump hosts, ssh-agent and Pageant, `~/.ssh/config`.
-    6. Links in an SSH terminal: Ctrl+click a server path to open it through the Server Explorer (with the terminal
+    5. More ways to connect (Q4): in the Backlog below.
+    6. Links in an SSH terminal (in the Backlog below): Ctrl+click a server path to open it through the Server Explorer (with the terminal
        links, `feature/terminal-links`, whose ledger has the owner's answers to Q2 and Q3; Q1 and Q4 wait).
     - Not yet tried: a login that asks more than the password (a one-time code). The window tests passed on Linux
       (WSL, 2026-12-16, all 651, the real-server tests among them).
@@ -104,8 +104,8 @@ checks, the history table) is in Git: `git show 6138cea:docs/STATUS.md`.
   colour. The window tests take it away; the app is unchanged and still hands a person's own `NO_COLOR` on. The README
   pictures and the GIF were made again with colour, after the server explorer's picture was fixed (its fake server's home
   had been left empty).
-- **Next:** to be chosen by the owner. Open: the Server Explorer's item 6 above (its item 5 is in the backlog); the short list's items 6 and 7
-  (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
+- **Next:** to be chosen by the owner. Open: two windows overwriting each other's session and the palette's wrong command (Known to
+  be wrong, below); Find in Files' scopes; the tabs' chosen mark; a switch for each of the 20 older features.
 
 ## Next, in order
 
@@ -146,6 +146,15 @@ The owner's order (2026-12-10): the release, then the differences from Passenger
 - Two windows each write the whole `session.json`: one can write a folder's stale state over the other's and lose its bookmarks
   (and tabs). Not fixed with Bookmarks.
 - Contrast and colour choices are not settled; Dracula has no light variant of its own.
+
+## Backlog
+
+Set aside by the owner on 2026-12-26; not started until they say so.
+
+- **More ways to connect:** jump hosts, ssh-agent and Pageant, `~/.ssh/config` (the Server Explorer's item 5).
+- **Terminal links:** a web address, a file at its line and a server's path open on Ctrl+click (the Server Explorer's item 6 and
+  the short list's item 6). Its ledger is on `feature/terminal-links`, not merged; its Q1 and Q4 wait for an answer.
+- **Previews:** images, CSV as a table, and side-by-side previews of Markdown, SVG and HTML (the short list's item 7).
 
 ## Later
 
