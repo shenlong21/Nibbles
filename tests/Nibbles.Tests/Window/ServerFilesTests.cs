@@ -251,6 +251,38 @@ public sealed class ServerFilesTests
         set.Rig.Shot("server-page-names");
     });
 
+    [Fact]
+    public Task In_a_narrow_window_the_names_are_read_whole() => Headless.Run(async () =>
+    {
+        using Setup set = Setup.Open();
+        set.Rig.Window.Width = 640;
+        set.Rig.Window.Height = 480;
+        ServerPage page = await set.Explore();
+        await Headless.Pass(TimeSpan.FromMilliseconds(400));
+        set.Rig.Shot("small-server-page");
+
+        ListBox list = ListOf(set, page);
+        Rect room = set.Rig.Of(list);
+        Assert.InRange(room.Width, 200, 400);
+        foreach (string name in Names(page))
+        {
+            TextBlock shown = list.GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == name);
+            Rect at = set.Rig.Of(shown);
+            Assert.True(at.Width > 0 && at.Right <= room.Right, $"{name} stands at {at}, outside the list at {room}.");
+            Assert.False(shown.TextLayout.TextLines.Any(line => line.HasCollapsed), $"{name} is cut.");
+        }
+        // The date is the last column to go, the same ones go in every row, and the tip still says them all.
+        string[] left = Columns();
+        Assert.All(left, text => Assert.Matches(@"^[A-Z][a-z]{2} [ \d]\d \d\d:\d\d$", text));
+        Assert.All(list.Items.OfType<ListBoxItem>(), item => Assert.Matches(@"^/home/user/\S+\n[-dl][-rwxsStT]{9}\s+\w+\s+\w+\s+\d+ [A-Z][a-z]{2} [ \d]\d \d\d:\d\d$", (string)ToolTip.GetTip(item)!));
+
+        set.Rig.Window.Width = 1100;
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        Assert.All(Columns(), text => Assert.Matches(@"^[-dl][-rwxsStT]{9}\s+\w+\s+\w+\s+\d+ [A-Z]", text));
+
+        string[] Columns() => [.. list.GetVisualDescendants().OfType<RowColumns>().Select(row => row.Children.OfType<TextBlock>().Single().Text!)];
+    });
+
     /// <summary>The <c>ls</c> columns the page puts before a row's name.</summary>
     private static string RowText(Setup set, ServerPage page, string name) => set.ListOf(page).Items.OfType<ListBoxItem>()
         .First(item => (item.Tag as RemoteEntry)?.Name == name)

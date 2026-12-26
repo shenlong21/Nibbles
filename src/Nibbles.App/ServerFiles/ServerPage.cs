@@ -172,7 +172,7 @@ internal sealed class ServerPage : ITab
 
     /// <summary>Lists a folder: each entry a row, its <c>ls</c> columns first. The rows named in <paramref name="keep"/> that
     /// are still there are chosen again (the first row where none is, or where nothing was asked to be kept).</summary>
-    public void ShowFolder(string path, IReadOnlyList<RemoteEntry> entries, IReadOnlyList<string> lines, IReadOnlyCollection<string>? keep = null)
+    public void ShowFolder(string path, IReadOnlyList<RemoteEntry> entries, IReadOnlyList<IReadOnlyList<string>> columns, IReadOnlyCollection<string>? keep = null)
     {
         bool focused = view.IsKeyboardFocusWithin;
         bool same = path == folder;
@@ -180,7 +180,7 @@ internal sealed class ServerPage : ITab
         list.Items.Clear();
         for (int at = 0; at < entries.Count; at++)
         {
-            list.Items.Add(Row(entries[at], lines[at]));
+            list.Items.Add(Row(entries[at], columns[at]));
         }
         note.IsVisible = entries.Count == 0;
         note.Say(ServerFilesWords.EmptyFolder);
@@ -249,17 +249,18 @@ internal sealed class ServerPage : ITab
     private void ShowCrumbs() => crumbs.Show(RemotePath.Parts(folder).Select(part =>
         new Crumb(part.Name, _ => FolderRequested?.Invoke(part.Path))));
 
-    private ListBoxItem Row(RemoteEntry entry, string line)
+    private ListBoxItem Row(RemoteEntry entry, IReadOnlyList<string> columns)
     {
         (Geometry glyph, IBrush tint) = entry.OpensAsFolder ? FileLook.Folder(false) : FileLook.File(entry.Name);
         string? detail = entry.Kind == RemoteKind.Link ? (entry.LeadsToFolder ? ServerFilesWords.LinkToFolder : ServerFilesWords.LinkToFile) : null;
         ListBoxItem item = new()
         {
-            Content = ListRow.Content(glyph, tint, entry.Name, detail, before: line),
+            Content = ListRow.Content(glyph, tint, entry.Name, detail, before: new RowColumns(columns, RemoteListing.GoOrder)),
             Tag = entry,
             DataContext = entry,
         };
-        Tips.Text(item, entry.FullPath);
+        // The columns too: a narrow page leaves some out.
+        Tips.Text(item, $"{entry.FullPath}\n{string.Concat(columns)}");
         return item;
     }
 

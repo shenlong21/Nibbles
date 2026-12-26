@@ -183,6 +183,12 @@ public static class Sizes
     /// <summary>The widest a row's detail is (a command's note), so the row's name keeps its room.</summary>
     public const double RowDetail = 300;
 
+    /// <summary>The least a row's icon and name keep where columns stand before them: the columns go first.</summary>
+    public const double RowNameLeast = 160;
+
+    /// <summary>The least a banner's words keep beside its buttons: with less, the buttons go under them.</summary>
+    public const double BannerWordsLeast = 200;
+
     /// <summary>A preview of a file under a popup's list (Find in Files).</summary>
     public const double Preview = 180;
 

@@ -12,6 +12,10 @@ public static class RemoteListing
     private static readonly TimeSpan Recent = TimeSpan.FromSeconds(31556952 / 2);
     private static readonly TimeSpan Skew = TimeSpan.FromHours(1);
 
+    /// <summary>The places of <see cref="Columns"/> in the order they go where a page is too narrow for them: group, owner,
+    /// permissions, size, and the date last.</summary>
+    public static IReadOnlyList<int> GoOrder { get; } = [2, 1, 0, 3, 4];
+
     /// <summary>Folders (and links to them) first, then the rest, each by name: case ignored, then exact, so the order is the
     /// same whatever the culture.</summary>
     public static IReadOnlyList<RemoteEntry> Sorted(IEnumerable<RemoteEntry> entries) =>
@@ -20,9 +24,10 @@ public static class RemoteListing
             .ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(entry => entry.Name, StringComparer.Ordinal)];
 
-    /// <summary>The text before each name, one for each entry in the order given: permissions, owner, group, size and
-    /// modified. Each column is padded to its widest in the listing so they line up in the code font.</summary>
-    public static IReadOnlyList<string> Lines(IReadOnlyList<RemoteEntry> entries, UserNames names, DateTimeOffset now)
+    /// <summary>The columns before each name, one set for each entry in the order given: permissions, owner, group, size and
+    /// modified (<see cref="GoOrder"/> names their places). Each is padded to its widest in the listing, and holds the spaces that
+    /// part it from the next, so they line up in the code font and read as <c>ls -la</c> when joined.</summary>
+    public static IReadOnlyList<IReadOnlyList<string>> Columns(IReadOnlyList<RemoteEntry> entries, UserNames names, DateTimeOffset now)
     {
         string[] owners = [.. entries.Select(entry => names.User(entry.Uid))];
         string[] groups = [.. entries.Select(entry => names.Group(entry.Gid))];
@@ -30,11 +35,11 @@ public static class RemoteListing
         int ownerWidth = owners.Select(name => name.Length).DefaultIfEmpty().Max();
         int groupWidth = groups.Select(name => name.Length).DefaultIfEmpty().Max();
         int sizeWidth = sizes.Select(size => size.Length).DefaultIfEmpty().Max();
-        List<string> lines = [];
+        List<IReadOnlyList<string>> lines = [];
         for (int at = 0; at < entries.Count; at++)
         {
-            lines.Add($"{Permissions(entries[at])}  {owners[at].PadRight(ownerWidth)}  {groups[at].PadRight(groupWidth)} " +
-                $"{sizes[at].PadLeft(sizeWidth)} {Modified(entries[at].Modified, now)}");
+            lines.Add([$"{Permissions(entries[at])}  ", $"{owners[at].PadRight(ownerWidth)}  ", $"{groups[at].PadRight(groupWidth)} ",
+                $"{sizes[at].PadLeft(sizeWidth)} ", Modified(entries[at].Modified, now)]);
         }
         return lines;
     }

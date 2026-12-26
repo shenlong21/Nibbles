@@ -13,6 +13,7 @@ The one page to read for what is being worked on, what comes next and what waits
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
 - [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.
 - [The README and the site](features/2026-12-26-readme-and-site.md), imagined again: built and reviewed; waiting for the owner's merge.
+- [Three layout faults in small windows](features/2026-12-26-small-windows.md): fixed, in review.
 
 ## Next, in order
 
