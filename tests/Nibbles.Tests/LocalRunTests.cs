@@ -9,13 +9,25 @@ using Xunit;
 
 namespace Nibbles.Tests;
 
+/// <summary>Skips a test, saying why, where the shell it runs is not installed.</summary>
+public sealed class ShellFactAttribute : FactAttribute
+{
+    public ShellFactAttribute(ShellType shell)
+    {
+        if (Shells.Find(shell) is null)
+        {
+            Skip = $"{Shells.Name(shell)} was not found on this computer.";
+        }
+    }
+}
+
 /// <summary>A local script run as the window runs it: in real shells in a real terminal, and what the window passes to it.</summary>
 public sealed class LocalRunTests
 {
     /// <summary>What Ctrl+C sends.</summary>
     private const string Interrupt = "\u0003";
 
-    [Fact]
+    [ShellFact(ShellType.GitBash)]
     public Task Ctrl_C_in_a_local_bash_run_leaves_the_shell() => Headless.Run(async () =>
     {
         using Folder folder = new();
@@ -34,13 +46,9 @@ public sealed class LocalRunTests
     });
 
     /// <summary>Windows hands a program one command line, which the terminal quotes: each word still arrives whole.</summary>
-    [Fact]
+    [ShellFact(ShellType.PowerShell)]
     public Task A_PowerShell_run_in_a_terminal_gets_each_word() => Headless.Run(async () =>
     {
-        if (Shells.Find(ShellType.PowerShell) is null)
-        {
-            return;
-        }
         using Folder folder = new();
         string script = folder.Write("words.ps1", "-join ($args | ForEach-Object { \"[$_]\" }) | Set-Content words.txt\n'written'\n");
         await using TerminalSession session = await Started(folder, Shells.Run(ShellType.PowerShell, script, "\"\" 'a\"b' 'c d\\' e")!);
@@ -50,17 +58,13 @@ public sealed class LocalRunTests
         Assert.Equal("[][a\"b][c d\\][e]", File.ReadAllText(Path.Combine(folder.Path, "words.txt")).TrimEnd());
     });
 
-    [Fact]
+    [ShellFact(ShellType.GitBash)]
     public Task The_window_passes_arguments_to_the_whole_file_alone() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.sh", "echo a\n");
         List<(LaunchCommand Command, Dictionary<string, string> Variables)> launched = [];
         rig.Window.TerminalWork.Launching = (_, command, variables) => launched.Add((command, variables));
         EditorTab tab = (EditorTab)rig.Window.FrontTab!;
-        if (Shells.Find(ShellType.GitBash) is null)
-        {
-            return;
-        }
 
         rig.Window.TerminalWork.Run(tab, null, "-x 1");
         rig.Window.TerminalWork.Run(tab, "echo b", "-x 1");

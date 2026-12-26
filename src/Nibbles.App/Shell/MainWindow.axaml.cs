@@ -358,7 +358,7 @@ internal sealed partial class MainWindow : Window
         {
             Notice.Show(tab.Notice, BannerKind.Notice, action);
         }
-        else if (scriptArguments.Notice(tab) is { } arguments)
+        else if (tab?.Notice is null && scriptArguments.Notice(tab) is { } arguments)
         {
             Notice.Show(arguments.Text, BannerKind.Notice, (ScriptArgumentsWords.Clear, arguments.Clear));
         }

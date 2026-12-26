@@ -72,6 +72,7 @@ public sealed class ShellsTests : IDisposable
         if (!program.EndsWith("powershell.exe", StringComparison.OrdinalIgnoreCase))
         {
             Assert.Contains("[False]", await Words(program, "-Force:$false"));
+            Assert.Contains("[True]", await Words(program, "-Force:$true"));
         }
     }
 
@@ -81,6 +82,7 @@ public sealed class ShellsTests : IDisposable
         await GetsEachWord(WindowsPowerShellFactAttribute.Program);
 
         Assert.DoesNotContain("ran-ok", await Words(WindowsPowerShellFactAttribute.Program, "-Force:$false"));
+        Assert.DoesNotContain("ran-ok", await Words(WindowsPowerShellFactAttribute.Program, "-Force:$true"));
     }
 
     private async Task GetsEachWord(string program)

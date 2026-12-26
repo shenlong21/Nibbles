@@ -39,12 +39,12 @@ shell started in the open folder.
 - [x] R7 — evidence: ShellsTests.Bash_reads_the_line, Bash_expands_the_line_and_redirects_as_typed, Refused_arguments_are_not_run, Each_shell_has_its_own_rules (Git Bash and Linux) (A1) Bash: the line is read by the shell, as on a server: `$HOME` and `*` expand, `"b c"` is one word. What a server's
   line is refused for (an unclosed quote, a `#`, …) is refused here with the same words.
 - [x] R8 — evidence: ShellsTests.AScriptWithAnAwkwardPathRuns; ScriptRulesTests.A_local_script_is_run_only_by_the_terminal_panel (A1) The script's own path is still never read as code, whatever characters it or the arguments hold.
-- [ ] R9 (A2) Local and remote use one code for keeping, asking, showing and clearing arguments. A server's script behaves as it
+- [x] R9 — evidence: ServerScriptsTests, ServerModesTests, MenuRulesTests, RemoteRunRulesTests; ScriptRulesTests.Arguments_are_kept_only_by_their_controller; the Review (A2) Local and remote use one code for keeping, asking, showing and clearing arguments. A server's script behaves as it
   did, and its tests pass with what they check unchanged.
 - [x] R10 — evidence: ScriptArgumentsTests.With_the_switch_off_nothing_of_it_is_there, Turning_it_off_and_on_holds_at_once (each local and server), A_rename_while_the_switch_is_off_is_still_followed; FeatureRulesTests (A1, A3, A4) One switch in Settings, Script arguments, on by default, for local scripts and a server's. Off, at once: no
   button, command, menu item or notice, and scripts run without arguments. Turned on again in the same window, the arguments set
   before come back, with their notice. (Q1, D2)
-- [ ] R11 (A1) Unit tests run the real shells with arguments (PowerShell, bash); window tests cover R1 to R5 and R10, off as well as
+- [x] R11 — evidence: ShellsTests, LocalRunTests, ScriptArgumentsTests; pictures script-arguments-light, script-arguments-dark, script-arguments-refused-dark, looked at by the main session and the reviewer (A1) Unit tests run the real shells with arguments (PowerShell, bash); window tests cover R1 to R5 and R10, off as well as
   on; pictures of the button and the notice in light and Passenger dark are looked at.
 - [x] R12 — evidence: ShellsTests.A_bash_run_ends_with_its_scripts_code (Git Bash and Linux) (A3) A local bash run ends with the exit code its script returned, with or without arguments; a test runs a script that
   exits with 3 and reads 3.
@@ -93,8 +93,9 @@ The person sees what a server's script has: the path bar's button, the palette's
   exactly). Equality is the key's own, so one dictionary holds both and neither can be taken for the other.
 - `ArgumentStore`: `Of`, `Set` (trimmed; empty clears), `Clear`, `Moved(from, to)` and `Removed(path)` for local paths through
   `Paths.Moved` and `Paths.Within`, `KeysOf(connection)` and `Move(key, key)` for a server's page, and `Changed`. A local move
-  first takes out what moves, then drops anything left under the new name, so a file never inherits a vanished one's arguments
-  (R4); a rename of case alone keeps them.
+  first takes out what moves, then drops anything left under the new name, so a file never inherits the arguments of one
+  renamed or moved in Nibbles (R4); a rename of case alone keeps them. A file deleted or renamed outside Nibbles leaves its arguments
+  under its path, and a new file of that name runs with them, the notice saying so.
 - `PowerShellArguments`: `Check` (why not, or null) and `Split`.
 - `Shells.CheckArguments(shell, line)`: the one place that picks the rules. PowerShell's are the splitter's; bash's stay in
   `RemoteRun.CheckArguments`, where its tests need no edit.
@@ -159,7 +160,8 @@ The text of `-c` is constant; the arguments travel in a variable, as `ShellMarks
 - The path is still `$1`, never text (R8). `code` is read before the empty line is printed (R12).
 - The variable is always given, empty for none (which takes an inherited one away), and `export -n` keeps it from the script and
   from the shell left open.
-- Two differences from a server: `*` is read in the open folder, where a local run starts, and `!` is a plain letter.
+- Three differences from a server: `*` is read in the open folder, where a local run starts; `!` is a plain letter; and an unquoted
+  or double-quoted `$1` or `$@` gives the script's own path (harmless).
 
 ### Untitled files and Save As
 
@@ -236,6 +238,48 @@ other `src/Nibbles.App/Shell/MainWindow.*`, `tests/Nibbles.Tests` but group 1's 
 
 ## Review
 
-(reviewer)
+2026-12-26, `61e5ffc..87e7c9b`. **Verdict: pass with findings.** All are small and none blocks; 1 and 2 are best settled before the merge.
+
+**Asks and items.** Every ask (A1 to A4, with the defaults in A2) has an R item. The tests named for R1 to R8, R10, R12 and R13 exist and
+assert what the items say; none is unticked.
+- **R9 holds.** `ServerScriptsTests` has 112 lines with an assertion before and after. The changes are the hook, the words' home and
+  helpers that ask the shared controller; no check was dropped or loosened. The one changed text is the palette's reason, as the design
+  says. `RemoteRunTests`, `ServerModesTests` and `RemoteRunRulesTests` are unedited. `ScriptRulesTests` holds that there is one store.
+- **R11 holds.** The real shells are run with arguments, the window tests cover R1 to R5 and R10 on and off, and the three
+  pictures were looked at: the button at the right of the path bar, the notice with Clear, the refusal under the box.
+
+**Findings**, most serious first:
+1. `src/Nibbles.App/Shell/MainWindow.axaml.cs:361`: the arguments' notice hides a file's own notice that has no button. A script with a
+   very long line, shown in pieces, says it "cannot be edited" (`EditorTab.Notice`); with arguments set that is gone. The design says a
+   very large file's warning comes first. Only the notice with an action does. No test covers it. It was so for a server's script; local ones now have it too.
+2. `tests/FLAKES.md`: the failure of `BookmarkTests.Kept_per_folder_and_back_on_carried_lines` is not written there, which
+   `docs/engineering-rules.md` asks. For the entry, see "The Bookmark failure" below.
+3. `tests/Nibbles.Tests/LocalRunTests.cs:42` and `:62`: with no PowerShell or no bash the test returns and counts as passed, though it
+   checked nothing. It should be skipped with a reason, as `PowerShellFactAttribute` does in the unit tests.
+4. `docs/passenger-decisions.md:331` (and D1) says `-Force:$true` is held in a test. Only `$false` is (`ShellsTests.cs:74`, `:83`). What it
+   says is true: tried here in both PowerShells.
+5. "Two differences from a server" (Bash's line, above) leaves out a third: an unquoted `$1` or `$@` in a local line gives the script's own
+   path, since the line is read where `$1` holds it. Tried in Git Bash. Harmless, but the text is not complete.
+6. The design's "a file never inherits a vanished one's arguments" is true only of renames and moves in Nibbles. A script deleted, or
+   renamed, outside it leaves its arguments under the old path, and a new file of that name runs with them. The notice shows
+   them, and R4 and R5 promise no more. The same goes for a script deleted on a server's page, as before this change.
+
+**The Bookmark failure: not from this change, by reading.** The session is saved in `OnClosing`, before `Closed`, and the controller's `Closed`
+handler only lets go of the feature. The store's `Changed` is raised only when arguments change, and that test sets none. Each test
+process has its own `NIBBLES_HOME`, so another run did not write the file. `RememberSession` swallows an `IOException`, so a
+write refused under load past `AtomicFile`'s retries would give exactly this message. That is likely, not proven.
+
+**Looked at and sound.** The bash line, started as a Windows program starts it: paths with `$(…)`, backticks, `;`, `'`, `&`, `%PATH%` and
+letters outside ASCII ran as paths; `/usr/x` and `C:\y` arrived unchanged; neither variable reached the script. `Shells.Run` throws for refused
+arguments and nothing catches that (`Try` takes only disk errors), but its one caller is reached only after
+`TerminalsController.Run` has checked the same line. The CHANGELOG says what is true. No private names, paths or emails in the diff.
+
+**Gates.** Release build: 0 warnings, 0 errors. Filtered tests here: 108 unit (Shells, ArgumentStore, PowerShellArguments, RemoteRun) and 300 in
+`Nibbles.Tests` (ScriptArguments, ServerScripts, ServerModes, LocalRun, FeatureSwitch, SettingsWindow, Bookmark, Layering and every
+rule test), all passed, none skipped. The whole suite was the main session's run, not repeated: unit 828 passed, 10 skipped;
+`Nibbles.Tests` 998 passed, 49 skipped, 2 failed (the Bookmark test, and `TerminalTypingTests.ReadyAsyncWaitsOn…`, already in `FLAKES.md`).
+
+**Not checked.** Linux (its run was still going). That R13's test fails without the trap, as its evidence says. The running app by hand. Two
+windows on one folder, where a rename in one is not followed in the other.
 
 ## Audit

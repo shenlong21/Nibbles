@@ -13,6 +13,7 @@ using Nibbles.App.Shell;
 using Nibbles.Core.Features;
 using Nibbles.Core.Remote;
 using Nibbles.Core.Scripts;
+using Nibbles.Core.Text;
 using Nibbles.Editor;
 using Nibbles.Ui;
 using Xunit;
@@ -84,6 +85,20 @@ public sealed class ScriptArgumentsTests
         Press(clear);
         await Headless.Until(() => NoticeText(rig) == string.Empty, "Clear to take it away");
         Assert.Null(Of(rig));
+    });
+
+    [Fact]
+    public Task A_files_own_notice_comes_before_them() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.sh", "echo " + new string('a', LargeText.HugeLine) + "\n");
+        string own = Front(rig).Notice!;
+        Assert.Contains("cannot be edited", own, StringComparison.Ordinal);
+
+        rig.Window.ArgumentWork.ArgumentsAnswer = _ => Task.FromResult<string?>("-a 1");
+        await rig.Window.ArgumentWork.SetAsync(Front(rig));
+
+        Assert.Equal("-a 1", Of(rig));
+        Assert.Equal(own, NoticeText(rig));
     });
 
     // ---- R3: every run ----
@@ -454,8 +469,15 @@ public sealed class ScriptArgumentsTests
 
     private static Banner Notice(Rig rig) => rig.Window.FindControl<Banner>("Notice")!;
 
-    private static string NoticeText(Rig rig) =>
-        Notice(rig).IsVisible ? Notice(rig).GetVisualDescendants().OfType<TextBlock>().First(words => words.FindAncestorOfType<Button>() is null).Text ?? string.Empty : string.Empty;
+    /// <summary>What the notice says; nothing where it is a language server's offer, which takes its place where that server is
+    /// not installed on the computer the test runs on.</summary>
+    private static string NoticeText(Rig rig)
+    {
+        string said = Notice(rig).IsVisible
+            ? Notice(rig).GetVisualDescendants().OfType<TextBlock>().First(words => words.FindAncestorOfType<Button>() is null).Text ?? string.Empty
+            : string.Empty;
+        return rig.Window.FrontTab is EditorTab { ServerNotice: { } offer } && offer == said ? string.Empty : said;
+    }
 
     /// <summary>Sets the arguments of the script in front, the dialog answered.</summary>
     private static async Task Give(Rig rig, string arguments)
