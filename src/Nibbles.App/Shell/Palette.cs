@@ -42,7 +42,6 @@ internal sealed class Palette : PopupBox
     private string? emptyWords;
     private bool matchNote;
     private bool picked;
-    private string filtered = string.Empty;
 
     public Palette(PopupLayer layer) : base(string.Empty, PopupFrame.Wide)
     {
@@ -77,16 +76,7 @@ internal sealed class Palette : PopupBox
                 : row;
         });
 
-        // The field says its text changed a moment after it did, also after Open cleared it: filtering again then would
-        // undo the choice made since.
-        typed.TextChanged += (_, _) =>
-        {
-            if ((typed.Text ?? string.Empty) != filtered)
-            {
-                Filter();
-            }
-        };
-        ListKeys.Search(typed, list, PickChosen, RemoveChosen);
+        ListKeys.Search(typed, list, Filter, PickChosen, RemoveChosen);
         ListKeys.Act(list, new ListActs { Enter = PickChosen, Click = PickChosen, Remove = RemoveChosen });
         layer.Closed += popup =>
         {
@@ -183,7 +173,6 @@ internal sealed class Palette : PopupBox
 
     private void Filter()
     {
-        filtered = typed.Text ?? string.Empty;
         string text = typed.Text?.Trim() ?? string.Empty;
         List<Choice> shown = text.Length == 0
             ? [.. choices.Where(choice => !choice.Hidden).Take(Most)]

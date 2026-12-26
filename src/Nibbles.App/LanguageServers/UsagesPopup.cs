@@ -28,8 +28,7 @@ internal sealed class UsagesPopup : PopupBox
         Title.Link(ResultsController.OpenInFindWindow, "Keeps the usages in the Find window", Shortcuts.FindUsages, Keep);
         list.ItemTemplate = new FuncDataTemplate<SearchLine>((line, _) => line is null ? new Panel() : FoundText.UsageRow(line, this.folder));
         ListKeys.Act(list, new ListActs { Enter = Choose, Click = Choose });
-        ListKeys.Search(narrow, list, Choose);
-        narrow.TextChanged += (_, _) => Filter();
+        ListKeys.Search(narrow, list, Filter, Choose);
         Filter();
     }
 
