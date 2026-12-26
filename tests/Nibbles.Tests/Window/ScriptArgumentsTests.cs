@@ -186,6 +186,9 @@ public sealed class ScriptArgumentsTests
         await Headless.Until(() => Front(rig).Name == "a.sh", "a.sh");
         await Give(rig, "-a");
 
+        // The tree reads the folder again a moment after "sub" is made, which clears the row chosen: that is over first.
+        await Headless.Until(() => BookmarkTests.Row(rig, "sub") is { Bounds.Height: > 0 }, "the new folder in the tree");
+
         // The open tab's notice and button are right straight after each rename.
         await Rename(rig, "a.sh", "b.sh");
         Assert.Equal("b.sh", Front(rig).Name);
@@ -202,9 +205,11 @@ public sealed class ScriptArgumentsTests
         rig.Window.OpenFile(rig.PathOf(Path.Combine("tools", "job.sh")));
         await Headless.Until(() => NoticeText(rig) == "Runs with arguments: -j", "the folder's script to keep its arguments");
 
+        // The file just opened takes the keys a moment later: that is over before the tree is given them.
+        await Headless.Until(() => rig.Editor.IsKeyboardFocusWithin, "the keys in the editor");
         rig.Window.DeleteAnswer = _ => Task.FromResult(true);
         rig.Window.Remover = File.Delete;
-        await Choose(rig, "b.ps1");
+        await BookmarkTests.ChooseRow(rig, "b.ps1");
         await rig.Press(PhysicalKey.Delete);
         await Headless.Until(() => !File.Exists(rig.PathOf("b.ps1")), "the delete");
         File.WriteAllText(rig.PathOf("b.ps1"), "'again'\n");
@@ -531,26 +536,13 @@ public sealed class ScriptArgumentsTests
         ((Action<string?>)field!)(selection);
     }
 
-    private static TreeViewItem? Row(Rig rig, string name) => rig.Window.GetVisualDescendants().OfType<TreeViewItem>()
-        .FirstOrDefault(row => row.IsEffectivelyVisible && row.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault()?.Text == name);
-
-    /// <summary>Chooses a row of the Explorer without opening it, and gives the tree the keys.</summary>
-    private static async Task Choose(Rig rig, string name)
-    {
-        await Headless.Until(() => Row(rig, name) is { Bounds.Height: > 0 }, $"{name} in the tree");
-        rig.Find<TreeView>()!.SelectedItem = Row(rig, name)!.DataContext;
-        await Headless.Pass(TimeSpan.FromMilliseconds(20));
-        Row(rig, name)!.Focus();
-        await Headless.Pass(TimeSpan.FromMilliseconds(20));
-    }
-
     /// <summary>Renames a row in the Explorer, as F2 does.</summary>
     private static async Task Rename(Rig rig, string from, string to)
     {
         rig.Window.NameAsker = (_, _) => Task.FromResult<string?>(to);
-        await Choose(rig, from);
+        await BookmarkTests.ChooseRow(rig, from);
         await rig.Press(PhysicalKey.F2);
-        await Headless.Until(() => Path.Exists(rig.PathOf(to)) && Row(rig, to) is not null, $"{from} to be {to}");
+        await Headless.Until(() => Path.Exists(rig.PathOf(to)) && BookmarkTests.Row(rig, to) is not null, $"{from} to be {to}");
         await Headless.Pass(TimeSpan.FromMilliseconds(50));
     }
 }

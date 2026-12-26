@@ -36,7 +36,18 @@ public sealed class LocalRunTests
         await using TerminalSession session = await Started(folder, Shells.Run(ShellType.GitBash, script, "\"a b\"")!);
         await Shows(session, "got:a b");
 
-        session.Write(Interrupt);
+        // On a busy machine a press that lands before sleep has started can be lost: it is pressed again, as a person would.
+        DateTime pressed = DateTime.MinValue;
+        await Headless.Until(() =>
+        {
+            bool finished = session.Screen.ScreenText().Contains(Shells.FinishedLine, StringComparison.Ordinal);
+            if (!finished && DateTime.UtcNow - pressed > TimeSpan.FromSeconds(4))
+            {
+                session.Write(Interrupt);
+                pressed = DateTime.UtcNow;
+            }
+            return finished;
+        }, "the script to be stopped");
 
         await Shows(session, Shells.FinishedLine + "130]");
         // The shell left open takes the next line.
