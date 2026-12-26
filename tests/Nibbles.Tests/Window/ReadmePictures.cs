@@ -596,48 +596,53 @@ public sealed class ReadmePictures
 
     // ---- The picture a shared link shows ----
 
-    private const int SheetWide = 1280, SheetHigh = 640, SheetMargin = 64, ShotTop = 184;
+    private const int SheetWide = 1280, SheetHigh = 640, SheetMargin = 60, WordsWide = 420;
 
     /// <summary>The site's own heading, held to it by <see cref="ReadmeRulesTests"/>.</summary>
     private const string Headline = "Scripts, terminal, Git, and SSH servers. One native window.";
 
-    /// <summary>The sentence that says what Nibbles is, as the README's first paragraph has it.</summary>
-    private static string Sentence() => string.Join(' ', File.ReadLines(Path.Combine(Repo.Root, "README.md"))
-        .SkipWhile(line => !line.StartsWith("Nibbles is ", StringComparison.Ordinal))
-        .TakeWhile(line => line.Length > 0));
-
+    /// <summary>The name and the heading beside a whole window that runs off the edge: read at the size a link's card has.</summary>
     [PicturesFact]
     public Task The_social_picture() => Headless.Run(async () =>
     {
         string shot = Path.Combine(Repo.Root, "artifacts", "pictures", "social-window.png");
         try
         {
-            string sentence = Sentence();
-            Assert.NotEmpty(sentence);
-            using Rig rig = await AtWork(await Demo.Lay(), SheetWide - (2 * SheetMargin), SheetHigh - ShotTop, 60, above: 7);
+            using Rig rig = await AtWork(await Demo.Repository(), Wide, OpeningHigh, 40);
             Assert.True(Printed(rig, Low));
             Private.Check(rig);
-            rig.ShotTo(shot);
+            rig.ShotTo(shot, 2);
 
             IBrush Brush(string key) => rig.Window.TryFindResource(key, rig.Window.ActualThemeVariant, out object? found)
                 ? (IBrush)found! : throw new InvalidOperationException($"The theme has no {key}.");
-            FontFamily words = new("fonts:Inter#Inter");
-            FormattedText Written(string text, FontFamily family, FontWeight weight, double size, string brush) =>
-                new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(family, weight: weight), size, Brush(brush))
-                {
-                    MaxTextWidth = SheetWide - (2 * SheetMargin),
-                };
+            Typeface Inter(FontWeight weight) => new(new FontFamily("fonts:Inter#Inter"), weight: weight);
+            FormattedText Written(string text, FontWeight weight, double size, string brush) =>
+                new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Inter(weight), size, Brush(brush)) { MaxTextWidth = WordsWide };
 
             using RenderTargetBitmap sheet = new(new PixelSize(SheetWide, SheetHigh));
             using (DrawingContext context = sheet.CreateDrawingContext())
             {
-                context.FillRectangle(Brush(BrushKeys.Editor), new Rect(0, 0, SheetWide, SheetHigh));
-                context.DrawText(Written(Headline, words, FontWeight.Bold, 38, BrushKeys.Text), new Point(SheetMargin, 40));
-                context.DrawText(Written(sentence, words, FontWeight.Normal, 21, BrushKeys.Muted), new Point(SheetMargin, 108));
+                Rect all = new(0, 0, SheetWide, SheetHigh);
+                context.FillRectangle(Brush(BrushKeys.Editor), all);
+                using (context.PushOpacity(0.2))
+                {
+                    context.FillRectangle(Brush(BrushKeys.Title), all);
+                }
+                using Bitmap icon = new(Path.Combine(Repo.Root, "site", "assets", "icon.png"));
                 using Bitmap window = new(shot);
-                Rect into = new(SheetMargin, ShotTop, window.Size.Width, window.Size.Height);
-                context.DrawImage(window, into);
-                context.DrawRectangle(new Pen(Brush(BrushKeys.FieldBorder)), into);
+                using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality }))
+                {
+                    context.DrawImage(icon, new Rect(SheetMargin, 160, 68, 68));
+                    RoundedRect into = new(new Rect(500, 64, 1010, 1010.0 * OpeningHigh / Wide), 12);
+                    using (context.PushClip(into))
+                    {
+                        context.DrawImage(window, into.Rect);
+                    }
+                    context.DrawRectangle(null, new Pen(Brush(BrushKeys.FieldBorder)), into);
+                }
+                context.DrawText(Written("Nibbles", FontWeight.Bold, 60, BrushKeys.Text), new Point(SheetMargin + 86, 157));
+                context.DrawText(Written(Headline.Replace(". ", ".\n", StringComparison.Ordinal), FontWeight.Bold, 37, BrushKeys.Text), new Point(SheetMargin, 260));
+                context.DrawText(Written("For system administrators,\non Windows and Linux", FontWeight.Normal, 23, BrushKeys.Muted), new Point(SheetMargin, 418));
             }
             sheet.Save(Picture("social.png"), new PngBitmapEncoderOptions());
         }
