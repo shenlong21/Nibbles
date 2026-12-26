@@ -1,7 +1,8 @@
 # Status
 
 The one page to read for what is being worked on, what comes next and what waits. 0.1.6 is the newest release
-(2026-12-26). On `main` since, in no release yet: the terminal key's fix, the editor's fixes, the themes' new colours and local scripts' arguments.
+(2026-12-26). On `main` since, in no release yet: the terminal key's fix, the editor's fixes, the themes' new colours, local scripts' arguments
+and the palette's wrong pick.
 
 - What is finished is in its ledger (`docs/features/`, whose README says how work is run) and in `CHANGELOG.md`, not here.
 - A line here says what a thing is and links to the rest. A rule test holds that every open ledger is in Now, every waiting one
@@ -10,7 +11,6 @@ The one page to read for what is being worked on, what comes next and what waits
 
 ## Now
 
-- [The palette runs the wrong command](features/2026-12-26-palette-wrong-pick.md): fixed, in review.
 - [Two windows overwrite each other's settings and session](features/2026-12-26-two-windows-state.md): designed, not yet built.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
 - [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.
@@ -66,7 +66,6 @@ Ideas, in no order.
 
 - Two windows each write the whole `session.json` and `settings.json`: one can write stale state over the other's, and lose its
   tabs, bookmarks or settings (in Now).
-- The palette can run the wrong command: it picks before it filters (in Now).
 - On Linux two `SmallWindowTests` fail each time (the stripe in Phosphor at 720, and names that come back with a theme's font), found 2026-12-26.
 - `PathCrumbsTests.A_click_on_the_empty_end_...` fails each time it is run alone on Windows, found 2026-12-26 (`tests/FLAKES.md`).
 - No shadow on menus and flyouts.

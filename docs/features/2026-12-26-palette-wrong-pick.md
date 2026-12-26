@@ -1,6 +1,6 @@
 # The palette runs the wrong command
 
-status: review
+status: done
 branch: fix/palette-and-two-windows
 
 ## Asks
@@ -100,4 +100,6 @@ again), the app by hand, Linux. The ledger names no pictures, and the look does 
   on the code before this fix. All five are in `tests/FLAKES.md`.
 - After the review, and not seen by the reviewer: findings 1 and 2 are mended (Save As takes `ListKeys.Search`, whose `Move` is private now)
   and the tests of finding 4 are added, but for undo and paste. The new Save As test failed without its fix. Finding 3 is in `docs/STATUS.md`.
+- The whole suite again on the final code, 2026-12-26 (Windows, Release, five parts at once): `Nibbles.UnitTests` 828 passed, 10 skipped;
+  `Nibbles.Tests` 1012 passed, 49 skipped; none failed.
 - Not checked: the app by hand, Linux.
