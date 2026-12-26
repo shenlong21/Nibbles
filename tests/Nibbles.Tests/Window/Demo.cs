@@ -130,6 +130,11 @@ internal static class Demo
         return web;
     }
 
+    public const string LogRotate = "/etc/logrotate.d";
+
+    /// <summary>The server's file the story opens, changes and saves.</summary>
+    public const string LogRotateNginx = LogRotate + "/nginx";
+
     /// <summary>A web server's files, in memory.</summary>
     public static FakeServer Server()
     {
@@ -159,6 +164,16 @@ internal static class Demo
         server.AddFile("/etc/nginx/win-utf", "charset_map windows-1251 utf-8 {\n}\n", 0x1A4, 0, 0, Ago(120));
         server.AddFile("/etc/nginx/security.conf", "add_header X-Frame-Options SAMEORIGIN;\nadd_header X-Content-Type-Options nosniff;\n", 0x1A4, 0, 0, Ago(45));
         server.AddFile("/etc/nginx/gzip.conf", "gzip on;\ngzip_types text/plain text/css application/json;\n", 0x1A4, 0, 0, Ago(45));
+        // The story's file: the text is the demo folder's copy of it, and only root may write it.
+        server.AddFolder(LogRotate, 0x1ED, 0, 0);
+        server.AddFile($"{LogRotate}/apt", "/var/log/apt/term.log {\n    rotate 12\n    monthly\n    compress\n}\n", 0x1A4, 0, 0, Ago(120));
+        server.AddFile($"{LogRotate}/dpkg", "/var/log/dpkg.log {\n    monthly\n    rotate 12\n    compress\n}\n", 0x1A4, 0, 0, Ago(120));
+        server.AddFile(LogRotateNginx, File.ReadAllText(Path.Combine(Source, "web01", "logrotate.d", "nginx")).Replace("\r\n", "\n", StringComparison.Ordinal), 0x1A4, 0, 0, Ago(31));
+        server.AddFile($"{LogRotate}/rsyslog", "/var/log/syslog {\n    rotate 4\n    weekly\n    compress\n}\n", 0x1A4, 0, 0, Ago(120));
+        server.AddFile($"{LogRotate}/ufw", "/var/log/ufw.log {\n    rotate 4\n    weekly\n    compress\n}\n", 0x1A4, 0, 0, Ago(120));
+        server.Unwritable(LogRotate);
+        server.DenyWrite(LogRotateNginx);
+        server.Sudo = FakeSudo.NoPassword;
         server.AddFolder("/var/log/nginx", 0x1ED, 0, 4);
         server.AddFile("/var/log/nginx/access.log", "203.0.113.7 - - [16/Dec/2026:09:12:01 +0000] \"GET / HTTP/1.1\" 200 612\n", 0x1A0, 0, 4, Ago(0, 1));
         server.AddFile("/var/log/nginx/error.log", string.Empty, 0x1A0, 0, 4, Ago(0, 6));

@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
@@ -10,6 +11,7 @@ using Nibbles.App.ServerFiles;
 using Nibbles.App.SourceControl;
 using Nibbles.Core.Remote;
 using Nibbles.Core.Text;
+using Nibbles.Core.Theming;
 using Nibbles.Editor;
 using Nibbles.Terminal;
 using Nibbles.Testing;
@@ -363,6 +365,179 @@ public sealed class ReadmePictures
         }
         finally
         {
+            Tidy();
+        }
+    });
+
+    // ---- The story's scenes, on the made-up web01 ----
+
+    /// <summary>The page of the made-up web01, its connection saved for the folder and its server in memory.</summary>
+    private static async Task<(ServerPage Page, ServerFilesController Work)> Explore(Rig rig, Connection web, string knownHosts)
+    {
+        ServerFilesController work = rig.Window.ServerWork;
+        work.Links = Demo.Server();
+        work.Hosts = new KnownHosts([knownHosts], []);
+        work.Reveal = _ => Task.FromResult("not-a-real-password");
+        work.TrustAnswer = _ => Task.FromResult(true);
+        work.ChoiceAnswer = (_, _, _) => Task.FromResult<string?>(null);
+        work.Explore(web);
+        ServerPage page = work.Pages.Single();
+        await Headless.Until(() => page.Entries.Any(), "the page to list the home folder");
+        return (page, work);
+    }
+
+    private static async Task GoTo(Rig rig, ServerPage page, string folder)
+    {
+        page.View.GetVisualDescendants().OfType<ListBox>().First().ContainerFromIndex(0)!.Focus();
+        await rig.Press(PhysicalKey.L, RawInputModifiers.Control);
+        page.View.GetVisualDescendants().OfType<TextBox>().First(box => box.IsEffectivelyVisible).Text = folder;
+        await rig.Press(PhysicalKey.Enter);
+        await Headless.Until(() => page.Folder == folder && page.Entries.Any(), $"{folder} to be listed");
+    }
+
+    /// <summary>A picture at both of its sizes: as drawn, and twice as dense.</summary>
+    private static async Task TakeBoth(Rig rig, string name)
+    {
+        await TakeAt(rig, $"{name}-1x.png", 1);
+        await TakeAt(rig, $"{name}-2x.png", 2);
+        rig.Window.SetRenderScaling(1);
+    }
+
+    private static async Task TakeAt(Rig rig, string file, double scale)
+    {
+        rig.Window.SetRenderScaling(scale);
+        await Headless.Pass(TimeSpan.FromMilliseconds(300));
+        Private.Check(rig);
+        rig.ShotTo(Picture(file), scale);
+    }
+
+    /// <summary>The window made as narrow as a phone's picture needs, so that its words are read there: the same window, not a drawing.</summary>
+    private static async Task Resize(Rig rig, double width, double height)
+    {
+        rig.Window.Width = width;
+        rig.Window.Height = height;
+        await Headless.Pass(TimeSpan.FromMilliseconds(400));
+    }
+
+    /// <summary>The side window shown or put away, whichever side the theme keeps it on.</summary>
+    private static async Task Side(Rig rig, bool shown)
+    {
+        if (rig.Window.GetVisualDescendants().OfType<PanelView>().Any(panel => panel.IsEffectivelyVisible) != shown)
+        {
+            await rig.Press(PhysicalKey.B, RawInputModifiers.Control);
+            await Headless.Pass(TimeSpan.FromMilliseconds(400));
+        }
+    }
+
+    /// <summary>The terminal shown again where a theme's layout put it away, and the keys given back to the editor.</summary>
+    private static async Task ShowTerminal(Rig rig)
+    {
+        if (rig.Find<TerminalView>() is not { IsEffectivelyVisible: true })
+        {
+            await rig.Press(PhysicalKey.Backquote, RawInputModifiers.Control);
+            await Headless.Until(() => rig.Find<TerminalView>() is { IsEffectivelyVisible: true, Bounds.Height: > 0 }, "the terminal to show again");
+        }
+        rig.Editor.Focus();
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+    }
+
+    private const int OpeningHigh = 720;
+
+    /// <summary>A step's window: narrow enough to stand beside its words at its own size.</summary>
+    private const int StepWide = 920, StepHigh = 560, PhoneWide = 520;
+
+    private static readonly string Palettes = Path.Combine(Repo.Root, "src", "Nibbles.App", "Themes", "palettes");
+
+    /// <summary>The whole story in one window, once in every built-in theme's every variant, for the site's picker.</summary>
+    [PicturesFact]
+    public Task The_opening_in_every_theme() => Headless.Run(async () =>
+    {
+        string hosts = Path.Combine(Path.GetTempPath(), $"nibbles-known-{Guid.NewGuid():N}");
+        try
+        {
+            string folder = await Demo.Lay();
+            Connection web = Demo.Connection();
+            using Rig rig = await AtWork(folder, Wide, OpeningHigh, 40);
+            object script = rig.Window.FrontTab!;
+            (ServerPage page, ServerFilesController work) = await Explore(rig, web, hosts);
+            await GoTo(rig, page, Demo.LogRotate);
+            await PickAndOpen(rig, page, "nginx", work);
+            rig.Window.ShowTab((EditorTab)script);
+            await Headless.Until(() => rig.Window.FrontTab == script, "the script to come back to the front");
+
+            Assert.True(Printed(rig, "Low on space: web01.example.test /var/log"));
+            foreach (bool phone in (bool[])[false, true])
+            {
+                if (phone)
+                {
+                    await Resize(rig, 560, 700);
+                }
+                foreach (string file in Directory.EnumerateFiles(Palettes, "*.json").Order(StringComparer.Ordinal))
+                {
+                    ThemePalette palette = ThemePalette.Parse(File.ReadAllText(file));
+                    foreach (ThemeVariant variant in palette.Light is null ? (ThemeVariant[])[ThemeVariant.Dark] : [ThemeVariant.Dark, ThemeVariant.Light])
+                    {
+                        await Look(rig, palette.Name, variant);
+                        await Side(rig, !phone);
+                        await ShowTerminal(rig);
+                        string name = $"opening/{Path.GetFileNameWithoutExtension(file)}-{(variant == ThemeVariant.Dark ? "dark" : "light")}";
+                        if (phone)
+                        {
+                            await TakeAt(rig, $"{name}-phone.png", 2);
+                        }
+                        else
+                        {
+                            await TakeBoth(rig, name);
+                        }
+                    }
+                }
+            }
+        }
+        finally
+        {
+            File.Delete(hosts);
+            Tidy();
+        }
+    });
+
+    /// <summary>The fix on the server: the edit, the refusal with its offer of sudo, and the file saved with it.</summary>
+    [PicturesFact]
+    public Task Saving_with_sudo() => Headless.Run(async () =>
+    {
+        string hosts = Path.Combine(Path.GetTempPath(), $"nibbles-known-{Guid.NewGuid():N}");
+        try
+        {
+            string folder = await Demo.Lay();
+            Connection web = Demo.Connection();
+            using Rig rig = Rig.On(folder, StepWide, StepHigh);
+            await Look(rig, "Passenger", ThemeVariant.Dark);
+            await Side(rig, false);
+            (ServerPage page, ServerFilesController work) = await Explore(rig, web, hosts);
+            await GoTo(rig, page, Demo.LogRotate);
+            await PickAndOpen(rig, page, "nginx", work);
+            EditorTab tab = work.Files.Single(file => file.Name == "nginx");
+            await Headless.Until(() => rig.Window.FrontTab == tab, "the server's file to come to the front");
+            rig.Editor.Focus();
+            int kept = rig.Text.IndexOf("52", StringComparison.Ordinal);
+            tab.Editor.Document.Rewrite(kept, 2, "14\n    compress");
+            rig.CaretTo(kept + "14\n    compress".Length);
+            await rig.Press(PhysicalKey.S, RawInputModifiers.Control);
+            await Headless.Until(() => tab.Problem is not null, "the server's refusal to be said");
+            Banner notice = rig.Window.FindControl<Banner>("Notice")!;
+            await Headless.Until(() => notice.GetVisualDescendants().OfType<Button>().Any(button => Equals(button.Content, ServerFilesWords.SaveWithSudo)), "the offer of sudo");
+            await TakeBoth(rig, "save-offer");
+            await Resize(rig, PhoneWide, StepHigh);
+            await TakeAt(rig, "save-offer-phone.png", 2);
+            await Resize(rig, StepWide, StepHigh);
+
+            notice.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, ServerFilesWords.SaveWithSudo)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Headless.Until(() => !tab.Dirty, "the save with sudo");
+            Assert.Contains("rotate 14", ((FakeServer)work.Links).Text(Demo.LogRotateNginx), StringComparison.Ordinal);
+            await TakeBoth(rig, "save-done");
+        }
+        finally
+        {
+            File.Delete(hosts);
             Tidy();
         }
     });
