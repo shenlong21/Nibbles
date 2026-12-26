@@ -1,6 +1,6 @@
 # The site's review
 
-status: review
+status: done
 branch: fix/site-review
 
 ## Asks
@@ -29,6 +29,7 @@ Fixes: no refinement (`docs/features/README.md`, "A fix").
 
 ## Audit
 
+- Merged to `main` 2026-12-22 (1e4f194). Closed 2026-12-25; the `reviewer` did not look at it.
 - Checked in Chromium alone, on Windows, served locally. Not in Firefox or Safari. The Linux command was not run.
 - Nothing of the app changed, so its suite was not run on this branch.
 - The old pictures stay in Git's history until it is rewritten, which is the owner's to decide.

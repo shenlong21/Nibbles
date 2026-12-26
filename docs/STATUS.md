@@ -1,9 +1,9 @@
 # Status
 
 What is being built and what comes next. Each feature's asks, items, review and audit are in its ledger in
-`docs/features/` (how work is run: `docs/features/README.md`). Version 0.1.1 is released (2026-12-08). This file was cut
-down on 2026-12-09; what it held before (each merged step's checks, the history table) is in Git:
-`git show 6138cea:docs/STATUS.md`.
+`docs/features/` (how work is run: `docs/features/README.md`). Version 0.1.6 is released (2026-12-25; what each
+release brought is in `CHANGELOG.md`). This file was cut down on 2026-12-09; what it held before (each merged step's
+checks, the history table) is in Git: `git show 6138cea:docs/STATUS.md`.
 
 ## Now
 
@@ -14,7 +14,6 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
   ([the rule](feature-switches.md)); Settings › Appearance › Animations turns off the side panels', the folders' and the
   code folds' slides, together or each. A fold with others shut inside it slides too
   ([ledger](features/2026-12-22-nested-fold-slide.md)). Next: a switch for each of the 20 features from before the rule.
-- **0.1.4** is being made (2026-12-16): the Server Explorer, Bookmarks, Recent Files and Paste from History. 0.1.3 was tagged 2026-12-11.
 - **The differences from Passenger, the window's parts:** done, the first five of `passenger-diff.md`'s "What to do first"
   ([ledger](features/2026-12-10-passenger-window-parts.md)).
 - **The popups, the title bar and the status bar:** done ([ledger](features/2026-12-10-passenger-popups-bars.md)): every
@@ -81,8 +80,9 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
        its open says Permission denied (A9).
     3. ~~The terminal on the same login~~: dropped by the owner 2026-12-19 ("we can skip the server one login";
        [ledger](features/2026-12-18-server-one-login.md)): SSH.NET cannot share a login, so a server stays two.
-    4. The audit's leftovers: focus after Escape in the typed path; the crumbs of a remote file's path bar opening what
-       is beside them; times in the server's zone rather than the viewer's.
+    4. ~~The audit's leftovers~~: dropped by the owner 2026-12-26 ("existing functionality works fine";
+       [ledger](features/2026-12-25-server-explorer-leftovers.md)): focus
+       after Escape in the typed path; the crumbs of a remote file's path bar opening what is beside them; times in the server's zone rather than the viewer's.
     5. More ways to connect (Q4): jump hosts, ssh-agent and Pageant, `~/.ssh/config`.
     6. Links in an SSH terminal: Ctrl+click a server path to open it through the Server Explorer (with the terminal
        links, `feature/terminal-links`, whose ledger has the owner's answers to Q2 and Q3; Q1 and Q4 wait).
@@ -104,7 +104,7 @@ down on 2026-12-09; what it held before (each merged step's checks, the history 
   colour. The window tests take it away; the app is unchanged and still hands a person's own `NO_COLOR` on. The README
   pictures and the GIF were made again with colour, after the server explorer's picture was fixed (its fake server's home
   had been left empty).
-- **Next:** the Server Explorer's items 4 to 6 above, in order; then the short list's items 6 and 7
+- **Next:** the Server Explorer's items 5 and 6 above, in order; then the short list's items 6 and 7
   (`passenger-features.md`); Find in Files' scopes; the tabs' chosen mark.
 
 ## Next, in order
@@ -162,7 +162,10 @@ The owner's order (2026-12-10): the release, then the differences from Passenger
 
 ## Done (with a ledger)
 
+- 2026-12-23 [Saving with sudo where sudo is sudo-rs](features/2026-12-23-sudo-rs.md)
+- 2026-12-23 [Source Control's tabs under its buttons](features/2026-12-22-source-control-tabs.md)
 - 2026-12-23 [Server Explorer: saving files that need sudo](features/2026-12-18-server-sudo-saves.md)
+- 2026-12-22 [The site's review](features/2026-12-22-site-review.md)
 - 2026-12-18 [Server Explorer: running scripts on the server](features/2026-12-18-server-scripts.md)
 - 2026-12-18 [Server Explorer: changing files on the server](features/2026-12-17-server-explorer-changes.md)
 - 2026-12-16 [Recent Files and Paste from History](features/2026-12-16-recent-files-paste-history.md)

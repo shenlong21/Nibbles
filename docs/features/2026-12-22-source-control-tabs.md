@@ -1,6 +1,6 @@
 # Source Control's tabs under its buttons
 
-status: review
+status: done
 branch: fix/source-control-tabs
 
 ## Asks
@@ -87,6 +87,7 @@ narrow place by eye; the skipped tests.
 
 ## Audit
 
+- Merged to `main` (01a6302, and the review's fixes in df8e766) and released in 0.1.6. Closed 2026-12-25.
 - Checked: the whole suite on Windows (Release), in three parts run side by side: `Nibbles.UnitTests` 669 passed;
   `Nibbles.Tests` 830 passed, 35 skipped. Two failed at first and pass now: the ledger test, before the site review's ledger was
   mended here, and `TerminalTypingTests.ReadyAsyncWaitsOnWhileOutputKeepsComingWithinTheQuietTime`, known in `tests/FLAKES.md`
