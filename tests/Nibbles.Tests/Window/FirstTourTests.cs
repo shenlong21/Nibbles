@@ -11,6 +11,7 @@ using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Nibbles.App;
+using Nibbles.App.Preferences;
 using Nibbles.App.Shell;
 using Nibbles.App.SourceControl;
 using Nibbles.Core.SourceControl;
@@ -231,12 +232,47 @@ public sealed class FirstTourTests
         await rig.Press(PhysicalKey.Escape);
     });
 
+    [Fact]
+    public Task A_theme_with_no_light_variant_stays_dark_and_Settings_says_why() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.cs", "class One { }\n");
+        Application app = Application.Current!;
+        try
+        {
+            Settings settings = new() { Theme = "Slate", Appearance = "Light" };
+            settings.ApplyTheme(app);
+            Assert.Equal(ThemeVariant.Dark, app.ActualThemeVariant);
+            Assert.Equal("this theme is dark only", Declared.Appearance.When!.Off(settings));
+
+            settings.Theme = "Nightjar";
+            settings.ApplyTheme(app);
+            Assert.Equal(ThemeVariant.Light, app.ActualThemeVariant);
+            Assert.Null(Declared.Appearance.When!.Off(settings));
+        }
+        finally
+        {
+            new Settings().ApplyTheme(app);
+        }
+    });
+
+    [Fact]
+    public Task A_kept_Nocturne_is_Dracula_now() => Headless.Run(() =>
+    {
+        Themes.Load();
+        Assert.Equal("Dracula", Themes.NameNow("Nocturne"));
+        Assert.Equal("Dracula", Themes.Find("nocturne").Name);
+        Assert.Equal("One of mine", Themes.NameNow("One of mine"));
+        return Task.CompletedTask;
+    });
+
     [Theory]
     [InlineData("Passenger")]
     [InlineData("Cubicle")]
     [InlineData("Harbour")]
     [InlineData("Orbit")]
     [InlineData("Dracula")]
+    [InlineData("Nightjar")]
+    [InlineData("Slate")]
     public Task A_theme_is_looked_at_with_its_marks_shown(string theme) => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.cs", """

@@ -31,7 +31,10 @@ internal static class Declared
         () => [new("System", SettingsWords.Appearance.System), new("Dark", SettingsWords.Appearance.Dark), new("Light", SettingsWords.Appearance.Light)],
         Row(Pages.Appearance, SettingsWords.Appearance.Label, null, SettingsWords.Appearance.Search))
     {
-        When = new(s => !AsksContrast(s), SettingsWords.Whys.HighContrast),
+        When = new(s => !AsksContrast(s), SettingsWords.Whys.HighContrast)
+        {
+            And = new(s => Themes.Find(s.Theme).Light is not null, SettingsWords.Whys.DarkTheme),
+        },
     };
 
     public static readonly ActionSetting<Settings> ThemesFolder = new("ThemesFolder", SettingsWords.ThemesFolder.Button, OpenThemesFolderAsync,

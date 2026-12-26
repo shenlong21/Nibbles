@@ -5,9 +5,9 @@ worked out from them when the theme is chosen, and each is moved in lightness un
 (words at 4.5:1, marks and edges at 3:1, WCAG's), so a palette never has to be tuned colour by colour. The method is that
 of [Passenger](https://github.com/Zaneris/passenger)'s theme generator (MIT), ported to `src/Nibbles.Core/Theming`.
 
-Nibbles carries fifteen, in `src/Nibbles.App/Themes/palettes`: **Passenger** (the default) and **Dracula** (its light variant is Dracula's own Alucard); Passenger's
-**Cubicle** and **High Contrast**; and those of its themes repository, **Harbour**, **Sorbet**, **Saffron**, **Bonbon**,
-**Ledger**, **Orbit**, **Moss**, **Phosphor**, **Nocturne**, **Slate** and **Nightjar**. Their pictures are in
+Nibbles carries fourteen, in `src/Nibbles.App/Themes/palettes`: **Passenger** (the default) and **Dracula**
+(Passenger's Nocturne under its own name; its light variant is Dracula's own Alucard); Passenger's **Cubicle** and **High Contrast**; and those of its themes repository, **Harbour**, **Sorbet**, **Saffron**, **Bonbon**,
+**Ledger**, **Orbit**, **Moss**, **Phosphor**, **Slate** (dark only) and **Nightjar** (by day Night Owl Light). Their pictures are in
 `src/Nibbles.App/Themes/pictures`. Your own go in `%APPDATA%\Nibbles\themes`, one `.json` file each
 (Settings | Open themes folder), and appear in Settings and the command palette the next time Nibbles starts. A file that
 is wrong is named, with why, in Settings.
@@ -47,8 +47,10 @@ is wrong is named, with why, in Settings.
   `popupBorder`, `fieldBorder`, `divider`, `titleBar` and `popupCrown` (a colour, or two for a sweep), `popupShadow` (a colour with its alpha), the welcome page's `tile`, `tileBorder`, `chip` and `chipIcon`,
   and `icon`, `hover`, `row` (a chosen row), `chosenMark`, `stripe` and `stripeIcon` (a chosen stripe button), `stripeRule` (the line parting a stripe's windows), `tab` (the open tab),
   `folder` (a folder's icon), `modified` (a changed file) and, in the editor, `textSelection`, `line` (the caret's), `lineNumber`,
-  `searchMatch`, `searchCurrent`, `brace`, `usageRead`, `usageWrite`, `diffAdded` and `diffRemoved`.
-- A palette with no `light` leaves its light mode to Passenger's.
+  `searchMatch`, `searchCurrent`, `brace`, `usageRead`, `usageWrite`, `diffAdded` and `diffRemoved`. A theme set by hand
+  may fix the rest too: the accent's and the buttons' states, `titleText`, `error`, `run`, `added`, `caret`, a terminal colour (`ansi0` to
+  `ansi15`), a file icon's (`icon.red`) and one kind of code (`code.constant`); all are named in `PaletteVariant.OverridableRoles`.
+- A palette with no `light` is dark whatever Light or dark says, and Settings says so on that row.
 
 ## Fonts, a picture, an arrangement
 

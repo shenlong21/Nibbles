@@ -159,6 +159,13 @@ runs; a copy that is not installed only says a newer one is out. Different:
 
 - **By day the search marks are a clean yellow in every theme** (2026-12-26), as in Passenger's own and Harbour. Its other light
   themes mix them from a yellow dark enough for words, which comes out brown.
+- **Nocturne is called Dracula** (2026-12-26), as its colours are Dracula's and people look for it by that name. It keeps the
+  Explorer on the left, Dracula's purple accent (Passenger's reading of the VS Code theme makes it grey), and has a light variant,
+  Alucard. A kept Nocturne becomes Dracula.
+- **Nightjar has a light variant**, Night Owl Light, read as Passenger reads a VS Code theme. Passenger's is dark only.
+- **Of what Passenger reads from a VS Code theme, not taken:** a field's edge too faint to see (3:1 is kept), quieter words as strong as
+  the words, and an error in the plain words' colour (Night Owl Light).
+- **A removed line in a diff is red** in every theme, where Passenger's is grey.
 - **A theme is still a palette.** Passenger's files list every token; ours name a shape (`pill`, `card`, `soft`, `square`,
   `stark`, `glass`) and fix only the colours that differ from what is worked out.
 - **Tool windows by name** are names written down the stripes. Passenger removes the stripes and puts tabs at the foot of

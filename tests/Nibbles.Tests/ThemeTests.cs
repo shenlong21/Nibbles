@@ -21,19 +21,12 @@ public partial class ThemeTests
             .Select(file => (file, ThemePalette.Parse(File.ReadAllText(file))));
 
     public static IEnumerable<object[]> Variants() =>
-        BuiltIn().SelectMany(p => new[] { true, false }.Select(dark => new object[] { p.ThemePalette.Name, dark }));
+        BuiltIn().SelectMany(p => (p.ThemePalette.Light is null ? new[] { true } : [true, false]).Select(dark => new object[] { p.ThemePalette.Name, dark }));
 
     private static ThemeColours Colours(string name, bool dark)
     {
         ThemePalette palette = BuiltIn().Single(p => p.ThemePalette.Name == name).ThemePalette;
-        PaletteVariant? variant = dark ? palette.Dark : palette.Light;
-        // A palette with no light variant leaves it to the default.
-        if (variant is null)
-        {
-            palette = BuiltIn().Single(p => p.ThemePalette.Name == "Passenger").ThemePalette;
-            variant = palette.Light!;
-        }
-        return ThemeBuilder.Build(variant, palette, dark);
+        return ThemeBuilder.Build((dark ? palette.Dark : palette.Light)!, palette, dark);
     }
 
     [Fact]
@@ -76,7 +69,7 @@ public partial class ThemeTests
         Assert.Equal("The JSON is broken at line 1, column 13.", Assert.Throws<PaletteException>(() => ThemePalette.Parse("{\"name\": 1 }}")).Message);
         string text = File.ReadAllText(Path.Combine(Repo(), "src", "Nibbles.App", "Themes", "palettes", "dracula.json"));
         Assert.Contains("\"ground\"", Assert.Throws<PaletteException>(() => ThemePalette.Parse(text.Replace("\"ground\": \"#282A36\",", string.Empty))).Message);
-        Assert.Contains("not a colour", Assert.Throws<PaletteException>(() => ThemePalette.Parse(text.Replace("#282A36", "grey"))).Message);
+        Assert.Contains("not a colour", Assert.Throws<PaletteException>(() => ThemePalette.Parse(text.Replace("\"ground\": \"#282A36\"", "\"ground\": \"grey\""))).Message);
         Assert.Contains("hue", Assert.Throws<PaletteException>(() => ThemePalette.Parse(text.Replace("\"keyword\": \"pink\"", "\"keyword\": \"mauve\""))).Message);
     }
 
@@ -86,9 +79,10 @@ public partial class ThemeTests
         string[] names = [.. BuiltIn().Select(p => p.ThemePalette.Name).Order(StringComparer.Ordinal)];
         // Passenger's own, those it carries and those of its themes repository, and Dracula.
         Assert.Equal(
-            ["Bonbon", "Cubicle", "Dracula", "Harbour", "High Contrast", "Ledger", "Moss", "Nightjar", "Nocturne", "Orbit", "Passenger",
+            ["Bonbon", "Cubicle", "Dracula", "Harbour", "High Contrast", "Ledger", "Moss", "Nightjar", "Orbit", "Passenger",
              "Phosphor", "Saffron", "Slate", "Sorbet"], names);
-        Assert.NotNull(BuiltIn().Single(p => p.ThemePalette.Name == "Passenger").ThemePalette.Light);
+        // Slate's source, One Dark Pro, has no light theme.
+        Assert.Equal(["Slate"], BuiltIn().Where(p => p.ThemePalette.Light is null).Select(p => p.ThemePalette.Name));
     }
 
     [Theory]
@@ -179,6 +173,29 @@ public partial class ThemeTests
         }
     }
 
+    /// <summary>What Passenger draws, by its own theme files and its reading of the VS Code themes, at its 7cdc69f: a few of
+    /// each theme's marks, so that a change to how colours are worked out does not move them unseen.</summary>
+    [Theory]
+    [InlineData("Bonbon", true, BrushKeys.Bookmark, "#7FC4FA")]
+    [InlineData("Bonbon", false, "Terminal.Ansi9", "#D14B59")]
+    [InlineData("Saffron", true, BrushKeys.GitDeleted, "#A3A8B1")]
+    [InlineData("Saffron", false, BrushKeys.TitleText, "#3D454C")]
+    [InlineData("Cubicle", true, BrushKeys.TitleHover, "#293B5C")]
+    [InlineData("High Contrast", true, BrushKeys.GitConflict, "#FFCDCA")]
+    [InlineData("Passenger", true, "Terminal.Ansi3", "#A68A0D")]
+    [InlineData("Passenger", false, BrushKeys.Run, "#0E8A5A")]
+    [InlineData("Harbour", true, BrushKeys.LineNumberCurrent, "#F5C76E")]
+    [InlineData("Harbour", false, BrushKeys.GitAdded, "#256B36")]
+    [InlineData("Slate", true, BrushKeys.StripeSelectedIcon, "#D7DAE0")]
+    [InlineData("Nightjar", true, BrushKeys.Selection, "#234D70")]
+    [InlineData("Nightjar", false, BrushKeys.Editor, "#FBFBFB")]
+    [InlineData("Dracula", true, BrushKeys.Panel, "#21222C")]
+    public void A_themes_colour_is_Passengers(string name, bool dark, string brush, string theirs)
+    {
+        Colour asked = Colour.Parse(theirs), made = Colours(name, dark).Solid(brush);
+        Assert.True(Math.Abs(asked.R - made.R) <= 6 && Math.Abs(asked.G - made.G) <= 6 && Math.Abs(asked.B - made.B) <= 6, $"{name}: {brush} is {made}, not {theirs}");
+    }
+
     [Theory]
     [MemberData(nameof(Variants))]
     public void Hints_and_what_is_marked_can_be_read(string name, bool dark)
@@ -222,13 +239,13 @@ public partial class ThemeTests
     }
 
     [Fact]
-    public void Every_built_in_theme_but_the_two_first_names_its_shape_and_is_told_of_in_the_docs()
+    public void Every_built_in_theme_but_the_first_names_its_shape_and_is_told_of_in_the_docs()
     {
         string docs = File.ReadAllText(Path.Combine(Repo(), "docs", "themes.md"));
         foreach ((string file, ThemePalette palette) in BuiltIn())
         {
             Assert.Contains(palette.Name, docs);
-            if (palette.Name is not ("Passenger" or "Dracula"))
+            if (palette.Name != "Passenger")
             {
                 Assert.True(File.ReadAllText(file).Contains("\"shape\""), $"{palette.Name} names no shape");
             }

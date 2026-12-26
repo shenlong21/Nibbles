@@ -2,13 +2,26 @@
   "format": 1,
   "name": "Dracula",
   "description": "A violet night of hot pink keywords, lemon strings and mint calls; by day its Alucard, the same on warm paper. The colours of Dracula Theme by the Dracula Theme team (MIT).",
-  "tabs": "rounded",
+  "shape": "pill",
   "italicComments": true,
+  "background": {"image": "dracula.webp", "opacity": 0.24, "places": ["welcome", "frame", "toolWindows"], "fit": "cover"},
   "dark": {
     "ground": "#282A36", "text": "#F8F8F2", "muted": "#B9BCD0", "accent": "#BD93F9", "glance": "#FFB86C",
     "red": "#FF5555", "orange": "#FFB86C", "yellow": "#F1FA8C", "green": "#50FA7B", "cyan": "#8BE9FD",
     "blue": "#8EA0E6", "purple": "#BD93F9", "pink": "#FF79C6", "comment": "#6272A4", "member": "#F8F8F2",
-    "override": { "textSelection": "#44475A", "line": "#353747" }
+    "override": {
+      "frame": "#191A21", "panel": "#21222C", "field": "#282A36", "popup": "#21222C", "titleBar": "#191A21",
+      "row": "#44475A", "textSelection": "#44475A", "line": "#353747",
+      "button": "#282934", "buttonHover": "#393943", "buttonPressed": "#464750", "divider": "#191A21",
+      "titleHover": "#2D2E39", "lineNumber": "#8292C4", "searchMatch": "#5E5F68", "searchCurrent": "#8C6949",
+      "brace": "#3C4C59", "usageRead": "#476674", "usageWrite": "#356B4C", "diffAdded": "#2D443F", "modified": "#8BE9FD",
+      "deleted": "#FD9F99", "conflict": "#FFB86C", "bookmark": "#BD93F9", "code.escape": "#FF79C6",
+      "code.preprocessor": "#FF79C6", "code.struct": "#8BE9FD", "code.event": "#F8F8F2", "code.jsonKey": "#8BE9FD",
+      "code.yamlKey": "#8BE9FD", "code.code": "#50FA7B", "code.quote": "#F1FA8C", "code.link": "#8BE9FD",
+      "ansi0": "#21222C", "ansi4": "#BD93F9", "ansi5": "#FF79C6", "ansi7": "#F8F8F2", "ansi8": "#6272A4",
+      "ansi9": "#FF6E6E", "ansi10": "#69FF94", "ansi11": "#FFFFA5", "ansi12": "#D6ACFF", "ansi13": "#FF92DF",
+      "ansi14": "#A4FFFF"
+    }
   },
   "light": {
     "ground": "#FFFBEB", "text": "#1F1F1F", "muted": "#6C664B", "accent": "#644AC9", "glance": "#A34D14",
@@ -17,7 +30,10 @@
     "override": {
       "frame": "#DEDCCF", "panel": "#ECE9DF", "field": "#FFFBEB", "list": "#FFFBEB", "button": "#FFFBEB",
       "popup": "#EFEDDC", "popupBorder": "#CECCC0", "divider": "#CECCC0", "titleBar": "#DEDCCF",
-      "textSelection": "#CFCFDE", "line": "#F8F4E3"
+      "textSelection": "#CFCFDE", "line": "#F8F4E3", "code.method": "#14710A",
+      "ansi0": "#FFFBEB", "ansi1": "#CB3A2A", "ansi2": "#14710A", "ansi3": "#846E15", "ansi4": "#644AC9", "ansi5": "#A3144D",
+      "ansi6": "#036A96", "ansi7": "#1F1F1F", "ansi8": "#6C664B", "ansi9": "#D74C3D", "ansi10": "#198D0C", "ansi11": "#9E841A",
+      "ansi12": "#7862D0", "ansi13": "#BF185A", "ansi14": "#047FB4", "ansi15": "#2C2B31"
     }
   },
   "code": {

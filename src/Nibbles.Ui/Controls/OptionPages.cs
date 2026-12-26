@@ -243,7 +243,7 @@ public sealed class OptionPages<T> : Grid where T : class, new()
     {
         foreach ((Setting<T> setting, OptionRow row) in shown)
         {
-            row.TurnOff(setting.When is { } when && !when.Holds(settings) ? when.Why : null);
+            row.TurnOff(setting.When?.Off(settings));
             row.ShowReset(!setting.IsDefault(settings));
         }
     }

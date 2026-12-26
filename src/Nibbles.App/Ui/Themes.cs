@@ -20,8 +20,11 @@ namespace Nibbles.App;
 /// where the window reads them, as the resources of the dark and the light variants.</summary>
 internal static class Themes
 {
-    /// <summary>The theme a new install has, and the one whose light variant a palette without its own borrows.</summary>
+    /// <summary>The theme a new install has, and the one a name no theme has comes to.</summary>
     public const string Default = "Passenger";
+
+    /// <summary>The names themes had before, and what each is called now: a kept setting still finds its theme.</summary>
+    private static readonly Dictionary<string, string> Renamed = new(StringComparer.OrdinalIgnoreCase) { ["Nocturne"] = "Dracula" };
 
     /// <summary>The theme the system's high contrast takes.</summary>
     public const string HighContrast = "High Contrast";
@@ -149,28 +152,33 @@ internal static class Themes
         return picture is null ? null : new BackdropPicture(picture, background);
     }
 
-    public static ThemePalette Find(string? name) =>
-        All.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)) ?? All.First(p => p.Name == Default);
+    public static ThemePalette Find(string? name) => Named(name) ?? All.First(p => p.Name == Default);
+
+    /// <summary>The name a kept theme goes by now: its own, unless it was renamed and no theme of the user's has the old name.</summary>
+    public static string NameNow(string name) => Named(name) is { } found && !string.Equals(found.Name, name, StringComparison.OrdinalIgnoreCase) ? found.Name : name;
+
+    private static ThemePalette? Named(string? name)
+    {
+        ThemePalette? Of(string? wanted) => All.FirstOrDefault(p => string.Equals(p.Name, wanted, StringComparison.OrdinalIgnoreCase));
+        return Of(name) ?? (name is not null && Renamed.TryGetValue(name, out string? now) ? Of(now) : null);
+    }
 
     /// <summary>Puts a theme in place: its colours as the resources of the dark and light variants, and the variant as asked
     /// ("System", "Dark" or "Light").</summary>
     public static void Apply(Application app, string theme, string appearance)
     {
         current = Find(theme);
-        ThemePalette fallback = Find(Default);
-        PaletteVariant lightVariant = current.Light ?? fallback.Light!;
-        ThemePalette lightOwner = current.Light is null ? fallback : current;
         dark = ThemeBuilder.Build(current.Dark, current, dark: true);
-        light = ThemeBuilder.Build(lightVariant, lightOwner, dark: false);
+        // A theme with no light variant is dark whatever is asked, as Passenger's of one variant are.
+        light = current.Light is { } day ? ThemeBuilder.Build(day, current, dark: false) : dark;
         Syntaxes.Clear();
 
         ThemeShape shape = ThemeShape.Of(current.Shape);
         app.Resources.ThemeDictionaries[ThemeVariant.Dark] = Resources(dark, shape, current.ItalicComments, Picture(current, current.DarkBackground));
-        // A borrowed light variant has none of this theme's picture.
-        app.Resources.ThemeDictionaries[ThemeVariant.Light] = Resources(light, shape, lightOwner.ItalicComments,
-            current.Light is null ? null : Picture(current, current.LightBackground));
+        app.Resources.ThemeDictionaries[ThemeVariant.Light] = Resources(light, shape, current.ItalicComments,
+            Picture(current, current.Light is null ? current.DarkBackground : current.LightBackground));
         UseFonts(app, current.Fonts, chosenCode, chosenTerminal);
-        app.RequestedThemeVariant = appearance switch
+        app.RequestedThemeVariant = current.Light is null ? ThemeVariant.Dark : appearance switch
         {
             "Dark" => ThemeVariant.Dark,
             "Light" => ThemeVariant.Light,
@@ -288,8 +296,7 @@ internal static class Themes
         if (!Syntaxes.TryGetValue(isDark, out IRawTheme? known))
         {
             ThemeColours colours = isDark ? dark : light;
-            bool italic = (isDark || current.Light is not null ? current : Find(Default)).ItalicComments;
-            using StreamReader reader = new(new MemoryStream(Encoding.UTF8.GetBytes(TextMateJson(colours, italic))));
+            using StreamReader reader = new(new MemoryStream(Encoding.UTF8.GetBytes(TextMateJson(colours, current.ItalicComments))));
             Syntaxes[isDark] = known = ThemeReader.ReadThemeSync(reader);
         }
         return known;

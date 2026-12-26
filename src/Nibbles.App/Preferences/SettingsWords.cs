@@ -35,6 +35,7 @@ internal static class SettingsWords
     public static class Whys
     {
         public const string HighContrast = "while the system asks for high contrast and High Contrast is on";
+        public const string DarkTheme = "this theme is dark only";
         public const string NothingKeeps = "nothing on this computer keeps what is deleted";
         public const string AnimationsOff = "while Animations is off";
     }
