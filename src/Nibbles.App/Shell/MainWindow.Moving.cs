@@ -55,7 +55,7 @@ internal sealed partial class MainWindow
     /// <summary>Where a terminal is let go to return to the panel: the panel, or where it will be.</summary>
     private Rect PanelZone()
     {
-        if (Terminals.IsVisible)
+        if (tools.IsShown(ToolWindowIds.Terminal))
         {
             return ZoneOf(Terminals);
         }

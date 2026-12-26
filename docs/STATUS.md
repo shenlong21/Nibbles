@@ -11,6 +11,8 @@ The one page to read for what is being worked on, what comes next and what waits
 ## Now
 
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
+- [The terminal's key](features/2026-12-26-terminal-key.md), which did not open it again: fixed, in review.
+- [Editor UI and UX](features/2026-12-26-editor-ux.md): toured, waiting for the owner's choice and own list; then **a solid README**.
 - **The release of 0.1.6** (the owner, 2026-12-26: "we make a release now"): prepared; the owner tags and publishes it.
 
 ## Next, in order

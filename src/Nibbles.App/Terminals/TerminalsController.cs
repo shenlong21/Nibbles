@@ -19,7 +19,14 @@ internal sealed class TerminalsController
         this.panel = panel;
         panel.DefaultShell = host.Shell;
         panel.Look = host.Look;
-        panel.HideRequested += () => host.TogglePanel();
+        panel.HideRequested += () =>
+        {
+            // Its last shell may end while it is away: a toggle would bring it back.
+            if (host.PanelShown)
+            {
+                host.TogglePanel();
+            }
+        };
     }
 
     /// <summary>Raised when a terminal's login asks for its server's password on the clipboard.</summary>
@@ -70,7 +77,7 @@ internal sealed class TerminalsController
         {
             NewChosen();
         }
-        else if (panel.IsVisible && !focusedHere)
+        else if (host.PanelShown && !focusedHere)
         {
             panel.FocusActive();
         }
