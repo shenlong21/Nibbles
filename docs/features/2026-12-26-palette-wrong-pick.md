@@ -1,6 +1,6 @@
 # The palette runs the wrong command
 
-status: building
+status: review
 branch: fix/palette-and-two-windows
 
 ## Asks
@@ -60,4 +60,10 @@ One session.
 
 ## Audit
 
-(commits, what was checked, what was not)
+- Commit 202200d. The seven `FastKeysTests` failed before the fix and pass with it.
+- The whole suite, 2026-12-26 (Windows, Release, seven parts at once, all 1057 and 838 tests): `Nibbles.UnitTests` 828 passed, 10 skipped;
+  `Nibbles.Tests` 1003 passed, 49 skipped, 5 failed. Four passed alone. The fifth, a `PathCrumbsTests` one, fails alone too, and in the same way
+  on the code before this fix. All five are in `tests/FLAKES.md`.
+- Left as it is: the Save As dialog's list of folders also follows its field a moment late. There Enter only puts a name in the field; it saves
+  nothing.
+- Not checked: the app by hand, Linux.

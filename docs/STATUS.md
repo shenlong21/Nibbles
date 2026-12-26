@@ -10,7 +10,7 @@ The one page to read for what is being worked on, what comes next and what waits
 
 ## Now
 
-- [The palette runs the wrong command](features/2026-12-26-palette-wrong-pick.md): approved, being fixed.
+- [The palette runs the wrong command](features/2026-12-26-palette-wrong-pick.md): fixed, in review.
 - [Two windows overwrite each other's settings and session](features/2026-12-26-two-windows-state.md): designed, not yet built.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
 - [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.

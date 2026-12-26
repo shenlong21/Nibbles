@@ -5,6 +5,10 @@ Newest first.
 
 | Date | Test | Where | Cause |
 |---|---|---|---|
+| 2026-12-26 | `PathCrumbsTests.A_click_on_the_empty_end_puts_a_field_with_the_current_path_in_the_crumbs_place` | Windows, run alone, every time (7 of 7); also in the suite in seven parts at once | Not a fault of one change: the same on `5ae3e44`. It fails as the first test of a run and mostly passes after others, which fits its guessed 50 ms being too short for a cold start; not proven. |
+| 2026-12-26 | `ColouringTests.AfterAnyEditsTheColoursAreThoseOfAFreshReading` | Windows, the suite in seven parts at once | Not found: one bracket's colour was missing after an edit (the test took 29 s, 3 s alone). Passed alone. |
+| 2026-12-26 | `FirstTourTests.The_stashes_tab_and_the_offer_of_a_repository_are_whole` | Windows, the suite in seven parts at once | Not found: what it looks for at line 171 was not there yet. Passed alone. |
+| 2026-12-26 | `ServerListTests.A_server_names_the_symbols_and_where_one_is_used` (`a.ps1`) | Windows, the suite in seven parts at once | The PowerShell language server was not ready in 20 s under load. Passed alone. |
 | 2026-12-26 | `BookmarkTests.Kept_per_folder_and_back_on_carried_lines` | Windows, the suite in three parts at once | Not proven: "The window's session was not saved as it closed." Each run has its own `NIBBLES_HOME`, so no other run wrote the file. `RememberSession` lets an `IOException` go, so a write still refused after `AtomicFile`'s retries gives exactly this. Alone 5 of 5 passed, and with its class. |
 | 2026-12-25 | `ToolWindowOptionsTests.Where_a_window_was_moved_is_kept_over_a_restart_and_a_theme_until_Reset_Layout` | Windows CI | Not proven: the restarted window had no kept layout. A session file held for a moment read as an empty session, which gives exactly that, and is fixed; `Rig.Reopen` now says so if it was the save that failed. |
 | 2026-12-25 | A second test of the same run, its name cut from the log | Windows CI | Found: a Git command that failed after its window had closed showed its dialog over the closed window. `Dialogs.ShowAsync` lets such a dialog go. |
