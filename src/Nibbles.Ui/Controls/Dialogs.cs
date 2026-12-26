@@ -103,20 +103,16 @@ public static class Dialogs
                 dialog.Close(path);
             }
         });
-        box.TextChanged += (_, _) => Show();
         // Up and Down choose from the list, Tab takes the choice (or goes as far as the names agree), and Enter takes a chosen
         // one before it saves.
+        ListKeys.Search(box, list, Show);
         box.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
             if (e.KeyModifiers != KeyModifiers.None)
             {
                 return;
             }
-            if (ListKeys.Move(list, e))
-            {
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Tab)
+            if (e.Key == Key.Tab)
             {
                 if (list.SelectedIndex >= 0)
                 {

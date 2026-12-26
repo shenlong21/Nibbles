@@ -107,13 +107,12 @@ internal sealed class FindInFilesPopup : PopupBox
         Body = new StackPanel { Children = { find, replaceRow, results, previewFrame } };
 
         typing.Tick += (_, _) => Refresh();
-        query.TextChanged += (_, _) => Retype();
         foreach (ToggleButton option in new[] { matchCase, words, regex })
         {
             option.IsCheckedChanged += (_, _) => Retype();
         }
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
-        ListKeys.Search(query, results, Choose);
+        ListKeys.Search(query, results, Retype, Choose);
     }
 
     /// <summary>Raised by Replace All, with what is searched for and what to put in its place.</summary>

@@ -51,14 +51,7 @@ internal sealed class ProblemsView : BottomView
         }
         search.Width = Sizes.ProblemsFilter;
         search.VerticalAlignment = VerticalAlignment.Center;
-        search.TextChanged += (_, _) =>
-        {
-            if (!showing)
-            {
-                TextChanged?.Invoke((search.Text ?? string.Empty).Trim());
-            }
-        };
-        ListKeys.Search(search, list, Choose);
+        ListKeys.Search(search, list, () => TextChanged?.Invoke((search.Text ?? string.Empty).Trim()), Choose);
         // In half a panel the filters give their room to the tabs, the field first.
         ShrinkingRow.SetKeepsWidth(tabs, true);
         ShrinkingRow.SetGoesWhole(shown, true);

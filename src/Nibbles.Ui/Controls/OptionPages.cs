@@ -67,8 +67,7 @@ public sealed class OptionPages<T> : Grid where T : class, new()
         SetColumnSpan(nothing, 3);
         Children.Add(nothing);
 
-        ListKeys.Search(search, tree);
-        search.TextChanged += (_, _) => Searched();
+        ListKeys.Search(search, tree, Searched);
         tree.SelectionChanged += (_, _) => Chosen();
         FillTree(pages.Tree().Select(p => p.Page.Id).FirstOrDefault());
     }
@@ -108,12 +107,10 @@ public sealed class OptionPages<T> : Grid where T : class, new()
     /// search that keeps neither.</summary>
     public void Show(string page, Setting<T>? setting = null)
     {
-        // The box's own change may not have been heard yet: ask of what it holds now.
-        kept = SettingsSearch.Keep(pages, declared.All, search.Text);
         if (!kept.Pages.Contains(page) || (setting is not null && !kept.Settings.Contains(setting)))
         {
+            // Clearing it keeps every page again.
             search.Text = string.Empty;
-            kept = SettingsSearch.Keep(pages, declared.All, null);
             FillTree(page);
         }
         else

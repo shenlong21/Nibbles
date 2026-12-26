@@ -137,37 +137,50 @@ public static class ListKeys
         }
     }
 
-    /// <summary>Gives a search field the keys of the list under it, ahead of the field's own: Up, Down, Page Up and Page Down
+    /// <summary>Gives a search field the list under it. <paramref name="narrow"/> fits the list to the field's text, and runs
+    /// as the text changes: the field's own TextChanged comes a moment later, and a key in between would act on the list for
+    /// the text before. The field has the keys of the list, ahead of its own: Up, Down, Page Up and Page Down
     /// move the list's choice (<see cref="Move"/>), and Enter runs <paramref name="enter"/> where one is given. Delete runs
     /// <paramref name="remove"/> where one is given, while the field has nothing after its caret and nothing selected; else it
     /// stays the field's.</summary>
-    public static void Search(TextBox search, ListBox list, Action? enter = null, Action? remove = null) => search.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+    public static void Search(TextBox search, ListBox list, Action narrow, Action? enter = null, Action? remove = null)
     {
-        if (e.KeyModifiers != KeyModifiers.None)
+        search.PropertyChanged += (_, e) =>
         {
-            return;
-        }
-        if (Move(list, e))
+            if (e.Property == TextBox.TextProperty)
+            {
+                narrow();
+            }
+        };
+        search.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Delete && remove is not null && search.SelectionStart == search.SelectionEnd
-            && search.CaretIndex >= (search.Text?.Length ?? 0))
-        {
-            // Nothing after the caret and nothing selected: Delete would do nothing to the field, so it takes the row out.
-            remove();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Enter && enter is not null)
-        {
-            enter();
-            e.Handled = true;
-        }
-    }, RoutingStrategies.Tunnel);
+            if (e.KeyModifiers != KeyModifiers.None)
+            {
+                return;
+            }
+            if (Move(list, e))
+            {
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Delete && remove is not null && search.SelectionStart == search.SelectionEnd
+                && search.CaretIndex >= (search.Text?.Length ?? 0))
+            {
+                // Nothing after the caret and nothing selected: Delete would do nothing to the field, so it takes the row out.
+                remove();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Enter && enter is not null)
+            {
+                enter();
+                e.Handled = true;
+            }
+        }, RoutingStrategies.Tunnel);
+    }
 
     /// <summary>Moves the list's choice for Up, Down, Page Up or Page Down, with no modifier held: true when the key was the
-    /// list's, which the caller marks handled.</summary>
-    public static bool Move(ListBox list, KeyEventArgs e)
+    /// list's, which the caller marks handled. Not for others: a field takes the keys through <see cref="Search"/>, which
+    /// also keeps the list to its text.</summary>
+    private static bool Move(ListBox list, KeyEventArgs e)
     {
         if (e.KeyModifiers != KeyModifiers.None || e.Key is not (Key.Up or Key.Down or Key.PageUp or Key.PageDown))
         {
