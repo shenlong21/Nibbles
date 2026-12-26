@@ -1,7 +1,7 @@
 # Status
 
 The one page to read for what is being worked on, what comes next and what waits. 0.1.6 is the newest release
-(2026-12-26). On `main` since, in no release yet: the terminal key's fix, the editor's fixes and the themes' new colours.
+(2026-12-26). On `main` since, in no release yet: the terminal key's fix, the editor's fixes, the themes' new colours and local scripts' arguments.
 
 - What is finished is in its ledger (`docs/features/`, whose README says how work is run) and in `CHANGELOG.md`, not here.
 - A line here says what a thing is and links to the rest. A rule test holds that every open ledger is in Now, every waiting one
@@ -13,7 +13,6 @@ The one page to read for what is being worked on, what comes next and what waits
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
 - [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.
 - [Three layout faults in small windows](features/2026-12-26-small-windows.md): fixed, in review.
-- [Arguments for local scripts](features/2026-12-26-script-arguments.md), as a server's scripts have: being built.
 
 ## Next, in order
 
@@ -68,6 +67,7 @@ Ideas, in no order.
 - Two windows each write the whole `session.json` and `settings.json`: one can write stale state over the other's, and lose its
   tabs, bookmarks or settings (Next, 1).
 - The palette can run the wrong command: it picks before it filters (Next, 2).
+- On Linux two `SmallWindowTests` fail each time (the stripe in Phosphor at 720, and names that come back with a theme's font), found 2026-12-26.
 - No shadow on menus and flyouts.
 - A huge one-line file takes about 560 MB.
 - Source Control writes a folder two ways on Windows (`src\deep` and `src/deep`).

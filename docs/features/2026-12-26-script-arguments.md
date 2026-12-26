@@ -1,6 +1,6 @@
 # Arguments for local scripts
 
-status: building
+status: done
 branch: feature/script-arguments
 
 ## Asks
@@ -283,3 +283,18 @@ rule test), all passed, none skipped. The whole suite was the main session's run
 windows on one folder, where a rename in one is not followed in the other.
 
 ## Audit
+
+- Commits: `61e5ffc..e69aed5` on `feature/script-arguments`, and the one that closes this ledger.
+- The review's findings 1 to 5 are fixed: a file's own notice comes first, for a server's script too
+  (`ScriptArgumentsTests.A_files_own_notice_comes_before_them`); the Bookmark failure is in `tests/FLAKES.md`; a test whose shell is
+  missing is skipped (`ShellFactAttribute`); `-Force:$true` is held in a test; the third difference from a server is written. Finding 6 is
+  written in the Design as what it is. The reviewer has not seen these fixes.
+- Checked 2026-12-26 on the final code, Windows, Release, the suite in four parts at once: `Nibbles.UnitTests` 828 passed, 10 skipped;
+  `Nibbles.Tests` 1,000 passed, 49 skipped, one failed: `TerminalTypingTests.ReadyAsyncWaitsOnWhileOutputKeepsComingWithinTheQuietTime`, a
+  known one under load, which passed alone 5 of 5.
+- Checked on Linux (WSL, Ubuntu 24.04), the final code: the unit tests (837 passed, 1 skipped), the tests with no window (377 passed, the
+  same known one failed), `ScriptArgumentsTests` (15) and the server window tests (187), all passed.
+- The other window tests ran on Linux on `87e7c9b`, before the review's fixes: 473 passed, 8 skipped, 3 failed. One was this feature's
+  own test, which took a language server's offer for the notice; it is fixed and passes. Two are `SmallWindowTests`, which fail the
+  same way on `61e5ffc`, so not from this work.
+- Not checked: the running app by hand; two windows on one folder, where a rename in one is not followed in the other.
