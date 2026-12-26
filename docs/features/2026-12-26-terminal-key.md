@@ -1,12 +1,14 @@
 # The terminal's key does not open it again
 
-status: review
+status: done
 branch: fix/terminal-key-reopens
 
 ## Asks
 
 - A1 (2026-12-26) "there is a bug, when i press ctrl + ` it opens the terminal and when i press again it toggles the terminal
   and then again if i press the shortcut again, it don't open. Check that."
+
+- A2 (2026-12-26) "terminal key is done"
 
 ## Requirement
 
@@ -30,4 +32,5 @@ that for "it shows, without the keys" and gave the keys to a terminal nobody cou
 
 - Checked 2026-12-26: the whole suite on Windows (Release): `Nibbles.UnitTests` 779 passed, 10 skipped; `Nibbles.Tests` 890 passed,
   49 skipped; none failed.
-- Not checked: the running app by hand, Linux. Not reviewed yet.
+- Not checked here: the running app by hand, Linux. The `reviewer` did not look at it.
+- Closed 2026-12-26 by the owner (A2). On `main`, not in 0.1.6.
