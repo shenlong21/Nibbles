@@ -35,7 +35,8 @@ Approved by the owner: 2026-12-26 ("Approve both"), with the recommendations as 
   results have come opens nothing.
 - [x] R4 (A1) — evidence: FastKeysTests.A_row_chosen_with_Down_stays_chosen_and_a_click_picks_the_row_under_it.
   A click still picks the row that was clicked, and a row chosen with Down is still the one Enter runs.
-- [ ] R5 (A1) — evidence: the seven tests of FastKeysTests failed before the fix; ListKeys.Search does not compile without its narrow.
+- [x] R5 (A1) — evidence: FastKeysTests (the four lists' tests and Tab_in_Save_As_completes_the_letters_just_typed failed before); ListKeys.Search does
+  not compile without its narrow, and ListKeys.Move is private, so there is no way round it.
   A window test types and presses Enter with no wait between, for each of the four, and fails without the fix. A field over
   a list cannot be given its keys without saying how its list catches up, so that the next such list cannot have the fault.
 
@@ -97,6 +98,6 @@ again), the app by hand, Linux. The ledger names no pictures, and the look does 
 - The whole suite, 2026-12-26 (Windows, Release, seven parts at once, all 1057 and 838 tests): `Nibbles.UnitTests` 828 passed, 10 skipped;
   `Nibbles.Tests` 1003 passed, 49 skipped, 5 failed. Four passed alone. The fifth, a `PathCrumbsTests` one, fails alone too, and in the same way
   on the code before this fix. All five are in `tests/FLAKES.md`.
-- Left as it is: the Save As dialog's list of folders also follows its field a moment late. There Enter only puts a name in the field; it saves
-  nothing.
+- After the review, and not seen by the reviewer: findings 1 and 2 are mended (Save As takes `ListKeys.Search`, whose `Move` is private now)
+  and the tests of finding 4 are added, but for undo and paste. The new Save As test failed without its fix. Finding 3 is in `docs/STATUS.md`.
 - Not checked: the app by hand, Linux.

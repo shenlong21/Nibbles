@@ -68,6 +68,7 @@ Ideas, in no order.
   tabs, bookmarks or settings (in Now).
 - The palette can run the wrong command: it picks before it filters (in Now).
 - On Linux two `SmallWindowTests` fail each time (the stripe in Phosphor at 720, and names that come back with a theme's font), found 2026-12-26.
+- `PathCrumbsTests.A_click_on_the_empty_end_...` fails each time it is run alone on Windows, found 2026-12-26 (`tests/FLAKES.md`).
 - No shadow on menus and flyouts.
 - A huge one-line file takes about 560 MB.
 - Source Control writes a folder two ways on Windows (`src\deep` and `src/deep`).
