@@ -69,7 +69,7 @@ public sealed class RemoteListingTests
             Entry("c", uid: 1000, gid: 0, size: 1234567),
         ];
 
-        IReadOnlyList<string> lines = RemoteListing.Lines(entries, names, Now);
+        string[] lines = [.. RemoteListing.Columns(entries, names, Now).Select(columns => string.Concat(columns))];
 
         Assert.Equal("-rw-r--r--  root      root        4096 Dec 16 10:20", lines[0]);
         Assert.Equal("-rw-r--r--  www-data  www-data      12 Dec 16 10:20", lines[1]);
@@ -80,7 +80,7 @@ public sealed class RemoteListingTests
     [Fact]
     public void An_empty_listing_has_no_lines()
     {
-        Assert.Empty(RemoteListing.Lines([], UserNames.None, Now));
+        Assert.Empty(RemoteListing.Columns([], UserNames.None, Now));
     }
 
     [Theory]

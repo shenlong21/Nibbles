@@ -214,7 +214,7 @@ internal sealed partial class ServerFilesController(IServerFilesHost host)
             }
             IReadOnlyList<RemoteEntry> sorted = RemoteListing.Sorted(entries);
             page.Login = names.Login(session.Connection.User);
-            page.ShowFolder(path, sorted, RemoteListing.Lines(sorted, names, DateTimeOffset.Now), keep);
+            page.ShowFolder(path, sorted, RemoteListing.Columns(sorted, names, DateTimeOffset.Now), keep);
             ShowBackup(state);
         }
         catch (RemoteFailure failed)

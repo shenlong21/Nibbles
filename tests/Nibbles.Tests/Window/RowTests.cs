@@ -91,14 +91,14 @@ public sealed class RowTests
         Nibbles.App.Themes.Load();
         new Nibbles.App.Settings { Theme = "Passenger", Appearance = "Dark" }.ApplyTheme(Avalonia.Application.Current!);
         DockPanel plain = ListRow.Content(Icons.Get(IconKeys.FolderOpen), null, "plain.txt", "1 KB");
-        DockPanel led = ListRow.Content(Icons.Get(IconKeys.FolderOpen), null, "nginx.conf", "-> file", before: "-rw-r--r--  root  root   1.2K  Dec 16 10:20");
-        ListBox list = new() { Classes = { StyleClasses.Rows }, ItemsSource = new Control[] { plain, led }, Width = 520 };
-        Avalonia.Controls.Window window = new() { Content = list, Width = 560, Height = 120 };
+        DockPanel led = ListRow.Content(Icons.Get(IconKeys.FolderOpen), null, "nginx.conf", "-> file", before: new RowColumns(["-rw-r--r--  ", "root  ", "root   ", "1.2K  ", "Dec 16 10:20"], [2, 1, 0, 3, 4]));
+        ListBox list = new() { Classes = { StyleClasses.Rows }, ItemsSource = new Control[] { plain, led }, Width = 600 };
+        Avalonia.Controls.Window window = new() { Content = list, Width = 640, Height = 120 };
         window.Show();
         try
         {
             await Headless.Pass(TimeSpan.FromMilliseconds(100));
-            TextBlock lead = led.Children.OfType<TextBlock>().First();
+            TextBlock lead = led.Children.OfType<RowColumns>().Single().Children.OfType<TextBlock>().Single();
             Assert.Equal("-rw-r--r--  root  root   1.2K  Dec 16 10:20", lead.Text);
             Assert.Contains(StyleClasses.Code, lead.Classes);
             Assert.Contains(StyleClasses.Muted, lead.Classes);
@@ -111,6 +111,43 @@ public sealed class RowTests
         finally
         {
             window.Close();
+        }
+    });
+
+    // Found in review: which columns went hung on what the row showed before, so a row made while scrolling could differ.
+    [Fact]
+    public Task The_same_columns_go_at_a_width_whatever_a_row_showed_before() => Headless.Run(async () =>
+    {
+        Nibbles.App.Themes.Load();
+        new Nibbles.App.Settings { Theme = "Passenger", Appearance = "Dark" }.ApplyTheme(Avalonia.Application.Current!);
+        Panel host = new();
+        Avalonia.Controls.Window window = new() { Content = host, Width = 800, Height = 120 };
+        window.Show();
+        try
+        {
+            RowColumns old = Row();
+            host.Children.Add(old);
+            await Headless.Pass(TimeSpan.FromMilliseconds(50));
+            for (int width = 719; width >= 160; width--)
+            {
+                RowColumns fresh = Row();
+                host.Children.Add(fresh);
+                Assert.Equal(Shown(fresh, width), Shown(old, width));
+                host.Children.Remove(fresh);
+            }
+            Assert.Equal(string.Empty, Shown(old, 160));
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        static RowColumns Row() => new(["-rw-r--r--  ", "user  ", "user ", "18 ", "Dec 16 10:20"], [2, 1, 0, 3, 4]);
+
+        static string Shown(RowColumns row, double width)
+        {
+            row.Measure(new Size(width, ListRow.Height));
+            return row.Children.OfType<TextBlock>().Single().Text!;
         }
     });
 

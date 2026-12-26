@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
-using Avalonia.Media;
 
 namespace Nibbles.Ui;
 
@@ -40,17 +39,14 @@ public static class ToolButtons
         return Clicks(button, run);
     }
 
-    /// <summary>The same button with the window's name written down the stripe in place of its icon.</summary>
-    public static Button StripeNamed(string name, Action run, string? keys = null)
+    /// <summary>The same button with the window's name written down the stripe in place of its icon, which its
+    /// <see cref="StripeFace"/> goes back to where the stripe has no room for the names.</summary>
+    public static Button StripeNamed(string icon, string name, Action run, string? keys = null)
     {
         Button button = new()
         {
             Classes = { StyleClasses.Flat, StyleClasses.Strip, StyleClasses.Named },
-            Content = new LayoutTransformControl
-            {
-                LayoutTransform = new RotateTransform(-90),
-                Child = new TextBlock { Text = name, Classes = { StyleClasses.Caption } },
-            },
+            Content = new StripeFace(Icon(icon), name),
             Focusable = false,
         };
         Tips.Set(button, name, keys);
