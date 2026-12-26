@@ -9,6 +9,8 @@ The one page to read for what is being worked on, what comes next and what waits
 
 ## Now
 
+- [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
+
 Merged, and kept open until CI passes on `main`:
 
 - [The Windows run's two failures](features/2026-12-25-windows-ci-late-dialog-session.md): a late dialog, a session read as empty.
@@ -18,9 +20,9 @@ Merged, and kept open until CI passes on `main`:
 
 As recommended on 2026-12-26; the owner has not settled it. Each gets its ledger when it starts.
 
-1. **Two windows overwriting each other's session** (tabs, bookmarks): one locked store for the settings and the session.
+1. **Two windows overwriting each other's settings and session** (theme, tabs, bookmarks): one locked store for the settings and the session.
 2. **The palette running the wrong command** when Enter follows the letters at once.
-3. **A switch for each of the 20 older features** ([the list](feature-list.md), [the rule](feature-switches.md)).
+3. **A switch for each of the 20 older features** ([the list](feature-list.md), [the rule](feature-switches.md)), on the modules above.
 4. **Find in Files:** scopes, and a preview under the rows.
 5. **The themes:** taken again from Passenger's, the light palettes put right above all (the owner, 2026-12-10), the chosen row's
    wash in Passenger dark with them; used by hand; then a theme gallery, one window with every control and state.
@@ -62,8 +64,8 @@ Ideas, in no order.
 
 ## Known to be wrong
 
-- Two windows each write the whole `session.json`: one can write a folder's stale state over the other's, and lose its tabs and
-  bookmarks (Next, 1).
+- Two windows each write the whole `session.json` and `settings.json`: one can write stale state over the other's, and lose its
+  tabs, bookmarks or settings (Next, 1).
 - The palette can run the wrong command: it picks before it filters (Next, 2).
 - No shadow on menus and flyouts.
 - A huge one-line file takes about 560 MB.
