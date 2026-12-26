@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.6 (2026-12-25)
+## 0.1.6 (2026-12-26)
 
 For Windows and Linux (x64). The same downloads as 0.1.5; an installed 0.1.5 offers this one by itself.
 
@@ -26,6 +26,9 @@ For Windows and Linux (x64). The same downloads as 0.1.5; an installed 0.1.5 off
 - In a narrow side panel, Source Control's Changes and Stashes tabs ran under the buttons beside them. Tabs now shorten to
   fit, show the whole name in a tip, and scroll with the wheel when there is still no room. The tabs of Find with many
   searches do the same, and the open one stays in view.
+- Local History could lose the kept versions of a file, when its list could not be read for a moment or two windows saved the
+  same file at once. A list that cannot be read is now left as it is, and windows take turns.
+- A message about work that ended after its window was closed no longer causes an error.
 
 ### Known to be wrong
 
@@ -33,6 +36,8 @@ For Windows and Linux (x64). The same downloads as 0.1.5; an installed 0.1.5 off
   saved with sudo either.
 - A save with sudo makes a new file in the old one's place, so another hard link to it keeps the old text. No backup is
   made.
+- Two windows open at once each write all of the settings and the open tabs, so one can undo what the other changed.
+- A file whose Local History list is damaged keeps no new versions until the list is forgotten, 30 days after it was last written.
 - The palette can run the wrong command when Enter follows the letters at once: it picks before it filters.
 - The Server Explorer: after Escape in a typed path, the page has no keyboard focus until a click; file times show in
   your time zone, not the server's.

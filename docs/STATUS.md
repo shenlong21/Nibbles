@@ -1,6 +1,7 @@
 # Status
 
-The one page to read for what is being worked on, what comes next and what waits. 0.1.6 is released (2026-12-25).
+The one page to read for what is being worked on, what comes next and what waits. 0.1.5 is the newest release
+(2026-12-18); 0.1.6 was tagged on 2026-12-25 but its release run failed, so it was never published.
 
 - What is finished is in its ledger (`docs/features/`, whose README says how work is run) and in `CHANGELOG.md`, not here.
 - A line here says what a thing is and links to the rest. A rule test holds that every open ledger is in Now, every waiting one
@@ -10,11 +11,7 @@ The one page to read for what is being worked on, what comes next and what waits
 ## Now
 
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
-
-Merged, and kept open until CI passes on `main`:
-
-- [The Windows run's two failures](features/2026-12-25-windows-ci-late-dialog-session.md): a late dialog, a session read as empty.
-- [Local History: a list that cannot be read](features/2026-12-26-history-unreadable-list.md) leaves the history untouched.
+- **The release of 0.1.6** (the owner, 2026-12-26: "we make a release now"): prepared; the owner tags and publishes it.
 
 ## Next, in order
 
@@ -30,7 +27,7 @@ As recommended on 2026-12-26; the owner has not settled it. Each gets its ledger
    [Passenger's features](passenger-features.md) and [window](passenger-diff.md).
 7. **The foundations** left in the local audit (`reference/`, not in the repository): one starter for programs, rules for
    background work, lock files, everyday edges, then trusting a folder.
-8. **The next release,** only when the owner says so. To check with it: an installed 0.1.6 updating to it, and
+8. **The next release,** only when the owner says so. To check with it: an installed copy updating to it, and
    whether the Linux AppImage's own updating needs FUSE.
 9. **More languages** (`REQUIREMENTS.md`, Later): Python, then C# and Java once a folder can be trusted.
 
