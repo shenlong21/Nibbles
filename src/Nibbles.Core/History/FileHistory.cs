@@ -27,7 +27,11 @@ public sealed record FileVersion(DateTimeOffset Time, VersionKind Kind, string H
 /// never gets in the way of what is being done: what cannot be written is let go. A list that is there and cannot be read (held
 /// by another program, damaged) is never taken for an empty one: nothing of that file's history is written or removed. Windows
 /// take turns at a file's history (<see cref="Turn"/>), so none finds a list another is swapping in, or undoes its version.</summary>
-public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
+/// <param name="root">The folder the history is kept in.</param>
+/// <param name="clock">The time now; the system's where none is given.</param>
+/// <param name="turnMost">How long a version waits for another window's turn, which takes a few milliseconds, before it is let
+/// go; 2 seconds where none is given.</param>
+public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null, TimeSpan? turnMost = null)
 {
     public const int Most = 100;
     public const int Days = 30;
@@ -39,8 +43,7 @@ public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
 
     private static readonly TimeSpan Together = TimeSpan.FromMinutes(1);
 
-    /// <summary>How long a version waits for another window's turn, which takes a few milliseconds, before it is let go.</summary>
-    private static readonly TimeSpan TurnMost = TimeSpan.FromSeconds(2);
+    private readonly TimeSpan turnMost = turnMost ?? TimeSpan.FromSeconds(2);
 
     private readonly Func<DateTimeOffset> now = clock ?? (() => DateTimeOffset.Now);
 
@@ -60,7 +63,7 @@ public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
         try
         {
             string folder = FolderOf(path);
-            using Turn? turn = Turn.Take(folder, TurnMost);
+            using Turn? turn = Turn.Take(folder, turnMost);
             if (turn is null)
             {
                 return;
@@ -223,12 +226,21 @@ public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
 
         private Turn(Mutex mutex) => this.mutex = mutex;
 
-        /// <summary>Takes the turn, or gives null where another window has it past <paramref name="wait"/>.</summary>
+        /// <summary>Takes the turn, or gives null where another window has it past <paramref name="wait"/>, or where the name is
+        /// something else's and no turn can be had.</summary>
         public static Turn? Take(string folder, TimeSpan wait)
         {
             string name = "Nibbles-history-" + Hash(Encoding.UTF8.GetBytes(Paths.Key(Path.GetFullPath(folder))));
             // Not this session's alone: on Linux each terminal a window is started from is a session of its own.
-            Mutex mutex = new(false, name, new NamedWaitHandleOptions { CurrentUserOnly = true, CurrentSessionOnly = false });
+            Mutex mutex;
+            try
+            {
+                mutex = new(false, name, new NamedWaitHandleOptions { CurrentUserOnly = true, CurrentSessionOnly = false });
+            }
+            catch (WaitHandleCannotBeOpenedException)
+            {
+                return null;
+            }
             bool mine;
             try
             {
@@ -236,7 +248,7 @@ public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
             }
             catch (AbandonedMutexException)
             {
-                // A window ended in its turn: it is ours now, and what it wrote was swapped in whole.
+                // A window ended in its turn: it is ours now.
                 mine = true;
             }
             if (mine)

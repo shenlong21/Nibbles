@@ -171,7 +171,8 @@ public sealed class FileHistoryTests : IDisposable
         }
         Thread Window(string name) => Start(() =>
         {
-            FileHistory history = History();
+            // A wait no slow machine, or clock set forward, comes to the end of: a version let go is not what is looked for.
+            FileHistory history = new(Path.Combine(root, "kept"), () => now, TimeSpan.FromMinutes(5));
             for (int i = 0; i < Each; i++)
             {
                 history.Keep(file, $"{name} {i}", VersionKind.Opened);

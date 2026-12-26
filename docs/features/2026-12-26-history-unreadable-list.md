@@ -29,7 +29,7 @@ that can be told, reaches `Keep`, which lets the version go, as it already did f
 waits.
 
 **Turns.** Every Nibbles of this user takes a file's history in turn: `Keep` and `Prune` hold a named mutex of the file's folder.
-So none sees the instant in which another swaps the list in, none deletes a copy another has just written, and each adds to the
+So neither sees the instant in which another swaps the list in, none deletes a copy another has just written, and each adds to the
 other's versions. `Keep` waits up to 2 seconds for its turn, which takes milliseconds, then lets the version go; `Prune` passes
 over a folder in use. The system gives back the turn of a window that ended in the middle.
 
@@ -135,10 +135,53 @@ alone, on Windows.
 - Finding 5: a version's hash must have a hash's form.
 - Finding 6 stands: a list held just as the window is refreshed shows as none until the next look.
 
+### Third review
+
+2026-12-26, `reviewer`, commit 14dd08d. **Verdict: pass with findings; none blocks a merge.** R1 and R2 hold. The turns do what
+the Design says: no two holders at once in 43,000 turns on Windows and as many on Linux, and no version lost to another window.
+
+1. **A window ended in the middle of a swap still costs the history** (`FileHistory.cs:208`, and the comment at 239, which is
+   not true of this case). On Windows the list can be gone when a process is killed inside `File.Replace`; the next `Keep` takes
+   that for none and deletes the copies. Probe: a process saving without pause, killed 300 times: the list was gone 3 times, and
+   31 and 101 copies became 1. A power cut may do the same. 630d8bf left such copies alone until the next `Prune`, so this is
+   back with this commit. It needs a kill within a fraction of a millisecond of a save, so it is very rare. One copy with no list
+   is a first version cut short; more than one is a list lost, which `Keep` could leave alone. Worth doing, or saying in the Audit.
+2. **One exception gets out of `Keep` and `Prune`** (`FileHistory.cs:231`): `WaitHandleCannotBeOpenedException`, which is neither
+   an `IOException` nor an `UnauthorizedAccessException`. Seen on Windows where the name is held by a mutex not made for this user
+   alone, or by another kind of handle. Nothing in Nibbles makes one; whether a window run as administrator beside an ordinary
+   one does was not tried. If it did, every save would report an error. Add it to both catches.
+3. **The new test can fail with nothing wrong** (`FileHistoryTests.cs:150`). It wants all 40 versions, and `Keep` lets one go after
+   2 seconds.
+   - In WSL it failed 1 run in 40. The cause is the clock: this WSL's steps by 5 seconds now and then, and on Linux the wait
+     ends early when it steps forward. In 107,440 versions 3 were let go, each within a millisecond of such a step.
+   - On a slow machine the wait itself may run out: with the processors kept busy the longest `Keep` was 600 ms, and 870 ms on one
+     processor. That is inside the 2 seconds, but not by much for a slow CI disk. Give the test a longer wait than the app's.
+4. **The bound on the UI thread is 2 seconds for the turn, and more after it**: up to half a second each for a held list, the copy
+   and the list. A `Keep` took 44 ms (median) with two windows saving without pause, so the bound is met only where a window hangs
+   in its turn; then each save of that file waits 2 seconds (2,005 ms measured) and its version is let go in silence. Acceptable.
+5. Minor: `Of` takes no turn, so the Design's "none sees the instant" is true of `Keep` and `Prune` only. The History window may
+   show no versions for a moment as another window saves.
+
+The mutex, read and sound: the name is one for each folder, through `Paths.Key`, and short enough; it is for this user, over all
+sessions; an abandoned one is taken over (tried on both systems); it is given back on the thread that took it, as nothing in a
+turn awaits; every return gives it back, and `Changed` is raised after. On Linux an unusable `TMPDIR` does no harm.
+
+Run (Release): `FileHistoryTests` on Windows, 19 passed. The new test with the lock taken out: failed 5 times of 5. The test's
+work on Windows, 20 times over: nothing lost. `ReadText` is as it was in 27e2599.
+
+Not checked: the whole suite (taken as given), the Debug build, CI, the running app, a window run as administrator, a power cut.
+
+**Fixes after the third review** (main session, 2026-12-26)
+- Finding 2: a name that is something else's gives no turn, and the version is let go; no test holds it. Finding 3: the test
+  waits up to 5 minutes for a turn. Findings 1, 4 and 5 stand, the first in the Audit.
+
 ## Audit
 
+- **A window killed within the instant it swaps its list in can still lose that file's history** (Windows; 3 of 300 kills of a
+  process that saved without pause): the next version starts it again.
 - Checked: the whole suite on Windows (Release), in five parts side by side: `Nibbles.UnitTests` 779 passed, 10 skipped;
-  `Nibbles.Tests` 885 passed, 49 skipped; none failed.
+  `Nibbles.Tests` 885 passed, 49 skipped; none failed. That was before the third review's
+  fixes; after them, `Nibbles.UnitTests` whole and the History and rule tests of `Nibbles.Tests`, all passed.
   `FileHistoryTests`, `SessionTests` and the `AtomicFile` tests on Linux (WSL): 44 passed.
 - Not checked: the whole suite on Linux; CI; the running app by hand.
 - **A 0.1.6 window beside a newer one takes no turns:** the old fault stays while both have one file open.
