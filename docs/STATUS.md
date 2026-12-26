@@ -10,6 +10,8 @@ The one page to read for what is being worked on, what comes next and what waits
 
 ## Now
 
+- [The palette runs the wrong command](features/2026-12-26-palette-wrong-pick.md): approved, being fixed.
+- [Two windows overwrite each other's settings and session](features/2026-12-26-two-windows-state.md): approved, being designed.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
 - [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.
 - [Three layout faults in small windows](features/2026-12-26-small-windows.md): fixed, in review.
@@ -18,19 +20,17 @@ The one page to read for what is being worked on, what comes next and what waits
 
 As recommended on 2026-12-26; the owner has not settled it. Each gets its ledger when it starts.
 
-1. **Two windows overwriting each other's settings and session** (theme, tabs, bookmarks): one locked store for the settings and the session.
-2. **The palette running the wrong command** when Enter follows the letters at once.
-3. **A switch for each of the 20 older features** ([the list](feature-list.md), [the rule](feature-switches.md)), on the modules above.
-4. **Find in Files:** scopes, and a preview under the rows.
-5. **The themes:** taken again from Passenger's on 2026-12-26; to be used by hand; then a theme gallery, one window with every
+1. **A switch for each of the 20 older features** ([the list](feature-list.md), [the rule](feature-switches.md)), on the modules above.
+2. **Find in Files:** scopes, and a preview under the rows.
+3. **The themes:** taken again from Passenger's on 2026-12-26; to be used by hand; then a theme gallery, one window with every
    control and state.
-6. **Small things:** a button for tabs past the row's end, GraphQL's colours, and the other small rows of
+4. **Small things:** a button for tabs past the row's end, GraphQL's colours, and the other small rows of
    [Passenger's features](passenger-features.md) and [window](passenger-diff.md).
-7. **The foundations** left in the local audit (`reference/`, not in the repository): one starter for programs, rules for
+5. **The foundations** left in the local audit (`reference/`, not in the repository): one starter for programs, rules for
    background work, lock files, everyday edges, then trusting a folder.
-8. **The next release,** only when the owner says so. To check with it: an installed copy updating to it, and
+6. **The next release,** only when the owner says so. To check with it: an installed copy updating to it, and
    whether the Linux AppImage's own updating needs FUSE.
-9. **More languages** (`REQUIREMENTS.md`, Later): Python, then C# and Java once a folder can be trusted.
+7. **More languages** (`REQUIREMENTS.md`, Later): Python, then C# and Java once a folder can be trusted.
 
 ## Backlog
 
@@ -65,8 +65,8 @@ Ideas, in no order.
 ## Known to be wrong
 
 - Two windows each write the whole `session.json` and `settings.json`: one can write stale state over the other's, and lose its
-  tabs, bookmarks or settings (Next, 1).
-- The palette can run the wrong command: it picks before it filters (Next, 2).
+  tabs, bookmarks or settings (in Now).
+- The palette can run the wrong command: it picks before it filters (in Now).
 - On Linux two `SmallWindowTests` fail each time (the stripe in Phosphor at 720, and names that come back with a theme's font), found 2026-12-26.
 - No shadow on menus and flyouts.
 - A huge one-line file takes about 560 MB.
@@ -74,7 +74,7 @@ Ideas, in no order.
 - `crash.log` keeps an exception whole: a secret in its message is not masked.
 - In a side 160 wide, "Sign-off" is drawn under the history button by Source Control's message box.
 - The History window says "No earlier versions yet." of a list it could not read.
-- Contrast and colour choices are not settled (Next, 5).
+- Contrast and colour choices are not settled (Next, 3).
 
 Tests that fail now and then are in `tests/FLAKES.md`.
 

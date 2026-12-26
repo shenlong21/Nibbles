@@ -1,0 +1,57 @@
+# The palette runs the wrong command
+
+status: building
+branch: fix/palette-and-two-windows
+
+## Asks
+
+- A1 (2026-12-26) "Start both fixes", the first being `docs/STATUS.md`'s "The palette running the wrong command when Enter follows
+  the letters at once".
+- A2 (2026-12-26) "I write up both faults for your approval; no code changes yet"
+- A3 (2026-12-26) "Approve both. I fix the palette first, then design the two-windows fix before coding it"
+
+## The fault
+
+From reading the code, not yet reproduced. A field says its text changed a moment after it did, and the list is narrowed only then.
+Enter in between runs the row that was chosen for the text before it: with nothing typed yet, the first command of the whole list.
+
+- `Palette.PickChosen` takes `list.SelectedItem` as it stands. Go to File, the command palette and the title bar's drop-downs are all
+  this box.
+- Up, Down and Delete have it too: Down moves the choice in the old list, and Delete takes a row of the old list out.
+- Three more lists hear their keys through the same `ListKeys.Search` and choose the same way: Find in Files, Find Usages and
+  Problems. There a wrong row opens the wrong place; in the palette it runs a command.
+
+## Requirement
+
+Approved by the owner: 2026-12-26 ("Approve both"), with the recommendations as the answers
+
+- [ ] R1 (A1) Enter in the palette runs the first match of the letters in the field at that moment, however fast it follows them, and
+  runs nothing where nothing matches them.
+- [ ] R2 (A1) Up, Down, Page Up, Page Down and Delete in the field act on the list for the letters in the field, too.
+- [ ] R3 (A1) Find Usages, Find in Files and Problems are the same. Find in Files looks on the disk, so there Enter before the
+  results have come opens nothing.
+- [ ] R4 (A1) A click still picks the row that was clicked, and a row chosen with Down is still the one Enter runs.
+- [ ] R5 (A1) A window test types and presses Enter with no wait between, for each of the four, and fails without the fix. A field over
+  a list cannot be given its keys without saying how its list catches up, so that the next such list cannot have the fault.
+
+## Questions
+
+- Q1 All four lists, or the palette alone? — recommendation: all four, mended once in `ListKeys.Search`: it is the same fault, and a
+  fix in the palette alone leaves three of it. — answer: as recommended (owner, 2026-12-26)
+
+## Design
+
+`ListKeys.Search` is given what brings its list up to the field's text, and runs it before it hears a key. The palette already knows
+which text it last filtered by, so a list that is up to date is left as it is, its chosen row too.
+
+## Plan
+
+One session.
+
+## Review
+
+(reviewer)
+
+## Audit
+
+(commits, what was checked, what was not)
