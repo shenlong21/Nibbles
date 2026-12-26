@@ -24,8 +24,9 @@ public sealed record FileVersion(DateTimeOffset Time, VersionKind Kind, string H
 /// <summary>Local History: the versions Nibbles has seen of each file, whether or not Git has them. A folder per file under
 /// <paramref name="root"/> holds the list and each content once, compressed. Saves that follow one another within a minute
 /// count as one version, and a file keeps its newest <see cref="Most"/> of the last <see cref="Days"/> days. Keeping history
-/// never gets in the way of what is being done: what cannot be written is let go. A list that cannot be read (held by another
-/// program, damaged, or away while copies are there) is never taken for an empty one: nothing of that file's history is written or removed.</summary>
+/// never gets in the way of what is being done: what cannot be written is let go. A list that is there and cannot be read (held
+/// by another program, damaged) is never taken for an empty one: nothing of that file's history is written or removed. Windows
+/// take turns at a file's history (<see cref="Turn"/>), so none finds a list another is swapping in, or undoes its version.</summary>
 public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
 {
     public const int Most = 100;
@@ -38,8 +39,8 @@ public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
 
     private static readonly TimeSpan Together = TimeSpan.FromMinutes(1);
 
-    /// <summary>Copies whose list has been away longer than this have lost it: no window is swapping it in.</summary>
-    private static readonly TimeSpan ListAway = TimeSpan.FromMinutes(1);
+    /// <summary>How long a version waits for another window's turn, which takes a few milliseconds, before it is let go.</summary>
+    private static readonly TimeSpan TurnMost = TimeSpan.FromSeconds(2);
 
     private readonly Func<DateTimeOffset> now = clock ?? (() => DateTimeOffset.Now);
 
@@ -59,6 +60,11 @@ public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
         try
         {
             string folder = FolderOf(path);
+            using Turn? turn = Turn.Take(folder, TurnMost);
+            if (turn is null)
+            {
+                return;
+            }
             List<FileVersion> versions = Listed(folder, wait: true);
             byte[] bytes = Encoding.UTF8.GetBytes(text);
             string hash = Hash(bytes);
@@ -159,11 +165,10 @@ public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
             DateTime oldest = now().UtcDateTime.AddDays(-Days);
             foreach (string folder in Directory.EnumerateDirectories(root).ToList())
             {
+                // One in use now is not old: the next start looks again.
+                using Turn? turn = Turn.Take(folder, TimeSpan.Zero);
                 string list = Path.Combine(folder, ListName);
-                bool forgotten = File.Exists(list)
-                    ? File.GetLastWriteTimeUtc(list) < oldest
-                    : Directory.GetLastWriteTimeUtc(folder) < now().UtcDateTime - ListAway;
-                if (forgotten)
+                if (turn is not null && File.GetLastWriteTimeUtc(list) < oldest)
                 {
                     // The list first: where it is held nothing goes, rather than the copies it names.
                     File.Delete(list);
@@ -179,28 +184,74 @@ public sealed class FileHistory(string root, Func<DateTimeOffset>? clock = null)
 
     private static string Hash(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
 
+    private static bool IsHash(string? text) => text is { Length: SHA256.HashSizeInBytes * 2 } && text.All(char.IsAsciiHexDigitLower);
+
     private string FolderOf(string path) => Path.Combine(root, Hash(Encoding.UTF8.GetBytes(Paths.Key(path)))[..32]);
 
     private static string BlobOf(string folder, string hash) => Path.Combine(folder, hash + ".gz");
 
-    /// <summary>The versions listed in a file's folder, the oldest first: none only where nothing is kept.</summary>
+    /// <summary>The versions listed in a file's folder, the oldest first: none only where there is no list (nothing kept yet, or a
+    /// first version cut short before its list was written).</summary>
     /// <param name="folder">The file's folder.</param>
-    /// <param name="wait">Waits for a list that is held, or away while another window swaps it in.</param>
-    /// <exception cref="IOException">The list is held by another program, or away, past the wait it is given.</exception>
+    /// <param name="wait">Waits for a list another program holds.</param>
+    /// <exception cref="IOException">The list is held by another program, past the wait it is given.</exception>
     /// <exception cref="UnauthorizedAccessException">The list may not be read.</exception>
     /// <exception cref="JsonException">The list is damaged.</exception>
     private static List<FileVersion> Listed(string folder, bool wait)
     {
         string list = Path.Combine(folder, ListName);
-        if (!File.Exists(list) && !(Directory.Exists(folder) && Directory.EnumerateFiles(folder, "*.gz").Any()))
+        string text;
+        try
+        {
+            text = wait ? AtomicFile.ReadText(list) : File.ReadAllText(list);
+        }
+        catch (Exception failed) when (failed is FileNotFoundException or DirectoryNotFoundException)
         {
             return [];
         }
-        string text = wait ? AtomicFile.ReadText(list, expected: true) : File.ReadAllText(list);
         // The newest version is always kept, so a list of none is as damaged as one with a version that names no copy.
-        return JsonSerializer.Deserialize<Kept>(text)?.Versions is { Count: > 0 } versions && versions.All(each => each?.Hash is { Length: > 0 })
+        return JsonSerializer.Deserialize<Kept>(text)?.Versions is { Count: > 0 } versions && versions.All(each => IsHash(each?.Hash))
             ? versions
             : throw new JsonException("The list of versions is damaged.");
+    }
+
+    /// <summary>One window's turn at a file's history: a lock every Nibbles of this user shares, named by the folder. It is
+    /// given back on the thread that took it, and by the system where a window ends in the middle.</summary>
+    private sealed class Turn : IDisposable
+    {
+        private readonly Mutex mutex;
+
+        private Turn(Mutex mutex) => this.mutex = mutex;
+
+        /// <summary>Takes the turn, or gives null where another window has it past <paramref name="wait"/>.</summary>
+        public static Turn? Take(string folder, TimeSpan wait)
+        {
+            string name = "Nibbles-history-" + Hash(Encoding.UTF8.GetBytes(Paths.Key(Path.GetFullPath(folder))));
+            // Not this session's alone: on Linux each terminal a window is started from is a session of its own.
+            Mutex mutex = new(false, name, new NamedWaitHandleOptions { CurrentUserOnly = true, CurrentSessionOnly = false });
+            bool mine;
+            try
+            {
+                mine = mutex.WaitOne(wait);
+            }
+            catch (AbandonedMutexException)
+            {
+                // A window ended in its turn: it is ours now, and what it wrote was swapped in whole.
+                mine = true;
+            }
+            if (mine)
+            {
+                return new Turn(mutex);
+            }
+            mutex.Dispose();
+            return null;
+        }
+
+        public void Dispose()
+        {
+            mutex.ReleaseMutex();
+            mutex.Dispose();
+        }
     }
 
     private static byte[] Squeeze(byte[] bytes)

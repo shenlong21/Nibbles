@@ -130,6 +130,7 @@ public sealed class FileHistoryTests : IDisposable
     [InlineData("{\"File\":\"a.sh\",\"Versions\":[]}")]
     [InlineData("{\"File\":\"a.sh\",\"Versions\":[null]}")]
     [InlineData("{\"File\":\"a.sh\",\"Versions\":[{}]}")]
+    [InlineData("{\"File\":\"a.sh\",\"Versions\":[{\"Time\":\"2026-01-10T12:00:00+00:00\",\"Kind\":0,\"Hash\":\"ab\"}]}")]
     [InlineData("{\"File\":\"a.sh\",\"Versions\":[null,{\"Time\":\"2026-01-10T12:00:00+00:00\",\"Kind\":0,\"Hash\":\"ab\"}]}")]
     public void A_damaged_list_leaves_the_history_as_it_is(string damaged)
     {
@@ -143,56 +144,69 @@ public sealed class FileHistoryTests : IDisposable
         Assert.Empty(history.Of(file));
     }
 
-    /// <summary>Another window swapping its list in leaves the name empty for an instant on Windows: copies with no list are not
-    /// a file never seen.</summary>
+    /// <summary>Two windows with one file open, and a third starting, which forgets old files: each version of both is kept, with
+    /// its copy. Without turns, a list being swapped in reads as none, and each deletes the copy the other has just written.</summary>
     [Fact]
-    public void Copies_whose_list_is_away_are_left_as_they_are()
+    public void Windows_that_keep_one_file_at_once_lose_nothing_of_each_others()
     {
-        FileHistory history = WithTwoVersions();
-        File.Delete(ListOnDisk);
-        Dictionary<string, string> before = OnDisk();
-
-        history.Keep(file, "abc", VersionKind.Saved);
-
-        Assert.Equal(2, before.Count);
-        Assert.Equal(before, OnDisk());
-    }
-
-    [Fact]
-    public void A_list_away_for_a_moment_is_waited_for_and_the_version_kept()
-    {
-        FileHistory history = WithTwoVersions();
-        string list = ListOnDisk;
-        File.Move(list, list + ".away");
-        using ManualResetEventSlim never = new();
-        Thread back = new(() =>
+        const int Each = 20;
+        now = DateTimeOffset.UtcNow;
+        using CancellationTokenSource kept = new();
+        Exception? wrong = null;
+        Thread Start(Action work)
         {
-            never.Wait(20);
-            File.Move(list + ".away", list, overwrite: true);
+            Thread thread = new(() =>
+            {
+                try
+                {
+                    work();
+                }
+                catch (Exception failed)
+                {
+                    wrong = failed;
+                }
+            });
+            thread.Start();
+            return thread;
+        }
+        Thread Window(string name) => Start(() =>
+        {
+            FileHistory history = History();
+            for (int i = 0; i < Each; i++)
+            {
+                history.Keep(file, $"{name} {i}", VersionKind.Opened);
+            }
         });
-        back.Start();
+        Thread[] windows = [Window("one"), Window("two")];
+        Thread starting = Start(() =>
+        {
+            while (!kept.IsCancellationRequested)
+            {
+                History().Prune();
+            }
+        });
+        foreach (Thread window in windows)
+        {
+            window.Join();
+        }
+        kept.Cancel();
+        starting.Join();
 
-        history.Keep(file, "abc", VersionKind.Saved);
-
-        back.Join();
-        Assert.Equal([(VersionKind.Saved, "abc"), (VersionKind.Saved, "ab"), (VersionKind.Opened, "a")], Held(history));
+        Assert.Null(wrong);
+        IEnumerable<string> all = new[] { "one", "two" }.SelectMany(name => Enumerable.Range(0, Each).Select(i => $"{name} {i}"));
+        Assert.Equal(all.Order(), Held(History()).Select(version => version.Item2).Order());
     }
 
     [Fact]
-    public void Forgetting_old_files_leaves_one_whose_list_has_only_just_gone()
+    public void A_first_version_cut_short_before_its_list_does_not_stop_the_next()
     {
-        FileHistory history = WithTwoVersions();
-        string list = ListOnDisk;
-        string folder = Path.GetDirectoryName(list)!;
-        File.Delete(list);
-        Directory.SetLastWriteTimeUtc(folder, now.UtcDateTime);
+        FileHistory history = History();
+        history.Keep(file, "a", VersionKind.Opened);
+        File.Delete(ListOnDisk);
 
-        history.Prune();
-        Assert.Equal(2, OnDisk().Count);
+        history.Keep(file, "ab", VersionKind.Saved);
 
-        Pass(120);
-        history.Prune();
-        Assert.False(Directory.Exists(folder));
+        Assert.Equal([(VersionKind.Saved, "ab")], Held(history));
     }
 
     [Fact]

@@ -15,17 +15,23 @@ every other copy.
 
 A fix: no refinement (`docs/features/README.md`, "A fix").
 
-- [x] R1 (A1) — evidence: FileHistoryTests.A_list_another_program_holds_leaves_the_history_as_it_is, A_damaged_list_leaves_the_history_as_it_is, Copies_whose_list_is_away_are_left_as_they_are (all failed before).
-  A list that cannot be read, held by another program, damaged or away for an instant, leaves all that is kept of that file
-  as it is, byte for byte, and says nothing changed; a test holds it.
-- [x] R2 (A1) — evidence: FileHistoryTests.A_list_held_a_moment_is_waited_for_and_the_version_kept, A_list_away_for_a_moment_is_waited_for_and_the_version_kept (both failed before).
-  A list held or away for a moment is waited for, and the version is kept with those before it; a test holds it.
+- [x] R1 (A1) — evidence: FileHistoryTests.A_list_another_program_holds_leaves_the_history_as_it_is, A_damaged_list_leaves_the_history_as_it_is, Windows_that_keep_one_file_at_once_lose_nothing_of_each_others (each fails without its fix).
+  A list that cannot be read, held by another program, damaged, or being swapped in by another window, leaves all that is kept
+  of that file as it is, and says nothing changed.
+- [x] R2 (A1) — evidence: FileHistoryTests.A_list_held_a_moment_is_waited_for_and_the_version_kept (failed before).
+  A list held for a moment is waited for, and the version is kept with those before it.
 
 ## Design
 
-`FileHistory.Listed` gives no versions only where there is neither a list nor a copy. Any other failure reaches `Keep`, which lets the version go,
-as it already did for one it could not write. It reads through `AtomicFile.ReadText`, which waits about half a second for a
-held file, or for one another window is swapping in. `Of`, asked as the window is drawn, reads once and never waits. The History window still shows a list it cannot read as empty.
+`FileHistory.Listed` gives no versions only where there is no list. Any other failure, and a list that is damaged in any way
+that can be told, reaches `Keep`, which lets the version go, as it already did for one it could not write. `Keep` reads through
+`AtomicFile.ReadText`, which waits about half a second for a held file. `Of`, asked as the window is drawn, reads once and never
+waits.
+
+**Turns.** Every Nibbles of this user takes a file's history in turn: `Keep` and `Prune` hold a named mutex of the file's folder.
+So none sees the instant in which another swaps the list in, none deletes a copy another has just written, and each adds to the
+other's versions. `Keep` waits up to 2 seconds for its turn, which takes milliseconds, then lets the version go; `Prune` passes
+over a folder in use. The system gives back the turn of a window that ended in the middle.
 
 ## Review
 
@@ -82,11 +88,59 @@ build, CI, the two-window loss in the running app (shown with two processes on C
   after a minute, where a start at that instant would have removed them all.
 - Findings 5 and 6 stand: no ask covers the window's words, and the short waits in the tests only let go of what they hold.
 
+### Second review
+
+2026-12-26, `reviewer`, commit 630d8bf. **Verdict: fail**, on finding 1 alone, whose fix is a line or two. `Keep` no longer loses
+versions through a list held, away or of the damaged shapes named before. `Prune` still can through one away for an instant, so
+R1 is unticked. R2 holds.
+
+1. **`Prune` can still delete a whole history in use as its list is swapped** (`FileHistory.cs:163`). It asks whether the list is
+   there, then for its time. Where the swap falls between the two, the time of a missing file is 1601, older than 30 days, and the
+   folder goes. Seen: the time read as 1601 in 166 of 102,265 looks while another process kept versions. With one process keeping
+   and one calling `Prune` without pause, the list collapsed 16, 10 and 11 times in 400 versions, over 25,000 to 45,000 calls each.
+   `Prune` runs once a window's start, so it is very rare, but it takes everything, and the fixes above say it is closed. Read
+   the time once and take 1601 as "away", which the folder's time then decides (that was never old in 791 looks at a list away).
+2. **A first `Keep` cut short stops that file's history for the session, about 515 ms at each `Keep`** (`FileHistory.cs:195`). New
+   with this commit: a copy and no list used to start again at once. Now every open and save waits on the UI thread and keeps
+   nothing, until a `Prune` over a minute later. A restart within the minute after a crash does not clear it (probe). `Keep` could
+   use `ListAway` as `Prune` does; that gives up the copies sooner, so it is a choice to write down.
+3. **A file idle for 30 days, opened as `Prune` forgets it, may not have that version kept** (`FileHistory.cs:199`). New with this
+   commit: `Keep` sees copies and no list, waits, and the folder is gone by then, which is now a failure and not "nothing kept".
+   Probe, aimed at that moment with 100 copies: 19 of 60 not kept, up to 538 ms. Prune and the session's files both run at a
+   start. What is lost is the text as it was opened, before the first edit. After the wait, a folder with neither list nor copy
+   should give `[]`.
+4. **The Audit's "the older ones stay" is not the whole of it.** After two processes kept one file, 13 and 48 of the 100 versions
+   listed had no copy: each window's clearing of stale copies deletes the one the other has just written. Such a version is
+   shown and cannot be opened. Older than this fix, and far busier than real use; the Audit should say it.
+5. Minor: a `Hash` that is there but wrong still passes, and the copy it should name is deleted (probe: `"Hash":"ab"`, both
+   copies gone). The comment at `FileHistory.cs:200` says a version that names no copy is damage; only an empty hash is.
+   Damage that leaves good JSON and a wrong hash is unlikely.
+6. Minor: `Of` reads once, and nothing asks again. A list held just as `Changed` refreshes the window shows "No earlier versions
+   yet." until the next change of tab or save.
+
+Read and sound: `ReadText`'s filter (the attempts bound covers both kinds of exception; `Settings` and `Session` do not pass
+`expected`, so they behave as before); a first `Keep` of a new file does not wait; a held list that is due to go keeps its copies.
+
+Run (Release, Windows): `FileHistoryTests` and the `AtomicFile` tests, 33 passed. The new tests over 2cde6c7's code: 8 failed,
+all the new ones, so "failed before" is true. Two processes keeping one file, twice: no collapse, as the fixes say.
+
+Not checked: the whole suite and WSL (taken as given), the Debug build, CI, the running app; findings 1 to 4 were shown on Core
+alone, on Windows.
+
+**Fixes after the second review** (main session, 2026-12-26)
+- Findings 1, 3 and 4 were one fault, windows at one history with nothing between them, and are gone with the turns above. They
+  replace the first review's waiting for a list that is away. Two processes keeping 45 versions each while a third forgot old
+  files without pause: before, 21 listed and 17 of them without a copy; after, all 90 with their copies, three times of three.
+- Finding 2: copies without a list are a first version cut short, and the next `Keep` starts again at once.
+- Finding 5: a version's hash must have a hash's form.
+- Finding 6 stands: a list held just as the window is refreshed shows as none until the next look.
+
 ## Audit
 
-- Checked: the whole suite on Windows (Release), in five parts side by side, after the review's fixes: `Nibbles.UnitTests` 779
-  passed, 10 skipped; `Nibbles.Tests` 885 passed, 49 skipped; none failed.
-- Two windows keeping one file at the same instant can still each miss the other's newest version; the older ones stay.
+- Checked: the whole suite on Windows (Release), in five parts side by side: `Nibbles.UnitTests` 779 passed, 10 skipped;
+  `Nibbles.Tests` 885 passed, 49 skipped; none failed.
+  `FileHistoryTests`, `SessionTests` and the `AtomicFile` tests on Linux (WSL): 44 passed.
 - Not checked: the whole suite on Linux; CI; the running app by hand.
+- **A 0.1.6 window beside a newer one takes no turns:** the old fault stays while both have one file open.
 - **A damaged list stays damaged:** nothing more is kept of that file until its folder is forgotten, 30 days after the list was
-  last written (`Prune`), and then its history starts again. That is the ask's "untouched"; the copies are still on the disk.
+  last written (`Prune`), and then its history starts again. That is the ask's "untouched"; until then the copies are on the disk.
