@@ -178,8 +178,9 @@ public static class ListKeys
     }
 
     /// <summary>Moves the list's choice for Up, Down, Page Up or Page Down, with no modifier held: true when the key was the
-    /// list's, which the caller marks handled.</summary>
-    public static bool Move(ListBox list, KeyEventArgs e)
+    /// list's, which the caller marks handled. Not for others: a field takes the keys through <see cref="Search"/>, which
+    /// also keeps the list to its text.</summary>
+    private static bool Move(ListBox list, KeyEventArgs e)
     {
         if (e.KeyModifiers != KeyModifiers.None || e.Key is not (Key.Up or Key.Down or Key.PageUp or Key.PageDown))
         {

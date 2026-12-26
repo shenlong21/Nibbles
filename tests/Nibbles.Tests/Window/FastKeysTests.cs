@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using Nibbles.App;
 using Nibbles.App.FindInFiles;
 using Nibbles.App.LanguageServers;
 using Nibbles.App.Problems;
@@ -8,6 +9,7 @@ using Nibbles.App.Shell;
 using Nibbles.Core.Files;
 using Nibbles.Core.Text;
 using Nibbles.Editor;
+using Nibbles.Ui;
 using Xunit;
 
 namespace Nibbles.Tests.Window;
@@ -147,5 +149,75 @@ public sealed class FastKeysTests
         TypeThen(Field(view), "zzz", Key.Enter);
 
         Assert.Empty(gone);
+    });
+
+    [Fact]
+    public Task Up_and_the_page_keys_act_on_the_list_for_the_letters_just_typed() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        List<string> done = [];
+
+        TypeThen(Field(await Commands(rig, done)), "save", Key.PageDown, Key.Enter);
+        TypeThen(Field(await Commands(rig, done)), "save", Key.Down, Key.Up, Key.Enter);
+        TypeThen(Field(await Commands(rig, done)), "save", Key.Down, Key.PageUp, Key.Enter);
+
+        Assert.Equal(["Save As", "Save", "Save"], done);
+    });
+
+    [Fact]
+    public Task Letters_over_a_selection_and_in_a_box_opened_again_are_the_ones_acted_on() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        List<string> done = [];
+        TextBox field = Field(await Commands(rig, done));
+        await rig.Type("save");
+        field.SelectAll();
+        TypeThen(field, "close", Key.Enter);
+        Assert.Equal(["Close All"], done);
+
+        done.Clear();
+        Palette box = new(PopupTests.Layer(rig));
+        Choice[] rows = [.. new[] { "one", "two", "three" }.Select(name => new Choice(name, string.Empty, () => done.Add(name)))];
+        box.Open("Tabs", "Type", rows, searchNote: false);
+        await rig.Type("three");
+        box.Close();
+        // The choice stepped to stays, though the field was cleared only now.
+        box.Switch(rows, 1);
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        box.PickChosen();
+        Assert.Equal(["two"], done);
+    });
+
+    [Fact]
+    public Task Settings_pages_follow_the_letters_just_typed() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "one\n");
+        await rig.Press(PhysicalKey.Comma, RawInputModifiers.Control);
+        await Headless.Until(() => rig.Window.OwnedWindows.Count == 1, "Settings");
+        OptionPages<Settings> pages = rig.Window.OwnedWindows[0].GetVisualDescendants().OfType<OptionPages<Settings>>().Single();
+        int all = pages.Listed.Count;
+
+        TypeThen(pages.SearchField, "Ligatures", Key.Down);
+
+        Assert.InRange(pages.Listed.Count, 1, all - 1);
+        Assert.Equal(pages.Listed[^1], pages.Page);
+        rig.Window.OwnedWindows[0].Close();
+    });
+
+    [Fact]
+    public Task Tab_in_Save_As_completes_the_letters_just_typed() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("alpha.txt", "one\n");
+        File.WriteAllText(rig.PathOf("beta.txt"), "two\n");
+        Task<string?> asked = Dialogs.SavePathAsync(rig.Window, "Save As", string.Empty, _ => new SavePlace(null, string.Empty, false),
+            typed => PathChoices.Of(rig.PathOf(string.Empty), typed));
+        await Headless.Until(() => rig.Window.OwnedWindows.Count == 1 && Field(rig.Window.OwnedWindows[0]).IsFocused, "the dialog");
+        TextBox field = Field(rig.Window.OwnedWindows[0]);
+
+        TypeThen(field, "b", Key.Tab);
+
+        Assert.Equal("beta.txt", field.Text);
+        rig.Window.OwnedWindows[0].Close();
+        Assert.Null(await asked);
     });
 }

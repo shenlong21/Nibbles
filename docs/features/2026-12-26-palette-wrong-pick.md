@@ -35,7 +35,7 @@ Approved by the owner: 2026-12-26 ("Approve both"), with the recommendations as 
   results have come opens nothing.
 - [x] R4 (A1) — evidence: FastKeysTests.A_row_chosen_with_Down_stays_chosen_and_a_click_picks_the_row_under_it.
   A click still picks the row that was clicked, and a row chosen with Down is still the one Enter runs.
-- [x] R5 (A1) — evidence: the seven tests of FastKeysTests failed before the fix; ListKeys.Search does not compile without its narrow.
+- [ ] R5 (A1) — evidence: the seven tests of FastKeysTests failed before the fix; ListKeys.Search does not compile without its narrow.
   A window test types and presses Enter with no wait between, for each of the four, and fails without the fix. A field over
   a list cannot be given its keys without saying how its list catches up, so that the next such list cannot have the fault.
 
@@ -56,7 +56,40 @@ One session.
 
 ## Review
 
-(reviewer)
+**Verdict: pass with findings** (2026-12-26, commit 202200d against 3140b36). The fault is mended in every list that uses
+`ListKeys.Search`. A1 is covered by R1 to R5; A2 and A3 are about the order of work and need no item.
+
+Findings:
+
+1. **Medium. R5's second sentence does not hold, so it is unticked.** It says a field over a list cannot be given its keys without
+   saying how its list catches up. `ListKeys.Move` is public, and the Save As dialog gives its field the list's keys with it
+   (`src/Nibbles.Ui/Controls/Dialogs.cs:115`) while its list follows `TextChanged` (`Dialogs.cs:106`). No rule test stops the next one.
+   Either that dialog narrows as its text changes and a rule test holds `ListKeys.Move` to `ListKeys`, or the owner agrees to a
+   narrower R5.
+2. **Medium. The Audit understates what is left in Save As.** It names Enter only. Tab right after the letters calls
+   `Fill(offered.Completed())` (`Dialogs.cs:127`) with the choices for the text before, and `Fill` replaces the whole field, so the
+   letters just typed are lost; Enter on a chosen row does the same through `Take`. Nothing wrong is saved. Read in the code, not run.
+3. **Low. The suite is not green.** `PathCrumbsTests.A_click_on_the_empty_end_puts_a_field_with_the_current_path_in_the_crumbs_place`
+   fails alone on 3140b36 and on this branch alike, so it is not this fix's, but a test that fails every time alone is a fault to
+   mend, not a flake; it needs its own line in `docs/STATUS.md`.
+4. **Low. Tests that are missing.** Up, Page Up and Page Down (R2) are not pressed in `FastKeysTests`; they share `Move` with Down.
+   The settings window's search, the fifth user of `ListKeys.Search`, has no fast-key test. Typing over a selection, undo, and the
+   palette opened again after a text are held by no test here.
+
+What running in the property's change could break, looked at one by one, no fault found:
+
+- The palette: `Open` sets the choices before it clears the field, and nothing filters later, so `Switch`'s step stays. A probe
+  (not kept) typed, typed over a selection, undid, redid, then called `Switch` and waited: list, choice and field were right each time.
+- Paste was not run. `narrow` reads only the field's text, never its caret or selection, so it goes the way typing does.
+- `OptionPages.Show`: clearing the search keeps every page again before `FillTree(page)`; the page's rows are built twice, as before.
+- Find in Files: `Begin` with new words empties the results and starts the timer at once; `Refresh` and leaving the window stop it.
+- Problems: `Show` never sets the search field, so the `showing` guard had nothing to guard there.
+
+Checked: `dotnet build Nibbles.slnx -c Release` on a copy of the branch, 0 warnings, 0 errors. The eight named test classes: 90
+passed, 0 failed. The seven `FastKeysTests` put on 3140b36: 7 failed, as the ledger says.
+
+Not checked: the whole suite again (the Audit's result is taken as written; of its five failures only the `PathCrumbsTests` one was run
+again), the app by hand, Linux. The ledger names no pictures, and the look does not change.
 
 ## Audit
 
