@@ -1,6 +1,6 @@
 # The Windows run's two failures: a late dialog, and a session read as empty
 
-status: review
+status: done
 branch: fix/windows-ci-late-dialog-session
 
 ## Asks
@@ -74,7 +74,9 @@ window on the real Windows platform, and "failed before" by running the old code
 - Checked: the whole suite on Windows (Release), in four parts side by side: `Nibbles.UnitTests` 766 passed, 10 skipped;
   `Nibbles.Tests` 883 passed, 49 skipped, 2 failed and passing since: this ledger's form, and
   `TerminalTypingTests.ReadyAsyncWaitsOnWhileOutputKeepsComingWithinTheQuietTime`, known in `tests/FLAKES.md` to fail under load.
-- Not checked: Linux; CI itself, which runs once this is pushed; the running app by hand.
+- Not checked: the running app by hand.
+- CI passed on `main` at 693f28d, Windows and Linux (2026-12-26). The run that failed was the release of 0.1.6, which was therefore
+  never published. Closed 2026-12-26.
 - Which test the late dialog came out of is not known: its name is cut from the log.
 - **The cause of the layout test's failure is not proven.** An empty session gives exactly what the log shows, but the log does
   not say why the session was empty or old; the save as the window closed may have been refused instead, which the window lets

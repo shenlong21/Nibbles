@@ -2,7 +2,7 @@
 
 A lightweight IDE for scripts and text files (C#, .NET 10, Avalonia).
 Scope and milestones are in `REQUIREMENTS.md`.
-What is being built and what comes next is in `docs/STATUS.md`; each feature's asks, items and audit in `docs/features/`.
+What is being built, what comes next and the backlog are in `docs/STATUS.md`, one page; each feature's asks, items and audit in `docs/features/`.
 How the owner wants the work done (asking, branches, releases, the public repository, the owner's machine) is in
 `docs/working-agreement.md`: read it before anything else.
 How the code is put together (projects, feature folders, controllers, the rules that hold them) is in `docs/architecture.md`.
@@ -54,7 +54,7 @@ How a request is run (a ledger a feature, the owner's asks kept in their words, 
 3. Write the feature's window test with it (`tests/Nibbles.Tests/Window`), take a picture (`Rig.Shot`) and look at it
    beside the reference: a passing test does not show that a thing is out of line.
 4. Each fault found becomes a test, and a fault that could come again elsewhere a rule test (as `EditorKeyTests` is).
-5. It is done when its ledger's audit says what was checked and what was not, and `docs/STATUS.md` lists it as done.
+5. It is done when its ledger's audit says what was checked and what was not, and `docs/STATUS.md` no longer has it in Now.
 
 ## Keeping the look alike
 

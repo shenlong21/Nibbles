@@ -15,7 +15,10 @@ with more than one ask). Both are kept in a ledger, one file a feature: `docs/fe
 | 5. Plan | main session (orchestrator) | **Plan**: file-level steps, grouped so that no two workers touch one file | `building` |
 | 6. Build | `worker` (Sonnet), one per group | Code, tests, pictures; R items ticked with evidence | `building` |
 | 7. Review | `reviewer` (Opus) | **Review**: each R item checked against the owner's words, the rule tests run, the diff read for the standards | `review` |
-| 8. Close | main session | **Audit**: commits, what was checked, what was not; `docs/STATUS.md` updated | `done` |
+| 8. Close | main session | **Audit**: commits, what was checked, what was not; taken out of Now in `docs/STATUS.md` | `done` |
+
+A feature the owner sets aside is `waiting`, with their words as an ask, and is linked in the Backlog of `docs/STATUS.md`; its
+ledger goes to `main`, so that it is not lost on a branch. Every other open ledger is linked in Now. A rule test holds both.
 
 - A new ask in the middle of a feature is added under **Asks** (never edited in place), refined into new R items, and
   approved by the owner before it is built. Asks are only ever added.

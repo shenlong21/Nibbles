@@ -54,7 +54,7 @@ The rules are written down, and most are held by tests that fail the build:
 | `docs/engineering-rules.md` | tests, async work, errors, dependencies, commits |
 | `docs/look.md` | what each part of the window is made from; nothing is built in place |
 | `docs/themes.md` | how a theme is made from a palette, and how to add your own |
-| `docs/STATUS.md` | what is done, what is known to be wrong, and what comes next |
+| `docs/STATUS.md` | what is being worked on, what comes next, what waits, and what is known to be wrong |
 | `REQUIREMENTS.md` | what it should do, what is measured, and what is planned |
 
 | Folder | What it holds |

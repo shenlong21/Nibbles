@@ -1,6 +1,6 @@
 # Local History: a list that cannot be read
 
-status: review
+status: done
 branch: fix/history-unreadable-list (on top of fix/windows-ci-late-dialog-session, whose `AtomicFile.ReadText` it uses)
 
 ## Asks
@@ -183,7 +183,8 @@ Not checked: the whole suite (taken as given), the Debug build, CI, the running 
   `Nibbles.Tests` 885 passed, 49 skipped; none failed. That was before the third review's
   fixes; after them, `Nibbles.UnitTests` whole and the History and rule tests of `Nibbles.Tests`, all passed.
   `FileHistoryTests`, `SessionTests` and the `AtomicFile` tests on Linux (WSL): 44 passed.
-- Not checked: the whole suite on Linux; CI; the running app by hand.
-- **A 0.1.6 window beside a newer one takes no turns:** the old fault stays while both have one file open.
+- Not checked: the running app by hand.
+- CI passed on `main` at 693f28d, Windows and Linux (2026-12-26). Closed 2026-12-26.
+- **A window of 0.1.5 or older beside a newer one takes no turns:** the old fault stays while both have one file open.
 - **A damaged list stays damaged:** nothing more is kept of that file until its folder is forgotten, 30 days after the list was
   last written (`Prune`), and then its history starts again. That is the ask's "untouched"; until then the copies are on the disk.
