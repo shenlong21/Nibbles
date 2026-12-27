@@ -1,5 +1,7 @@
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using Nibbles.App.Explorer;
 using Nibbles.App.SourceControl;
 using Nibbles.Core.Files;
 using Nibbles.App;
@@ -35,6 +37,42 @@ public sealed class FolderSwitchTests
             // Going to the folder where it came from (A, B, A): both of its tabs are there again.
             await OpenFolder(rig, first);
             await Headless.Until(() => Titles(rig).Contains("a.txt") && Titles(rig).Contains("c.txt"), "the first folder's tabs to come back");
+        }
+        finally
+        {
+            Directory.Delete(other, true);
+            settings.OpenFolders = before;
+            settings.Save();
+        }
+    });
+
+    [Fact]
+    public Task Another_folder_opened_lets_go_of_the_row_chosen_and_a_new_file_goes_in_it() => Headless.Run(async () =>
+    {
+        Settings settings = Settings.Load();
+        string before = settings.OpenFolders;
+        settings.OpenFolders = "Here";
+        settings.Save();
+        string other = Directory.CreateTempSubdirectory("nibbles-other-").FullName;
+        try
+        {
+            using Rig rig = await Rig.Open("a.txt", "alpha\n");
+            Directory.CreateDirectory(rig.PathOf("dir"));
+            File.WriteAllText(rig.PathOf(Path.Combine("dir", "in.txt")), "in\n");
+            TreeView tree = rig.Find<TreeView>()!;
+            await Headless.Until(() => tree.Items.OfType<ExplorerNode>().Any(node => node.Name == "dir"), "the folder to be listed");
+            rig.Window.OpenFile(rig.PathOf(Path.Combine("dir", "in.txt")));
+            await Headless.Until(() => tree.SelectedItem is ExplorerNode { Name: "in.txt" }, "the file in the folder chosen");
+            rig.Window.NameAsker = (_, _) => Task.FromResult<string?>("new");
+
+            await OpenFolder(rig, other);
+            // At once, before anything has the new folder read again.
+            object? chosen = tree.SelectedItem;
+            rig.Window.Commands.First(action => action.Name == "New File…").Run();
+
+            await Headless.Until(() => File.Exists(Path.Combine(other, "new")) || File.Exists(rig.PathOf(Path.Combine("dir", "new"))), "the new file");
+            Assert.True(File.Exists(Path.Combine(other, "new")), "The new file went into the folder that was left.");
+            Assert.Null(chosen);
         }
         finally
         {

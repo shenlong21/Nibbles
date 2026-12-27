@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -44,6 +45,174 @@ public sealed class ExplorerFollowTests
         await Headless.Until(() => Row(rig, "folder") is not null, "the folder to be listed");
         rig.Window.OpenFile(rig.PathOf(Path.Combine("folder", "f85.txt")));
         await Headless.Until(() => InView(rig, "f85.txt"), "the file's row in view");
+    });
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("sub")]
+    public Task A_chosen_row_keeps_the_choice_and_the_keys_as_files_come_and_go_beside_it(string folder) => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        string In(string name) => rig.PathOf(Path.Combine(folder, name));
+        Directory.CreateDirectory(rig.PathOf(folder));
+        File.WriteAllText(In("m.txt"), "m\n");
+        File.WriteAllText(In("gone.txt"), "g\n");
+        await Headless.Until(() => Row(rig, folder.Length > 0 ? folder : "gone.txt") is not null, "the new files in the tree");
+        rig.Window.OpenFile(In("m.txt"));
+        await Headless.Until(() => Chosen(rig) == In("m.txt") && InView(rig, "m.txt") && Row(rig, "gone.txt") is not null, "the file chosen");
+        // The editor takes the keys a moment after its file opens; they are given to the row after that.
+        await Headless.Until(() => rig.Editor.IsKeyboardFocusWithin, "the editor to have the keys");
+        await BookmarkTests.ChooseRow(rig, "m.txt");
+
+        File.WriteAllText(In("b.txt"), "b\n");
+        File.WriteAllText(In("z.txt"), "z\n");
+        File.Delete(In("gone.txt"));
+        await Headless.Until(() => Row(rig, "b.txt") is not null && Row(rig, "z.txt") is not null && Row(rig, "gone.txt") is null, "the tree to be read again");
+
+        Assert.Equal(In("m.txt"), Chosen(rig));
+        Assert.True(Row(rig, "m.txt")!.IsKeyboardFocusWithin);
+        TreeView tree = rig.Find<TreeView>()!;
+        List<string> names = [.. tree.GetVisualDescendants().OfType<TreeViewItem>().Select(row => ((ExplorerNode)row.DataContext!).Name)
+            .Where(name => name is "b.txt" or "m.txt" or "z.txt")];
+        Assert.Equal(["b.txt", "m.txt", "z.txt"], names);
+
+        // F2 goes to it.
+        string? asked = null;
+        rig.Window.NameAsker = (_, current) =>
+        {
+            asked = current;
+            return Task.FromResult<string?>(null);
+        };
+        await rig.Press(PhysicalKey.F2);
+        Assert.Equal("m.txt", asked);
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task A_chosen_row_whose_folder_goes_away_is_let_go_and_a_new_item_goes_in_the_open_folder(bool newFolder) => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        Directory.CreateDirectory(rig.PathOf("dir"));
+        File.WriteAllText(rig.PathOf(Path.Combine("dir", "in.txt")), "in\n");
+        await Headless.Until(() => Row(rig, "dir") is not null, "the folder to be listed");
+        rig.Window.OpenFile(rig.PathOf(Path.Combine("dir", "in.txt")));
+        await Headless.Until(() => Chosen(rig) == rig.PathOf(Path.Combine("dir", "in.txt")), "the file in the folder chosen");
+
+        Directory.Delete(rig.PathOf("dir"), true);
+        await Headless.Until(() => Row(rig, "dir") is null, "the folder gone from the tree");
+        TreeView tree = rig.Find<TreeView>()!;
+        Assert.Null(tree.SelectedItem);
+        Assert.Empty(tree.SelectedItems);
+
+        rig.Window.NameAsker = (_, _) => Task.FromResult<string?>("new");
+        await FromMenu(rig, newFolder ? "New Folder…" : "New File…");
+        await Headless.Until(() => Path.Exists(rig.PathOf("new")), "the new item in the open folder");
+        Assert.Equal(newFolder, Directory.Exists(rig.PathOf("new")));
+        Assert.False(Directory.Exists(rig.PathOf("dir")));
+    });
+
+    [Fact]
+    public Task Of_several_chosen_rows_only_those_that_went_away_are_let_go() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        Directory.CreateDirectory(rig.PathOf("dir"));
+        File.WriteAllText(rig.PathOf(Path.Combine("dir", "in.txt")), "in\n");
+        await Headless.Until(() => Row(rig, "dir") is not null, "the folder to be listed");
+        rig.Window.OpenFile(rig.PathOf(Path.Combine("dir", "in.txt")));
+        await Headless.Until(() => Chosen(rig) == rig.PathOf(Path.Combine("dir", "in.txt")), "the file in the folder chosen");
+        TreeView tree = rig.Find<TreeView>()!;
+        tree.SelectedItems.Add(Row(rig, "a.txt")!.DataContext);
+
+        Directory.Delete(rig.PathOf("dir"), true);
+        await Headless.Until(() => Row(rig, "dir") is null, "the folder gone from the tree");
+
+        Assert.Equal(rig.PathOf("a.txt"), Chosen(rig));
+        Assert.Equal([rig.PathOf("a.txt")], tree.SelectedItems.OfType<ExplorerNode>().Select(node => node.Path));
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task What_was_copied_or_cut_is_pasted_in_the_open_folder_once_the_chosen_rows_folder_is_gone(bool cut) => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        string kept = rig.PathOf(Path.Combine("keep", "k.txt"));
+        await InFolder(rig, "keep", "k.txt");
+        await rig.Click(Row(rig, "k.txt")!.GetVisualDescendants().OfType<TextBlock>().First());
+        await BookmarkTests.ChooseRow(rig, "k.txt");
+        await rig.Press(cut ? PhysicalKey.X : PhysicalKey.C, RawInputModifiers.Control);
+        await InFolder(rig, "dir", "in.txt");
+
+        Directory.Delete(rig.PathOf("dir"), true);
+        await Headless.Until(() => Row(rig, "dir") is null, "the folder gone from the tree");
+        await FromMenu(rig, "Paste");
+
+        await Headless.Until(() => File.Exists(rig.PathOf("k.txt")), "the file in the open folder");
+        Assert.Equal(!cut, File.Exists(kept));
+        Assert.False(Directory.Exists(rig.PathOf("dir")));
+    });
+
+    [Theory]
+    [InlineData("New File…")]
+    [InlineData("New Folder…")]
+    public Task A_folder_gone_while_the_name_is_asked_is_not_made_again_and_it_is_said(string words) => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        await InFolder(rig, "dir", "in.txt");
+        rig.Window.NameAsker = (_, _) =>
+        {
+            Directory.Delete(rig.PathOf("dir"), true);
+            return Task.FromResult<string?>("new");
+        };
+
+        Point row = rig.Of(Row(rig, "in.txt")!.GetVisualDescendants().OfType<TextBlock>().First()).Center;
+        await FromMenu(rig, words, row);
+
+        await Headless.Until(() => rig.Window.StatusBar.Said == ExplorerWords.FolderGone("dir"), "to be told why");
+        Assert.False(Directory.Exists(rig.PathOf("dir")));
+        Assert.False(Path.Exists(rig.PathOf("new")));
+    });
+
+    /// <summary>Makes a folder with a file in it and opens the file, so that its row is chosen.</summary>
+    private static async Task InFolder(Rig rig, string folder, string name)
+    {
+        string path = rig.PathOf(Path.Combine(folder, name));
+        Directory.CreateDirectory(rig.PathOf(folder));
+        File.WriteAllText(path, "text\n");
+        await Headless.Until(() => Row(rig, folder) is not null, "the folder to be listed");
+        rig.Window.OpenFile(path);
+        await Headless.Until(() => Chosen(rig) == path && InView(rig, name), "the file in the folder chosen");
+    }
+
+    /// <summary>Clicks an item of the tree's menu, asked for on a row, or in the empty room under the rows.</summary>
+    private static async Task FromMenu(Rig rig, string words, Point? at = null)
+    {
+        Rect tree = rig.Of(rig.Find<TreeView>()!);
+        Point place = at ?? new(tree.Center.X, tree.Bottom - 5);
+        rig.Window.MouseDown(place, MouseButton.Right);
+        rig.Window.MouseUp(place, MouseButton.Right);
+        await Headless.Until(() => Tool.Item(rig, words) is not null, "the tree's menu");
+        await rig.Click(Tool.Item(rig, words)!);
+    }
+
+    /// <summary>On a disk only names equal but for case, which Linux allows, can change places, so the lists are given here.</summary>
+    [Theory]
+    [InlineData("abc", "cba")]
+    [InlineData("abcd", "dbxa")]
+    [InlineData("abc", "bca")]
+    [InlineData("ab", "")]
+    public Task Rows_that_change_places_are_moved_and_stay_the_same_rows(string before, string after) => Headless.Run(() =>
+    {
+        Dictionary<string, char> none = [];
+        Dictionary<char, ExplorerNode> nodes = before.Union(after).ToDictionary(name => name, name => new ExplorerNode(name.ToString(), false, none));
+        ExplorerNode folder = new("folder", true, none);
+
+        folder.TakeUp([.. before.Select(name => nodes[name])]);
+        folder.TakeUp([.. after.Select(name => nodes[name])]);
+
+        Assert.Equal(after.Select(name => nodes[name]), folder.Children);
+        return Task.CompletedTask;
     });
 
     [Fact]

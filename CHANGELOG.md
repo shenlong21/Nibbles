@@ -16,6 +16,9 @@
 - A local Bash script always ended with "[finished with exit code 0]", whatever it returned.
 - Ctrl+C in a local Bash run closed the shell with the script. It now stops the script alone and leaves the prompt.
 - In Git Bash, a script whose path holds a `'` and no space did not run.
+- The Explorer lost its chosen row, and F2 or Delete then did nothing, when a file was added or removed beside it.
+- After another folder was opened in the same window, New File and New Folder could still write into the folder left.
+- New Folder made a folder again that was deleted while the new name was being typed. It now says that the folder is gone.
 
 ## 0.1.6 (2026-12-26)
 
