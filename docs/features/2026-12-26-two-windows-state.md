@@ -1,6 +1,6 @@
 # Two windows overwrite each other's settings and session
 
-status: refining
+status: approved
 branch: fix/two-windows-state
 
 ## Asks
@@ -11,6 +11,7 @@ branch: fix/two-windows-state
 - A3 (2026-12-26) "Approve both. I fix the palette first, then design the two-windows fix before coding it"
 - A4 (2026-12-27) "we need to changes the approach for this two windows tab lost. get to the root cause why is this happening?"
 - A5 (2026-12-27) "Use one Nibbles. I rewrite the requirements for your approval; no design or code yet"
+- A6 (2026-12-27) "Approve all. I write the design next; no code until the design is done"
 
 ## The fault
 
@@ -45,7 +46,7 @@ untitled files. The owner let it go (A5); it is in Git: `git show f91f7e3:docs/f
 
 ## Requirement
 
-Approved by the owner: not yet. The approval of 2026-12-26 was for the first approach; every item here is new.
+Approved by the owner: 2026-12-27 ("Approve all"), with the recommendations of Q6 to Q8 as the answers
 
 One Nibbles
 
@@ -88,12 +89,12 @@ What this costs, said plainly:
   window's size and panels are one for all windows, the last saved.
 - Q5 (A4) One Nibbles with all the windows, or a program a window with merged files? — recommendation: one. — answer: "Use one Nibbles" (A5)
 - Q6 (A5) What does New Window show, as it can no longer show the same folder? — recommendation: the Welcome page, as a start with "Reopen the last
-  folder" off. Where a window stands on it with nothing opened, that one comes to the front. — answer:
+  folder" off. Where a window stands on it with nothing opened, that one comes to the front. — answer: as recommended (owner, 2026-12-27)
 - Q7 (A5) What does the next start bring back after several windows were open? — recommendation: the folder last left, alone, as today. The others
-  have their tabs when they are opened again. Bringing back every window can follow. — answer:
+  have their tabs when they are opened again. Bringing back every window can follow. — answer: as recommended (owner, 2026-12-27)
 - Q8 (A5) What if the one that runs does not answer (it hangs, or runs as administrator and may not be reached)? — recommendation: after a few
   seconds the new one opens a window, says why, and writes neither settings nor session. So files can still be edited, and nothing is
-  written over. — answer:
+  written over. — answer: as recommended (owner, 2026-12-27)
 
 ## How Passenger does it
 
