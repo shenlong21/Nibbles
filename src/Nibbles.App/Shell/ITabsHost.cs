@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Nibbles.App.ServerFiles;
+using Nibbles.App.Terminals;
 using Nibbles.Editor;
 
 namespace Nibbles.App.Shell;
@@ -27,6 +28,9 @@ internal interface ITabsHost
 
     /// <summary>The servers' files: a remote tab is closed, saved and let go through it, a page is let go through it.</summary>
     ServerFilesController Server { get; }
+
+    /// <summary>Ends the shell of a terminal tab that was closed.</summary>
+    void EndTerminal(TerminalHandle handle);
 
     /// <summary>Shows the tab in front again, after the tabs changed.</summary>
     void ShowActive();

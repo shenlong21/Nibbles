@@ -430,7 +430,7 @@ internal sealed partial class MainWindow
 
         public AppAction ReleaseNotes { get; } = new("Release Notes", null, () => w.OpenWeb(Product.Releases));
 
-        public AppAction CheckForUpdates { get; } = new("Check for Updates", null, () => w.updates.CheckNow());
+        public AppAction CheckForUpdates { get; } = new("Check for Updates", null, () => w.owner.Updates.CheckNow());
 
         public AppAction ReportProblem { get; } = new("Report a Problem…", null, () => w.OpenWeb(Product.Issues));
 

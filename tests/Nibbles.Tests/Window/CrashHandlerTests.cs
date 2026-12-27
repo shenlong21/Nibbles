@@ -1,6 +1,8 @@
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Nibbles.App.Crashes;
 using Nibbles.Core.State;
+using Nibbles.Ui;
 using Xunit;
 
 namespace Nibbles.Tests.Window;
@@ -27,5 +29,19 @@ public sealed class CrashHandlerTests
         Assert.Contains("Caught by: the UI thread", log);
         // Still there, and still the person's text.
         Assert.Equal("kept", rig.Text);
+    });
+
+    [Fact]
+    public Task The_owner_tells_an_error_in_the_window_in_front() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "kept");
+        StatusBar bar = rig.Window.GetVisualDescendants().OfType<StatusBar>().Single();
+        using (CrashHandler.GoOnAfterUiErrors(rig.Owner.Say))
+        {
+            Dispatcher.UIThread.Post(() => throw new InvalidOperationException("another method failed"));
+            await Headless.Until(() => bar.Said?.Contains(CrashLog.FileName, StringComparison.Ordinal) == true, "the window to be told");
+        }
+
+        Assert.True(rig.Window.IsVisible);
     });
 }

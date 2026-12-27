@@ -46,10 +46,6 @@ internal sealed partial class MainWindow
 
     private void StartStatus() => Empty.Chosen += OnWelcome;
 
-    /// <summary>What the status bar says of an error nothing expected, which the window went on after
-    /// (<see cref="Crashes.CrashHandler"/>).</summary>
-    internal void SayError(string text) => StatusBar.Said = text;
-
     private void OnWelcome(string choice)
     {
         switch (choice)
@@ -79,7 +75,7 @@ internal sealed partial class MainWindow
     }
 
     /// <summary>The folders lately open that are still there, the one open now left out.</summary>
-    private IEnumerable<string> RecentFolders() => session.Recent.Where(folder => Directory.Exists(folder) && !Paths.Same(
+    private IEnumerable<string> RecentFolders() => Session.Recent.Where(folder => Directory.Exists(folder) && !Paths.Same(
         Path.TrimEndingDirectorySeparator(folder), Path.TrimEndingDirectorySeparator(Folder)));
 
     private void ShowWelcome() => Empty.Show([.. RecentFolders().Take(6)]);

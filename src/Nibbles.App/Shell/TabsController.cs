@@ -110,12 +110,9 @@ internal sealed class TabsController
     /// <summary>Opens an empty file that has no name yet, in front, with the lowest number not in use.</summary>
     public void OpenUntitled()
     {
-        int number = 1;
-        while (Editors().Any(open => open.UntitledNumber == number))
-        {
-            number++;
-        }
-        EditorTab tab = EditorTab.OpenUntitled(host.Folder, number, host.FontSize);
+        // A number whose file exists is passed over too: another Nibbles may hold it.
+        (int number, string path) = Scratch.CreateNext(host.Folder, taken => Editors().Any(open => open.UntitledNumber == taken));
+        EditorTab tab = EditorTab.OpenUntitled(number, path, host.FontSize);
         host.Configure(tab);
         tabs.Add(tab);
         host.Opened(tab);
@@ -135,7 +132,7 @@ internal sealed class TabsController
             EditorTab tab;
             try
             {
-                tab = EditorTab.OpenUntitled(host.Folder, number, host.FontSize, path);
+                tab = EditorTab.OpenUntitled(number, path, host.FontSize);
             }
             catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException)
             {
@@ -271,7 +268,7 @@ internal sealed class TabsController
             case TerminalTab terminal:
                 Remove(terminal);
                 terminal.Release();
-                _ = terminal.Handle.EndAsync();
+                host.EndTerminal(terminal.Handle);
                 return;
             case DiffTab diff:
                 diff.Save();

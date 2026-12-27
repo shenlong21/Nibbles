@@ -6,7 +6,9 @@ using Nibbles.App;
 using Nibbles.App.Docking;
 using Nibbles.App.Preferences;
 using Nibbles.App.Shell;
+using Nibbles.App.Windows;
 using Nibbles.Core.Preferences;
+using Nibbles.Core.State;
 using Nibbles.Editor;
 using Nibbles.Ui;
 using Xunit;
@@ -100,11 +102,11 @@ public sealed class SettingsLinksTests
     [Fact]
     public Task Local_history_off_links_to_its_row() => Headless.Run(async () =>
     {
-        Themes.Load();
         string folder = Directory.CreateTempSubdirectory("nibbles-links-").FullName;
         Settings settings = new() { KeepHistory = false };
-        settings.ApplyTheme(Application.Current!);
-        MainWindow main = new(settings, folder) { Width = 1100, Height = 800 };
+        MainWindow main = new WindowsController(Application.Current!, settings, new Session()).Make(folder);
+        main.Width = 1100;
+        main.Height = 800;
         try
         {
             main.Show();

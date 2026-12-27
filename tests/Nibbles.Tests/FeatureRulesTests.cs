@@ -15,7 +15,7 @@ public sealed partial class FeatureRulesTests
     private static readonly string Root = FindRoot();
 
     /// <summary>The App's folders that are the window itself, not something a person could do without.</summary>
-    private static readonly string[] TheWindowItself = ["About", "Assets", "Crashes", "Docking", "Preferences", "Shell", "Themes", "Ui"];
+    private static readonly string[] TheWindowItself = ["About", "Assets", "Crashes", "Docking", "Preferences", "Shell", "Themes", "Ui", "Windows"];
 
     /// <summary>The features built before there were switches. A name only ever leaves this list, as the feature is given its
     /// switch; a new feature is never put on it.</summary>

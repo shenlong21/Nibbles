@@ -446,11 +446,10 @@ public sealed partial class EditorTab : ITab
         }
     }
 
-    /// <summary>An untitled file of this workspace: a new, empty one, or one left by the last run where <paramref name="existing"/>
-    /// names its scratch file.</summary>
-    public static EditorTab OpenUntitled(string workspace, int number, double fontSize, string? existing = null)
+    /// <summary>An untitled file over its scratch file (<see cref="Scratch"/>), a new one or one left by the last run.</summary>
+    public static EditorTab OpenUntitled(int number, string scratch, double fontSize)
     {
-        (TextFile file, string text) = TextFile.Load(existing ?? Scratch.Create(workspace, number));
+        (TextFile file, string text) = TextFile.Load(scratch);
         return new EditorTab(file, null, text, fontSize) { UntitledNumber = number };
     }
 

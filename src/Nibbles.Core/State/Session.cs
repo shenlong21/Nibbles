@@ -52,6 +52,8 @@ public sealed class Session
 
     public FolderState? For(string folder) => Folders.GetValueOrDefault(Key(folder));
 
+    /// <summary>Keeps what a folder was left with. Which folder is the last one is said apart
+    /// (<see cref="SetLastFolder"/>): a window behind another one is left without becoming the last.</summary>
     public void Remember(string folder, FolderState state)
     {
         string key = Key(folder);
@@ -61,7 +63,6 @@ public sealed class Session
             .ToDictionary();
         kept[key] = state;
         Folders = kept;
-        SetLastFolder(folder);
     }
 
     /// <summary>Makes a folder the last one, which the next start opens, and the first of the recent ones.</summary>

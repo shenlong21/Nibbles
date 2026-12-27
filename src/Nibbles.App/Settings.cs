@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using Avalonia;
 using Nibbles.App.Preferences;
@@ -143,27 +142,31 @@ internal sealed class Settings
     /// <summary>The version being installed as the last window closed, for the next start to say how it went.</summary>
     public string? InstallingUpdate { get; set; }
 
+    /// <summary>The file this was loaded from, which says what was found in it; null for settings not loaded.</summary>
+    [JsonIgnore]
+    public KeptFile? Kept { get; private set; }
+
+    /// <summary>What the file holds, else the defaults; a file that cannot be read is set aside or left unwritten
+    /// (<see cref="KeptFile"/>).</summary>
     public static Settings Load()
     {
-        try
+        KeptFile file = new(Location);
+        if (file.Read<Settings>() is not { } settings)
         {
-            Settings settings = JsonSerializer.Deserialize<Settings>(Nibbles.Core.Files.AtomicFile.ReadText(Location)) ?? new();
-            // A file from before themes and appearance were told apart: it named either.
-            if (settings.Theme is "System" or "Dark" or "Light")
-            {
-                settings.Appearance = settings.Theme;
-                settings.Theme = Themes.Default;
-            }
-            settings.Theme = Themes.NameNow(settings.Theme);
+            return new() { Kept = file };
+        }
+        settings.Kept = file;
+        // A file from before themes and appearance were told apart: it named either.
+        if (settings.Theme is "System" or "Dark" or "Light")
+        {
+            settings.Appearance = settings.Theme;
+            settings.Theme = Themes.Default;
+        }
+        settings.Theme = Themes.NameNow(settings.Theme);
 
-            // What every setting allows: the one clamp, from the declarations.
-            Declared.All.Clamp(settings);
-            return settings;
-        }
-        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or JsonException)
-        {
-            return new();
-        }
+        // What every setting allows: the one clamp, from the declarations.
+        Declared.All.Clamp(settings);
+        return settings;
     }
 
     /// <summary>Raised after a setting is changed, from Settings or from a menu or panel, and kept.</summary>
@@ -199,8 +202,7 @@ internal sealed class Settings
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(Location)!);
-            Nibbles.Core.Files.AtomicFile.Write(Location, JsonSerializer.Serialize(this));
+            (Kept ?? new KeptFile(Location)).Write(this);
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
         {

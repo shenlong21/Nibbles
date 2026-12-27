@@ -35,6 +35,7 @@ using Nibbles.Core.Files;
 using Nibbles.App.LanguageServers;
 
 using Nibbles.App.Modes;
+using Nibbles.App.Windows;
 using Passenger.Editor;
 
 namespace Nibbles.App.Shell;
@@ -61,10 +62,11 @@ internal sealed partial class MainWindow : Window
     private string Folder => explorer.Folder;
     private FileSystemWatcher? watcher;
 
-    public MainWindow(Settings settings, string folder)
+    /// <summary>A window on a folder; only its owner makes one (<see cref="WindowsController.Make"/>).</summary>
+    public MainWindow(WindowsController owner, string folder)
     {
-        this.settings = settings;
-        FeatureSwitches.PutInForce(settings);
+        this.owner = owner;
+        settings = owner.Settings;
         InitializeComponent();
 
         navigation = new NavigationController(this);
@@ -75,7 +77,8 @@ internal sealed partial class MainWindow : Window
         StartToolWindows();
         terminal = new TerminalsController(this, Terminals);
         server = new ServerFilesController(this);
-        connections = new ConnectionsController(this, connectionsPanel, terminal, server);
+        connections = new ConnectionsController(this, connectionsPanel, terminal, server, owner.Connections);
+        Closed += (_, _) => connections.LetGo();
         search = new SearchController(this);
         results = new ResultsController(this, resultsView);
         history = new HistoryController(this, historyView, settings);
@@ -354,6 +357,11 @@ internal sealed partial class MainWindow : Window
                 ("Reload from disk", () => OnReload(this, new RoutedEventArgs())),
                 ("Overwrite", () => OnOverwrite(this, new RoutedEventArgs())));
         }
+        else if (windowNotice is { } kept)
+        {
+            // What is of the window, not of the tab in front: ahead of every other notice until dismissed.
+            Notice.Show(kept, BannerKind.Warning, (WindowsWords.Dismiss, DismissNotice));
+        }
         else if (tab?.NoticeAction is { } action)
         {
             Notice.Show(tab.Notice, BannerKind.Notice, action);
@@ -512,7 +520,7 @@ internal sealed partial class MainWindow : Window
             }
             else
             {
-                updates.StayedOpen();
+                owner.Updates.StayedOpen();
             }
             return;
         }
@@ -529,7 +537,7 @@ internal sealed partial class MainWindow : Window
             else
             {
                 closeAgreed = false;
-                updates.StayedOpen();
+                owner.Updates.StayedOpen();
             }
             return;
         }
@@ -544,7 +552,7 @@ internal sealed partial class MainWindow : Window
             else
             {
                 closeAgreed = false;
-                updates.StayedOpen();
+                owner.Updates.StayedOpen();
             }
             return;
         }
@@ -565,7 +573,7 @@ internal sealed partial class MainWindow : Window
         {
             // Stayed: the next close is asked about from the start.
             closeAgreed = false;
-            updates.StayedOpen();
+            owner.Updates.StayedOpen();
         }
     }
 

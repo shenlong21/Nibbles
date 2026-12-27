@@ -55,6 +55,8 @@ internal sealed partial class MainWindow : ITabsHost
         languageServers.Attach(tab);
     }
 
+    void ITabsHost.EndTerminal(Terminals.TerminalHandle handle) => terminal.End(handle);
+
     void ITabsHost.ShowActive() => ShowActive();
 
     void ITabsHost.Say(string text) => StatusBar.Said = text;

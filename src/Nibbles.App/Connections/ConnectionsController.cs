@@ -5,7 +5,6 @@ using Avalonia.Threading;
 using Nibbles.App.ServerFiles;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Remote;
-using Nibbles.Core.State;
 
 namespace Nibbles.App.Connections;
 
@@ -17,7 +16,7 @@ internal sealed class ConnectionsController
     private readonly ConnectionsPanel panel;
     private readonly TerminalsController terminals;
 
-    private readonly ConnectionStore connectionStore = new(DataFolder.Of("connections.json"));
+    private readonly ConnectionStore connectionStore;
 
     private readonly DispatcherTimer clearClipboard = new() { Interval = TimeSpan.FromSeconds(30) };
     /// <summary>Windows: the clipboard's sequence number once the secret was put on it.</summary>
@@ -26,11 +25,15 @@ internal sealed class ConnectionsController
     /// <summary>Elsewhere: the secret put on the clipboard, by which it is known to be still there.</summary>
     private string? copiedText;
 
-    public ConnectionsController(IConnectionsHost host, ConnectionsPanel panel, TerminalsController terminals, ServerFilesController servers)
+    public ConnectionsController(IConnectionsHost host, ConnectionsPanel panel, TerminalsController terminals, ServerFilesController servers,
+        ConnectionStore store)
     {
         this.host = host;
         this.panel = panel;
         this.terminals = terminals;
+        connectionStore = store;
+        // Whoever changes it: no Connections view edits from an old list.
+        store.Changed += Show;
         panel.ConnectRequested += Connect;
         panel.ExploreRequested += servers.Explore;
         panel.EditRequested += Edit;
@@ -55,6 +58,9 @@ internal sealed class ConnectionsController
 
     /// <summary>Fills the Connections view with the open folder's servers.</summary>
     public void Show() => panel.Show(Saved());
+
+    /// <summary>The window has closed: the store outlives it.</summary>
+    public void LetGo() => connectionStore.Changed -= Show;
 
     /// <summary>Edits a server, or makes a new one where none is given.</summary>
     public async void Edit(Connection? connection)
@@ -129,13 +135,14 @@ internal sealed class ConnectionsController
     {
         try
         {
+            // The store says what it wrote, and every view is filled again.
             change();
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
         {
             await Dialogs.TellAsync(host.Owner, "Connections", failed.Message);
+            Show();
         }
-        Show();
     }
 
     /// <summary>Logs in to a server in a new terminal, giving ssh the saved password once and asking for the rest.</summary>

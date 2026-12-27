@@ -191,7 +191,7 @@ public sealed class PasteHistoryTests
         // The window saves its session as it closes; the copies are not in it, nor anywhere else the app writes.
         await rig.Reopen(keepSession: true);
 
-        string session = File.ReadAllText(MainWindow.SessionFile);
+        string session = File.ReadAllText(Nibbles.App.Windows.WindowsController.SessionFile);
         Assert.DoesNotContain("needle-in-the-copy", session, StringComparison.Ordinal);
         Assert.Empty(Copies(rig));
     });

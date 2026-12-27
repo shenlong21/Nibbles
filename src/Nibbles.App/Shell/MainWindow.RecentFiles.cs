@@ -22,5 +22,5 @@ internal sealed partial class MainWindow : IRecentFilesHost
         commandBox.Open(title, placeholder, choices, searchNote: true, empty: empty);
 
     /// <summary>Takes up the open folder's recent files from the session, the last folder's left behind.</summary>
-    private void LoadRecentFiles() => recentFiles.Load(session.For(Folder));
+    private void LoadRecentFiles() => recentFiles.Load(Session.For(Folder));
 }

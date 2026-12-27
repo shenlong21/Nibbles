@@ -277,11 +277,17 @@ internal sealed class TerminalPanel : BottomView
     {
         if (Remove(tab))
         {
-            Task gone = tab.Handle.EndAsync();
-            closing.RemoveAll(ended => ended.IsCompleted);
-            closing.Add(gone);
-            Passenger.Core.UnawaitedWork.Observe(gone);
+            End(tab.Handle);
         }
+    }
+
+    /// <summary>Ends a shell whose tab was closed, without waiting; ending the panel waits for it.</summary>
+    public void End(TerminalHandle handle)
+    {
+        Task gone = handle.EndAsync();
+        closing.RemoveAll(ended => ended.IsCompleted);
+        closing.Add(gone);
+        Passenger.Core.UnawaitedWork.Observe(gone);
     }
 
     /// <summary>Takes a tab out of the panel, leaving its terminal running; false if it was not there.</summary>

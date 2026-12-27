@@ -4,6 +4,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Nibbles.App.Crashes;
 using Nibbles.App.Shell;
+using Nibbles.App.Windows;
 using Nibbles.Core.State;
 using Passenger.Core;
 
@@ -22,9 +23,7 @@ internal sealed class App : Application
         CrashHandler.Install();
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            Themes.Load();
-            Settings settings = Settings.Load();
-            settings.ApplyTheme(this);
+            WindowsController windows = new(this);
             // The system turning high contrast on or off: only that changes which theme is shown.
             bool asked = Themes.SystemAsksContrast(this);
             PlatformSettings?.ColorValuesChanged += (_, _) =>
@@ -32,20 +31,19 @@ internal sealed class App : Application
                 if (asked != Themes.SystemAsksContrast(this))
                 {
                     asked = !asked;
-                    settings.ApplyTheme(this);
+                    windows.FollowContrast();
                 }
             };
 
             // "nibbles <folder>" opens the folder; "nibbles <file>" opens its folder and the file; "nibbles" alone
             // opens the folder last left while "Reopen the last folder" holds, else the home folder, with the Welcome page.
-            Session session = Session.Load(MainWindow.SessionFile);
             string? given = desktop.Args is [var first, ..] ? Path.GetFullPath(first) : null;
-            MainWindow window = MainWindow.Start(settings, session, given, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
-            window.StartUpdates();
-            CrashHandler.GoOnAfterUiErrors(window.SayError);
+            MainWindow window = windows.Start(given, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+            windows.StartUpdates();
+            CrashHandler.GoOnAfterUiErrors(windows.Say);
             if (CrashLog.TakeUnexpectedEnd())
             {
-                window.SayError($"Nibbles closed unexpectedly last time; the details are in {CrashLog.Path}");
+                windows.Say($"Nibbles closed unexpectedly last time; the details are in {CrashLog.Path}");
             }
             desktop.MainWindow = window;
         }

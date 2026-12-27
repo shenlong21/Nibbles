@@ -208,6 +208,9 @@ internal sealed class TerminalsController
         return true;
     }
 
+    /// <summary>Ends the shell of a terminal whose tab, in the tab bar, was closed.</summary>
+    public void End(TerminalHandle handle) => panel.End(handle);
+
     /// <summary>Starts ending every terminal, the panel's and the tab bar's, without blocking; the task is done when the
     /// shells have gone and what running a selection wrote is cleared. For a window that closes while others stay.</summary>
     public async Task EndAsync()

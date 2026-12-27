@@ -23,6 +23,9 @@ public sealed class SessionTests : IDisposable
         string one = Rooted("work", "one"), file = Path.Combine(one, "a.md");
         Session session = new() { Layout = new WindowLayout(Width: 900, Maximized: true) };
         session.Remember(one, new FolderState([new OpenTab(file, 12, true)], file));
+        // What a folder is left with does not make it the last one.
+        Assert.Null(session.LastFolder);
+        session.SetLastFolder(one);
         session.Save(File_);
 
         Session back = Session.Load(File_);
@@ -134,7 +137,7 @@ public sealed class SessionTests : IDisposable
         string again = a.ToUpperInvariant() + Path.DirectorySeparatorChar;
         foreach (string folder in new[] { a, b, c, again })
         {
-            session.Remember(folder, new FolderState([], null));
+            session.SetLastFolder(folder);
         }
 
         Assert.Equal(Paths.IgnoreCase ? [again, c, b] : [again, c, b, a], session.Recent);
@@ -215,10 +218,11 @@ public sealed class SessionTests : IDisposable
     {
         Session session = new();
         string a = Rooted("a"), b = Rooted("b");
+        session.SetLastFolder(a);
+        session.SetLastFolder(b);
+        session.SetLastFolder(a);
         session.Remember(a, new FolderState([], null));
         session.Remember(b, new FolderState([], null));
-
-        session.SetLastFolder(a);
 
         Assert.Equal(a, session.LastFolder);
         Assert.Equal([a, b], session.Recent);

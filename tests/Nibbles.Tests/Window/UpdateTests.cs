@@ -1,5 +1,6 @@
 using Avalonia.VisualTree;
 using Nibbles.App;
+using Nibbles.App.Shell;
 using Nibbles.App.Updates;
 using Nibbles.Core.Updates;
 using Nibbles.Ui;
@@ -45,7 +46,7 @@ public sealed class UpdateTests
     {
         using Rig rig = await Rig.Open("a.txt", "a");
 
-        rig.Window.StartUpdates(Offering, null);
+        rig.Owner.StartUpdates(Offering, null);
 
         await Headless.Until(() => Item(rig, "9.0.0 is available") is not null, "the notice");
     });
@@ -56,7 +57,7 @@ public sealed class UpdateTests
         Installer installer = new(new UpdateOutcome.Ready());
         using (Rig rig = await Rig.Open("a.txt", "a"))
         {
-            rig.Window.StartUpdates(Offering, installer);
+            rig.Owner.StartUpdates(Offering, installer);
             await Headless.Until(() => Item(rig, "Restart to update to 9.0.0") is not null, "the update to be ready");
             await Headless.Pass(TimeSpan.FromMilliseconds(100));
             rig.Shot("update-ready");
@@ -70,11 +71,33 @@ public sealed class UpdateTests
     });
 
     [Fact]
+    public Task The_owner_holds_the_update_for_every_window_and_installs_as_the_last_one_closes() => Headless.Run(async () =>
+    {
+        Installer installer = new(new UpdateOutcome.Ready());
+        using (Rig rig = await Rig.Open("a.txt", "a"))
+        {
+            rig.Owner.StartUpdates(Offering, installer);
+            await Headless.Until(() => Item(rig, "Restart to update to 9.0.0") is not null, "the update to be ready");
+
+            MainWindow later = rig.Owner.Make(Path.GetDirectoryName(rig.PathOf("a.txt"))!);
+            later.Show();
+            await Headless.Until(() => later.GetVisualDescendants().OfType<StatusItem>()
+                .Any(item => item.Text?.Contains("Restart to update", StringComparison.Ordinal) == true), "the later window to say it too");
+
+            later.Close();
+            Assert.Empty(installer.Installed);
+        }
+
+        Assert.Equal([false], installer.Installed);
+        Forget();
+    });
+
+    [Fact]
     public Task Restart_to_update_closes_the_window_and_asks_for_a_start() => Headless.Run(async () =>
     {
         Installer installer = new(new UpdateOutcome.Ready()) { Others = true };
         using Rig rig = await Rig.Open("a.txt", "a");
-        rig.Window.StartUpdates(Offering, installer);
+        rig.Owner.StartUpdates(Offering, installer);
         await Headless.Until(() => Item(rig, "Restart to update") is not null, "the update to be ready");
 
         // The stand-in answers at once: the item is laid out before it is pressed.
@@ -99,7 +122,7 @@ public sealed class UpdateTests
         Installer installer = new(new UpdateOutcome.Refused("The download did not match."));
         using (Rig rig = await Rig.Open("a.txt", "a"))
         {
-            rig.Window.StartUpdates(Offering, installer);
+            rig.Owner.StartUpdates(Offering, installer);
             await Headless.Until(() => Item(rig, "was refused") is not null, "the refusal");
         }
 
@@ -116,7 +139,7 @@ public sealed class UpdateTests
         using Rig rig = await Rig.Open("a.txt", "a");
 
         // Checks are off: the word of the last update is said all the same, and nobody is asked.
-        rig.Window.StartUpdates(_ => throw new InvalidOperationException("asked"), null);
+        rig.Owner.StartUpdates(_ => throw new InvalidOperationException("asked"), null);
 
         await Headless.Until(() => Item(rig, $"Updated to {Product.Version}") is not null, "the word of the update");
         Assert.Null(Settings.Load().InstallingUpdate);

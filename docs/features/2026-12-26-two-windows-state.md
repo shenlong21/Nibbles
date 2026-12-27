@@ -65,8 +65,9 @@ Nothing is lost
 - [ ] R6 (A4) No window empties, renumbers or deletes an untitled file of another.
 - [ ] R7 (A1) A setting changed in one window holds and shows in every window at once: theme, fonts, switches and the rest.
 - [ ] R8 (A1) The saved connections and passwords are changed by one Nibbles only, so two windows cannot lose one.
-- [ ] R9 (A1) A damaged settings or session file is set aside as `.bad` and told of once. One that is only held by another program is never
-  written over. The files people have now are read as before.
+- [x] R9 (A1) A damaged settings or session file is set aside as `.bad` and told of once. One that is only held by another program is never
+  written over. The files people have now are read as before. — evidence: `WindowNoticeTests` (both cases, picture `window-notice`),
+  `KeptFileTests`, `SessionTests`, `SettingsWindowTests.A_settings_file_written_before_this_loads_with_the_same_meanings_and_the_new_settings_at_their_defaults`
 
 What was made for one window
 

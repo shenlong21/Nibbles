@@ -122,11 +122,11 @@ internal sealed partial class MainWindow
         {
             Pick = () =>
             {
-                session.Ran(command.Name);
+                Session.Ran(command.Name);
                 command.Pick();
             },
         })];
-        List<Choice> ran = [.. session.Commands.Select(name => all.Find(command => command.Name == name)).OfType<Choice>()];
+        List<Choice> ran = [.. Session.Commands.Select(name => all.Find(command => command.Name == name)).OfType<Choice>()];
         List<Choice> rest = [.. all.Except(ran)];
         if (ran.Count > 0 && rest.Count > 0)
         {
