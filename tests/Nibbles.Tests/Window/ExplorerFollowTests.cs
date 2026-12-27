@@ -106,13 +106,7 @@ public sealed class ExplorerFollowTests
         Assert.Empty(tree.SelectedItems);
 
         rig.Window.NameAsker = (_, _) => Task.FromResult<string?>("new");
-        string words = newFolder ? "New Folder…" : "New File…";
-        // In the empty room under the rows, which chooses none.
-        Point room = new(rig.Of(tree).Center.X, rig.Of(tree).Bottom - 5);
-        rig.Window.MouseDown(room, MouseButton.Right);
-        rig.Window.MouseUp(room, MouseButton.Right);
-        await Headless.Until(() => Tool.Item(rig, words) is not null, "the tree's menu");
-        await rig.Click(Tool.Item(rig, words)!);
+        await FromMenu(rig, newFolder ? "New Folder…" : "New File…");
         await Headless.Until(() => Path.Exists(rig.PathOf("new")), "the new item in the open folder");
         Assert.Equal(newFolder, Directory.Exists(rig.PathOf("new")));
         Assert.False(Directory.Exists(rig.PathOf("dir")));
@@ -136,6 +130,71 @@ public sealed class ExplorerFollowTests
         Assert.Equal(rig.PathOf("a.txt"), Chosen(rig));
         Assert.Equal([rig.PathOf("a.txt")], tree.SelectedItems.OfType<ExplorerNode>().Select(node => node.Path));
     });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task What_was_copied_or_cut_is_pasted_in_the_open_folder_once_the_chosen_rows_folder_is_gone(bool cut) => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        string kept = rig.PathOf(Path.Combine("keep", "k.txt"));
+        await InFolder(rig, "keep", "k.txt");
+        await rig.Click(Row(rig, "k.txt")!.GetVisualDescendants().OfType<TextBlock>().First());
+        await BookmarkTests.ChooseRow(rig, "k.txt");
+        await rig.Press(cut ? PhysicalKey.X : PhysicalKey.C, RawInputModifiers.Control);
+        await InFolder(rig, "dir", "in.txt");
+
+        Directory.Delete(rig.PathOf("dir"), true);
+        await Headless.Until(() => Row(rig, "dir") is null, "the folder gone from the tree");
+        await FromMenu(rig, "Paste");
+
+        await Headless.Until(() => File.Exists(rig.PathOf("k.txt")), "the file in the open folder");
+        Assert.Equal(!cut, File.Exists(kept));
+        Assert.False(Directory.Exists(rig.PathOf("dir")));
+    });
+
+    [Theory]
+    [InlineData("New File…")]
+    [InlineData("New Folder…")]
+    public Task A_folder_gone_while_the_name_is_asked_is_not_made_again_and_it_is_said(string words) => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        await InFolder(rig, "dir", "in.txt");
+        rig.Window.NameAsker = (_, _) =>
+        {
+            Directory.Delete(rig.PathOf("dir"), true);
+            return Task.FromResult<string?>("new");
+        };
+
+        Point row = rig.Of(Row(rig, "in.txt")!.GetVisualDescendants().OfType<TextBlock>().First()).Center;
+        await FromMenu(rig, words, row);
+
+        await Headless.Until(() => rig.Window.StatusBar.Said == ExplorerWords.FolderGone("dir"), "to be told why");
+        Assert.False(Directory.Exists(rig.PathOf("dir")));
+        Assert.False(Path.Exists(rig.PathOf("new")));
+    });
+
+    /// <summary>Makes a folder with a file in it and opens the file, so that its row is chosen.</summary>
+    private static async Task InFolder(Rig rig, string folder, string name)
+    {
+        string path = rig.PathOf(Path.Combine(folder, name));
+        Directory.CreateDirectory(rig.PathOf(folder));
+        File.WriteAllText(path, "text\n");
+        await Headless.Until(() => Row(rig, folder) is not null, "the folder to be listed");
+        rig.Window.OpenFile(path);
+        await Headless.Until(() => Chosen(rig) == path && InView(rig, name), "the file in the folder chosen");
+    }
+
+    /// <summary>Clicks an item of the tree's menu, asked for on a row, or in the empty room under the rows.</summary>
+    private static async Task FromMenu(Rig rig, string words, Point? at = null)
+    {
+        Rect tree = rig.Of(rig.Find<TreeView>()!);
+        Point place = at ?? new(tree.Center.X, tree.Bottom - 5);
+        rig.Window.MouseDown(place, MouseButton.Right);
+        rig.Window.MouseUp(place, MouseButton.Right);
+        await Headless.Until(() => Tool.Item(rig, words) is not null, "the tree's menu");
+        await rig.Click(Tool.Item(rig, words)!);
+    }
 
     /// <summary>On a disk only names equal but for case, which Linux allows, can change places, so the lists are given here.</summary>
     [Theory]

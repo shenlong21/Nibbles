@@ -9,6 +9,7 @@ branch: fix/explorer-refresh-keeps-choice
   fails every time, on Windows and on Linux [...] Find out which half does not happen [...] and why [...] Fix it at its cause
   without loosening the test."
 - A2 (2026-12-27) The owner, on what the review found: "Fix everything found".
+- A3 (2026-12-27) The owner, on what the second review found: "Fix both faults", with tests, the Paste test and the flaky list's entry.
 
 ## Requirement
 
@@ -18,6 +19,9 @@ A fix: no refinement (`docs/features/README.md`, "A fix").
 - [x] R2 The test that failed passes, unedited (A1) — evidence: ScriptArgumentsTests.They_follow_a_rename_and_a_moved_folder_and_go_with_a_delete (failed before)
 - [x] R3 A chosen row that is gone from the tree, its folder deleted, is let go, and New File and New Folder then work in the open folder; other chosen rows stay chosen (A2) — evidence: ExplorerFollowTests.A_chosen_row_whose_folder_goes_away_is_let_go_and_a_new_item_goes_in_the_open_folder and .Of_several_chosen_rows_only_those_that_went_away_are_let_go (failed before)
 - [x] R4 The review's smaller findings: rows that change places have a test, the comment is true, the flaky list has one row for the test (A2) — evidence: ExplorerFollowTests.Rows_that_change_places_are_moved_and_stay_the_same_rows; BookmarkTests.ChooseRow; tests/FLAKES.md
+- [x] R5 Another folder opened in the same window has no row of the last one chosen, so New File goes in the folder opened (A3) — evidence: FolderSwitchTests.Another_folder_opened_lets_go_of_the_row_chosen_and_a_new_file_goes_in_it (failed before)
+- [x] R6 A folder deleted while a new name is asked is not made again, and the status bar says so (A3) — evidence: ExplorerFollowTests.A_folder_gone_while_the_name_is_asked_is_not_made_again_and_it_is_said, for a file and a folder (failed before)
+- [x] R7 Paste after the chosen row's folder is gone has a test, and the bookmark test's failure is in the flaky list (A3) — evidence: ExplorerFollowTests.What_was_copied_or_cut_is_pasted_in_the_open_folder_once_the_chosen_rows_folder_is_gone; tests/FLAKES.md
 
 ## Design
 
@@ -31,6 +35,8 @@ So it was a fault of the app, not of the test: a build or a `git pull` that adde
 
 The tree lets go of a chosen row that is itself taken out, but not of one inside a folder that is. So `ExplorerController.Refresh`
 looks, after reading the folder, whether each chosen node is still held by the tree (`ExplorerNode.Holds`), and lets go of those that are not.
+`ShowTree` lets go of every row as another folder's tree is put up. `NewPath`, which New File, New Folder and Rename share, refuses a
+folder that is no longer there: the new item is not put elsewhere, since the person asked for it in that folder.
 
 `BookmarkTests.ChooseRow` chooses again until it holds, which went around the same fault; it is left as it is.
 
@@ -64,6 +70,38 @@ Tests (Release, Windows): build with 0 warnings. `Nibbles.UnitTests` 828 passed,
 
 Not checked: Linux; the Debug build; the running app by hand; the branch merged with `main`; the 59 skipped tests.
 
+### Second review
+
+2026-12-27, `reviewer`, on `8f5f8f2..d9b2634` alone, against A2, R3 and R4. **Verdict: pass with findings.** R3 and R4 hold, and the
+first review's four findings are mended. None of the findings below is brought in by this commit; 1 and 2 are the same on `main`.
+
+1. **Opening another folder in the same window keeps the old folder's row chosen, and New File then writes into the old folder**
+   (major, older than this branch; `src/Nibbles.App/Explorer/ExplorerController.cs:104`, `ShowTree`). The new tree is shown without
+   going through `Refresh`, so nothing lets go. Choose `dir/in.txt`, open another folder in this window, New File: the file is made in
+   the first folder's `dir`. Tried on `main` and here. Here the next `Refresh` (a change on the disk, or the window brought to the front) lets
+   go of it; on `main` a refresh does not.
+2. **A name dialog already open acts on the deleted folder** (minor, older than this branch; `ExplorerController.cs:202`, `Create`).
+   The folder is taken before the name is asked. New Folder on `dir/in.txt`, `dir` deleted while the name is typed, OK: `dir` is made
+   again with the new folder in it. The same on `main`. An open menu does not have this: it had closed once the folder was gone.
+3. **The failure of `BookmarkTests.Kept_per_folder_and_back_on_carried_lines` that Audit tells of is not in `tests/FLAKES.md`**
+   (minor; `tests/FLAKES.md:8`). The row there is the earlier failure; other rows say "Again" with the date.
+4. **Paste after the folder goes away has no test** (note). In a scratch test a copied and a cut file both go in the open folder.
+
+Tried and held: a folder deleted and made again between two reads keeps its row, choice and keys; one replaced by a file, or renamed only in case,
+lets go. Of several chosen, the others all stay chosen and drawn, `SelectedItem` becomes the first of them, and Shift+click
+goes on from it; one `SelectionChanged` a row let go. Where the row let go had the keys, nothing has them afterwards, as on `main`.
+`MainWindow.Refresh` is the one caller of the tree's refresh; opening a folder's row reads it only the first time, which takes no real row away.
+Cost, one run: with 3,000 rows chosen a refresh took 0.1 s, and 1.8 s when their folder went (2.9 s without the letting go).
+
+Evidence: with the loop taken out of `Refresh`, both rows of R3's first test and its second test fail. R4's test covers `Move`; it passes
+without this commit's fix, as it should. The merge with `main` has no conflict, and one `FirstTourTests` row.
+
+Tests (Release, Windows): build with 0 warnings; the Explorer's, `BookmarkTests`, `ScriptArgumentsTests` and the rule tests, 211 passed,
+0 failed, 0 skipped, `Kept_per_folder…` among them.
+
+Not checked: the whole suite again; Linux; links in the tree (by reading only: rows are compared by the path they were reached by); the
+running app by hand; the tests with `main` merged in.
+
 ## Audit
 
 - Commits: c816742 (the fix and its test), and the one that adds this ledger.
@@ -81,3 +119,8 @@ Not checked: Linux; the Debug build; the running app by hand; the branch merged 
   `Nibbles.UnitTests` 828 and 10 skipped, `Nibbles.Tests` 1010 and 49 skipped. In one of three runs of the related tests before it,
   `BookmarkTests.Kept_per_folder_and_back_on_carried_lines` failed; it is in `tests/FLAKES.md`, but this failure's message was not kept.
 - Not checked: the running app by hand; Linux since the review; the suite with `main` merged in. The `reviewer` has not looked at R3 and R4.
+- After the second review (2026-12-27), its findings mended (R5 to R7). Checked on Windows (Release), the whole suite in four parts at once:
+  `Nibbles.UnitTests` 828 passed, 10 skipped; `Nibbles.Tests` 1014 passed, 49 skipped, 1 failed: `EditorTests.ReplaceAllIsOneStepToUndo`, on
+  a picture two parts save at once, written in `tests/FLAKES.md`; alone 5 of 5 passed. The Explorer's follow and folder switch tests again: 23 passed.
+- Not checked after that: the running app by hand; Linux; the suite with `main` merged in; Rename of a row whose folder went, which has the
+  check but no test. The `reviewer` has not looked at R5 to R7.
