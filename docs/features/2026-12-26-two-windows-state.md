@@ -63,9 +63,7 @@ Nothing is lost
 - [x] R6 (A4) No window empties, renumbers or deletes an untitled file of another. — evidence: `WindowStateTests.An_untitled_file_survives_another_windows_new_one_and_both_closing`, `WelcomeWindowTests.Its_untitled_files_come_back_in_the_next_one_with_the_Welcome_page_in_front`, `ScratchTests.Create_never_empties_a_file_that_is_there`
 - [x] R7 (A1) A setting changed in one window holds and shows in every window at once: theme, fonts, switches and the rest. — evidence: `WindowStateTests.A_setting_changed_in_one_window_shows_in_the_other`
 - [ ] R8 (A1) The saved connections and passwords are changed by one Nibbles only, so two windows cannot lose one.
-- [x] R9 (A1) A damaged settings or session file is set aside as `.bad` and told of once. One that is only held by another program is never
-  written over. The files people have now are read as before. — evidence: `WindowNoticeTests` (both cases, picture `window-notice`),
-  `KeptFileTests`, `SessionTests`, `SettingsWindowTests.A_settings_file_written_before_this_loads_with_the_same_meanings_and_the_new_settings_at_their_defaults`
+- [x] R9 (A1) A damaged settings or session file is set aside as `.bad` and told of once. One that is only held by another program is never written over. The files people have now are read as before. — evidence: `WindowNoticeTests` (both cases, picture `window-notice`), `KeptFileTests`, `SessionTests`, `SettingsWindowTests.A_settings_file_written_before_this_loads_with_the_same_meanings_and_the_new_settings_at_their_defaults`
 
 What was made for one window
 
