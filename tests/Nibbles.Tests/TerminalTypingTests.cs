@@ -115,7 +115,7 @@ public sealed class TerminalTypingTests
         {
             long said = Stopwatch.GetTimestamp();
             session.Say("line\r\n");
-            await Task.WhenAny(ready, Task.Delay(60));
+            await ready.WaitAsync(TimeSpan.FromMilliseconds(60)).ContinueWith(_ => { }, TaskScheduler.Default);
             if (Stopwatch.GetElapsedTime(said) >= quiet)
             {
                 return false;

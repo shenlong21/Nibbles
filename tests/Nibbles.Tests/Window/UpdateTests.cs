@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using Nibbles.App;
 using Nibbles.App.Preferences;
@@ -40,6 +42,14 @@ public sealed class UpdateTests
 
     private static StatusItem? Item(Rig rig, string words) => rig.Window.GetVisualDescendants().OfType<StatusItem>()
         .FirstOrDefault(item => item.IsEffectivelyVisible && item.Text?.Contains(words, StringComparison.Ordinal) == true);
+
+    /// <summary>Presses "Restart to update" once it is laid out and a press lands on it: a busy machine shows it later.</summary>
+    private static async Task PressRestart(Rig rig)
+    {
+        await Headless.Until(() => Item(rig, "Restart to update") is { Bounds.Width: > 0 } item
+            && rig.Window.InputHitTest(rig.Of(item).Center) is Visual hit && item.IsVisualAncestorOf(hit), "the item to take a press");
+        await rig.Click(Item(rig, "Restart to update")!);
+    }
 
     private static string? Said(Rig rig) => rig.Window.GetVisualDescendants().OfType<StatusBar>().Single().Said;
 
@@ -102,16 +112,13 @@ public sealed class UpdateTests
         rig.Owner.StartUpdates(Offering, installer);
         await Headless.Until(() => Item(rig, "Restart to update") is not null, "the update to be ready");
 
-        // The stand-in answers at once: the item is laid out before it is pressed.
-        await Headless.Pass(TimeSpan.FromMilliseconds(100));
-
         // Another window open: nothing is closed under it.
-        await rig.Click(Item(rig, "Restart to update")!);
+        await PressRestart(rig);
         Assert.True(rig.Window.IsVisible);
         Assert.Contains("other Nibbles windows", Said(rig));
 
         installer.Others = false;
-        await rig.Click(Item(rig, "Restart to update")!);
+        await PressRestart(rig);
 
         await Headless.Until(() => installer.Installed.Count > 0, "the install");
         Assert.Equal([true], installer.Installed);
@@ -134,7 +141,7 @@ public sealed class UpdateTests
         await Headless.Until(() => Item(rig, "Restart to update") is not null, "the update to be ready");
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
 
-        await rig.Click(Item(rig, "Restart to update")!);
+        await PressRestart(rig);
 
         await Headless.Until(() => installer.Installed.Count > 0, "the install");
         Assert.Equal(1, asked);
@@ -159,7 +166,7 @@ public sealed class UpdateTests
         rig.Owner.Settings.ConfirmBeforeClosing = true;
         try
         {
-            await rig.Click(Item(rig, "Restart to update")!);
+            await PressRestart(rig);
 
             // The one behind is asked first, coming forward to ask; the front one is asked last.
             Assert.Same(second, Windows.Front(rig));
@@ -197,7 +204,7 @@ public sealed class UpdateTests
         rig.Owner.Settings.ConfirmBeforeClosing = true;
         try
         {
-            await rig.Click(Item(rig, "Restart to update")!);
+            await PressRestart(rig);
             await Windows.Dialog(rig.Window);
             rig.Owner.Open(other);
             await Headless.Until(() => rig.Owner.Windows.Count == 2, "the folder's window");
