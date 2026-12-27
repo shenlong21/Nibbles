@@ -15,6 +15,7 @@ The one page to read for what is being worked on, what comes next and what waits
 - [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.
 - [Three layout faults in small windows](features/2026-12-26-small-windows.md): fixed, in review.
 - [The Explorer losing its chosen row](features/2026-12-26-explorer-refresh-choice.md) when files come and go: fixed, in review.
+- [The site scrolling sideways on a phone](features/2026-12-27-site-phone-scroll.md): fixed, in review.
 
 ## Next, in order
 

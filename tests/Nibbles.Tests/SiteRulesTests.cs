@@ -203,6 +203,17 @@ public sealed partial class SiteRulesTests
         Assert.True(unused.Length == 0, $"styles.css styles classes that nothing has: {string.Join(", ", unused)}");
     }
 
+    /// <summary>On a phone the header's links wrap under the name, and the opening's windows take their width from the page's:
+    /// either one at its desktop width runs past the edge (docs/features/2026-12-27-site-phone-scroll.md).</summary>
+    [Fact]
+    public void On_a_phone_the_header_wraps_and_the_openings_windows_fit()
+    {
+        string phone = Regex.Match(Read("site/styles.css"), @"@media \(max-width: 640px\) \{(?:[^{}]*\{[^{}]*\})*\s*\}").Value;
+        Assert.Matches(@"\.top \{[^}]*flex-wrap: wrap", phone);
+        Assert.Matches(@"\.top nav \{[^}]*flex-wrap: wrap", phone);
+        Assert.Matches(@"\.piece \{[^}]*width: min\([^)]*%\)", phone);
+    }
+
     private static string Part(string id) => Regex.Match(Page, $"<section id=\"{id}\".*?</section>", RegexOptions.Singleline).Value;
 
     [Fact]
