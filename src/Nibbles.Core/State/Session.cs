@@ -1,4 +1,4 @@
-using System.Text.Json;
+using System.Text.Json.Serialization;
 using Nibbles.Core.Files;
 using Nibbles.Core.Text;
 using Nibbles.Core.Theming;
@@ -61,36 +61,39 @@ public sealed class Session
             .ToDictionary();
         kept[key] = state;
         Folders = kept;
+        SetLastFolder(folder);
+    }
+
+    /// <summary>Makes a folder the last one, which the next start opens, and the first of the recent ones.</summary>
+    public void SetLastFolder(string folder)
+    {
         LastFolder = folder;
         Recent = [folder, .. Recent.Where(entry => !string.Equals(
             System.IO.Path.TrimEndingDirectorySeparator(entry), System.IO.Path.TrimEndingDirectorySeparator(folder), Paths.Comparison))
             .Take(11)];
     }
 
-    /// <summary>A session that cannot be read is not worth failing a start over; one held a moment by another program is
-    /// waited for, as an empty one in its place would be saved over it.</summary>
-    public static Session Load(string path)
+    /// <summary>The file this was loaded from, which says what was found in it; null for a session not loaded.</summary>
+    [JsonIgnore]
+    public KeptFile? Kept { get; private set; }
+
+    /// <summary>A session that cannot be read is not worth failing a start over: an empty one takes its place, and the file
+    /// is set aside or left unwritten (<see cref="KeptFile"/>).</summary>
+    public static Session Load(string path) => Load(new KeptFile(path));
+
+    public static Session Load(KeptFile file)
     {
-        try
-        {
-            Session session = JsonSerializer.Deserialize<Session>(AtomicFile.ReadText(path)) ?? new();
-            session.Folders ??= [];
-            session.Layout ??= new();
-            session.Recent ??= [];
-            session.Commands ??= [];
-            return session;
-        }
-        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or JsonException)
-        {
-            return new();
-        }
+        Session session = file.Read<Session>() ?? new();
+        session.Folders ??= [];
+        session.Layout ??= new();
+        session.Recent ??= [];
+        session.Commands ??= [];
+        session.Kept = file;
+        return session;
     }
 
-    public void Save(string path)
-    {
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
-        AtomicFile.Write(path, JsonSerializer.Serialize(this));
-    }
+    /// <summary>Keeps the session, unless the file it was loaded from is closed to writing.</summary>
+    public void Save(string path) => (Kept is { } loaded && Paths.Same(loaded.Path, path) ? loaded : new KeptFile(path)).Write(this);
 
     private static string Key(string folder) => Paths.Key(folder);
 }

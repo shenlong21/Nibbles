@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Nibbles.Core.Files;
 using Xunit;
 
@@ -39,4 +40,82 @@ public sealed class PathsTests
     [Fact]
     public void A_folder_is_saved_under_one_key_with_or_without_its_last_separator() =>
         Assert.Equal(Paths.Key("/work/project"), Paths.Key("/work/project" + Path.DirectorySeparatorChar));
+
+    [Fact]
+    public void A_file_systems_root_holds_what_is_under_it()
+    {
+        string root = Path.GetPathRoot(Path.GetTempPath())!;
+        string under = Path.Combine(root, "w", "a.cs");
+
+        Assert.True(Paths.Within(under, root));
+        Assert.Equal(Path.Combine(Path.GetTempPath(), "w", "a.cs"), Paths.Moved(under, root, Path.GetTempPath()));
+    }
+
+    [Fact]
+    public void The_innermost_of_the_folders_that_hold_a_path_is_found()
+    {
+        string[] folders = [Sep("/w"), Sep("/w/src/"), Sep("/w/srcs"), Sep("/other")];
+
+        Assert.Equal(Sep("/w/src/"), Paths.Innermost(Sep("/w/src/x/a.cs"), folders));
+        Assert.Equal(Sep("/w"), Paths.Innermost(Sep("/w/a.cs"), folders));
+        Assert.Null(Paths.Innermost(Sep("/none/a.cs"), folders));
+    }
+
+    [Fact]
+    public void Real_follows_the_links_of_the_folders_above_too()
+    {
+        string folder = Directory.CreateTempSubdirectory("nibbles-real-").FullName;
+        try
+        {
+            string target = Directory.CreateDirectory(Path.Combine(folder, "target", "sub")).Parent!.FullName;
+            string link = Path.Combine(folder, "link"), outer = Path.Combine(folder, "outer");
+            Link(link, target);
+            // A link to a link.
+            Link(outer, link);
+            string real = Paths.Real(Path.Combine(target, "sub"));
+
+            Assert.Equal(real, Paths.Real(Path.Combine(link, "sub") + Path.DirectorySeparatorChar));
+            Assert.Equal(real, Paths.Real(Path.Combine(outer, "sub")));
+            // What is not there stays as written, under where the link leads.
+            Assert.Equal(Path.Combine(Paths.Real(target), "none", "a.md"), Paths.Real(Path.Combine(link, "none", "a.md")));
+
+            // A link whose target has gone, and two that go round.
+            string gone = Path.Combine(folder, "gone"), one = Path.Combine(folder, "one"), two = Path.Combine(folder, "two");
+            Link(gone, Directory.CreateDirectory(Path.Combine(folder, "soon")).FullName);
+            Directory.Delete(Path.Combine(folder, "soon"));
+            Assert.Equal(Paths.Real(Path.Combine(folder, "soon")), Paths.Real(gone));
+            Link(one, Directory.CreateDirectory(two).FullName);
+            Directory.Delete(two);
+            Link(two, one);
+            Assert.Equal(Path.Combine(one, "a"), Paths.Real(Path.Combine(one, "a")));
+        }
+        finally
+        {
+            // On Windows a junction goes on its own first: a recursive delete stops at it. Linux's takes a link away, and
+            // nothing through it.
+            if (OperatingSystem.IsWindows())
+            {
+                foreach (DirectoryInfo junction in new DirectoryInfo(folder).GetDirectories().Where(made => made.LinkTarget is not null))
+                {
+                    junction.Delete();
+                }
+            }
+            Directory.Delete(folder, true);
+        }
+    }
+
+    /// <summary>A symbolic link to a folder; on Windows a junction, which needs no administrator.</summary>
+    private static void Link(string link, string target)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Directory.CreateSymbolicLink(link, target);
+            return;
+        }
+        ProcessStartInfo command = new("cmd.exe", ["/c", "mklink", "/J", link, target]) { RedirectStandardOutput = true, CreateNoWindow = true };
+        using Process made = Process.Start(command)!;
+        made.StandardOutput.ReadToEnd();
+        made.WaitForExit();
+        Assert.Equal(0, made.ExitCode);
+    }
 }
