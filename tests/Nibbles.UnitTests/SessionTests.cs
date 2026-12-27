@@ -177,4 +177,51 @@ public sealed class SessionTests : IDisposable
         Assert.Empty(session.Folders);
         Assert.NotNull(session.Layout);
     }
+
+    [Fact]
+    public void A_damaged_session_is_set_aside_before_anything_is_kept_in_its_place()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(File_)!);
+        File.WriteAllText(File_, "not json");
+
+        Session session = Session.Load(File_);
+        session.Save(File_);
+
+        Assert.Equal(KeptState.Damaged, session.Kept!.State);
+        Assert.Equal("not json", File.ReadAllText(File_ + ".bad"));
+        Assert.Equal(KeptState.Read, Session.Load(File_).Kept!.State);
+    }
+
+    [Fact]
+    public void A_session_that_was_held_is_not_written_over()
+    {
+        Session kept = new() { LastFolder = Rooted("work") };
+        kept.Save(File_);
+        string before = File.ReadAllText(File_);
+        Session session;
+        using (new FileStream(File_, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            session = Session.Load(File_);
+        }
+
+        session.Remember(Rooted("other"), new FolderState([], null));
+        session.Save(File_);
+
+        Assert.Equal(before, File.ReadAllText(File_));
+    }
+
+    [Fact]
+    public void The_last_folder_is_set_apart_from_what_a_folder_is_left_with()
+    {
+        Session session = new();
+        string a = Rooted("a"), b = Rooted("b");
+        session.Remember(a, new FolderState([], null));
+        session.Remember(b, new FolderState([], null));
+
+        session.SetLastFolder(a);
+
+        Assert.Equal(a, session.LastFolder);
+        Assert.Equal([a, b], session.Recent);
+        Assert.Equal(2, session.Folders.Count);
+    }
 }

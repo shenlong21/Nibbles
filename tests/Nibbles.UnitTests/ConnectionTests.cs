@@ -21,6 +21,9 @@ public sealed class ConnectionTests : IDisposable
     {
         string file = Path.Combine(folder, "store", "connections.json");
         ConnectionStore store = new(file);
+        // Every view that lists them hears of a change once it is in the file.
+        List<int> heard = [];
+        store.Changed += () => heard.Add(store.For(Rooted("work", "one")).Count);
         Connection saved = Server() with { Secret = "keyring:" };
         if (OperatingSystem.IsWindows())
         {
@@ -44,6 +47,7 @@ public sealed class ConnectionTests : IDisposable
         Assert.Equal("renamed", Assert.Single(store.For(one)).Name);
         store.Delete(one, saved.Id);
         Assert.Empty(store.For(one));
+        Assert.Equal([1, 1, 0], heard);
     }
 
     [Fact]
