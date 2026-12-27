@@ -1,13 +1,19 @@
 using System.Diagnostics;
+using System.IO.Pipelines;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using Nibbles.App.ServerFiles;
 using Nibbles.App.Shell;
 using Nibbles.App.SourceControl;
 using Nibbles.App.Terminals;
 using Nibbles.App.Welcome;
 using Nibbles.Core.Files;
+using Nibbles.Core.Lsp;
+using Nibbles.Core.Remote;
 using Nibbles.Core.Scripts;
+using Nibbles.Editor.LanguageServers;
+using Nibbles.Testing;
 using Xunit;
 using static Nibbles.Tests.Window.Windows;
 
@@ -209,6 +215,58 @@ public sealed class WindowsTests
         Assert.False(stays.HasExited);
         Delete(other);
     });
+
+    [Fact]
+    public Task Closing_one_ends_its_language_server_and_server_session_and_not_the_others() => Headless.Run(async () =>
+    {
+        string hosts = Path.Combine(Path.GetTempPath(), $"nibbles-known-{Guid.NewGuid():N}");
+        using Rig rig = Rig.Empty();
+        File.WriteAllText(rig.PathOf("a.sh"), "echo a\n");
+        string other = Folder("b.sh");
+        MainWindow second = rig.Another(other);
+        (LspConnection Server, FakeServer Remote) stays = await Served(rig.Window, rig.PathOf("a.sh"), hosts);
+        (LspConnection Server, FakeServer Remote) goes = await Served(second, Path.Combine(other, "b.sh"), hosts);
+
+        second.Close();
+
+        await Headless.Until(() => goes.Server.IsClosed && goes.Remote.Ended == 1, "the closed window's servers to end");
+        Assert.False(stays.Server.IsClosed, "The other window's language server was ended");
+        Assert.Equal(0, stays.Remote.Ended);
+        Assert.Equal(LspState.Ready, Tabs(rig.Window).Single(tab => tab.Name == "a.sh").Language!.State);
+        rig.Window.Close();
+        await Headless.Until(() => stays.Server.IsClosed && stays.Remote.Ended == 1, "the last window's servers to end with it");
+        File.Delete(hosts);
+        Delete(other);
+    });
+
+    /// <summary>A window with a file's language server running (a stand-in, over streams) and a server's page listed (the
+    /// fake one): both ends of each, as the server sees them.</summary>
+    private static async Task<(LspConnection, FakeServer)> Served(MainWindow window, string file, string hosts)
+    {
+        LspConnection? server = null;
+        window.LanguageServers.Hub.StandIn = _ =>
+        {
+            Pipe toServer = new();
+            Pipe fromServer = new();
+            // It answers every request with nothing, which introduces it, and reads what it is told.
+            server = new LspConnection(toServer.Reader.AsStream(), fromServer.Writer.AsStream());
+            return new LspSession(new LspConnection(fromServer.Reader.AsStream(), toServer.Writer.AsStream()));
+        };
+        window.OpenFile(file);
+        await Headless.Until(() => Tabs(window).Single().Language is { State: LspState.Ready }, "the language server");
+
+        FakeServer remote = new();
+        remote.AddFile("/home/user/notes.txt", "one\n");
+        ServerFilesController work = window.ServerWork;
+        work.Links = remote;
+        work.Hosts = new KnownHosts([hosts], []);
+        work.TrustAnswer = _ => Task.FromResult(true);
+        Connection connection = new(Guid.NewGuid(), "web", "example.test", 22, "user");
+        work.Explore(connection);
+        ServerPage page = work.Pages.Single(found => found.Connection == connection);
+        await Headless.Until(() => page.Entries.Any(), "the server's page to list");
+        return (server!, remote);
+    }
 
     private static async Task<Process> Shell(MainWindow window)
     {

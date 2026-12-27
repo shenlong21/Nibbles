@@ -36,6 +36,33 @@ public sealed partial class WindowRulesTests
     [Fact]
     public void Our_own_program_is_not_started_again() => Holds(OwnProgram(), "ConnectionsController.cs");
 
+    /// <summary>The lifetime a headless test does not run: the process ends with its last window, and nothing ends it by a
+    /// window's or an action's choice.</summary>
+    [Fact]
+    public void Nibbles_ends_with_its_last_window_and_no_sooner()
+    {
+        Assert.Contains("desktop.ShutdownMode = ShutdownMode.OnLastWindowClose;", Source("App.axaml.cs"));
+        Holds(Ends(), "App.axaml.cs");
+    }
+
+    /// <summary>A second start ends before anything of Nibbles has started; the one Nibbles holds its place until what it
+    /// writes is written.</summary>
+    [Fact]
+    public void Main_hands_over_after_its_own_runs_and_before_the_app_starts()
+    {
+        string main = Source("Program.cs");
+        string[] order = ["AskPass.Ask(", "VelopackApp.Build()", "LeaveOwnFolder(args);", "OneRun.StartAsync(",
+            "return 0;", "using OneRun? run = start.Run;", ".StartWithClassicDesktopLifetime(args)"];
+        int[] at = [.. order.Select(step => main.IndexOf(step, StringComparison.Ordinal))];
+        Assert.DoesNotContain(-1, at);
+        Assert.Equal(at.Order(), at);
+    }
+
+    private static string Source(string file) => File.ReadAllText(Path.Combine(Root, "src", "Nibbles.App", file));
+
+    [GeneratedRegex(@"\bShutdownMode\s*=|\bdesktop\??\.(Try)?Shutdown\(|\bEnvironment\.Exit\(")]
+    private static partial Regex Ends();
+
     private static void Holds(Regex wrong, params string[] homes)
     {
         List<string> found = [.. Directory.EnumerateFiles(Path.Combine(Root, "src"), "*.cs", SearchOption.AllDirectories)

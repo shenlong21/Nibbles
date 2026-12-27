@@ -15,6 +15,7 @@ public sealed class CrashHandlerTests
     public Task An_error_on_the_UI_thread_is_logged_and_told_and_the_window_stays() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "kept");
+        CrashHandler.CountAfresh();
         string? told = null;
         using (CrashHandler.GoOnAfterUiErrors(words => told = words))
         {
@@ -36,6 +37,7 @@ public sealed class CrashHandlerTests
     public Task The_owner_tells_an_error_in_the_window_in_front() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "kept");
+        CrashHandler.CountAfresh();
         string other = Windows.Folder("b.txt");
         MainWindow second = rig.Another(other);
         StatusBar behind = rig.Window.GetVisualDescendants().OfType<StatusBar>().Single();

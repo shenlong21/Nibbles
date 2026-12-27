@@ -11,6 +11,9 @@ internal sealed partial class MainWindow : ITabsHost
 
     string? ITabsHost.UntitledPlace => OwnFolder;
 
+    // Untitled files of a Nibbles that keeps nothing could be lost, or clash with the running one's.
+    string? ITabsHost.NoUntitled => owner.KeptNothing;
+
     bool ITabsHost.HeldElsewhere(string path) => owner.HeldElsewhere(this, path);
 
     double ITabsHost.FontSize => settings.EditorSize;

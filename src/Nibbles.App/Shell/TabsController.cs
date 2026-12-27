@@ -110,6 +110,11 @@ internal sealed class TabsController
     /// <summary>Opens an empty file that has no name yet, in front, with the lowest number not in use.</summary>
     public void OpenUntitled()
     {
+        if (host.NoUntitled is { } why)
+        {
+            host.Say(ShellWords.CannotRun("New Untitled File", why));
+            return;
+        }
         // A number whose file exists is passed over too: another Nibbles may hold it.
         (int number, string path) = Scratch.CreateNext(host.UntitledPlace, taken => Editors().Any(open => open.UntitledNumber == taken));
         EditorTab tab = EditorTab.OpenUntitled(number, path, host.FontSize);
@@ -123,6 +128,10 @@ internal sealed class TabsController
     /// <summary>Opens again the untitled files this folder was left with; one that was left empty is let go.</summary>
     public void RestoreUntitled()
     {
+        if (host.NoUntitled is not null)
+        {
+            return;
+        }
         foreach ((int number, string path) in Scratch.Existing(host.UntitledPlace))
         {
             // Two Welcome windows share a place: what another has open is its own, an empty one too.

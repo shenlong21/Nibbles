@@ -21,6 +21,9 @@ public sealed class LspHub : IDisposable
     /// <summary>What a server asks of the user (a message with answers to choose from) is put here.</summary>
     public Func<string, IReadOnlyList<string>, Task<string?>>? Asked { get; set; }
 
+    /// <summary>A test's stand-in for a server's process: the session it gives is introduced and ended as a real one is.</summary>
+    public Func<LspServerKind, LspSession>? StandIn { get; set; }
+
     public Task<LspSession?> SessionAsync(LspServerKind kind, string folder)
     {
         string key = $"{kind.Id}|{folder}";
@@ -52,12 +55,13 @@ public sealed class LspHub : IDisposable
         LspSession? session = null;
         try
         {
-            if (closing.IsCancellationRequested || kind.Find() is not { } launch)
+            LspLaunch? launch = null;
+            if (closing.IsCancellationRequested || (StandIn is null && (launch = kind.Find()) is null))
             {
                 Remove(key);
                 return null;
             }
-            session = await LspSession.StartAsync(launch, folder, closing.Token);
+            session = StandIn?.Invoke(kind) ?? await LspSession.StartAsync(launch!, folder, closing.Token);
             if (!await session.InitializeAsync(folder, Patience))
             {
                 session.Dispose();

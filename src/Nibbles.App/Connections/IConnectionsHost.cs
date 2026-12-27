@@ -14,6 +14,9 @@ internal interface IConnectionsHost
     /// <summary>Whether the user agreed to keep passwords unencrypted where no keyring runs (asked once, remembered).</summary>
     bool PlainSecretsAllowed { get; set; }
 
+    /// <summary>Why the connections can be used but not added, changed or deleted; null where they can be.</summary>
+    string? ConnectionsFixed { get; }
+
     /// <summary>Says something in the status bar.</summary>
     void Say(string text);
 }

@@ -149,8 +149,15 @@ internal sealed partial class MainWindow : IAppWindow
         Position = at;
     }
 
-    private void StartUpdateStatus() =>
+    private void StartUpdateStatus()
+    {
+        // Stays for as long as the window: the status bar's words go with the next tab.
+        if (owner.KeptNothing is { } why)
+        {
+            StatusBar.Add(WindowsWords.NotKeptTip(why), apart: true).Text = WindowsWords.NotKept;
+        }
         updateStatus = StatusBar.Add("Updates", click: () => owner.Updates.Clicked(), apart: true);
+    }
 
     private void DismissNotice()
     {

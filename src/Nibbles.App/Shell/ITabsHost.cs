@@ -14,6 +14,9 @@ internal interface ITabsHost
     /// <summary>The folder an untitled file belongs to; null on a window with none of its own, which has a place of its own.</summary>
     string? UntitledPlace { get; }
 
+    /// <summary>Why the window has no untitled files, making none and bringing none back; null where it has them.</summary>
+    string? NoUntitled { get; }
+
     /// <summary>Whether another window has a file open.</summary>
     bool HeldElsewhere(string path);
 

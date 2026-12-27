@@ -28,6 +28,9 @@ internal sealed partial class LanguageServersController : IDisposable
                 : Dialogs.ChooseAsync(host.Owner, "Language server", message, actions));
     }
 
+    /// <summary>The window's running servers, which a test stands its own in.</summary>
+    internal LspHub Hub => languageServers;
+
     public void Dispose() => languageServers.Dispose();
 
     /// <summary>Starts, or joins, the language server for an editor's file.</summary>

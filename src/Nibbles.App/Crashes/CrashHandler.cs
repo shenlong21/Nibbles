@@ -15,6 +15,9 @@ internal static class CrashHandler
 
     private static int entries;
 
+    /// <summary>A run's count begun again, for a test that reads what is written: the tests' one process is many runs.</summary>
+    internal static void CountAfresh() => Interlocked.Exchange(ref entries, 0);
+
     /// <summary>What the window says of an error it goes on after; set once the window stands.</summary>
     public static Action<string>? Tell { get; set; }
 

@@ -15,9 +15,17 @@ internal sealed class ConnectionsPanel : PanelView
     private readonly EmptyState note = new();
     private IReadOnlyList<Connection> all = [];
 
+    private const string Add = "New connection";
+
+    private readonly Button add = ToolButtons.Of(IconKeys.Add, Add);
+    private readonly MenuItem editItem;
+    private readonly MenuItem deleteItem;
+
+    /// <summary>Why nothing can be added, changed or deleted; null where it can.</summary>
+    private string? unchangeable;
+
     public ConnectionsPanel()
     {
-        Button add = ToolButtons.Of(IconKeys.Add, "New connection");
         add.Click += (_, _) => EditRequested?.Invoke(null);
         Actions = add;
 
@@ -26,11 +34,34 @@ internal sealed class ConnectionsPanel : PanelView
         Children.Add(new Panel { Children = { list, note } });
         // One click, or Enter, logs in.
         ListKeys.Act(list, new ListActs { Enter = ConnectChosen, Click = ConnectChosen, Edit = EditChosen, Remove = DeleteChosen });
+        editItem = ListMenus.Edit("Edit…", EditChosen);
+        deleteItem = ListMenus.Remove("Delete", DeleteChosen);
         list.ContextMenu = new ContextMenu
         {
-            Items = { ListMenus.Item(ServerFilesWords.ExploreFiles, ExploreChosen), ListMenus.Edit("Edit…", EditChosen), ListMenus.Remove("Delete", DeleteChosen) },
+            Items = { ListMenus.Item(ServerFilesWords.ExploreFiles, ExploreChosen), editItem, deleteItem },
         };
         Show([]);
+    }
+
+    /// <summary>Greys what adds, changes or deletes a connection, each saying why.</summary>
+    public void Fix(string why)
+    {
+        unchangeable = why;
+        Grey(add, Add);
+        foreach (MenuItem item in new[] { editItem, deleteItem })
+        {
+            item.IsEnabled = false;
+            ToolTip.SetShowOnDisabled(item, true);
+            Tips.Text(item, why);
+        }
+        List();
+    }
+
+    private void Grey(Button button, string name)
+    {
+        button.IsEnabled = false;
+        ToolTip.SetShowOnDisabled(button, true);
+        Tips.Greyed(button, name, null, unchangeable!);
     }
 
     private Connection? Chosen => (list.SelectedItem as ListBoxItem)?.Tag as Connection;
@@ -99,7 +130,7 @@ internal sealed class ConnectionsPanel : PanelView
         note.IsVisible = list.Items.Count == 0;
         if (all.Count == 0)
         {
-            note.Say("No connections are saved for this folder.", "New connection", () => EditRequested?.Invoke(null));
+            note.Say("No connections are saved for this folder.", unchangeable is null ? Add : null, () => EditRequested?.Invoke(null));
         }
         else
         {
@@ -111,6 +142,11 @@ internal sealed class ConnectionsPanel : PanelView
     {
         Button edit = ToolButtons.Small(IconKeys.Edit, "Edit", () => EditRequested?.Invoke(connection));
         Button delete = ToolButtons.Small(IconKeys.Clear, "Delete", () => DeleteRequested?.Invoke(connection));
+        if (unchangeable is not null)
+        {
+            Grey(edit, "Edit");
+            Grey(delete, "Delete");
+        }
         ListBoxItem item = new()
         {
             Content = ListRow.Content(FileLook.Icon(IconKeys.Server), null, connection.Name, connection.Address, actions: [edit, delete]),

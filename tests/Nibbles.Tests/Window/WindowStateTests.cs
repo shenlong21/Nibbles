@@ -141,6 +141,9 @@ public sealed class WindowStateTests
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
         Tabs(rig.Window).Single().Editor.Focus();
         await Type(rig.Window, "MY NOTES");
+        // As it stands a moment after typing: the text is in the file, where another window could empty it.
+        (_, string notes) = Assert.Single(Scratch.Existing(x));
+        await Headless.Until(() => File.ReadAllText(notes) == "MY NOTES", "the notes to be saved");
 
         Run(rig.Window, "New Window");
         MainWindow second = Front(rig);

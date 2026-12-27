@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
+using Nibbles.App.Crashes;
 using Nibbles.App.Preferences;
 using Nibbles.App.Shell;
 using Nibbles.App.Updates;
@@ -40,13 +42,21 @@ internal sealed class WindowsController : IUpdatesHost
     /// <param name="app">The app, which the theme is put on.</param>
     /// <param name="settings">What a test gives in place of the file's.</param>
     /// <param name="session">What a test gives in place of the file's.</param>
-    public WindowsController(Application app, Settings? settings = null, Session? session = null)
+    /// <param name="apart">Why this Nibbles runs apart from the one already running, and so keeps nothing: it reads the
+    /// settings, the session and the connections and writes none of them, has no untitled files and looks for no updates.
+    /// Null for the one Nibbles.</param>
+    public WindowsController(Application app, Settings? settings = null, Session? session = null, ApartReason? apart = null)
     {
         this.app = app;
         Themes.Load();
-        Settings = settings ?? Settings.Load();
-        Session = session ?? Session.Load(SessionFile);
-        string[] told = [.. new[] { WindowsWords.Of(Settings.Kept), WindowsWords.Of(Session.Kept) }.OfType<string>()];
+        KeptNothing = apart is { } reason ? WindowsWords.KeepsNothing(reason) : null;
+        Settings = settings ?? Settings.Load(readOnly: apart is not null);
+        Session = session ?? Session.Load(new KeptFile(SessionFile, readOnly: apart is not null));
+        Connections = new ConnectionStore(DataFolder.Of("connections.json"), readOnly: apart is not null);
+        string?[] tell = KeptNothing is { } why
+            ? [WindowsWords.Apart(why), WindowsWords.Unread(Settings.Kept), WindowsWords.Unread(Session.Kept)]
+            : [WindowsWords.Of(Settings.Kept), WindowsWords.Of(Session.Kept)];
+        string[] told = [.. tell.OfType<string>()];
         untold = told.Length > 0 ? string.Join(' ', told) : null;
         FeatureSwitches.PutInForce(Settings);
         Settings.ApplyTheme(app);
@@ -61,7 +71,11 @@ internal sealed class WindowsController : IUpdatesHost
     public Session Session { get; set; }
 
     /// <summary>The saved connections: one, so that every Connections view hears a change.</summary>
-    public ConnectionStore Connections { get; } = new(DataFolder.Of("connections.json"));
+    public ConnectionStore Connections { get; }
+
+    /// <summary>Why nothing of this Nibbles is kept, as what it has turned off says it; null for the one Nibbles, which
+    /// keeps all.</summary>
+    public string? KeptNothing { get; }
 
     public UpdatesController Updates { get; }
 
@@ -146,9 +160,33 @@ internal sealed class WindowsController : IUpdatesHost
         return true;
     }
 
-    /// <summary>What a start hands to the Nibbles that runs (and what step 5 calls with a <see cref="StartRequest"/>'s
-    /// path): nothing brings the window last in front; a folder, or a file, goes to the window that holds it; a path that is
-    /// not there brings the front window, which says so. False where no window is left to take it.</summary>
+    /// <summary>Takes what later starts hand over, each on the UI thread; called once the first window stands.</summary>
+    public void Receive(OneRun run) => run.Receive(request => Dispatcher.UIThread.InvokeAsync(() => Take(request)).GetTask());
+
+    /// <summary>A later start's request, on the UI thread; false where it was not taken, so that its sender goes on by
+    /// itself. One that fails is written to the crash log: nothing above would tell of it.</summary>
+    public bool Take(StartRequest request)
+    {
+        // Asked again: the sender may have given up while the request waited for this thread.
+        if (request.TooOld)
+        {
+            return false;
+        }
+        try
+        {
+            return Open(request.Path);
+        }
+        catch (Exception failed)
+        {
+            // A boundary: whatever it is, the sender hears "no" and the error is kept.
+            CrashHandler.Record("a start handed over", failed, endsProcess: false);
+            return false;
+        }
+    }
+
+    /// <summary>What a start hands to the Nibbles that runs: nothing brings the window last in front; a folder, or a file,
+    /// goes to the window that holds it; a path that is not there brings the front window, which says so. False where no
+    /// window is left to take it.</summary>
     public bool Open(string? path)
     {
         if (Front is not { } front)
@@ -269,7 +307,14 @@ internal sealed class WindowsController : IUpdatesHost
         cancel => Releases.AskAsync(Releases.Listing, Product.Version, cancel),
         VelopackUpdater.OfThisCopy());
 
-    public void StartUpdates(Func<CancellationToken, Task<ReleaseAnswer>> releases, IUpdater? updater) => Updates.Start(releases, updater);
+    /// <summary>A Nibbles that keeps nothing looks for none and installs none: that is the running one's to do.</summary>
+    public void StartUpdates(Func<CancellationToken, Task<ReleaseAnswer>> releases, IUpdater? updater)
+    {
+        if (KeptNothing is null)
+        {
+            Updates.Start(releases, updater);
+        }
+    }
 
     /// <summary>The system turned high contrast on or off, which changes the theme that is shown.</summary>
     public void FollowContrast() => Settings.ApplyTheme(app);

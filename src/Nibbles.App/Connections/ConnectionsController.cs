@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Avalonia.Input.Platform;
 using Avalonia.Threading;
 using Nibbles.App.ServerFiles;
+using Nibbles.App.Shell;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Remote;
 
@@ -40,6 +41,22 @@ internal sealed class ConnectionsController
         panel.DeleteRequested += Delete;
         terminals.CopyRequested += CopySecret;
         clearClipboard.Tick += (_, _) => ClearCopiedSecret();
+        if (host.ConnectionsFixed is { } why)
+        {
+            panel.Fix(why);
+        }
+    }
+
+    /// <summary>Where the connections cannot be changed, says why and answers true: every way of adding, changing or deleting
+    /// one asks this.</summary>
+    private bool Refused(string what)
+    {
+        if (host.ConnectionsFixed is not { } why)
+        {
+            return false;
+        }
+        host.Say(ShellWords.CannotRun(what, why));
+        return true;
     }
 
     /// <summary>The open folder's saved servers; none where they cannot be read, saying why.</summary>
@@ -65,6 +82,10 @@ internal sealed class ConnectionsController
     /// <summary>Edits a server, or makes a new one where none is given.</summary>
     public async void Edit(Connection? connection)
     {
+        if (Refused(connection is null ? "New Connection" : "Edit Connection"))
+        {
+            return;
+        }
         string folder = host.Folder;
         SecretPlace place = await Secrets.PlaceAsync();
         if (await Dialogs.ShowAsync<ConnectionEdit>(new ConnectionDialog(connection, place), host.Owner) is not { } edit)
@@ -108,6 +129,10 @@ internal sealed class ConnectionsController
 
     private async void Delete(Connection connection)
     {
+        if (Refused("Delete Connection"))
+        {
+            return;
+        }
         string folder = host.Folder;
         if (await Dialogs.ConfirmAsync(host.Owner, "Delete Connection", $"Delete {connection.Name} ({connection.Address})?", "Delete"))
         {
@@ -159,6 +184,10 @@ internal sealed class ConnectionsController
     /// <summary>Remembers that scripts run on a server without asking first, with the connection (across restarts).</summary>
     public Task KeepRunsUnasked(Connection connection)
     {
+        if (Refused("Do not ask again"))
+        {
+            return Task.CompletedTask;
+        }
         string folder = host.Folder;
         Connection saved = (Current(connection.Id) ?? connection) with { RunsUnasked = true };
         return ChangeConnections(() => connectionStore.Save(folder, saved));

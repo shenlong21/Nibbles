@@ -23,5 +23,7 @@ internal sealed partial class MainWindow : IConnectionsHost
         }
     }
 
+    string? IConnectionsHost.ConnectionsFixed => owner.KeptNothing;
+
     void IConnectionsHost.Say(string text) => StatusBar.Said = text;
 }

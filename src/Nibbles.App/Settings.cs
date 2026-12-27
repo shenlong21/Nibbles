@@ -148,9 +148,10 @@ internal sealed class Settings
 
     /// <summary>What the file holds, else the defaults; a file that cannot be read is set aside or left unwritten
     /// (<see cref="KeptFile"/>).</summary>
-    public static Settings Load()
+    /// <param name="readOnly">The file is only ever read, and changes hold while the process runs.</param>
+    public static Settings Load(bool readOnly = false)
     {
-        KeptFile file = new(Location);
+        KeptFile file = new(Location, readOnly);
         if (file.Read<Settings>() is not { } settings)
         {
             return new() { Kept = file };

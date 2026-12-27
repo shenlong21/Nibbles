@@ -1,6 +1,6 @@
 # Two windows overwrite each other's settings and session
 
-status: building
+status: review
 branch: fix/two-windows-state
 
 ## Asks
@@ -51,9 +51,8 @@ Approved by the owner: 2026-12-27 ("Approve all"), with the recommendations of Q
 
 One Nibbles
 
-- [ ] R1 (A5) One Nibbles runs for a person, and all windows are its own. New Window, and Open Folder in a new window, open in it.
-- [ ] R2 (A5) Starting Nibbles again, with a folder, a file or nothing, hands that to the one that runs, whose window comes to the front, and
-  ends. Two started in the same moment still make one. With nothing, the window last in front comes.
+- [x] R1 (A5) One Nibbles runs for a person, and all windows are its own. New Window, and Open Folder in a new window, open in it. — evidence: `WindowsTests.New_Window_and_Open_Folder_open_in_this_Nibbles`, `HandOverTests.A_second_Main_hands_over_and_ends_with_0_touching_nothing`, `WindowRulesTests.Our_own_program_is_not_started_again`
+- [x] R2 (A5) Starting Nibbles again, with a folder, a file or nothing, hands that to the one that runs, whose window comes to the front, and ends. Two started in the same moment still make one. With nothing, the window last in front comes. — evidence: `HandOverTests` (all five), `OneRunTests.Two_started_at_once_make_one_and_the_other_hands_its_path_over`, `WindowsTests.A_start_brings_the_window_last_in_front`, the real check on Windows (Audit)
 - [x] R3 (A5) A folder is open in one window at most. Opening it again, from any place, brings that window to the front, and with a file opens the file there. — evidence: `WindowsTests.A_folder_open_elsewhere_comes_to_the_front`, `WindowsTests.A_file_opens_in_the_innermost_window`, `WindowStateTests.The_same_folder_is_not_opened_twice_so_nothing_of_it_is_lost`
 - [x] R4 (A5) New Window opens a window on the Welcome page, as Q6 settles, and no longer the same folder again. — evidence: `WelcomeWindowTests` (all five, picture `welcome-with-untitled`)
 
@@ -62,17 +61,15 @@ Nothing is lost
 - [x] R5 (A1, A4) The tabs, bookmarks and recent files of every folder are as its window left them, whatever other windows do before or after. The recent folders and the commands last run are one list for all windows. — evidence: `WindowStateTests.A_folders_tabs_survive_another_window_saving_its_own`, `WindowStateTests.The_same_folder_is_not_opened_twice_so_nothing_of_it_is_lost`, `WindowStateTests.The_last_folder_is_the_one_last_in_front_and_holds_while_all_close`
 - [x] R6 (A4) No window empties, renumbers or deletes an untitled file of another. — evidence: `WindowStateTests.An_untitled_file_survives_another_windows_new_one_and_both_closing`, `WelcomeWindowTests.Its_untitled_files_come_back_in_the_next_one_with_the_Welcome_page_in_front`, `ScratchTests.Create_never_empties_a_file_that_is_there`
 - [x] R7 (A1) A setting changed in one window holds and shows in every window at once: theme, fonts, switches and the rest. — evidence: `WindowStateTests.A_setting_changed_in_one_window_shows_in_the_other`
-- [ ] R8 (A1) The saved connections and passwords are changed by one Nibbles only, so two windows cannot lose one.
+- [x] R8 (A1) The saved connections and passwords are changed by one Nibbles only, so two windows cannot lose one. — evidence: `WindowStateTests.Two_windows_each_add_a_connection_and_both_stay`, `ApartWindowTests.A_window_apart_writes_nothing_of_the_running_Nibbles_and_says_so`
 - [x] R9 (A1) A damaged settings or session file is set aside as `.bad` and told of once. One that is only held by another program is never written over. The files people have now are read as before. — evidence: `WindowNoticeTests` (both cases, picture `window-notice`), `KeptFileTests`, `SessionTests`, `SettingsWindowTests.A_settings_file_written_before_this_loads_with_the_same_meanings_and_the_new_settings_at_their_defaults`
 
 What was made for one window
 
-- [ ] R10 (A5) Closing a window ends its own work (terminals, language servers, transfers, server logins) and nothing of another's. Nibbles ends
-  with its last window.
+- [x] R10 (A5) Closing a window ends its own work (terminals, language servers, transfers, server logins) and nothing of another's. Nibbles ends with its last window. — evidence: `WindowsTests.Closing_one_ends_its_terminal_and_not_the_others`, `WindowsTests.Closing_one_ends_its_language_server_and_server_session_and_not_the_others`, `ServerTransferTests.Stop_and_Close_waits_for_the_stopped_transfer_to_take_its_temporary_file_away`, `LetGoTests.A_closed_window_is_let_go`, `WindowRulesTests.Nibbles_ends_with_its_last_window_and_no_sooner`
 - [x] R11 (A5) Updates are looked for once, not once a window. "Restart to update" asks each window what closing asks, and installs once all are closed; where one stays open, nothing is installed. — evidence: `UpdateTests.With_two_windows_it_is_asked_for_once_and_installed_once_when_both_have_closed`, `UpdateTests.A_window_that_stays_open_stops_the_restart_and_nothing_is_installed`
 - [x] R12 (A5) An error that Nibbles goes on after is told in the window in front, and closes none. — evidence: `CrashHandlerTests.The_owner_tells_an_error_in_the_window_in_front`
-- [ ] R13 (A4, A5) Window tests hold R1 to R12. The three cases of the root cause are among them, and each fails on the code of today. A rule test fails
-  where a window is made, or the settings or the session read, in any place but the one that owns them.
+- [x] R13 (A4, A5) Window tests hold R1 to R12. The three cases of the root cause are among them, and each fails on the code of today. A rule test fails where a window is made, or the settings or the session read, in any place but the one that owns them. — evidence: the tests named above, `WindowStateTests` (the three cases, each seen to fail with its fix taken out: Audit), `WindowRulesTests.Windows_and_what_there_is_one_of_are_made_by_the_owner_alone`
 
 What this costs, said plainly:
 
@@ -311,3 +308,28 @@ Then the whole suite on Windows and in WSL, the review, and what must be looked 
 ## Audit
 
 (commits, what was checked, what was not)
+
+Steps 5 and 6 (2026-12-27):
+
+- **The three cases, fix taken out for one run and put back** (R13): with each window given a session of its own,
+  `A_folders_tabs_survive_another_window_saving_its_own` fails ("no tabs at all") and
+  `The_same_folder_is_not_opened_twice_so_nothing_of_it_is_lost` fails; with New Window on the same folder and `Scratch`
+  emptying what is there, `An_untitled_file_survives_another_windows_new_one_and_both_closing` fails (the file is gone). The
+  last passed at first with the fix out, as it did not wait for the notes to be saved; it waits now.
+- **The real check, Windows, a Release build and a temporary data folder:** a second start with another folder ended with code
+  0 and the first opened it in a second window; a start with nothing restored the minimized window last in front and it was
+  the foreground window; two started at the same moment made one with two windows; `running.json` gone and `session.json`
+  holding both folders after closing; no `crash.log`.
+- **The suite, Windows, Release, in parts side by side:** 1,064 window tests passed and 49 were skipped, 861 unit tests passed
+  and 10 were skipped, none failed.
+- **Linux (WSL, Ubuntu 24.04):** the unit tests passed (870, 1 skipped), and every window test passed in some run. Under four
+  filters at once the server filter's test host hangs, with step 5 and without it (the same on the committed code before it);
+  alone it passed 187 of 187 three times. The cause is not found. `PathCrumbsTests` (the click on the empty end) and a few
+  others fail there under load, and two `SmallWindowTests` fail alone, as they did before this work.
+- **`CrashHandlerTests` timing out under load:** not the time. One test process recorded 169 errors, and `CrashHandler` writes
+  50 a run; the two tests begin the count again.
+- **Not checked, by hand:** coming to the front from the shell, taskbar and file manager (Windows, X11, Wayland), an elevated
+  Nibbles, another Windows session, a real update's restart, a log-off.
+- **Besides the design:** `ConnectionStore` has a read-only form for a window apart; `LspHub.StandIn` is a test's stand-in for
+  a server's process. A window apart still writes what is the computer's and not Nibbles' state: `known_hosts`, an installed
+  language server.
