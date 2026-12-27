@@ -110,8 +110,16 @@ internal sealed class ExplorerController
     /// <summary>Empties the filter, so the tree shows again.</summary>
     public void ClearFilter() => filterBox.Text = string.Empty;
 
-    /// <summary>Reads the folder again, keeping what is open.</summary>
-    public void Refresh() => root.Refresh();
+    /// <summary>Reads the folder again, keeping what is open and the rows chosen that are still there. The tree itself keeps a
+    /// chosen row whose folder went away, and what is made or pasted next would go into that folder.</summary>
+    public void Refresh()
+    {
+        root.Refresh();
+        foreach (ExplorerNode gone in tree.SelectedItems.OfType<ExplorerNode>().Where(node => !root.Holds(node)).ToList())
+        {
+            tree.SelectedItems.Remove(gone);
+        }
+    }
 
     /// <summary>Marks the files again, after what changed in them did.</summary>
     public void Redecorate() => root.Decorate();

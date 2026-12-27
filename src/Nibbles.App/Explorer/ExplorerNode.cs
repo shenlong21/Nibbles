@@ -87,7 +87,7 @@ internal sealed class ExplorerNode : INotifyPropertyChanged
 
     /// <summary>Makes the children those given by changing only what differs. Emptying the list and filling it again would take
     /// the choice and the keys from the tree's row each time anything came or went in the folder.</summary>
-    private void TakeUp(List<ExplorerNode> now)
+    internal void TakeUp(List<ExplorerNode> now)
     {
         HashSet<ExplorerNode> stays = [.. now];
         for (int i = Children.Count - 1; i >= 0; i--)
@@ -110,6 +110,10 @@ internal sealed class ExplorerNode : INotifyPropertyChanged
             }
         }
     }
+
+    /// <summary>Whether this very node is still in the tree under this one: a new node made for the same path is another.</summary>
+    public bool Holds(ExplorerNode node) => Children.Any(child => ReferenceEquals(child, node)
+        || (child.IsFolder && Paths.Within(node.Path, child.Path) && child.Holds(node)));
 
     /// <summary>Reads the folder again, keeping the nodes that are still there, with what they have expanded.</summary>
     public void Refresh()
