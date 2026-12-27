@@ -759,7 +759,7 @@ public sealed class BookmarkTests
     internal static async Task ChooseRow(Rig rig, string name)
     {
         TreeView tree = rig.Find<TreeView>()!;
-        // A refresh of the tree (the folder's watcher) clears and fills it again, so the row is chosen and focused again as often
+        // Its row may be made late, and an editor just opened may take the keys after it, so the row is chosen and focused again as often
         // as it takes until both hold.
         await Headless.Until(() =>
         {

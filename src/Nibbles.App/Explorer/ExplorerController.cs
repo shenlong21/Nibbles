@@ -100,18 +100,28 @@ internal sealed class ExplorerController
     public void Open(string folder, Dictionary<string, char> decorations) =>
         root = new ExplorerNode(folder, true, decorations);
 
-    /// <summary>Opens the folder's top level in the tree.</summary>
+    /// <summary>Opens the folder's top level in the tree, with no row chosen: the tree would keep the last folder's, and a new
+    /// file would go there.</summary>
     public void ShowTree()
     {
         root.IsExpanded = true;
         tree.ItemsSource = root.Children;
+        tree.SelectedItems.Clear();
     }
 
     /// <summary>Empties the filter, so the tree shows again.</summary>
     public void ClearFilter() => filterBox.Text = string.Empty;
 
-    /// <summary>Reads the folder again, keeping what is open.</summary>
-    public void Refresh() => root.Refresh();
+    /// <summary>Reads the folder again, keeping what is open and the rows chosen that are still there. The tree itself keeps a
+    /// chosen row whose folder went away, and what is made or pasted next would go into that folder.</summary>
+    public void Refresh()
+    {
+        root.Refresh();
+        foreach (ExplorerNode gone in tree.SelectedItems.OfType<ExplorerNode>().Where(node => !root.Holds(node)).ToList())
+        {
+            tree.SelectedItems.Remove(gone);
+        }
+    }
 
     /// <summary>Marks the files again, after what changed in them did.</summary>
     public void Redecorate() => root.Decorate();
@@ -490,6 +500,11 @@ internal sealed class ExplorerController
         if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name is "." or "..")
         {
             throw new IOException($"\"{name}\" is not a valid name.");
+        }
+        // It may have gone while the name was asked, and making a folder would make it again.
+        if (!Directory.Exists(parent))
+        {
+            throw new IOException(ExplorerWords.FolderGone(Path.GetFileName(parent)));
         }
         string path = Path.Combine(parent, name);
         return Path.Exists(path) ? throw new IOException($"{name} already exists.") : path;
