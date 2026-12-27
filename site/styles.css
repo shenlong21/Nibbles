@@ -653,7 +653,7 @@ svg .theirs { fill: color-mix(in srgb, var(--edge) 45%, var(--page)); }
 .os-panel p { max-width: 80ch; }
 .cmd-row code { font-family: var(--font-mono); }
 .footer-links h3 { font-weight: 400; }
-.footer-links a { display: inline-block; min-height: 24px; }
+.footer-links a { min-height: 24px; }
 
 @media (max-width: 960px) {
   .ws-panel, .sec-grid, .roadmap-grid, .themes { grid-template-columns: minmax(0, 1fr); }
