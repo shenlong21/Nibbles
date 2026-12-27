@@ -66,7 +66,6 @@ Ideas, in no order.
 
 - A Nibbles 0.1.6 or older left running beside a newer one can still write over its settings and tabs.
 - On Linux the tests of the server windows can hang when the suite runs in four parts at once (`tests/FLAKES.md`).
-- On Linux two `SmallWindowTests` fail each time (the stripe in Phosphor at 720, and names that come back with a theme's font), found 2026-12-26.
 - `PathCrumbsTests.A_click_on_the_empty_end_...` fails each time it is run alone on Windows, found 2026-12-26 (`tests/FLAKES.md`).
 - No shadow on menus and flyouts.
 - A huge one-line file takes about 560 MB.
