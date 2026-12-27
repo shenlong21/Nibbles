@@ -1,8 +1,7 @@
 # Status
 
 The one page to read for what is being worked on, what comes next and what waits. 0.1.6 is the newest release
-(2026-12-26). On `main` since, in no release yet: the terminal key's fix, the editor's fixes, the themes' new colours, local scripts' arguments,
-the palette's wrong pick and one Nibbles for all windows.
+(2026-12-26); 0.1.7 is prepared, and holds all that `main` has.
 
 - What is finished is in its ledger (`docs/features/`, whose README says how work is run) and in `CHANGELOG.md`, not here.
 - A line here says what a thing is and links to the rest. A rule test holds that every open ledger is in Now, every waiting one
@@ -11,6 +10,7 @@ the palette's wrong pick and one Nibbles for all windows.
 
 ## Now
 
+- **The release of 0.1.7** (the owner, 2026-12-27: "lets prepare for a release"): prepared; the owner tags and publishes it.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
 - [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.
 - [Three layout faults in small windows](features/2026-12-26-small-windows.md): fixed, in review.
