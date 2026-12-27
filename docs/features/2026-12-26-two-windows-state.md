@@ -95,6 +95,8 @@ What this costs, said plainly:
 - Q8 (A5) What if the one that runs does not answer (it hangs, or runs as administrator and may not be reached)? — recommendation: after a few
   seconds the new one opens a window, says why, and writes neither settings nor session. So files can still be edited, and nothing is
   written over. — answer: as recommended (owner, 2026-12-27)
+- Q9 (A5) Does File, Exit close this window or every window? Today it closes this one, which was the whole program. — recommendation: every window,
+  each asking what closing asks, as in Passenger; the X closes one. Until answered, Exit stays as it is. — answer: (open)
 
 ## How Passenger does it
 
@@ -104,7 +106,194 @@ watches for updates and hands that on as it closes. All windows share one store 
 
 ## Design
 
-(architect, once approved)
+Every R item can be met, with three limits:
+
+- **R2 on Linux:** a Wayland desktop may refuse to bring the window to the front. The folder still opens there, and the desktop marks the window.
+- **R2 across Windows sessions:** a Nibbles that runs in another session of the same person (remote desktop) cannot come to the front here. It
+  is treated as one that does not answer (Q8).
+- **R13, "fails on the code of today":** only the untitled case can be run on today's code. The other two need the new owner; the worker
+  shows them by taking the fix out (each window given its own session again) and noting the failure in the Audit.
+
+### 1. The owner of the windows
+
+`WindowsController` in a new folder `src/Nibbles.App/Windows/`, one a process, made by `App.axaml.cs`, on the UI thread only. It holds the one
+`Settings`, `Session`, `ConnectionStore` and `UpdatesController`, the open windows, and the order they were last in front. It alone makes a
+`MainWindow`. A window is given it in its constructor in place of `Settings`, and calls it as it calls any controller: `NewWindow()`,
+`Open(path)`, `BringForward(path)`, `Remember(window, ...)`, `CloseAllAsync()`. What it asks of a window goes through `IAppWindow`, in
+`Shell/MainWindow.Windows.cs`: its own folder (none on Welcome), whether it is blank, open a file, take a folder, come to the front, close and
+say whether it did, show a notice.
+
+The folder joins `TheWindowItself` in `FeatureRulesTests`: it is the app itself, with nothing to switch off. No new `AppAction`:
+New Window and Open Folder keep theirs. `MainWindow.Start` and the process that `NewWindow` starts go.
+
+Shared parts, made first:
+
+| Part | Where | What it does |
+|---|---|---|
+| `KeptFile` | Core `State/` | One kept JSON file: read, set aside as `.bad`, or closed to writing. `Settings` and `Session` both use it |
+| `OneRun`, `StartRequest` | Core `State/` | The lock, the pipe and the message (2) |
+| `Paths.Real`, `Paths.Innermost` | Core `Files/` | A folder with every link in its path followed; the innermost of some folders that holds a path |
+| `OptionPages.Follow` | `Nibbles.Ui` | Shows a setting again that was changed elsewhere |
+
+Reused: `AtomicFile`, `Paths.Moved`, `Banner`, `Dialogs`, `StatusBar.Add`, `UnawaitedWork`.
+
+### 2. The hand-over (R1, R2)
+
+In `Program.Main`, after AskPass, Velopack and `LeaveOwnFolder`, before Avalonia starts.
+
+- **Choosing the one:** `running.lock` in the data folder, held open with `FileShare.None` until the process ends. The system lets it go after a
+  crash. The key is the data folder itself, so `NIBBLES_HOME`, the tests and a dev copy stand apart, and an installed and a portable copy on
+  one folder stand together. A lock file, not the named lock of `FileHistory`: it needs no name worked out from a path, belongs to no thread,
+  and is seen from an elevated process.
+- **Finding it:** the winner listens at once on a pipe with a random name and `CurrentUserOnly` (as AskPass does), then writes `running.json`: the
+  pipe's name, process id and Windows session. On Linux the name is a full path, so another `TMPDIR` does not matter. A crash leaves only a
+  name nobody listens on; the next run takes a new one, so a stale socket is never in the way.
+- **The second start** loops: try the lock (won: it is the one); else read `running.json`, connect and send; else wait a moment and try again.
+  That covers one still starting, one just ending and a stale file.
+- **The message:** one line of JSON, at most 64 KB: a version and one full path, or none. The sender makes the path full. The receiver refuses
+  a line that is too long, another version or a path that is not full. A path that is not there brings the front window, which says so.
+  Only the first argument counts, as today.
+- **The answer:** "starting" or "running" at once, then "taken" or "no" from the UI thread. "No" is said once the last window has closed;
+  the sender goes round again and wins the lock. A request older than the sender's limit is dropped, so a Nibbles that wakes late does not open
+  it a second time.
+- **To the front:** on Windows the sender first calls `AllowSetForegroundWindow` for the process id, then the window calls `Activate`. A
+  minimized window is put back as it was, maximized or not. Where a dialog is open, the dialog comes forward and a file opens beneath it.
+
+### 3. When the one that runs does not answer (Q8)
+
+The limit is 5 seconds; 20 where it said "starting". Refused by Windows (elevated on one side only), in another session, or a data folder that
+cannot be written: no wait. The new process then runs **apart**: the same code, its owner told to keep nothing. Its own New Window stays in it.
+
+| In a window apart | |
+|---|---|
+| Settings, session (tabs, bookmarks, recent files, layout) | Read, never written, never set aside as `.bad`. Changes hold until it closes |
+| Untitled files | None restored. New Untitled File is off and says why, so none can be lost or clash |
+| Connections and passwords | Can be used; adding, editing and deleting are off and say why |
+| Files, Local History, `crash.log` | Written as always; Local History keeps its lock between processes |
+| Updates | Not looked for or installed. Check for Updates says why |
+
+The person is told by a **window notice**: `Banner` over the editor, shown by `ShowProblem` after a file's own problem and before every other
+notice, until it is dismissed. A status bar item ("Not kept") stays, with the reason in its tip. The status bar's text alone will not do: the
+next tab change writes over it.
+
+### 4. One window a folder (R3)
+
+- **The same folder:** `Paths.Real` of both, compared with `Paths.Same`: links, junctions, a separator at the end and case do not matter. What
+  is saved keeps its key (`Paths.Key`), so today's files are read as before.
+- **A file handed over** goes to the window whose own folder holds it, the innermost where several do. Its path is rewritten under that
+  window's name for the folder (`Paths.Moved`), or a link would open it twice. No such window: the file's folder opens, with the file.
+- **A folder** goes to the window that has it; else to a blank Welcome window with no dialog open; else to a new window.
+- **Open Folder, recent folders, Clone, Welcome:** `ChooseWindow` asks the owner first. If another window has the folder, that one comes forward,
+  this one stays as it is, and "This Window or New Window" is not asked. Its own folder: nothing is reloaded.
+- **Switching folder:** `OpenFolderAtAsync` asks the owner again after its questions, just before the switch, as a start may have taken the folder
+  meanwhile.
+
+### 5. The Welcome window (R4, Q6)
+
+It stands on the home folder, as a start with "Reopen the last folder" off does, but has **no folder of its own**. So it never counts as the
+window on home, and home can be opened beside it or in it.
+
+- It writes no tabs, bookmarks or recent files to the session, and does not change the last folder. Today such a start writes over home's tabs.
+- Its untitled files have a place of their own, `untitled/welcome`. The next Welcome window brings back those with text that no other window has
+  open, as tabs, with the Welcome page still in front.
+- It does not watch the home folder for changes (a busy place); the Explorer reads again when the window comes to the front.
+- **Blank** is no tab and no dialog. New Window brings a blank one forward, else makes one.
+
+### 6. One state (R5 to R8)
+
+- **Tabs, bookmarks, recent files:** a window writes its own folder's entry only, at the moments it does today. The owner refuses a window that has
+  closed: a late answer from Git would otherwise write an empty state over the folder.
+- **Last folder:** taken out of `Session.Remember`. It is the folder of the window last in front, set as a window comes forward or changes folder,
+  so the last one closed by hand is the one that returns. It is held still while all windows close together. Recent folders move with it.
+- **Layout:** one, the last saved (Q3); a new window opens with it. A minimized window writes none (today it loses "maximized").
+- **Recent folders, commands:** read live from the one session. A Welcome page is filled again when its window comes to the front.
+- **Untitled files:** `Scratch.Create` makes a new file only and never empties one that is there; a number whose file exists is passed over. That
+  also holds beside an old Nibbles.
+- **Settings:** the owner hears `Settings.Changed` first and does once what belongs to the app: the features, the theme, the fonts, the system's
+  high contrast. Each window then does its own part. A theme's sizes and open tool windows are taken up only in the window in front; its
+  colours, places and tabs in all.
+- **Not followed today, now followed:** `DiffSideBySide` (open diffs), `KeepHistory` (the History window), and a Settings window open in another
+  window.
+- **Connections:** one `ConnectionStore` with a `Changed` event that every Connections view hears, so none edits from an old list. Every change
+  is read, changed and written in one go on the UI thread.
+
+### 7. A file that is damaged or held (R9)
+
+`KeptFile` tells four cases apart. *Missing:* the defaults. *Read:* as now. *Damaged* (not JSON, or `null`): moved to `settings.json.bad` or
+`session.json.bad`, replacing an older one, and the defaults. *Held or refused* after the half second `AtomicFile.ReadText` waits, or a damaged
+file that cannot be moved: the defaults, and that file is not written in this run. The window notice says which file, and what was done.
+
+### 8. Closing, ending, updates, errors (R10 to R12)
+
+- **Closing a window** runs `OnClosing` as today. `CloseAsync` answers true once it has closed, false where `StayedOpen` is called now. The wait
+  for its terminals to end (up to 3 seconds) moves off the UI thread, or closing one window would freeze the others; the owner waits for what is
+  left as the last one closes.
+- **Ending:** `OnLastWindowClose`, set in words. Every dialog has an owner window and closes with it. `desktop.MainWindow` moves to an open window.
+- **Updates:** one `UpdatesController`, whose host is the owner. Its words and tip are a state that each window's status item shows; what it says
+  goes to the front window. "Restart to update" closes the windows one by one, the front one last, each coming forward and asking what it asks.
+  One that stays stops the round and nothing is installed; those closed before it stay closed. The check for other Nibbles processes stays, for
+  a window apart or an old version.
+- **System log-off** (`WindowCloseReason.OSShutdown`): "Confirm before closing" is not asked. Unsaved server files and running transfers still are,
+  as today. No update is installed then.
+- **Errors:** `CrashHandler.GoOnAfterUiErrors` is given the owner once, which tells the front window.
+
+### 9. What must be let go
+
+Now that the process outlives a window: `settings.Changed`, `Themes.Changed`, `AppFeatures` (`ActionButtons`, `WorkingRing`), `MarkdownView` and
+`StickyLines` (they let go on leaving the visual tree, which a closed window may not raise), `ConnectionStore.Changed`, the update state, the
+terminal's blink and the editors' timers. Closing lets every tab go as closing the tab does, keeping untitled text. The test opens a second
+window with an editor, a preview, a diff and a terminal, closes it, collects, and checks a `WeakReference`. If Avalonia itself holds the last
+window, the test counts the listeners before and after instead.
+
+### 10. R item to proof
+
+Window tests are in `tests/Nibbles.Tests/Window`, unit tests in `tests/Nibbles.UnitTests`. `Rig` makes its window through a `WindowsController` of
+its own and gains `Another(...)` for a second window. Two starts are tested with two `OneRun`s on one temporary folder in one process, and the
+receiving side by handing `WindowsController` a `StartRequest`. No second program starts, so nothing shows on the screen.
+
+| R | Tests |
+|---|---|
+| R1 | `WindowsTests.New_Window_and_Open_Folder_open_in_this_Nibbles` |
+| R2 | Unit `OneRunTests`: two at once make one; a stale file; one starting; one ending; one that hangs; too long or wrong a message. `WindowsTests.A_start_brings_the_window_last_in_front`, `..._over_a_dialog_brings_the_dialog` |
+| R3 | `WindowsTests.A_folder_open_elsewhere_comes_to_the_front` (each way in; through a link), `A_file_opens_in_the_innermost_window`. Unit `PathsTests` |
+| R4 | `WelcomeWindowTests`: blank one comes forward; home open beside it; its untitled files. Picture `welcome-with-untitled` |
+| R5 | `WindowStateTests`: cases 1 and 2 of the root cause, bookmarks and recent files with them; the last folder. Unit `SessionTests` |
+| R6 | `WindowStateTests`: case 3. Unit `ScratchTests.Create_never_empties_a_file_that_is_there` |
+| R7 | `WindowStateTests.A_setting_changed_in_one_window_shows_in_the_other` (theme, font size, a switch, diffs, open Settings); the theme is applied once |
+| R8 | `WindowStateTests.Two_windows_each_add_a_connection_and_both_stay` |
+| R9 | Unit `KeptFileTests`, `SessionTests`. `WindowNoticeTests`, picture `window-notice` |
+| Q8 | `ApartWindowTests`: the data folder's settings, session, connections and untitled files are byte for byte as before. Picture `window-apart` |
+| R10 | `WindowsTests.Closing_one_ends_its_terminal_and_not_the_others`, `A_closed_window_is_let_go` |
+| R11 | `UpdateTests`: asked for once with two windows; both closed, one install; one refusing, none |
+| R12 | `CrashHandlerTests`: told in the front window, both stay |
+| R13 | `WindowRulesTests`: in `src`, `new MainWindow`, `Settings.Load`, `Session.Load`, `new ConnectionStore`, `new UpdatesController`, `ApplyTheme` and `PutInForce` stand only in their home |
+
+By hand, as no headless test sees it: the window really coming to the front (Windows, X11, Wayland), an elevated Nibbles, a real update, a log-off.
+
+### 11. Steps
+
+Each leaves the app working. 1 and 2 can go side by side; the rest follow one another, as they share the window's files.
+
+1. **Core:** `KeptFile`, `OneRun`, `StartRequest`, `Paths`, `Scratch`, `Session`, `ConnectionStore.Changed`, with their unit tests. Core and the
+   unit tests only, and the App's calls keep their meaning: `Session.Remember` lets go of the last folder in step 3, with its caller.
+2. **Settings that were not followed:** `OptionPages`, `SettingsWindow`, `MainWindow.Settings.cs`, `SourceControlController`, `DiffTab`,
+   `HistoryController`. Terminals ending off the UI thread: `TerminalPanel`, `TerminalsController`.
+3. **The owner, with one window:** `Windows/`, `App.axaml.cs`, `MainWindow.*`, `ConnectionsController`, `Updates/`, `CrashHandler`, `Rig` and the tests
+   that make a window; the window notice; `WindowRulesTests`. New Window still starts a program.
+4. **Several windows:** New Window, one window a folder, Welcome, untitled places, closing all, letting go.
+5. **The hand-over:** `Program.cs`, the window apart.
+6. **Docs:** `architecture.md` (Core `State/`, the `Windows/` row, updates), `feature-list.md`, `passenger-decisions.md`.
+
+Steps 4 and 5 go out in one release: after 4 alone, a second start is still a program of its own.
+
+### 12. Not done, and other choices than Passenger's
+
+Not done: bringing back every window at the next start (Q7); a list of windows in the menu; several paths in one start; Paste from History shared by
+windows; a clean end on Linux's SIGTERM; reaching a Nibbles 0.1.6 that still runs.
+
+For `passenger-decisions.md`, where rows on state files, updates and Confirm before closing also change: a lock and one pipe, not a socket a process
+tried in turn; an owner that is an object, not static, so each test has its own; updates belong to the owner, not to a window that hands them on; a
+Nibbles that cannot be reached gives a window that keeps nothing, where Passenger starts an ordinary one.
 
 ## Plan
 
