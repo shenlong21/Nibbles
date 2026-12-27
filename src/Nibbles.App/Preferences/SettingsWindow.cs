@@ -25,13 +25,19 @@ internal sealed class SettingsWindow : DialogWindow
         Content = Dialogs.WithFooter(body, about, Buttons.Of(SettingsWords.Close, Close));
         Opened += (_, _) =>
         {
+            // A change made elsewhere (another window, a menu, Ctrl+wheel) is shown here while this one is open.
+            settings.Changed += body.Follow;
             if (page is not null)
             {
                 body.Show(page, setting);
             }
             Passenger.Core.UnawaitedWork.Observe(SayWhatTheFolderSets());
         };
-        Closed += (_, _) => walking.Cancel();
+        Closed += (_, _) =>
+        {
+            settings.Changed -= body.Follow;
+            walking.Cancel();
+        };
     }
 
     /// <summary>Reads what the open folder's .editorconfig files set, off the window's thread, and says it under the rows

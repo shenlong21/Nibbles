@@ -34,6 +34,9 @@ public sealed class OptionPages<T> : Grid where T : class, new()
     private SettingsKept<T> kept;
     private bool filling;
 
+    /// <summary>The setting whose row here is making a change now: it shows it already.</summary>
+    private Setting<T>? editing;
+
     public OptionPages(SettingsPages pages, DeclaredSettings<T> declared, T settings)
     {
         this.pages = pages;
@@ -137,6 +140,31 @@ public sealed class OptionPages<T> : Grid where T : class, new()
         }
     }
 
+    /// <summary>Shows a setting again that was changed elsewhere: its open row takes the value, and every row is greyed or
+    /// not as the settings hold now. Nothing is said through <see cref="Changed"/> and no keys are taken. The row that made
+    /// the change, and a row whose text the person is in, are left as they are, so typing is not undone.</summary>
+    public void Follow(Setting<T> setting)
+    {
+        int at = shown.FindIndex(s => s.Setting == setting);
+        if (at >= 0 && setting != editing)
+        {
+            OptionRow old = shown[at].Row;
+            bool keys = old.IsKeyboardFocusWithin;
+            if (!(keys && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox))
+            {
+                OptionRow row = RowFor(setting);
+                rows.Children[rows.Children.IndexOf(old)] = row;
+                shown[at] = (setting, row);
+                if (keys)
+                {
+                    // Once it is laid out, the new editor has the keys the old one had.
+                    Dispatcher.UIThread.Post(() => row.Editor.Focus());
+                }
+            }
+        }
+        Refresh();
+    }
+
     private void Searched()
     {
         kept = SettingsSearch.Keep(pages, declared.All, search.Text);
@@ -195,12 +223,7 @@ public sealed class OptionPages<T> : Grid where T : class, new()
         shown.Clear();
         foreach (Setting<T> setting in kept.Settings.Where(s => s.Row!.Page == page))
         {
-            OptionRow row = FormRows.Setting(setting.Row!.Label, SettingEditors.For(setting, settings, () => Edited(setting), CarriedFont), setting.Row.NoteShown);
-            row.ResetRequested += () => PutBack(setting);
-            if (setting.Row.Over is { } over && said.TryGetValue(over, out IReadOnlyList<string>? lines))
-            {
-                row.SayOver(lines);
-            }
+            OptionRow row = RowFor(setting);
             rows.Children.Add(row);
             shown.Add((setting, row));
         }
@@ -217,9 +240,29 @@ public sealed class OptionPages<T> : Grid where T : class, new()
         scroller.ScrollToHome();
     }
 
+    /// <summary>A setting's row, showing the value it has now.</summary>
+    private OptionRow RowFor(Setting<T> setting)
+    {
+        OptionRow row = FormRows.Setting(setting.Row!.Label, SettingEditors.For(setting, settings, () => Edited(setting), CarriedFont), setting.Row.NoteShown);
+        row.ResetRequested += () => PutBack(setting);
+        if (setting.Row.Over is { } over && said.TryGetValue(over, out IReadOnlyList<string>? lines))
+        {
+            row.SayOver(lines);
+        }
+        return row;
+    }
+
     private void Edited(Setting<T> setting)
     {
-        Changed?.Invoke(setting);
+        editing = setting;
+        try
+        {
+            Changed?.Invoke(setting);
+        }
+        finally
+        {
+            editing = null;
+        }
         Refresh();
     }
 

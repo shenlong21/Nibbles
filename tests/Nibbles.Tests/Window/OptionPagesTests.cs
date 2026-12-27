@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Nibbles.Core.Preferences;
@@ -181,6 +182,57 @@ public sealed class OptionPagesTests
         Assert.Equal(14, store.Size);
         Assert.False(options.RowOf(Size)!.Reset.IsVisible);
         Assert.Equal(["Size", "Size"], said);
+        dialog.Close();
+    });
+
+    [Fact]
+    public Task A_setting_changed_elsewhere_shows_in_its_row_without_a_change_of_its_own_or_taking_the_keys() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        (OptionPages<Kept> options, DialogWindow dialog, Kept store) = await Open();
+        List<string> said = [];
+        options.Changed += setting =>
+        {
+            said.Add(setting.Member);
+            // A host that tells the page of every change, its own rows' included.
+            options.Follow(setting);
+        };
+        options.Show("editor");
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        options.SearchField.Focus();
+        Assert.False(options.RowOf(Column)!.Editor.IsEnabled);
+
+        store.Wrap = true;
+        options.Follow(Wrap);
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+
+        Assert.True(((CheckBox)options.RowOf(Wrap)!.Editor).IsChecked);
+        Assert.True(options.RowOf(Wrap)!.Reset.IsVisible);
+        Assert.True(options.RowOf(Column)!.Editor.IsEnabled);
+        Assert.True(options.SearchField.IsKeyboardFocusWithin);
+        Assert.Empty(said);
+
+        // The row that makes a change is not made again under the person's hand.
+        Control box = options.RowOf(Wrap)!.Editor;
+        ((CheckBox)box).IsChecked = false;
+        Assert.Same(box, options.RowOf(Wrap)!.Editor);
+        Assert.Equal(["Wrap"], said);
+
+        // Nor is a number the person is in the middle of typing.
+        NumericUpDown size = options.RowOf(Size)!.Editor.GetSelfAndVisualDescendants().OfType<NumericUpDown>().Single();
+        TextBox typed = size.GetVisualDescendants().OfType<TextBox>().Single();
+        typed.Focus();
+        typed.SelectAll();
+        dialog.KeyTextInput("2");
+        await Headless.Pass(TimeSpan.FromMilliseconds(50));
+        store.Size = 20;
+        options.Follow(Size);
+        Assert.Equal("2", typed.Text);
+        Assert.True(typed.IsKeyboardFocusWithin);
+
+        options.SearchField.Focus();
+        options.Follow(Size);
+        Assert.Equal(20, options.RowOf(Size)!.Editor.GetSelfAndVisualDescendants().OfType<NumericUpDown>().Single().Value);
         dialog.Close();
     });
 
