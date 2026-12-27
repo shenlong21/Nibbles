@@ -11,7 +11,7 @@ and the palette's wrong pick.
 
 ## Now
 
-- [Two windows overwrite each other's settings and session](features/2026-12-26-two-windows-state.md): root cause found; the approach waits for the owner (Q5).
+- [Two windows overwrite each other's settings and session](features/2026-12-26-two-windows-state.md): one Nibbles is to own all windows; the requirement waits for the owner's yes.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
 - [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.
 - [Three layout faults in small windows](features/2026-12-26-small-windows.md): fixed, in review.
