@@ -180,6 +180,49 @@ public sealed class WindowStateTests
     });
 
     [Fact]
+    public Task The_last_folder_holds_while_a_log_off_closes_the_windows() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a");
+        string x = Path.GetDirectoryName(rig.PathOf("a.txt"))!;
+        string y = Folder("y.txt");
+        MainWindow second = rig.Another(y);
+        rig.Owner.Open(x);
+        // A window keeps nothing before it is loaded.
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+
+        EndSystem(rig.Window);
+        // As the system brings the next one forward.
+        rig.Owner.Open(y);
+        EndSystem(second);
+
+        Assert.Empty(rig.Owner.Windows);
+        Assert.Equal(x, Session.Load(WindowsController.SessionFile).LastFolder);
+        Delete(y);
+    });
+
+    [Fact]
+    public Task Untitled_text_stays_where_another_file_could_not_be_saved_and_is_let_go() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a");
+        string folder = Path.GetDirectoryName(rig.PathOf("a.txt"))!;
+        Run(rig.Window, "New Untitled File");
+        await Type(rig.Window, "MY NOTES");
+        await Headless.Until(() => Scratch.Existing(folder).Any(kept => File.ReadAllText(kept.Path) == "MY NOTES"), "the notes to be saved");
+        rig.Window.OpenFile(rig.PathOf("a.txt"));
+        await Headless.Pass(TimeSpan.FromMilliseconds(50));
+        await Type(rig.Window, "x");
+        // A folder in the file's place: it cannot be saved there, on any system.
+        File.Delete(rig.PathOf("a.txt"));
+        Directory.CreateDirectory(rig.PathOf("a.txt"));
+
+        rig.Window.Close();
+        await Answer(rig.Window, "Close anyway");
+
+        await Headless.Until(() => rig.Owner.Windows.Count == 0, "the window to close");
+        Assert.Contains(Scratch.Existing(folder), kept => File.ReadAllText(kept.Path) == "MY NOTES");
+    });
+
+    [Fact]
     public Task A_setting_changed_in_one_window_shows_in_the_other() => Headless.Run(async () =>
     {
         ForgetWelcomeUntitled();
@@ -269,7 +312,11 @@ public sealed class WindowStateTests
         rig.Window.ConnectionWork.PutPrivately = _ => null;
         rig.Window.ConnectionWork.Hold("a-test-secret");
 
-        Assert.Equal("a-test-secret", ((IPasteHistoryHost)second).SecretOnClipboard);
+        Assert.Equal(["a-test-secret"], ((IPasteHistoryHost)second).SecretsCopied);
+        // One copied in the other window too: whichever is on the clipboard, neither is offered.
+        second.ConnectionWork.PutPrivately = _ => null;
+        second.ConnectionWork.Hold("another-test-secret");
+        Assert.Equal(["a-test-secret", "another-test-secret"], ((IPasteHistoryHost)rig.Window).SecretsCopied.Order());
 
         second.Close();
         Assert.Equal("a-test-secret", rig.Window.ConnectionWork.SecretOnClipboard);

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -61,6 +62,11 @@ internal static class Windows
         dialog.MouseUp(at, MouseButton.Left);
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
     }
+
+    /// <summary>Closes a window as Avalonia does when the system logs off: it offers no public way to say so.</summary>
+    public static void EndSystem(MainWindow window) =>
+        typeof(Avalonia.Controls.Window).GetMethod("CloseCore", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(window, [WindowCloseReason.OSShutdown, false, false]);
 
     public static async Task Type(MainWindow window, string words)
     {

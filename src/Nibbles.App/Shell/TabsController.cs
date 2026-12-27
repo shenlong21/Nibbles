@@ -261,12 +261,13 @@ internal sealed class TabsController
         return true;
     }
 
-    /// <summary>Lets every editor's unsaved edits go, as the window closes without them.</summary>
+    /// <summary>Lets every editor's unsaved edits go, as the window closes without them; an untitled file with text stays, as
+    /// at any other close.</summary>
     public void AbandonAll()
     {
         foreach (EditorTab tab in Editors())
         {
-            tab.Abandon();
+            tab.Abandon(keepUntitled: tab.HasText);
         }
     }
 

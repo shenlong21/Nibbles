@@ -85,9 +85,9 @@ internal sealed class WindowsController : IUpdatesHost
     /// <summary>The open windows, the one last in front first.</summary>
     public IReadOnlyList<IAppWindow> Windows => windows;
 
-    /// <summary>A password one of the windows has put on the clipboard and not yet cleared, which no window's Paste from
-    /// History offers.</summary>
-    public string? SecretOnClipboard => windows.Select(window => window.SecretCopied).FirstOrDefault(secret => secret is not null);
+    /// <summary>The passwords the windows have put on the clipboard and not yet cleared, which no window's Paste from History
+    /// offers: all of them, as the last one copied may be any window's.</summary>
+    public IReadOnlyList<string> SecretsCopied => [.. windows.Select(window => window.SecretCopied).OfType<string>()];
 
     private IAppWindow? Front => windows.Count > 0 ? windows[0] : null;
 
@@ -118,12 +118,9 @@ internal sealed class WindowsController : IUpdatesHost
     /// made.</summary>
     public MainWindow Make(string? folder)
     {
-        FeatureSwitches.PutInForce(Settings);
         MainWindow window = new(this, folder);
         windows.Insert(0, window);
         window.Activated += (_, _) => ComeForward(window);
-        // After the window's own handlers, which end what is its own.
-        window.Closed += (_, _) => Closed(window);
         window.ShowUpdate(Updates.Words, Updates.Tip);
         if (untold is { } words)
         {
@@ -164,23 +161,31 @@ internal sealed class WindowsController : IUpdatesHost
     public void Receive(OneRun run) => run.Receive(request => Dispatcher.UIThread.InvokeAsync(() => Take(request)).GetTask());
 
     /// <summary>A later start's request, on the UI thread; false where it was not taken, so that its sender goes on by
-    /// itself. One that fails is written to the crash log: nothing above would tell of it.</summary>
+    /// itself. The answer goes before the work, which may outlast the sender's patience (a network folder that does not
+    /// answer): the path would open here and there. One that fails is written to the crash log and told.</summary>
     public bool Take(StartRequest request)
     {
         // Asked again: the sender may have given up while the request waited for this thread.
-        if (request.TooOld)
+        if (request.TooOld || Front is null)
         {
             return false;
         }
+        // Ahead of all else that waits for this thread, so that no window closes in between.
+        Dispatcher.UIThread.Post(() => TakeUp(request.Path), DispatcherPriority.Send);
+        return true;
+    }
+
+    private void TakeUp(string? path)
+    {
         try
         {
-            return Open(request.Path);
+            Open(path);
         }
         catch (Exception failed)
         {
-            // A boundary: whatever it is, the sender hears "no" and the error is kept.
+            // A boundary: whatever it is, the error is kept and Nibbles goes on.
             CrashHandler.Record("a start handed over", failed, endsProcess: false);
-            return false;
+            Say(failed.Message);
         }
     }
 
@@ -222,7 +227,7 @@ internal sealed class WindowsController : IUpdatesHost
     }
 
     /// <summary>Closes the windows one by one, the front one last, each coming forward and asking what closing asks. False
-    /// where one stayed open; those closed before it stay closed.</summary>
+    /// where one stayed open, or came to be meanwhile; those closed before it stay closed.</summary>
     public async Task<bool> CloseAllAsync()
     {
         if (closingAll || Front is not { } front)
@@ -244,7 +249,7 @@ internal sealed class WindowsController : IUpdatesHost
                     return false;
                 }
             }
-            return true;
+            return windows.Count == 0;
         }
         finally
         {
@@ -299,8 +304,18 @@ internal sealed class WindowsController : IUpdatesHost
         UnawaitedWork.Observe(work);
     }
 
-    /// <summary>A window is closing because the system is logging off or shutting down.</summary>
+    /// <summary>A window is closing because the system is logging off or shutting down, which closes them all.</summary>
     public void SystemEnding() => systemEnding = true;
+
+    /// <summary>A window was asked to close and stayed: Nibbles goes on, and so does a system that was ending.</summary>
+    public void StayedOpen()
+    {
+        if (systemEnding)
+        {
+            systemEnding = false;
+            SetLastFolder(Front);
+        }
+    }
 
     /// <summary>Looks for newer releases from now on; the app's own start calls it.</summary>
     public void StartUpdates() => StartUpdates(
@@ -421,7 +436,6 @@ internal sealed class WindowsController : IUpdatesHost
         if (windows.Remove(window))
         {
             windows.Insert(0, window);
-            systemEnding = false;
             SetLastFolder(window);
             window.CameForward();
         }
@@ -429,13 +443,14 @@ internal sealed class WindowsController : IUpdatesHost
 
     private void SetLastFolder(IAppWindow? window)
     {
-        if (!closingAll && window?.OwnFolder is { } folder)
+        if (!closingAll && !systemEnding && window?.OwnFolder is { } folder)
         {
             Session.SetLastFolder(folder);
         }
     }
 
-    private void Closed(IAppWindow window)
+    /// <summary>A window has closed and let go of what was its own; the window itself says so.</summary>
+    public void Closed(IAppWindow window)
     {
         if (!windows.Remove(window))
         {
@@ -443,8 +458,9 @@ internal sealed class WindowsController : IUpdatesHost
         }
         if (windows.Count == 0)
         {
-            // Shells still going would be left behind by a process that ends now.
-            Task.WhenAll(ending).Wait(EndingLimit);
+            // Shells still going would be left behind by a process that ends now. One that failed to end is told of by
+            // UnawaitedWork, and holds up nothing here.
+            Task.WhenAny(Task.WhenAll(ending)).Wait(EndingLimit);
             // An update made ready is installed as the last window goes.
             Updates.Closed(install: !systemEnding);
         }

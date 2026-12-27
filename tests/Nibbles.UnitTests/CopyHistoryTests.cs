@@ -85,11 +85,11 @@ public sealed class CopyHistoryTests
         CopyHistory history = new();
         history.Remember("mine", false);
 
-        Assert.Equal(["mine"], history.Offered("hunter2", "hunter2").Select(copy => copy.Text));
+        Assert.Equal(["mine"], history.Offered("hunter2", ["older", "hunter2"]).Select(copy => copy.Text));
         Assert.Equal(["mine"], history.Items.Select(copy => copy.Text));
-        // Another text on the clipboard is still taken in, and a null secret withholds nothing.
-        Assert.Equal(["theirs", "mine"], history.Offered("theirs", "hunter2").Select(copy => copy.Text));
-        Assert.Equal(["hunter2", "theirs", "mine"], history.Offered("hunter2", null).Select(copy => copy.Text));
+        // Another text on the clipboard is still taken in, and no secret withholds nothing.
+        Assert.Equal(["theirs", "mine"], history.Offered("theirs", ["hunter2"]).Select(copy => copy.Text));
+        Assert.Equal(["hunter2", "theirs", "mine"], history.Offered("hunter2").Select(copy => copy.Text));
     }
 
     [Theory]

@@ -10,9 +10,17 @@
 - PowerShell's line is split into words, quotes keeping a word whole, and nothing in it is evaluated. Bash reads the line as
   its shell would.
 - **A switch for them.** Settings › Terminal › Script arguments turns arguments off for local and server scripts alike.
+- **One Nibbles for all windows.** New Window and Open Folder open in the Nibbles that runs, and starting it again hands your
+  folder or file to it. A folder already open comes to the front instead of opening twice, New Window opens the Welcome page,
+  and a changed setting shows in every window at once. An error that ends Nibbles now closes every window.
 
 ### Fixed
 
+- With several windows open, one could write over another's settings, tabs, bookmarks, recent files, saved connections and
+  untitled files. A Nibbles 0.1.6 or older left running beside this one still can, until it is closed.
+- "Close anyway", where a file could not be saved, also deleted untitled files with text.
+- A damaged settings or session file is set aside as `.bad` and told of, and one that is in use is not written over.
+- Closing a window with a terminal open froze it for three seconds.
 - A local Bash script always ended with "[finished with exit code 0]", whatever it returned.
 - Ctrl+C in a local Bash run closed the shell with the script. It now stops the script alone and leaves the prompt.
 - In Git Bash, a script whose path holds a `'` and no space did not run.

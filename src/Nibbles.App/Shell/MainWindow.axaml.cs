@@ -140,7 +140,18 @@ internal sealed partial class MainWindow : Window
         Themes.Changed += FollowTheme;
         FollowTheme();
         Closing += OnClosing;
-        Closed += (_, _) => LetGo();
+        Closed += (_, _) =>
+        {
+            try
+            {
+                LetGo();
+            }
+            finally
+            {
+                // Whatever went wrong, a closed window holds no folder and takes no start.
+                owner.Closed(this);
+            }
+        };
 
         OpenFolder(folder ?? owner.Home);
         ShowActive();

@@ -37,6 +37,20 @@ internal sealed partial class MainWindow
 
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
+        try
+        {
+            await AskAndCloseAsync(e);
+        }
+        catch
+        {
+            // Whoever waits for the close hears that it did not come about; the error itself is told as any other.
+            Stayed();
+            throw;
+        }
+    }
+
+    private async Task AskAndCloseAsync(WindowClosingEventArgs e)
+    {
         if (e.CloseReason == WindowCloseReason.OSShutdown)
         {
             owner.SystemEnding();
@@ -131,6 +145,7 @@ internal sealed partial class MainWindow
     private void Stayed()
     {
         closeAgreed = false;
+        owner.StayedOpen();
         closing?.TrySetResult(false);
         closing = null;
     }

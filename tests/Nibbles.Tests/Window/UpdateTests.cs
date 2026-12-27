@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Nibbles.App;
+using Nibbles.App.Preferences;
 using Nibbles.App.Shell;
 using Nibbles.App.Updates;
 using Nibbles.Core.Updates;
@@ -185,6 +186,39 @@ public sealed class UpdateTests
     });
 
     [Fact]
+    public Task A_window_opened_while_the_others_close_stops_the_restart() => Headless.Run(async () =>
+    {
+        Installer installer = new(new UpdateOutcome.Ready());
+        using Rig rig = await Rig.Open("a.txt", "a");
+        string other = Windows.Folder("b.txt");
+        rig.Owner.StartUpdates(Offering, installer);
+        await Headless.Until(() => Item(rig, "Restart to update") is not null, "the update to be ready");
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        rig.Owner.Settings.ConfirmBeforeClosing = true;
+        try
+        {
+            await rig.Click(Item(rig, "Restart to update")!);
+            await Windows.Dialog(rig.Window);
+            rig.Owner.Open(other);
+            await Headless.Until(() => rig.Owner.Windows.Count == 2, "the folder's window");
+            await Windows.Answer(rig.Window, SettingsWords.Closing.Button);
+            await Headless.Until(() => rig.Owner.Windows.Count == 1, "the first window to close");
+            Assert.Empty(installer.Installed);
+
+            // Closed by hand later: installed, with no start asked for.
+            rig.Owner.Settings.ConfirmBeforeClosing = false;
+            Windows.Front(rig).Close();
+            Assert.Equal([false], installer.Installed);
+        }
+        finally
+        {
+            rig.Owner.Settings.ConfirmBeforeClosing = false;
+            Forget();
+            Windows.Delete(other);
+        }
+    });
+
+    [Fact]
     public Task A_log_off_asks_no_confirmation_and_installs_nothing() => Headless.Run(async () =>
     {
         Installer installer = new(new UpdateOutcome.Ready());
@@ -196,9 +230,9 @@ public sealed class UpdateTests
         Assert.False(rig.Window.AsksToConfirm(WindowCloseReason.OSShutdown));
         rig.Owner.Settings.ConfirmBeforeClosing = false;
 
-        // As a window's closing for that reason says.
-        rig.Owner.SystemEnding();
-        rig.Window.Close();
+        Windows.EndSystem(rig.Window);
+
+        Assert.Empty(rig.Owner.Windows);
 
         Assert.Empty(installer.Installed);
         Forget();

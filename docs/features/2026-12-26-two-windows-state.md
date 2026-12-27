@@ -303,7 +303,58 @@ Then the whole suite on Windows and in WSL, the review, and what must be looked 
 
 ## Review
 
-(reviewer)
+Reviewed 2026-12-27, `baa6c68..2edc769`. **Verdict: pass with findings; 1 and 2 are to be fixed before the merge.** Every ask has its R item.
+No R item was ticked or unticked. Findings 1 to 5 were each shown by a throwaway test in a scratch copy.
+
+1. **Closing can still delete untitled notes** (`MainWindow.Closing.cs:108`, `TabsController.cs:265`). Where any file in the window cannot be
+   saved, "Close anyway" runs `AbandonAll`, which abandons every editor without `keepUntitled`: untitled files with text, already saved, are
+   deleted, and the question does not say so. Older than this work (`baa6c68` has the same code), but it is the loss this fix is about.
+   **Before the merge.**
+2. **A log-off brings back the wrong folder** (`WindowsController.cs:269`, `:430`). `SetLastFolder` is held still only by `closingAll`, which a
+   log-off does not set. The window in front closes, the next becomes the front one, and its closing makes its folder the last. Design 6 says
+   it is held while all close together. Shown by closing two windows after `SystemEnding()`, not by a real log-off. **Before the merge.**
+3. **"Restart to update" is remembered after a round that did not end Nibbles** (`WindowsController.cs:338`, `CloseAllAsync`). A folder opened
+   while the round is asking makes a window the round does not know; the round answers true, `StayedOpen` is not called, and closing that
+   window later installs and starts Nibbles again unasked. Answer true only where no window is left.
+4. **A copied password can enter Paste from History** (`WindowsController.cs:90`). Two windows each copy a password within 30 seconds:
+   `SecretOnClipboard` gives the first window's, not the one on the clipboard, so the newer one is not kept out. It should hold them all.
+5. **A slow take is acted on twice** (`WindowsController.cs:177`, `OneRun.cs:71`). "Taken" is sent after `Open` has run. Where that outlasts the
+   sender's limit (a slow start of a window, a network folder that does not answer), the path opens here and in a window apart too. Nothing
+   is lost. The comment "the two never both act on it" is not true.
+6. **From reading, not shown.** `LetGo` is heard before the owner's `Closed` (`WindowsController.cs:126`): an error in it leaves a closed window in
+   the owner's list, which then holds its folder and takes starts. `Task.WhenAll(ending).Wait` (`:447`) throws where a shell's ending
+   failed, and `Updates.Closed` is then not reached. An error after a closing question leaves `CloseAsync` without an answer, and `closingAll`
+   set for good. A `finally` in each would do.
+7. **Small.** `OneRun`'s `answering` and `listening` are kept and never read: remove them. `PutInForce` in `Make` (`:121`) repeats what the
+   constructor and `SettingChanged` do. `CHANGELOG.md`'s Unreleased says nothing of this change, which people will see.
+
+**Do the tests fail without their code?** Taken out one at a time in a scratch copy: a session for each window (cases 1 and 2 fail), one window
+a folder (case 2 fails), `Scratch` never emptying with New Window on Welcome (case 3 fails), `Remember` refusing a closed window (fails), a late request
+dropped (fails), `Themes.Changed` let go (fails). **One does not:** with `owner.SystemEnding()` taken out of `OnClosing`, all of `UpdateTests` pass,
+as the log-off test calls it itself.
+
+**Weak evidence:** the log-off's part of R11 (above) and the last folder's hold for a log-off (none). R2's coming to the front was seen on Windows
+only. R10's test of the last window's wait covers no shell that fails to end.
+
+**The gates, Windows, Release:** the build has no warning. Unit tests: 861 passed, 10 skipped. Window tests, four filters side by side: 1,064 passed,
+49 skipped, none failed (`PathCrumbsTests` too). A stress of `OneRun` (25 rounds of 8 starts at once, ending at random) never made two and left none apart.
+The pictures `welcome-with-untitled`, `window-notice` and `window-apart` show what they should.
+
+**Not checked:** Linux (the worker's run is taken as told), a full disk and a network data folder (read only), a real second process, and what is
+listed as by hand in the Audit. The Linux hang of the server filter: the only wait on the windows' thread that this work adds ends after 3 seconds, so it
+is not a likely cause; it was not run on `baa6c68`, so it is not shown to be old.
+
+**After the review (2026-12-27), by the main session; the reviewer has not seen these:**
+
+- 1 to 4 are fixed, each with a test that was seen to fail with the fix taken out:
+  `WindowStateTests.Untitled_text_stays_where_another_file_could_not_be_saved_and_is_let_go`,
+  `WindowStateTests.The_last_folder_holds_while_a_log_off_closes_the_windows`,
+  `UpdateTests.A_window_opened_while_the_others_close_stops_the_restart`; for 4 the two-password case in
+  `WindowStateTests.A_copied_password_is_offered_by_no_window_and_goes_with_its_own` and `CopyHistoryTests` (not taken out).
+- 5: "taken" is answered before the path is opened. `HandOverTests` pass; none has a slow open.
+- 6: a `finally`, or its like, in each of the three places. From reading, as the finding; no test.
+- 7: `PutInForce` is gone from `Make` and the changelog has the change. `OneRun`'s two fields stay: the compiler refuses a task that is let drop.
+- The log-off test now closes the window as the system does, and fails with `owner.SystemEnding()` taken out.
 
 ## Audit
 
