@@ -1,6 +1,6 @@
 # Two windows overwrite each other's settings and session
 
-status: approved
+status: building
 branch: fix/two-windows-state
 
 ## Asks
@@ -12,6 +12,7 @@ branch: fix/two-windows-state
 - A4 (2026-12-27) "we need to changes the approach for this two windows tab lost. get to the root cause why is this happening?"
 - A5 (2026-12-27) "Use one Nibbles. I rewrite the requirements for your approval; no design or code yet"
 - A6 (2026-12-27) "Approve all. I write the design next; no code until the design is done"
+- A7 (2026-12-27) "Build, keep Exit as is. I build all six steps; Exit still closes only the current window"
 
 ## The fault
 
@@ -96,7 +97,7 @@ What this costs, said plainly:
   seconds the new one opens a window, says why, and writes neither settings nor session. So files can still be edited, and nothing is
   written over. — answer: as recommended (owner, 2026-12-27)
 - Q9 (A5) Does File, Exit close this window or every window? Today it closes this one, which was the whole program. — recommendation: every window,
-  each asking what closing asks, as in Passenger; the X closes one. Until answered, Exit stays as it is. — answer: (open)
+  each asking what closing asks, as in Passenger; the X closes one. — answer: no: Exit closes this window alone, as today (A7)
 
 ## How Passenger does it
 
@@ -297,7 +298,15 @@ Nibbles that cannot be reached gives a window that keeps nothing, where Passenge
 
 ## Plan
 
-(main session)
+The six steps of the design (11), each a commit or more on `fix/two-windows-state`, the tests it touches run before it.
+
+| Group | Steps | Where | Files it owns |
+|---|---|---|---|
+| A | 1 | a worktree of its own, `wip/one-a` | `src/Nibbles.Core`, `tests/Nibbles.UnitTests` |
+| B | 2 | a worktree of its own, `wip/one-b` | `OptionPages`, `SettingsWindow`, `MainWindow.Settings.cs`, `SourceControlController`, `DiffTab`, `HistoryController`, `TerminalPanel`, `TerminalsController`, and their window tests |
+| C | 3, 4, 5, 6 | one after another, once A and B are merged | the rest, as the design names them |
+
+Then the whole suite on Windows and in WSL, the review, and what must be looked at by hand.
 
 ## Review
 
