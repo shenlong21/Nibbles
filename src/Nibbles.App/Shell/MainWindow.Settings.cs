@@ -68,7 +68,11 @@ internal sealed partial class MainWindow
                 break;
             case nameof(Settings.GitByFolder):
             case nameof(Settings.SignOff):
+            case nameof(Settings.DiffSideBySide):
                 scm.FollowSettings();
+                break;
+            case nameof(Settings.KeepHistory):
+                history.Refresh();
                 break;
             case nameof(Settings.AlwaysSelectOpenedFile):
                 explorer.Follow();

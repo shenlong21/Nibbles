@@ -14,6 +14,9 @@ namespace Nibbles.App.Terminals;
 internal sealed class TerminalPanel : BottomView
 {
     private readonly List<Tab> tabs = [];
+
+    /// <summary>The shells of closed tabs that have not gone yet: ending the panel waits for them too.</summary>
+    private readonly List<Task> closing = [];
     private readonly PanelTabs headers = new();
     private readonly Panel views = new();
     private Tab? active;
@@ -183,12 +186,13 @@ internal sealed class TerminalPanel : BottomView
 
     public void FocusActive() => active?.Handle.Focus();
 
-    /// <summary>Ends every shell, waiting a moment for them to go, as the window closes.</summary>
-    public void Shutdown(IEnumerable<TerminalHandle> elsewhere)
+    /// <summary>Starts ending every shell, the panel's and those <paramref name="elsewhere"/>, and takes the panel's tabs.
+    /// Nothing here blocks; the task is done when the shells have gone, and may be waited for on the window's thread.</summary>
+    public Task EndAsync(IEnumerable<TerminalHandle> elsewhere)
     {
-        Task[] ending = [.. tabs.Select(tab => tab.Handle).Concat(elsewhere).Select(handle => handle.EndAsync())];
+        Task[] ending = [.. tabs.Select(tab => tab.Handle).Concat(elsewhere).Select(handle => handle.EndAsync()), .. closing];
         tabs.Clear();
-        Task.WaitAll(ending, TimeSpan.FromSeconds(3));
+        return Task.WhenAll(ending);
     }
 
     /// <summary>A button of the panel's bar, a hair from the next.</summary>
@@ -269,11 +273,14 @@ internal sealed class TerminalPanel : BottomView
         FocusActive();
     }
 
-    private async void Close(Tab tab)
+    private void Close(Tab tab)
     {
         if (Remove(tab))
         {
-            await tab.Handle.EndAsync();
+            Task gone = tab.Handle.EndAsync();
+            closing.RemoveAll(ended => ended.IsCompleted);
+            closing.Add(gone);
+            Passenger.Core.UnawaitedWork.Observe(gone);
         }
     }
 
