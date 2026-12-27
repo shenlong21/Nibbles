@@ -1,6 +1,6 @@
 # Two windows overwrite each other's settings and session
 
-status: review
+status: done
 branch: fix/two-windows-state
 
 ## Asks
@@ -358,7 +358,17 @@ is not a likely cause; it was not run on `baa6c68`, so it is not shown to be old
 
 ## Audit
 
-(commits, what was checked, what was not)
+Commits: `baa6c68..cb673ac` on `fix/two-windows-state`; the review's findings are in `cb673ac`.
+
+The last code, `cb673ac` (2026-12-27):
+
+- **Windows, Release, the whole suite in parts:** window and rule tests 1,066 passed, 49 skipped, 1 failed
+  (`TerminalTypingTests.ReadyAsyncWaitsOn...`, known in `tests/FLAKES.md`; alone it passed 3 of 3). Unit tests 861 passed, 10 skipped.
+- **Linux (WSL, Ubuntu 24.04), the same:** window and rule tests 1,105 passed, 8 skipped, 3 failed: the two `SmallWindowTests` that fail on
+  `baa6c68` too, and `PathCrumbsTests`' click on the empty end, known. Unit tests 870 passed, 1 skipped.
+- **The Linux hang of the server filter is older than this work:** with four filters at once it hung on `baa6c68` and was stopped after 7
+  minutes, and did not on `cb673ac` (187 of 187). Its cause is not found.
+- **Not checked:** the real check below was not run again after the review's fixes; nor were a full disk and a network data folder.
 
 Steps 5 and 6 (2026-12-27):
 
