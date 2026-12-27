@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Nibbles.Terminal;
 using Xunit;
 
@@ -93,15 +94,37 @@ public sealed class TerminalTypingTests
     [Fact]
     public async Task ReadyAsyncWaitsOnWhileOutputKeepsComingWithinTheQuietTime()
     {
+        // A busy machine that holds the test up for the quiet time itself makes a true quiet: that round says nothing, and is
+        // done again.
+        for (int round = 0; round < 10; round++)
+        {
+            if (await WaitedOn())
+            {
+                return;
+            }
+        }
+        Assert.Fail("The machine stood still for the quiet time in every round.");
+    }
+
+    private static async Task<bool> WaitedOn()
+    {
+        TimeSpan quiet = TimeSpan.FromMilliseconds(300);
         await using TerminalSession session = new();
-        Task<bool> ready = session.ReadyAsync(TimeSpan.FromMilliseconds(300), Far);
+        Task<bool> ready = session.ReadyAsync(quiet, Far);
         for (int i = 0; i < 5; i++)
         {
+            long said = Stopwatch.GetTimestamp();
             session.Say("line\r\n");
-            await Assert.ThrowsAsync<TimeoutException>(() => ready.WaitAsync(TimeSpan.FromMilliseconds(60)));
+            await ready.WaitAsync(TimeSpan.FromMilliseconds(60)).ContinueWith(_ => { }, TaskScheduler.Default);
+            if (Stopwatch.GetElapsedTime(said) >= quiet)
+            {
+                return false;
+            }
+            Assert.False(ready.IsCompleted, "It said ready while output kept coming.");
         }
 
         Assert.True(await ready.WaitAsync(TimeSpan.FromSeconds(10)));
+        return true;
     }
 
     [Fact]

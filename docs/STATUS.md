@@ -1,8 +1,7 @@
 # Status
 
 The one page to read for what is being worked on, what comes next and what waits. 0.1.6 is the newest release
-(2026-12-26). On `main` since, in no release yet: the terminal key's fix, the editor's fixes, the themes' new colours, local scripts' arguments,
-the palette's wrong pick and one Nibbles for all windows.
+(2026-12-26); 0.1.7 is prepared, and holds all that `main` has.
 
 - What is finished is in its ledger (`docs/features/`, whose README says how work is run) and in `CHANGELOG.md`, not here.
 - A line here says what a thing is and links to the rest. A rule test holds that every open ledger is in Now, every waiting one
@@ -11,6 +10,7 @@ the palette's wrong pick and one Nibbles for all windows.
 
 ## Now
 
+- **The release of 0.1.7** (the owner, 2026-12-27: "lets prepare for a release"): prepared; the owner tags and publishes it.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
 - [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.
 - [Three layout faults in small windows](features/2026-12-26-small-windows.md): fixed, in review.
@@ -66,7 +66,6 @@ Ideas, in no order.
 
 - A Nibbles 0.1.6 or older left running beside a newer one can still write over its settings and tabs.
 - On Linux the tests of the server windows can hang when the suite runs in four parts at once (`tests/FLAKES.md`).
-- On Linux two `SmallWindowTests` fail each time (the stripe in Phosphor at 720, and names that come back with a theme's font), found 2026-12-26.
 - `PathCrumbsTests.A_click_on_the_empty_end_...` fails each time it is run alone on Windows, found 2026-12-26 (`tests/FLAKES.md`).
 - No shadow on menus and flyouts.
 - A huge one-line file takes about 560 MB.

@@ -1,8 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.7 (2026-12-27)
 
-### New
+For Windows and Linux (x64). The same downloads as 0.1.6; an installed 0.1.6 offers this one by itself. Close every window
+of the older Nibbles before starting this one.
+
+### New since 0.1.6
 
 - **Arguments for local scripts.** A `.ps1`, `.sh` or `.bash` file has the Set Arguments button in the path bar and Set
   Script Arguments in the palette, as a server's script does. While arguments are set, a notice over the editor shows them,
@@ -13,9 +16,23 @@
 - **One Nibbles for all windows.** New Window and Open Folder open in the Nibbles that runs, and starting it again hands your
   folder or file to it. A folder already open comes to the front instead of opening twice, New Window opens the Welcome page,
   and a changed setting shows in every window at once. An error that ends Nibbles now closes every window.
+- **Restart to update** closes every window, each asking about its unsaved files, and then installs.
+- **Themes.** Their colours are taken again from Passenger's. Dracula has its own light side, Alucard, and Nightjar has Night
+  Owl Light. Nocturne and Dracula had the same colours and are now one theme, Dracula, which a kept Nocturne becomes. Slate
+  has no light side: it stays dark, and Settings says why.
+- The status bar says how much is selected and how many carets there are.
+- The palette puts the commands you ran last first.
+- The bar of the editor's tabs shows only while a tab is open.
 
 ### Fixed
 
+- The palette, Find in Files, Find Usages, Problems and Save As could act on the wrong row when a key such as Enter followed
+  the letters at once.
+- Ctrl+` did not open the terminal again after hiding it, and a hidden terminal panel came back when its last shell ended.
+- In a small window: a stripe's names printed over each other, a notice's buttons were cut off, and the Server Explorer's file
+  names were pushed out of view.
+- Line numbers stood out of line in diffs and sticky lines, and the sideways scrollbar covered the last line.
+- The hint in an empty field was hard to read in the light theme.
 - With several windows open, one could write over another's settings, tabs, bookmarks, recent files, saved connections and
   untitled files. A Nibbles 0.1.6 or older left running beside this one still can, until it is closed.
 - "Close anyway", where a file could not be saved, also deleted untitled files with text.
@@ -27,6 +44,24 @@
 - The Explorer lost its chosen row, and F2 or Delete then did nothing, when a file was added or removed beside it.
 - After another folder was opened in the same window, New File and New Folder could still write into the folder left.
 - New Folder made a folder again that was deleted while the new name was being typed. It now says that the folder is gone.
+
+### Known to be wrong
+
+- The Server Explorer: a file only root can read (a sudoers file on most servers) cannot be opened yet, so it cannot be
+  saved with sudo either.
+- A save with sudo makes a new file in the old one's place, so another hard link to it keeps the old text. No backup is
+  made.
+- A file whose Local History list is damaged keeps no new versions until the list is forgotten, 30 days after it was last written.
+- The Server Explorer: after Escape in a typed path, the page has no keyboard focus until a click; file times show in
+  your time zone, not the server's.
+- Running a script assumes the server's login shell reads sh's syntax (bash, sh, zsh): under fish or csh the exit line,
+  or a name with a `'`, may come out wrong.
+
+### Not yet seen working
+
+- By hand, only the tests have: a second start bringing its window to the front on Linux; Nibbles as administrator beside an
+  ordinary one; Restart to update with several windows; logging off with several windows.
+- Save with sudo on a server with BusyBox or BSD tools, or with fish or csh as the login shell.
 
 ## 0.1.6 (2026-12-26)
 
