@@ -181,8 +181,8 @@ public sealed partial class ProcessRulesTests
     }
 
     // The counts that may only go down: lower the number here when some are taken away; never raise it.
-    private const int AsyncVoidMost = 57;
-    private const int DiscardedTasksMost = 25;
+    private const int AsyncVoidMost = 56;
+    private const int DiscardedTasksMost = 24;
     private const int TestSleepsMost = 3;
 
     [Fact]

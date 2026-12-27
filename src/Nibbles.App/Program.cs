@@ -2,6 +2,7 @@ using Avalonia;
 using Nibbles.App.Updates;
 using Nibbles.Core.Files;
 using Nibbles.Core.Remote;
+using Nibbles.Core.State;
 using Velopack;
 
 namespace Nibbles.App;
@@ -26,7 +27,18 @@ internal static class Program
             VelopackApp.Build().SetArgs(args).SetAutoApplyOnStartup(false).Run();
         }
         LeaveOwnFolder(args);
-        return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        // One Nibbles for a person: a later start hands over and ends here, before anything is read or written. A path given
+        // stands against the current folder, which was left only where none was given. Waited for on this thread, which stays
+        // the apartment's: no synchronization context is here yet for the wait to block.
+        StartOutcome start = OneRun.StartAsync(DataFolder.Root, args is [var first, ..] ? first : null).GetAwaiter().GetResult();
+        if (start.Kind == StartKind.HandedOver)
+        {
+            return 0;
+        }
+        // Held until Main ends, past the last window and the update handed over, so that a new start never reads files still
+        // being written. An update that restarts waits for this process to end before it starts the new one.
+        using OneRun? run = start.Run;
+        return Build(start).StartWithClassicDesktopLifetime(args);
     }
 
     /// <summary>Started from its own shortcut, Nibbles stands in the folder it is installed in: it would open that folder as
@@ -40,6 +52,8 @@ internal static class Program
         }
     }
 
-    public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont();
+    public static AppBuilder BuildAvaloniaApp() => Build(null);
+
+    private static AppBuilder Build(StartOutcome? start) =>
+        AppBuilder.Configure(() => new App { Start = start }).UsePlatformDetect().WithInterFont();
 }

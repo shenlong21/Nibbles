@@ -16,7 +16,8 @@ internal sealed partial class MainWindow : IPasteHistoryHost
 
     EditorTab? IPasteHistoryHost.ActiveEditor => Active;
 
-    string? IPasteHistoryHost.SecretOnClipboard => connections.SecretOnClipboard;
+    // Whichever window put it there.
+    IReadOnlyList<string> IPasteHistoryHost.SecretsCopied => owner.SecretsCopied;
 
     Task<string?> IPasteHistoryHost.ReadClipboardAsync() => ClipboardText.ReadAsync(this);
 

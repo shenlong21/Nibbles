@@ -33,7 +33,7 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
 | `Transfers/` | copying files and folders between this computer and a server: `Transfer.RunAsync` over two `ITransferSide`s (`LocalSide` written through `AtomicFile` alone, `RemoteSide` over a `RemoteSession`, a piece a step), the clash and its answers (`ClashPolicy`), the report |
 | `Scripts/` | the shells a script or a terminal runs in |
 | `History/` | the versions Local History keeps (`FileHistory`) |
-| `State/` | the session: the window's layout and each folder's tabs; where all of it is kept (`DataFolder`, moved by `NIBBLES_HOME`) |
+| `State/` | what is kept between runs and who keeps it: the session (the window's layout and each folder's tabs), `KeptFile` (one kept JSON file: a damaged one is set aside as `.bad`, a held one is never written over), where all of it is (`DataFolder`, moved by `NIBBLES_HOME`), `OneRun` and `StartRequest` (one Nibbles for a data folder: a lock, a pipe, and what a later start hands over), the crash log |
 | `Updates/` | the list of releases and the download of their files (`Releases`) |
 | `Lsp/` | the language servers: the connection, the session, the servers and their install, a hover's Markdown |
 | `Features/` | what can be turned off: `Feature` (a name, the feature it is a part of, whether it is on) and `AppFeatures`, where each is declared once (`feature-switches.md`) |
@@ -96,7 +96,8 @@ The window does none of a feature's work. A feature that is only a view (`Welcom
 | `Docking/` | `ToolHost` | | the tool windows: each a `ToolWindow` (id in `ToolWindowIds`, title, icon, view, header buttons, place); the `Stripe`s (a side place's windows at their top, a bottom place's at their foot), each side's `SideArea` of one or two `ToolPane`s and the `BottomArea` of two (one or two windows, at the height it was left at) are made from them; a pane's header is a `ToolHeader`, with ⋮ Options (`ToolHost.ShowOptions`, words in `DockingWords`: the window's own items, Move to, Maximize, Reset Layout, Hide) and a maximize on a double click. A window of either kind of view can stand in any of six places (`ToolSpot`): the theme says where, and the person's moves (`ToolArrangement` in Core, kept in `session.json` as `WindowLayout.Moved`) stand over it until Reset Layout. A maximized area's size from before is held and never saved |
 | `LanguageServers/` | `LanguageServersController` | `ILanguageServersHost` | a file's server, installing one, definitions, rename, format |
 | `Shell/` | `TabsController` | `ITabsHost` | the window: layout, the tab bar, menus, the command palette, the status bar, session |
-| `Updates/` | `UpdatesController` | `IUpdatesHost` | looking for a newer release, downloading it and installing it on close (`VelopackUpdater`); one status bar item |
+| `Windows/` | `WindowsController` | `IAppWindow` (in `Shell/MainWindow.Windows.cs`) | the owner of the windows (see "One Nibbles" below): the one settings, session, connections and updates, making and closing windows, one window a folder, taking what a later start hands over |
+| `Updates/` | `UpdatesController` | `IUpdatesHost` (the owner) | looking for a newer release, downloading it and installing it as the last window closes (`VelopackUpdater`); one for the process, its words shown in each window's status bar |
 | `PathBar/` | `PathBarController` | `IPathBarHost` | the breadcrumbs over the editor and their menus |
 | `Welcome/`, `Preferences/` | | | the welcome page; the settings window (`Declared.cs`: every setting declared once, `SettingsWords.cs`: every word, `SettingsPages.cs`: the tree; `FeatureSwitches.cs`: the features turned as the settings say), whose changes the window puts in force in `Shell/MainWindow.Settings.cs` |
 
@@ -116,6 +117,28 @@ A controller takes another feature's controller where it needs it (Connections t
 controls. What several features share but is not the design system stays at the App's root: `Settings`, `Product`,
 `ProjectNames`, `Ui/Themes.cs` (the theme loader), `Ui/Shortcuts.cs`.
 
+## One Nibbles
+
+One process runs for a data folder, and every window is its own. `Program.Main` asks `OneRun` before Avalonia starts: the
+first holds `running.lock` and listens on a pipe only this user can open; a later start sends it the path it was given and
+ends. The lock is held until `Main` ends, past the last window and the update handed over, so that a new start never reads
+files still being written.
+
+`WindowsController` alone makes a window (`Make`) and holds what there is one of. A window writes its own folder's part of
+the session and nothing of another's; a setting is changed once and every window follows it. A folder is open in one window
+at most. A window's closing lets go of all that is its own (terminals, language servers, server sessions, transfers), as
+the process goes on; the process ends with the last window.
+
+A start that cannot hand over (the running one does not answer, is another user's or an administrator's, is in another
+session, or the data folder cannot be written) runs **apart**: the owner is told to keep nothing. It reads the settings,
+session and connections and writes none of them, has no untitled files and looks for no updates; a notice and the status
+bar's "Not kept" say why. Files are saved, Local History and the crash log written, as always, and so is what is the
+computer's rather than Nibbles' state (`known_hosts`, an installed language server).
+
+**Errors** that Nibbles goes on after are told in the window in front (`CrashHandler`, given the owner once). One that ends
+the process closes every window; the next start says so. One thrown while taking a later start's request goes to the crash
+log, and the sender is told it was not taken.
+
 ## Rules the build and the tests hold
 
 | Rule | Held by |
@@ -127,6 +150,7 @@ controls. What several features share but is not the design system stays at the 
 | No number of its own where a token stands; no colour outside the themes. | `DesignRulesTests`, `ThemeTests` |
 | Every key in its home: C# writes the constant, XAML the words the home holds; no class without a style. | `KeyRulesTests` |
 | Every new feature has one switch in Settings; nothing moves but through `Slide` (`feature-switches.md`). | `FeatureRulesTests` |
+| A window, and the settings, session, connections and updates, are made by `WindowsController` alone; Nibbles ends with its last window; `Main` hands over before the app starts. | `WindowRulesTests` |
 
 ## Testing the window
 

@@ -3,8 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
-using Nibbles.App;
 using Nibbles.App.Shell;
+using Nibbles.App.Windows;
+using Nibbles.Core.State;
 using Nibbles.Editor;
 using Nibbles.Ui;
 using Passenger.Editor;
@@ -18,6 +19,7 @@ namespace Nibbles.Tests.Window;
 internal sealed class Rig : IDisposable
 {
     private readonly string folder;
+    private readonly string home = Directory.CreateTempSubdirectory("nibbles-home-").FullName;
     private readonly bool ownsFolder;
     private readonly double width;
     private readonly double height;
@@ -32,36 +34,56 @@ internal sealed class Rig : IDisposable
         this.ownsFolder = ownsFolder;
         this.width = width;
         this.height = height;
-        Themes.Load();
-        Window = Show();
+        // A session of the test's own: what other tests left in the folder of the run is not brought in.
+        Window = Show(new Session());
     }
 
     /// <summary>A window of a given size on a folder that already exists, which the rig does not delete when it is done:
     /// whoever made the folder takes it away.</summary>
     public static Rig On(string folder, double width, double height) => new(folder, false, width, height);
 
-    private MainWindow Show()
+    /// <param name="session">The session, or null for the one in the file.</param>
+    private MainWindow Show(Session? session)
     {
-        Settings settings = Settings.Load();
-        settings.ApplyTheme(Application.Current!);
-        MainWindow window = new(settings, folder) { Width = width, Height = height };
+        // Never the person's own home folder, which a window with no folder stands on.
+        Owner = new WindowsController(Application.Current!, session: session) { Home = home };
+        MainWindow window = Owner.Make(folder);
+        window.Width = width;
+        window.Height = height;
         window.Show();
         return window;
     }
 
     public MainWindow Window { get; private set; }
 
+    /// <summary>The home folder of this rig's owner, which a window with no folder of its own stands on.</summary>
+    public string Home => home;
+
+    /// <summary>A second window of the same owner, on a folder (or with none of its own), as the owner makes one, shown.</summary>
+    public MainWindow Another(string? on = null)
+    {
+        MainWindow window = Owner.Make(on);
+        window.Restore();
+        window.Width = width;
+        window.Height = height;
+        window.Show();
+        return window;
+    }
+
+    /// <summary>The window's owner, one for each start.</summary>
+    public WindowsController Owner { get; private set; } = null!;
+
     /// <summary>Closes the window and opens another on the same folder, as quitting and starting again does.</summary>
     public async Task Reopen(bool keepSession = false)
     {
-        DateTime kept = File.GetLastWriteTimeUtc(MainWindow.SessionFile);
+        DateTime kept = File.GetLastWriteTimeUtc(WindowsController.SessionFile);
         Window.Close();
         // A save the disk refuses is let go by the window: said here, so it is not taken for a layout or a tab that was lost.
-        Assert.True(!keepSession || File.GetLastWriteTimeUtc(MainWindow.SessionFile) != kept, "The window's session was not saved as it closed.");
+        Assert.True(!keepSession || File.GetLastWriteTimeUtc(WindowsController.SessionFile) != kept, "The window's session was not saved as it closed.");
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
-        Window = Show();
         // What the window kept as it closed, as a start brings it back; else a start with nothing kept.
-        Window.Restore(keepSession ? Nibbles.Core.State.Session.Load(MainWindow.SessionFile) : new Nibbles.Core.State.Session());
+        Window = Show(keepSession ? null : new Session());
+        Window.Restore();
         await Headless.Pass(TimeSpan.FromMilliseconds(200));
     }
 
@@ -227,14 +249,24 @@ internal sealed class Rig : IDisposable
 
     public void Dispose()
     {
-        Window.Close();
-        if (!ownsFolder)
+        // Those made after the rig's own go first.
+        foreach (MainWindow other in Owner.Windows.OfType<MainWindow>().Where(other => other != Window).ToList())
         {
-            return;
+            other.Close();
         }
+        Window.Close();
+        Delete(home);
+        if (ownsFolder)
+        {
+            Delete(folder);
+        }
+    }
+
+    private static void Delete(string path)
+    {
         try
         {
-            Directory.Delete(folder, true);
+            Directory.Delete(path, true);
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
         {

@@ -10,32 +10,22 @@ namespace Nibbles.App.Shell;
 /// <summary>Bringing back what was open, and the Markdown preview's switch.</summary>
 internal sealed partial class MainWindow
 {
-    public static readonly string SessionFile = DataFolder.Of("session.json");
-
-    private Session session = new();
     private bool restoring;
 
-    /// <summary>The window a start opens: "nibbles &lt;folder&gt;" opens the folder; "nibbles &lt;file&gt;" opens its folder and
-    /// the file; "nibbles" alone opens the folder last left while "Reopen the last folder" holds, with its tabs, else the home
-    /// folder with the Welcome page in front (what that folder had open before is not brought back).</summary>
-    internal static MainWindow Start(Settings settings, Session session, string? given, string home)
+    /// <summary>The one session, the owner's.</summary>
+    private Session Session => owner.Session;
+
+    /// <summary>For a test: takes up another session in the owner's place of the one it has.</summary>
+    internal void Restore(Session from, bool tabs = true)
     {
-        bool isFile = given is not null && File.Exists(given);
-        string folder = StartFolder.Choose(given, isFile, session.LastFolder, settings.ReopenLastFolder, home);
-        MainWindow window = new(settings, folder);
-        window.Restore(session, StartFolder.RestoresTabs(given, settings.ReopenLastFolder));
-        if (isFile)
-        {
-            window.OpenFile(given!);
-        }
-        return window;
+        owner.Session = from;
+        Restore(tabs);
     }
 
     /// <summary>Takes up the window's layout and, where <paramref name="tabs"/> holds, the folder's tabs as they were left.</summary>
-    public void Restore(Session from, bool tabs = true)
+    public void Restore(bool tabs = true)
     {
-        session = from;
-        WindowLayout layout = from.Layout;
+        WindowLayout layout = Session.Layout;
         Width = Math.Clamp(layout.Width, MinWidth, Sizes.WindowMost);
         Height = Math.Clamp(layout.Height, MinHeight, Sizes.WindowMost);
         if (layout.Maximized)
@@ -77,7 +67,15 @@ internal sealed partial class MainWindow
         // The folder's bookmarks and recent files come back whether or not its tabs do.
         LoadBookmarks();
         LoadRecentFiles();
-        if (tabs)
+        if (welcome)
+        {
+            // Its untitled files come back as tabs, with the Welcome page still in front.
+            restoring = true;
+            tabBar.RestoreUntitled();
+            restoring = false;
+            ShowActive();
+        }
+        else if (tabs)
         {
             RestoreTabs();
         }
@@ -89,7 +87,7 @@ internal sealed partial class MainWindow
 
     private void RestoreTabs()
     {
-        if (session.For(Folder) is not { } state)
+        if (Session.For(Folder) is not { } state)
         {
             tabBar.RestoreUntitled();
             return;
@@ -127,12 +125,13 @@ internal sealed partial class MainWindow
         }
         // A server's page and its files are never kept: coming back would log in at the start without being asked.
         List<OpenTab> open = [.. LocalEditors.Where(tab => !tab.IsUntitled).Select(tab => new OpenTab(tab.Path, tab.Editor.CaretOffset, tab.Previewing, tab.Pinned))];
-        session.Remember(Folder, new FolderState(open, Active is { IsUntitled: false, IsRemote: false } ? Active.Path : null, bookmarks.Kept, recentFiles.Kept));
+        FolderState state = new(open, Active is { IsUntitled: false, IsRemote: false } ? Active.Path : null, bookmarks.Kept, recentFiles.Kept);
         bool normal = WindowState == WindowState.Normal;
-        session.Layout = new WindowLayout(
+        // A minimized window has no layout worth keeping: it would lose "maximized".
+        WindowLayout? layout = WindowState == WindowState.Minimized ? null : new WindowLayout(
             // A maximized window keeps the size it goes back to.
-            normal ? Bounds.Width : session.Layout.Width,
-            normal ? Bounds.Height : session.Layout.Height,
+            normal ? Bounds.Width : Session.Layout.Width,
+            normal ? Bounds.Height : Session.Layout.Height,
             WindowState == WindowState.Maximized,
             tools.SideWidth,
             tools.SideShown,
@@ -140,14 +139,7 @@ internal sealed partial class MainWindow
             tools.RightWidth,
             tools.OpenSide,
             tools.Moved);
-        try
-        {
-            session.Save(SessionFile);
-        }
-        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
-        {
-            // Another window may be writing it; the next time will do.
-        }
+        owner.Remember(this, state, layout);
     }
 
     private void TogglePreview()

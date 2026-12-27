@@ -343,7 +343,11 @@ internal sealed partial class MainWindow
 
         public AppAction OpenFile { get; } = new("Open File…", Shortcuts.OpenFile, () => w.OnOpenFile(w, None));
 
-        public AppAction NewUntitled { get; } = new("New Untitled File", Shortcuts.NewUntitled, () => w.tabBar.OpenUntitled());
+        public AppAction NewUntitled { get; } = new("New Untitled File", Shortcuts.NewUntitled, () => w.tabBar.OpenUntitled())
+        {
+            Can = () => w.owner.KeptNothing is null,
+            Why = w.owner.KeptNothing,
+        };
 
         public AppAction NewFile { get; } = new("New File…", null, () => w.explorer.Create(folder: false));
 
@@ -430,7 +434,11 @@ internal sealed partial class MainWindow
 
         public AppAction ReleaseNotes { get; } = new("Release Notes", null, () => w.OpenWeb(Product.Releases));
 
-        public AppAction CheckForUpdates { get; } = new("Check for Updates", null, () => w.updates.CheckNow());
+        public AppAction CheckForUpdates { get; } = new("Check for Updates", null, () => w.owner.Updates.CheckNow())
+        {
+            Can = () => w.owner.KeptNothing is null,
+            Why = w.owner.KeptNothing,
+        };
 
         public AppAction ReportProblem { get; } = new("Report a Problem…", null, () => w.OpenWeb(Product.Issues));
 
@@ -638,7 +646,11 @@ internal sealed partial class MainWindow
 
         public AppAction FoldLevel5 { get; } = Level(w, 5, Shortcuts.FoldLevel5);
 
-        public AppAction NewConnection { get; } = new("New Connection…", null, () => w.connections.Edit(null));
+        public AppAction NewConnection { get; } = new("New Connection…", null, () => w.connections.Edit(null))
+        {
+            Can = () => w.owner.KeptNothing is null,
+            Why = w.owner.KeptNothing,
+        };
 
         public AppAction About { get; } = new("About Nibbles", null, () => _ = Dialogs.ShowAsync<object>(new About.AboutWindow(w.ShowLicences), w));
 

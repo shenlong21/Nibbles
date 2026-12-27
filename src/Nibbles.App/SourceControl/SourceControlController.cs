@@ -478,11 +478,16 @@ internal sealed class SourceControlController
         panel.CommitAndPush();
     }
 
-    /// <summary>Shows the panel's choices as the settings hold them now, whoever changed them.</summary>
+    /// <summary>Shows the panel's choices and the open diffs' view (Local History's too) as the settings hold them now,
+    /// whoever changed them. A diff told what it already shows does nothing and says nothing, so this cannot go round.</summary>
     public void FollowSettings()
     {
         panel.ByFolder = settings.GitByFolder;
         panel.SignOff = settings.SignOff;
+        foreach (DiffTab tab in host.OpenTabs.OfType<DiffTab>())
+        {
+            tab.SideBySide = settings.DiffSideBySide;
+        }
     }
 
     private DiffTab Opened(DiffTab tab)

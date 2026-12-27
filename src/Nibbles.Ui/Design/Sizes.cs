@@ -226,6 +226,9 @@ public static class Sizes
     /// <summary>The most a window the person has made may be (a bound for a saved size).</summary>
     public const double WindowMost = 10000;
 
+    /// <summary>How far a new window stands, down and right, from the one it was opened from.</summary>
+    public const double WindowStep = 28;
+
     /// <summary>The least the title bar's project and branch widgets narrow to, and the widest the project's name is; the
     /// least a tool window's title narrows to: a few letters and the ellipsis (ShrinkingRow).</summary>
     public const double ProjectLeast = 80;

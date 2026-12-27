@@ -3,9 +3,9 @@ using System.Security.Cryptography;
 using Avalonia.Input.Platform;
 using Avalonia.Threading;
 using Nibbles.App.ServerFiles;
+using Nibbles.App.Shell;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Remote;
-using Nibbles.Core.State;
 
 namespace Nibbles.App.Connections;
 
@@ -17,7 +17,7 @@ internal sealed class ConnectionsController
     private readonly ConnectionsPanel panel;
     private readonly TerminalsController terminals;
 
-    private readonly ConnectionStore connectionStore = new(DataFolder.Of("connections.json"));
+    private readonly ConnectionStore connectionStore;
 
     private readonly DispatcherTimer clearClipboard = new() { Interval = TimeSpan.FromSeconds(30) };
     /// <summary>Windows: the clipboard's sequence number once the secret was put on it.</summary>
@@ -26,17 +26,37 @@ internal sealed class ConnectionsController
     /// <summary>Elsewhere: the secret put on the clipboard, by which it is known to be still there.</summary>
     private string? copiedText;
 
-    public ConnectionsController(IConnectionsHost host, ConnectionsPanel panel, TerminalsController terminals, ServerFilesController servers)
+    public ConnectionsController(IConnectionsHost host, ConnectionsPanel panel, TerminalsController terminals, ServerFilesController servers,
+        ConnectionStore store)
     {
         this.host = host;
         this.panel = panel;
         this.terminals = terminals;
+        connectionStore = store;
+        // Whoever changes it: no Connections view edits from an old list.
+        store.Changed += Show;
         panel.ConnectRequested += Connect;
         panel.ExploreRequested += servers.Explore;
         panel.EditRequested += Edit;
         panel.DeleteRequested += Delete;
         terminals.CopyRequested += CopySecret;
         clearClipboard.Tick += (_, _) => ClearCopiedSecret();
+        if (host.ConnectionsFixed is { } why)
+        {
+            panel.Fix(why);
+        }
+    }
+
+    /// <summary>Where the connections cannot be changed, says why and answers true: every way of adding, changing or deleting
+    /// one asks this.</summary>
+    private bool Refused(string what)
+    {
+        if (host.ConnectionsFixed is not { } why)
+        {
+            return false;
+        }
+        host.Say(ShellWords.CannotRun(what, why));
+        return true;
     }
 
     /// <summary>The open folder's saved servers; none where they cannot be read, saying why.</summary>
@@ -56,9 +76,16 @@ internal sealed class ConnectionsController
     /// <summary>Fills the Connections view with the open folder's servers.</summary>
     public void Show() => panel.Show(Saved());
 
+    /// <summary>The window has closed: the store outlives it.</summary>
+    public void LetGo() => connectionStore.Changed -= Show;
+
     /// <summary>Edits a server, or makes a new one where none is given.</summary>
     public async void Edit(Connection? connection)
     {
+        if (Refused(connection is null ? "New Connection" : "Edit Connection"))
+        {
+            return;
+        }
         string folder = host.Folder;
         SecretPlace place = await Secrets.PlaceAsync();
         if (await Dialogs.ShowAsync<ConnectionEdit>(new ConnectionDialog(connection, place), host.Owner) is not { } edit)
@@ -102,6 +129,10 @@ internal sealed class ConnectionsController
 
     private async void Delete(Connection connection)
     {
+        if (Refused("Delete Connection"))
+        {
+            return;
+        }
         string folder = host.Folder;
         if (await Dialogs.ConfirmAsync(host.Owner, "Delete Connection", $"Delete {connection.Name} ({connection.Address})?", "Delete"))
         {
@@ -129,13 +160,14 @@ internal sealed class ConnectionsController
     {
         try
         {
+            // The store says what it wrote, and every view is filled again.
             change();
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
         {
             await Dialogs.TellAsync(host.Owner, "Connections", failed.Message);
+            Show();
         }
-        Show();
     }
 
     /// <summary>Logs in to a server in a new terminal, giving ssh the saved password once and asking for the rest.</summary>
@@ -152,6 +184,10 @@ internal sealed class ConnectionsController
     /// <summary>Remembers that scripts run on a server without asking first, with the connection (across restarts).</summary>
     public Task KeepRunsUnasked(Connection connection)
     {
+        if (Refused("Do not ask again"))
+        {
+            return Task.CompletedTask;
+        }
         string folder = host.Folder;
         Connection saved = (Current(connection.Id) ?? connection) with { RunsUnasked = true };
         return ChangeConnections(() => connectionStore.Save(folder, saved));

@@ -730,7 +730,7 @@ public sealed class BookmarkTests
     {
         rig.Window.FolderPicker = () => Task.FromResult<string?>(folder);
         Commands(rig).First(action => action.Name == "Open Folder…").Run();
-        await Headless.Until(() => Paths.Same(((ITabsHost)rig.Window).Folder, folder), "the folder to open");
+        await Headless.Until(() => Paths.Same(((ITabsHost)rig.Window).UntitledPlace, folder), "the folder to open");
     }
 
     private static MenuItem? MenuItemOf(IEnumerable<object?> items, string name)

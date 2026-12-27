@@ -35,6 +35,7 @@ using Nibbles.Core.Files;
 using Nibbles.App.LanguageServers;
 
 using Nibbles.App.Modes;
+using Nibbles.App.Windows;
 using Passenger.Editor;
 
 namespace Nibbles.App.Shell;
@@ -61,10 +62,13 @@ internal sealed partial class MainWindow : Window
     private string Folder => explorer.Folder;
     private FileSystemWatcher? watcher;
 
-    public MainWindow(Settings settings, string folder)
+    /// <summary>A window on a folder, or with none of its own (null); only its owner makes one
+    /// (<see cref="WindowsController.Make"/>).</summary>
+    public MainWindow(WindowsController owner, string? folder)
     {
-        this.settings = settings;
-        FeatureSwitches.PutInForce(settings);
+        this.owner = owner;
+        welcome = folder is null;
+        settings = owner.Settings;
         InitializeComponent();
 
         navigation = new NavigationController(this);
@@ -75,7 +79,7 @@ internal sealed partial class MainWindow : Window
         StartToolWindows();
         terminal = new TerminalsController(this, Terminals);
         server = new ServerFilesController(this);
-        connections = new ConnectionsController(this, connectionsPanel, terminal, server);
+        connections = new ConnectionsController(this, connectionsPanel, terminal, server, owner.Connections);
         search = new SearchController(this);
         results = new ResultsController(this, resultsView);
         history = new HistoryController(this, historyView, settings);
@@ -87,10 +91,6 @@ internal sealed partial class MainWindow : Window
         languageServers = new LanguageServersController(this, Notice);
         scriptArguments = new ScriptArgumentsController(this);
         scripts = new ServerScriptsController(this, server, connections, scriptArguments);
-        // A password does not outlive the window that put it on the clipboard.
-        Closed += (_, _) => connections.ClearCopiedSecret();
-        // The sessions of the servers end with the window.
-        Closed += (_, _) => server.Shutdown();
         StartStatusBar();
         scm = new SourceControlController(this, gitPanel, BranchButton, BranchName, branchStatus, changesStatus, settings);
         problems = new ProblemsController(this, problemsView, problemsStatus);
@@ -138,17 +138,22 @@ internal sealed partial class MainWindow : Window
         StartSettings();
         // Another theme may bring its own arrangement and size of code.
         Themes.Changed += FollowTheme;
-        Closed += (_, _) => Themes.Changed -= FollowTheme;
         FollowTheme();
         Closing += OnClosing;
         Closed += (_, _) =>
         {
-            watcher?.Dispose();
-            languageServers.Dispose();
-            terminal.Shutdown();
+            try
+            {
+                LetGo();
+            }
+            finally
+            {
+                // Whatever went wrong, a closed window holds no folder and takes no start.
+                owner.Closed(this);
+            }
         };
 
-        OpenFolder(folder);
+        OpenFolder(folder ?? owner.Home);
         ShowActive();
     }
 
@@ -220,6 +225,17 @@ internal sealed partial class MainWindow : Window
         explorer.ClearFilter();
 
         watcher?.Dispose();
+        watcher = null;
+        // A window with no folder of its own stands on a busy one, which is read again as the window comes to the front.
+        if (!welcome)
+        {
+            Watch(folder);
+        }
+        scm.Read();
+    }
+
+    private void Watch(string folder)
+    {
         watcher = new FileSystemWatcher(folder) { IncludeSubdirectories = true, InternalBufferSize = 64 * 1024 };
         FileSystemEventHandler changed = (_, _) => Dispatcher.UIThread.Post(DiskChanged);
         watcher.Changed += changed;
@@ -227,13 +243,13 @@ internal sealed partial class MainWindow : Window
         watcher.Deleted += changed;
         watcher.Renamed += (_, _) => Dispatcher.UIThread.Post(DiskChanged);
         watcher.EnableRaisingEvents = true;
-        scm.Read();
     }
 
     /// <summary>Refreshes once the changes pause, without waiting for a busy folder to go quiet.</summary>
     private void DiskChanged()
     {
-        if (!diskChanged.IsEnabled)
+        // A change posted before the window closed must not start the timer again.
+        if (!diskChanged.IsEnabled && !closedDown)
         {
             diskChanged.Start();
         }
@@ -251,6 +267,10 @@ internal sealed partial class MainWindow : Window
 
     private void ShowActive()
     {
+        if (closedDown)
+        {
+            return;
+        }
         EditorTab? tab = Active;
         EditorHost.Content = tabBar.Selected?.View;
         (tabBar.Selected as TerminalTab)?.Handle.Focus();
@@ -354,6 +374,11 @@ internal sealed partial class MainWindow : Window
                 ("Reload from disk", () => OnReload(this, new RoutedEventArgs())),
                 ("Overwrite", () => OnOverwrite(this, new RoutedEventArgs())));
         }
+        else if (windowNotice is { } kept)
+        {
+            // What is of the window, not of the tab in front: ahead of every other notice until dismissed.
+            Notice.Show(kept, BannerKind.Warning, (WindowsWords.Dismiss, DismissNotice));
+        }
         else if (tab?.NoticeAction is { } action)
         {
             Notice.Show(tab.Notice, BannerKind.Notice, action);
@@ -423,8 +448,13 @@ internal sealed partial class MainWindow : Window
     /// without asking: there is nothing to keep.</summary>
     private async void ChooseWindow(string path)
     {
+        // A folder another window has comes forward there, asking nothing here; its own is not read again.
+        if (!Directory.Exists(path) || owner.BringForward(this, path) || IsOwn(path))
+        {
+            return;
+        }
         string where = settings.OpenFolders;
-        if (!tabBar.All.Any() || Paths.Same(Path.TrimEndingDirectorySeparator(path), Path.TrimEndingDirectorySeparator(Folder)))
+        if (!tabBar.All.Any())
         {
             where = "Here";
         }
@@ -445,7 +475,7 @@ internal sealed partial class MainWindow : Window
         }
         if (where == "New")
         {
-            NewWindow(path);
+            owner.OpenInNewWindow(path, this);
         }
         else
         {
@@ -453,12 +483,17 @@ internal sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>Whether this is the folder the window has, whichever way it is named.</summary>
+    private bool IsOwn(string path) => OwnFolder is { } own && Paths.Same(Paths.Real(own), Paths.Real(path));
+
     private void OpenFolderAt(string path) => Passenger.Core.UnawaitedWork.Observe(OpenFolderAtAsync(path));
 
     private async Task OpenFolderAtAsync(string path)
     {
         // A changed file on a server asks first; nothing changed asks nothing, and the folder is left at once.
-        if (!Directory.Exists(path) || !await server.ConfirmLeaveAsync() || !tabBar.CanLeave())
+        // Asked of the owner again after the questions: a start may have given another window the folder meanwhile.
+        if (!Directory.Exists(path) || IsOwn(path) || !await server.ConfirmLeaveAsync() || !tabBar.CanLeave()
+            || owner.BringForward(this, path))
         {
             return;
         }
@@ -470,6 +505,7 @@ internal sealed partial class MainWindow : Window
             MoveToPanel(terminal, show: false);
         }
         tabBar.Clear();
+        welcome = false;
         OpenFolder(path);
         LoadBookmarks();
         LoadRecentFiles();
@@ -491,83 +527,6 @@ internal sealed partial class MainWindow : Window
     private void OnReload(object? sender, RoutedEventArgs e) => Active?.Reload();
 
     private void OnOverwrite(object? sender, RoutedEventArgs e) => Active?.Overwrite();
-
-    /// <summary>Set once the person has said yes to the closing question, so that the close it goes on with is not asked again.</summary>
-    private bool closeAgreed;
-
-    private async void OnClosing(object? sender, WindowClosingEventArgs e)
-    {
-        if (settings.ConfirmBeforeClosing && !closeAgreed)
-        {
-            e.Cancel = true;
-            CheckBox never = Dialogs.NeverAgain();
-            if (await Dialogs.ConfirmAsync(this, SettingsWords.Closing.Title, SettingsWords.Closing.Question, SettingsWords.Closing.Button, never: never))
-            {
-                if (never.IsChecked == true)
-                {
-                    settings.Change(Declared.ConfirmBeforeClosing, false);
-                }
-                closeAgreed = true;
-                Close();
-            }
-            else
-            {
-                updates.StayedOpen();
-            }
-            return;
-        }
-        if (server.Transferring)
-        {
-            // A transfer is not left half-way unasked: it is stopped (what is being written is taken away), or the window stays.
-            e.Cancel = true;
-            if (await Dialogs.ChooseAsync(this, ServerFilesWords.TransferClosingTitle, ServerFilesWords.TransferClosing, [ServerFilesWords.StopAndClose]) == ServerFilesWords.StopAndClose)
-            {
-                // The jobs take their temporary files off the server first, within a bound; then the window closes.
-                await server.StopAllAndWaitAsync(Timing.CleanUp);
-                Close();
-            }
-            else
-            {
-                closeAgreed = false;
-                updates.StayedOpen();
-            }
-            return;
-        }
-        if (server.HasUnsaved)
-        {
-            // A file on a server is kept nowhere here: its edits are saved there, or let go, as the person says.
-            e.Cancel = true;
-            if (await server.ConfirmLeaveAsync())
-            {
-                Close();
-            }
-            else
-            {
-                closeAgreed = false;
-                updates.StayedOpen();
-            }
-            return;
-        }
-        if (tabBar.CanLeave())
-        {
-            RememberSession();
-            // Untitled files with text stay, and are there when the folder is opened again; nothing is asked.
-            tabBar.LeaveUntitled();
-            return;
-        }
-        e.Cancel = true;
-        if (await Dialogs.ConfirmAsync(this, "Unsaved changes", "Some edits could not be saved. Close and lose them?", "Close anyway"))
-        {
-            tabBar.AbandonAll();
-            Close();
-        }
-        else
-        {
-            // Stayed: the next close is asked about from the start.
-            closeAgreed = false;
-            updates.StayedOpen();
-        }
-    }
 
     private void OnMaximize(object? sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;

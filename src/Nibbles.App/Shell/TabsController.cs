@@ -110,12 +110,14 @@ internal sealed class TabsController
     /// <summary>Opens an empty file that has no name yet, in front, with the lowest number not in use.</summary>
     public void OpenUntitled()
     {
-        int number = 1;
-        while (Editors().Any(open => open.UntitledNumber == number))
+        if (host.NoUntitled is { } why)
         {
-            number++;
+            host.Say(ShellWords.CannotRun("New Untitled File", why));
+            return;
         }
-        EditorTab tab = EditorTab.OpenUntitled(host.Folder, number, host.FontSize);
+        // A number whose file exists is passed over too: another Nibbles may hold it.
+        (int number, string path) = Scratch.CreateNext(host.UntitledPlace, taken => Editors().Any(open => open.UntitledNumber == taken));
+        EditorTab tab = EditorTab.OpenUntitled(number, path, host.FontSize);
         host.Configure(tab);
         tabs.Add(tab);
         host.Opened(tab);
@@ -126,16 +128,21 @@ internal sealed class TabsController
     /// <summary>Opens again the untitled files this folder was left with; one that was left empty is let go.</summary>
     public void RestoreUntitled()
     {
-        foreach ((int number, string path) in Scratch.Existing(host.Folder))
+        if (host.NoUntitled is not null)
         {
-            if (Editors().Any(open => open.UntitledNumber == number))
+            return;
+        }
+        foreach ((int number, string path) in Scratch.Existing(host.UntitledPlace))
+        {
+            // Two Welcome windows share a place: what another has open is its own, an empty one too.
+            if (Editors().Any(open => open.UntitledNumber == number) || host.HeldElsewhere(path))
             {
                 continue;
             }
             EditorTab tab;
             try
             {
-                tab = EditorTab.OpenUntitled(host.Folder, number, host.FontSize, path);
+                tab = EditorTab.OpenUntitled(number, path, host.FontSize);
             }
             catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException)
             {
@@ -254,12 +261,13 @@ internal sealed class TabsController
         return true;
     }
 
-    /// <summary>Lets every editor's unsaved edits go, as the window closes without them.</summary>
+    /// <summary>Lets every editor's unsaved edits go, as the window closes without them; an untitled file with text stays, as
+    /// at any other close.</summary>
     public void AbandonAll()
     {
         foreach (EditorTab tab in Editors())
         {
-            tab.Abandon();
+            tab.Abandon(keepUntitled: tab.HasText);
         }
     }
 
@@ -271,7 +279,7 @@ internal sealed class TabsController
             case TerminalTab terminal:
                 Remove(terminal);
                 terminal.Release();
-                _ = terminal.Handle.EndAsync();
+                host.EndTerminal(terminal.Handle);
                 return;
             case DiffTab diff:
                 diff.Save();
@@ -352,6 +360,31 @@ internal sealed class TabsController
             strip.SelectedIndex = Math.Min(index, tabs.Count - 1);
         }
         host.ShowActive();
+    }
+
+    /// <summary>Lets every tab go as its window closes: what watched it, its server and its timers. An untitled file with
+    /// text stays for the next time; the terminals' shells are ended by whoever owns them.</summary>
+    public void LetAllGo()
+    {
+        foreach (ITab tab in tabs.ToList())
+        {
+            switch (tab)
+            {
+                case EditorTab editor:
+                    editor.Abandon(keepUntitled: editor.HasText);
+                    break;
+                case DiffTab diff:
+                    diff.Abandon();
+                    break;
+                case TerminalTab terminal:
+                    terminal.Release();
+                    break;
+            }
+            Let(tab);
+        }
+        tabs.Clear();
+        closed.Clear();
+        recent.Clear();
     }
 
     /// <summary>Takes every tab away, and what was closed, for another folder.</summary>

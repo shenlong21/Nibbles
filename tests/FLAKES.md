@@ -5,6 +5,7 @@ Newest first.
 
 | Date | Test | Where | Cause |
 |---|---|---|---|
+| 2026-12-27 | The test host with `Window.Server*` | Linux (WSL), the window tests in four parts at once | Not found: it hangs and never ends. The same on `baa6c68`, so not of one Nibbles for all windows. Alone 187 of 187 passed, three times. |
 | 2026-12-26 | `PathCrumbsTests.A_click_on_the_empty_end_puts_a_field_with_the_current_path_in_the_crumbs_place` | Windows, run alone, every time (7 of 7); also in the suite in seven parts at once | Not a fault of one change: the same on `5ae3e44`. It fails as the first test of a run and mostly passes after others, which fits its guessed 50 ms being too short for a cold start; not proven. |
 | 2026-12-26 | `ColouringTests.AfterAnyEditsTheColoursAreThoseOfAFreshReading` | Windows, the suite in seven parts at once | Not found: one bracket's colour was missing after an edit (the test took 29 s, 3 s alone). Passed alone. |
 | 2026-12-26 | `FirstTourTests.The_stashes_tab_and_the_offer_of_a_repository_are_whole` | Windows, the suite in seven parts at once | Not found: what it looks for at line 171 was not there yet. Passed alone. |

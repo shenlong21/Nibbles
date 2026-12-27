@@ -28,7 +28,7 @@ Two causes sit under it:
 | 5 | Async work | Analyzers fail `async void`, blocking waits and unawaited tasks; background work is counted so tests can wait for it | 31 `async void`, 27 discarded tasks, no rule | Lost errors, work racing a closing tab | **Take** the rules (needed by 1) |
 | 6 | Programs started | All through `ChildProcesses`, with a watchdog, so none outlives the IDE | Four places start them; ended on dispose only | After a crash, language servers can be left running | **Take** a smaller form: one starter, ended with us |
 | 7 | An untrusted folder | Nothing of its code runs until the person trusts it | No trust. Git's `fsmonitor` is off; filters and other programs a repository's own settings name can still run | Opening a downloaded folder could run its program | **Take**, small form. What a language server runs from a folder is not yet checked |
-| 8 | State files | One store: versioned, clamped, debounced, locked across processes, a bad file set aside as `.bad` | Written atomically; a bad settings file is silently replaced by defaults; two windows overwrite each other | Settings lost without a word | **Take** the `.bad` copy and merge on write |
+| 8 | State files | One store: versioned, clamped, debounced, locked across processes, a bad file set aside as `.bad` | Written atomically; one Nibbles writes them for all its windows; a bad file is set aside as `.bad`, a held one is not written over (2026-12-27) | Nothing left of the two faults | **Taken**: the `.bad` copy, and one owner in place of a merge on write |
 | 9 | Autosave's safety net | Local History keeps what each save replaced | None, with autosave on | A saved mistake is gone once the tab closes | **Later**: a feature, not a foundation |
 
 ## Smaller differences
@@ -153,7 +153,8 @@ runs; a copy that is not installed only says a newer one is out. Different:
 - **Linux only says a newer release is out.** Passenger swaps its installed folder itself; Nibbles has no install script
   there and has been seen little on Linux.
 - **No marking of security releases,** and nothing read from Velopack's log.
-- **Each window is a process of its own here,** so each looks for itself; the last one closed installs.
+- **The updates belong to the owner of the windows,** not to one window that watches and hands them on as it closes. It looks
+  once for them all, and installs as the last window closes.
 
 ### Themes (2026-12-09)
 
@@ -216,11 +217,11 @@ why, the `.editorconfig` shown). Where it differs, and why:
 3. **A declaration's member is written with `nameof`**, not found by serialising (Passenger's `SettingMembers`);
    `SettingsRulesTests` checks that every member kept has one declaration and every declaration one member.
 4. **The terminal's shell is a choice of the shells Nibbles knows** (`ShellType`), not a command line (`ProgramSetting`).
-5. **Confirm before closing is on or off**: each Nibbles window is a process of its own, so Passenger's "when quitting" and
-   "every window" are one.
+5. **Confirm before closing is on or off**, asked by each window as it closes; Exit closes the current window alone (the owner's
+   answer, 2026-12-27), so Passenger's "when quitting" has no place. A log-off or shutdown is not held up by it.
 6. **The font list is every installed family**, not only monospaced ones; a name that is not installed is kept and shown as such.
 7. **What an `.editorconfig` sets is read as Settings opens**, not watched while it is open.
-8. **No keymap, trusted folders, code colour schemes, or two windows seeing each other's changes** in this round.
+8. **No keymap, trusted folders or code colour schemes** in this round. Windows see each other's changes since 2026-12-27.
 
 Also: a button row (the themes folder) is an `ActionSetting`, a declaration that keeps nothing, so that no row is built by
 hand; Ctrl+wheel zoom is on by default as Passenger's (the owner's answer, A3).
@@ -342,3 +343,18 @@ a run configuration, chosen in Edit Configurations and saved with the solution. 
 
 And one rule for `CLAUDE.md` from now: **before building something Passenger has, read how Passenger does it; a different
 choice is written here with its reason.**
+
+## One Nibbles (2026-12-27, `docs/features/2026-12-26-two-windows-state.md`)
+
+As Passenger: one process with its windows, a later start handing over to it, one way for everything that opens a folder, a
+folder open elsewhere brought to the front, one store of the state. Different:
+
+1. **A lock file and one pipe,** not a socket a process tried in turn. The lock is let go by the system after a crash, needs no
+   name worked out from a path, and is seen from a program run as administrator.
+2. **The owner of the windows is an object,** not static, so each test has its own.
+3. **A Nibbles that cannot be reached gives a window that keeps nothing,** where Passenger starts an ordinary one: nothing of
+   the running one's is written over.
+4. **The updates belong to the owner** (above).
+5. **Not done:** bringing back every window at the next start (the last folder comes, as before); a list of windows in the
+   menu; several paths in one start; Paste from History shared by the windows; a clean end on Linux's SIGTERM; reaching a
+   Nibbles 0.1.6 that still runs, which can write over the files until it is closed.

@@ -772,7 +772,7 @@ public sealed class ServerFilesTests
         Assert.Empty(set.Work.Pages);
         Assert.DoesNotContain(set.Rig.Window.OpenTabs, tab => tab is ServerPage || tab is EditorTab { IsRemote: true });
         Assert.Empty(set.Rig.Window.ServerWork.Pages);
-        string session = File.Exists(MainWindow.SessionFile) ? File.ReadAllText(MainWindow.SessionFile) : string.Empty;
+        string session = File.Exists(Nibbles.App.Windows.WindowsController.SessionFile) ? File.ReadAllText(Nibbles.App.Windows.WindowsController.SessionFile) : string.Empty;
         Assert.DoesNotContain("sftp://", session, StringComparison.Ordinal);
     });
 

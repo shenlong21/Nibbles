@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -5,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using Nibbles.App.Docking;
 using Nibbles.App.Terminals;
+using Nibbles.Core.Scripts;
 using Nibbles.Terminal;
 using Xunit;
 
@@ -65,6 +67,45 @@ public sealed class TerminalPanelTests
 
         Assert.Null(rig.Find<TerminalPanel>());
         Assert.Empty(PanelOf(rig).Handles);
+    });
+
+    /// <summary>A real shell of the panel, running, and its process.</summary>
+    private static async Task<Process> Shell(Rig rig)
+    {
+        rig.Window.TerminalWork.New(OperatingSystem.IsWindows() ? ShellType.PowerShell : ShellType.GitBash);
+        await Headless.Until(() => PanelOf(rig).Current is { Session: { IsRunning: true, ProcessId: not null } }, "the shell to start");
+        return Process.GetProcessById(PanelOf(rig).Current!.Session.ProcessId!.Value);
+    }
+
+    [Fact]
+    public Task Closing_the_window_ends_its_shell_without_waiting_out_the_limit() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        using Process shell = await Shell(rig);
+
+        Stopwatch taken = Stopwatch.StartNew();
+        rig.Window.Close();
+        taken.Stop();
+
+        // The limit is 3 seconds: a close that takes it was waiting on a task that needed the thread it was waiting on.
+        Assert.True(taken.Elapsed < TimeSpan.FromSeconds(2.5), $"Closing took {taken.Elapsed}: the window's thread was held.");
+        await Headless.Until(() => shell.HasExited, "the shell to end");
+    });
+
+    [Fact]
+    public Task Ending_the_terminals_can_be_awaited_and_takes_the_shells_of_closed_tabs_too() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        using Process closed = await Shell(rig);
+        TerminalHandle first = PanelOf(rig).Current!;
+        using Process open = await Shell(rig);
+        first.CloseRequested!();
+
+        Task ending = rig.Window.TerminalWork.EndAsync();
+
+        Assert.Empty(PanelOf(rig).Handles);
+        await Headless.Until(() => ending.IsCompletedSuccessfully, "the shells to be ended");
+        await Headless.Until(() => closed.HasExited && open.HasExited, "both shells to end");
     });
 
     [Fact]

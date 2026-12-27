@@ -83,6 +83,9 @@ public sealed class FakeServer : IRemoteLinks
     /// <summary>The links made, whether or not they logged in.</summary>
     public int Made { get; private set; }
 
+    /// <summary>The links that have been let go.</summary>
+    public int Ended { get; private set; }
+
     /// <summary>The times a link was asked to connect.</summary>
     public int Attempts { get; private set; }
 
@@ -1392,7 +1395,14 @@ public sealed class FakeServer : IRemoteLinks
             return (IRemoteFile)new FakeFile(server, this, at.Path, at.Node, mode);
         });
 
-        public void Dispose() => disposed = true;
+        public void Dispose()
+        {
+            lock (server.gate)
+            {
+                server.Ended += disposed ? 0 : 1;
+                disposed = true;
+            }
+        }
 
         private Task<T> Run<T>(Func<T> work)
         {

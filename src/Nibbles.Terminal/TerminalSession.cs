@@ -32,6 +32,9 @@ public sealed partial class TerminalSession : IAsyncDisposable
     private readonly BlockingCollection<byte[]> outgoing = new(new ConcurrentQueue<byte[]>());
     private IPseudoTerminal? pty;
 
+    /// <summary>The pseudo-terminal being opened: a session closed meanwhile still ends the shell it gives.</summary>
+    private Task<IPseudoTerminal>? opening;
+
     /// <summary>The piece the screen is taking, and how much of it it has taken.</summary>
     private Piece feeding;
     private int fed;
@@ -75,6 +78,9 @@ public sealed partial class TerminalSession : IAsyncDisposable
         take = TakeOutput;
     }
 
+    /// <summary>What opens the pseudo-terminal; a test gives its own.</summary>
+    internal Func<PtyOptions, Task<IPseudoTerminal>> Opens { get; init; } = PseudoTerminals.StartAsync;
+
     public TerminalScreen Screen { get; }
 
     /// <summary>Raised on the window's thread when output has been taken onto the screen.</summary>
@@ -100,6 +106,10 @@ public sealed partial class TerminalSession : IAsyncDisposable
     /// <paramref name="variables"/> are set over the inherited environment, an empty value taking one away.</summary>
     public async Task StartAsync(string folder, string? shell = null, IReadOnlyList<string>? arguments = null, IReadOnlyDictionary<string, string>? variables = null)
     {
+        if (closed)
+        {
+            return;
+        }
         (string app, string[] args) = shell is null ? DefaultShell() : (shell, [.. arguments ?? []]);
         Shell = ShellKinds.Of(app);
         Dictionary<string, string> environment = new(variables ?? new Dictionary<string, string>())
@@ -121,9 +131,15 @@ public sealed partial class TerminalSession : IAsyncDisposable
             VerbatimCommandLine = OperatingSystem.IsWindows(),
             Environment = environment,
         };
-        pty = await PseudoTerminals.StartAsync(options);
+        opening = Opens(options);
+        IPseudoTerminal started = await opening;
+        if (closed)
+        {
+            // Closed while it opened: DisposeAsync ends what came of it.
+            return;
+        }
+        pty = started;
         IsRunning = true;
-        IPseudoTerminal started = pty;
         started.Exited += (_, code) => Ended(code);
         // Watched from its start on, a program that ends at once may have ended unheard before the line above.
         if (started.HasExited)
@@ -299,9 +315,31 @@ public sealed partial class TerminalSession : IAsyncDisposable
             IPseudoTerminal? connection = pty;
             pty = null;
             bool running = IsRunning;
-            ending = connection is null ? Task.CompletedTask : Task.Factory.StartNew(() => End(connection, running), TaskCreationOptions.LongRunning);
+            ending = connection is not null ? Task.Factory.StartNew(() => End(connection, running), TaskCreationOptions.LongRunning)
+                : opening is not null ? EndOpenedAsync(opening)
+                : Task.CompletedTask;
         }
         return new ValueTask(ending);
+    }
+
+    /// <summary>Ends the shell of a pseudo-terminal that was still being opened as the session closed. It never comes back to
+    /// the window's thread, which may be waiting for it.</summary>
+    private async Task EndOpenedAsync(Task<IPseudoTerminal> opened)
+    {
+        IPseudoTerminal connection;
+        try
+        {
+            connection = await opened.ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // Nothing was started; StartAsync tells its caller why.
+            return;
+        }
+        // Read to its end as any other: closing a pseudo-terminal may wait for its output to be taken.
+        Stream reader = connection.ReaderStream;
+        StartThread("Terminal output", () => Read(reader, connection));
+        await Task.Factory.StartNew(() => End(connection, true), TaskCreationOptions.LongRunning).ConfigureAwait(false);
     }
 
     /// <summary>Kills the shell if it runs and closes its pseudo-terminal.</summary>

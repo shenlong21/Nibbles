@@ -8,6 +8,7 @@ using Nibbles.App.Explorer;
 using Nibbles.App.Preferences;
 using Nibbles.App.Shell;
 using Nibbles.App.Welcome;
+using Nibbles.App.Windows;
 using Nibbles.Core.State;
 using Nibbles.Editor;
 using Nibbles.Ui;
@@ -196,12 +197,9 @@ public sealed class GeneralSettingsTests
             saved.Remember(folder.PathOf(string.Empty), new FolderState([new OpenTab(folder.PathOf("a.txt"), 0)], folder.PathOf("a.txt")));
             return saved;
         }
-        Themes.Load();
-
         // Off: the home folder opens, whatever it had open is not brought back, and the Welcome page is in front.
         Settings off = new() { ReopenLastFolder = false };
-        off.ApplyTheme(Application.Current!);
-        MainWindow window = folder.Adopt(MainWindow.Start(off, Saved(), null, folder.PathOf(string.Empty)));
+        MainWindow window = folder.Adopt(new WindowsController(Application.Current!, off, Saved()).Start(null, folder.PathOf(string.Empty)));
         window.Show();
         await Headless.Pass(TimeSpan.FromMilliseconds(200));
         Assert.Empty(((IExplorerHost)window).OpenTabs.OfType<EditorTab>());
@@ -210,7 +208,7 @@ public sealed class GeneralSettingsTests
 
         // On: the last folder opens with its tabs, and there is no Welcome page.
         Settings on = new() { ReopenLastFolder = true };
-        MainWindow again = folder.Adopt(MainWindow.Start(on, Saved(), null, Path.GetTempPath()));
+        MainWindow again = folder.Adopt(new WindowsController(Application.Current!, on, Saved()).Start(null, Path.GetTempPath()));
         again.Show();
         await Headless.Until(() => IsOpen(again, folder.PathOf("a.txt")), "the saved tab to come back");
         Assert.False(again.GetVisualDescendants().OfType<WelcomePage>().Single().IsVisible);
@@ -267,9 +265,9 @@ public sealed class GeneralSettingsTests
 
         public MainWindow Show(Settings settings)
         {
-            Themes.Load();
-            settings.ApplyTheme(Application.Current!);
-            MainWindow window = new(settings, path) { Width = 1100, Height = 800 };
+            MainWindow window = new WindowsController(Application.Current!, settings, new Session()).Make(path);
+            window.Width = 1100;
+            window.Height = 800;
             window.Show();
             windows.Add(window);
             return window;

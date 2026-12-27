@@ -65,10 +65,11 @@ internal sealed class TerminalHandle
     /// <summary>Set by whatever shows the terminal: closes its tab.</summary>
     public Action? CloseRequested { get; set; }
 
-    public async Task EndAsync()
+    /// <summary>Ends the shell. It never comes back to the window's thread, so that may wait for it.</summary>
+    public Task EndAsync()
     {
         Helper?.Dispose();
-        await Session.DisposeAsync();
+        return Session.DisposeAsync().AsTask();
     }
 
     /// <summary>Takes the size, cursor and copy on selection the settings hold.</summary>

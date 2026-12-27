@@ -205,10 +205,19 @@ internal sealed class TerminalsController
         return true;
     }
 
-    /// <summary>Ends every terminal, the panel's and the tab bar's, and clears what running a selection wrote.</summary>
-    public void Shutdown()
+    /// <summary>Ends the shell of a terminal whose tab, in the tab bar, was closed.</summary>
+    public void End(TerminalHandle handle) => panel.End(handle);
+
+    /// <summary>Starts ending every terminal, the panel's and the tab bar's, without blocking; the task is done when the
+    /// shells have gone and what running a selection wrote is cleared. It may be waited for on the window's thread.</summary>
+    public async Task EndAsync()
     {
-        panel.Shutdown(host.OpenTabs.OfType<TerminalTab>().Select(tab => tab.Handle));
+        await panel.EndAsync(host.OpenTabs.OfType<TerminalTab>().Select(tab => tab.Handle)).ConfigureAwait(false);
+        ClearRunFolder();
+    }
+
+    private void ClearRunFolder()
+    {
         try
         {
             if (Directory.Exists(runFolder))

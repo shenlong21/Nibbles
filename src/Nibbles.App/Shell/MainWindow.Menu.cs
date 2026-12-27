@@ -1,5 +1,3 @@
-using System.ComponentModel;
-using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Nibbles.App.Bookmarks;
@@ -159,19 +157,5 @@ internal sealed partial class MainWindow
 
     private void SetFontSize(double size) => settings.Change(Declared.FontSize, size);
 
-    private void NewWindow() => NewWindow(Folder);
-
-    private void NewWindow(string folder)
-    {
-        try
-        {
-            ProcessStartInfo start = new(Environment.ProcessPath!) { UseShellExecute = false };
-            start.ArgumentList.Add(folder);
-            Process.Start(start)?.Dispose();
-        }
-        catch (Exception failed) when (failed is Win32Exception or InvalidOperationException)
-        {
-            StatusBar.Said = $"Could not open a window: {failed.Message}";
-        }
-    }
+    private void NewWindow() => owner.NewWindow(this);
 }

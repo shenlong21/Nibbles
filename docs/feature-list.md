@@ -89,6 +89,7 @@ What the rest stands on. It has no switch, by choice (`TheWindowItself` in `Feat
 
 | Part | What it does | Keys |
 |---|---|---|
+| Windows | Several windows in one Nibbles, one a folder; starting it again hands the folder or file to the one running. A second start that cannot reach it opens a window that keeps nothing | Ctrl+Shift+N |
 | Tabs | Open, pin, close, reopen and switch files | Ctrl+W, Ctrl+Shift+T, Ctrl+Tab |
 | Tool windows | Panels in six places: move, maximize, hide, reset | Ctrl+B |
 | Command palette | Every command by its name, those last run first | Ctrl+Shift+P |

@@ -56,8 +56,13 @@ public sealed record Connection(
 }
 
 /// <summary>The saved connections, kept per folder in the user's own profile, never in the folder.</summary>
-public sealed class ConnectionStore(string path)
+/// <param name="path">The file.</param>
+/// <param name="readOnly">The file is only ever read: <see cref="Save"/> and <see cref="Delete"/> write nothing.</param>
+public sealed class ConnectionStore(string path, bool readOnly = false)
 {
+    /// <summary>Raised after a connection has been saved or deleted and the file written.</summary>
+    public event Action? Changed;
+
     public IReadOnlyList<Connection> For(string folder) => Read().GetValueOrDefault(Key(folder)) ?? [];
 
     public void Save(string folder, Connection connection)
@@ -107,8 +112,13 @@ public sealed class ConnectionStore(string path)
 
     private void Write(Dictionary<string, List<Connection>> all)
     {
+        if (readOnly)
+        {
+            return;
+        }
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         AtomicFile.Write(path, JsonSerializer.Serialize(all));
+        Changed?.Invoke();
     }
 
     private static string Key(string folder) => Paths.Key(folder);

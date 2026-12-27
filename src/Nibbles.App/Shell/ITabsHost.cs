@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Nibbles.App.ServerFiles;
+using Nibbles.App.Terminals;
 using Nibbles.Editor;
 
 namespace Nibbles.App.Shell;
@@ -10,8 +11,14 @@ internal interface ITabsHost
     /// <summary>The window a dialog belongs to.</summary>
     Window Owner { get; }
 
-    /// <summary>The folder being worked in, which an untitled file belongs to and a save starts from.</summary>
-    string Folder { get; }
+    /// <summary>The folder an untitled file belongs to; null on a window with none of its own, which has a place of its own.</summary>
+    string? UntitledPlace { get; }
+
+    /// <summary>Why the window has no untitled files, making none and bringing none back; null where it has them.</summary>
+    string? NoUntitled { get; }
+
+    /// <summary>Whether another window has a file open.</summary>
+    bool HeldElsewhere(string path);
 
     /// <summary>The editor's text size, which a new editor takes.</summary>
     double FontSize { get; }
@@ -27,6 +34,9 @@ internal interface ITabsHost
 
     /// <summary>The servers' files: a remote tab is closed, saved and let go through it, a page is let go through it.</summary>
     ServerFilesController Server { get; }
+
+    /// <summary>Ends the shell of a terminal tab that was closed.</summary>
+    void EndTerminal(TerminalHandle handle);
 
     /// <summary>Shows the tab in front again, after the tabs changed.</summary>
     void ShowActive();

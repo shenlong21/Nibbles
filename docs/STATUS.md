@@ -1,8 +1,8 @@
 # Status
 
 The one page to read for what is being worked on, what comes next and what waits. 0.1.6 is the newest release
-(2026-12-26). On `main` since, in no release yet: the terminal key's fix, the editor's fixes, the themes' new colours, local scripts' arguments
-and the palette's wrong pick.
+(2026-12-26). On `main` since, in no release yet: the terminal key's fix, the editor's fixes, the themes' new colours, local scripts' arguments,
+the palette's wrong pick and one Nibbles for all windows.
 
 - What is finished is in its ledger (`docs/features/`, whose README says how work is run) and in `CHANGELOG.md`, not here.
 - A line here says what a thing is and links to the rest. A rule test holds that every open ledger is in Now, every waiting one
@@ -11,7 +11,6 @@ and the palette's wrong pick.
 
 ## Now
 
-- [Two windows overwrite each other's settings and session](features/2026-12-26-two-windows-state.md): designed, not yet built.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
 - [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.
 - [Three layout faults in small windows](features/2026-12-26-small-windows.md): fixed, in review.
@@ -65,8 +64,8 @@ Ideas, in no order.
 
 ## Known to be wrong
 
-- Two windows each write the whole `session.json` and `settings.json`: one can write stale state over the other's, and lose its
-  tabs, bookmarks or settings (in Now).
+- A Nibbles 0.1.6 or older left running beside a newer one can still write over its settings and tabs.
+- On Linux the tests of the server windows can hang when the suite runs in four parts at once (`tests/FLAKES.md`).
 - On Linux two `SmallWindowTests` fail each time (the stripe in Phosphor at 720, and names that come back with a theme's font), found 2026-12-26.
 - `PathCrumbsTests.A_click_on_the_empty_end_...` fails each time it is run alone on Windows, found 2026-12-26 (`tests/FLAKES.md`).
 - No shadow on menus and flyouts.
@@ -83,5 +82,6 @@ Tests that fail now and then are in `tests/FLAKES.md`.
 
 - Linux: the terminal, scripts, Git, language servers, ssh, the keyring prompt.
 - The Setup.exe, and an update from GitHub's releases.
-- Menus and dialogs in the new shapes; a real crash and the next start's line; two windows on one folder with untitled files.
+- Menus and dialogs in the new shapes; a real crash and the next start's line.
+- Several windows: coming to the front on X11 and Wayland, one as administrator, Restart to update, a log-off.
 - The Server Explorer with a login that asks more than the password (a one-time code).

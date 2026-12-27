@@ -28,5 +28,5 @@ internal sealed partial class MainWindow : IBookmarksHost
     void ITabsHost.Closed(EditorTab tab) => bookmarks.Unwatch(tab);
 
     /// <summary>Takes up the open folder's bookmarks from the session, the last folder's left behind.</summary>
-    private void LoadBookmarks() => bookmarks.Load(session.For(Folder)?.Bookmarks);
+    private void LoadBookmarks() => bookmarks.Load(OwnFolder is { } folder ? Session.For(folder)?.Bookmarks : null);
 }

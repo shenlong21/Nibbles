@@ -1,9 +1,11 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Nibbles.App.Crashes;
 using Nibbles.App.Shell;
+using Nibbles.App.Windows;
 using Nibbles.Core.State;
 using Passenger.Core;
 
@@ -11,6 +13,10 @@ namespace Nibbles.App;
 
 internal sealed class App : Application
 {
+    /// <summary>How this process's start came out (<see cref="Program.Main"/>): the one Nibbles, which takes later starts, or
+    /// one that runs apart and keeps nothing. Null in a test.</summary>
+    public StartOutcome? Start { get; init; }
+
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     public override void OnFrameworkInitializationCompleted()
@@ -22,9 +28,9 @@ internal sealed class App : Application
         CrashHandler.Install();
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            Themes.Load();
-            Settings settings = Settings.Load();
-            settings.ApplyTheme(this);
+            // Nibbles ends with its last window, whichever that is.
+            desktop.ShutdownMode = ShutdownMode.OnLastWindowClose;
+            WindowsController windows = new(this, apart: Start?.Apart);
             // The system turning high contrast on or off: only that changes which theme is shown.
             bool asked = Themes.SystemAsksContrast(this);
             PlatformSettings?.ColorValuesChanged += (_, _) =>
@@ -32,22 +38,27 @@ internal sealed class App : Application
                 if (asked != Themes.SystemAsksContrast(this))
                 {
                     asked = !asked;
-                    settings.ApplyTheme(this);
+                    windows.FollowContrast();
                 }
             };
 
             // "nibbles <folder>" opens the folder; "nibbles <file>" opens its folder and the file; "nibbles" alone
             // opens the folder last left while "Reopen the last folder" holds, else the home folder, with the Welcome page.
-            Session session = Session.Load(MainWindow.SessionFile);
-            string? given = desktop.Args is [var first, ..] ? Path.GetFullPath(first) : null;
-            MainWindow window = MainWindow.Start(settings, session, given, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
-            window.StartUpdates();
-            CrashHandler.GoOnAfterUiErrors(window.SayError);
-            if (CrashLog.TakeUnexpectedEnd())
+            string? given = desktop.Args is [{ Length: > 0 } first, ..] ? Path.GetFullPath(first) : null;
+            MainWindow window = windows.Start(given, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+            windows.StartUpdates();
+            CrashHandler.GoOnAfterUiErrors(windows.Say);
+            // The mark of an unexpected end is the one Nibbles's to take.
+            if (windows.KeptNothing is null && CrashLog.TakeUnexpectedEnd())
             {
-                window.SayError($"Nibbles closed unexpectedly last time; the details are in {CrashLog.Path}");
+                windows.Say($"Nibbles closed unexpectedly last time; the details are in {CrashLog.Path}");
             }
             desktop.MainWindow = window;
+            // Those that came while this one was starting are taken now that a window stands.
+            if (Start?.Run is { } run)
+            {
+                windows.Receive(run);
+            }
         }
         base.OnFrameworkInitializationCompleted();
     }

@@ -6,4 +6,7 @@
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Porta.Pty" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nibbles.Tests" />
+  </ItemGroup>
 </Project>

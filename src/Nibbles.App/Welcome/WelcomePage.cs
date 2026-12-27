@@ -15,6 +15,8 @@ internal sealed class WelcomePage : ScrollViewer
     private readonly StackPanel recent = new() { Spacing = Gaps.Hair };
     private readonly TextBlock recentTitle = new() { Text = "Recent", Classes = { StyleClasses.WelcomeSection }, Margin = new Thickness(0, 0, 0, Gaps.Wide) };
 
+    private IReadOnlyList<string>? shown;
+
     public WelcomePage()
     {
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
@@ -55,6 +57,12 @@ internal sealed class WelcomePage : ScrollViewer
 
     public void Show(IReadOnlyList<string> folders)
     {
+        // Filled again as its window comes to the front, where a row may be under the pointer: left alone while unchanged.
+        if (shown is not null && shown.SequenceEqual(folders))
+        {
+            return;
+        }
+        shown = [.. folders];
         recent.Children.Clear();
         recentTitle.IsVisible = folders.Count > 0;
         foreach (string folder in folders)

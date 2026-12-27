@@ -1,0 +1,56 @@
+using Nibbles.Core.State;
+
+namespace Nibbles.App.Windows;
+
+/// <summary>The words about what Nibbles keeps between runs, told in a window's notice.</summary>
+internal static class WindowsWords
+{
+    public const string Dismiss = "Dismiss";
+
+    /// <summary>The status bar's item in a window that keeps nothing.</summary>
+    public const string NotKept = "Not kept";
+
+    /// <summary>Why a Nibbles keeps nothing, as the actions it has turned off say it.</summary>
+    public static string KeepsNothing(ApartReason why) => "this window keeps nothing, as " + why switch
+    {
+        ApartReason.NoAnswer => "the Nibbles already running did not answer",
+        ApartReason.Refused => "the Nibbles already running may not be reached (one of the two runs as administrator or another user)",
+        ApartReason.OtherSession => "Nibbles is already running in another session, such as a remote desktop",
+        ApartReason.CannotWrite => "Nibbles cannot write its data folder",
+        _ => "Nibbles could not hand over to the one already running",
+    };
+
+    /// <summary>The same as a sentence, for the status item's tip.</summary>
+    public static string NotKeptTip(string why) => char.ToUpperInvariant(why[0]) + why[1..] + ".";
+
+    /// <summary>The window notice of a Nibbles that keeps nothing.</summary>
+    public static string Apart(string why) =>
+        $"{NotKeptTip(why)} Settings, tabs and saved connections are not written, there are no untitled files, and updates are not looked for. Files are saved as always.";
+
+    /// <summary>What a kept file that was not read is in a window that writes none: the defaults. Null where it was read or
+    /// is not there.</summary>
+    public static string? Unread(KeptFile? kept) => kept is { State: KeptState.Damaged or KeptState.Held }
+        ? $"{Path.GetFileName(kept.Path)} could not be read. The defaults are used."
+        : null;
+
+    /// <summary>Said in the front window of a path handed over that is not there.</summary>
+    public static string NotThere(string path) => $"{path} is not there.";
+
+    /// <summary>What to tell of a kept file that was not read: set aside, or not written from now on. Null where there is
+    /// nothing to tell.</summary>
+    public static string? Of(KeptFile? kept)
+    {
+        if (kept is null)
+        {
+            return null;
+        }
+        string name = Path.GetFileName(kept.Path);
+        if (kept.Closed)
+        {
+            return $"{name} could not be read, so it is not written until Nibbles is started again. The defaults are used.";
+        }
+        return kept.SetAside is { } aside
+            ? $"{name} was damaged and was set aside as {Path.GetFileName(aside)}. The defaults are used."
+            : null;
+    }
+}
