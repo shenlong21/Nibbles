@@ -1,6 +1,7 @@
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nibbles.App.Crashes;
+using Nibbles.App.Shell;
 using Nibbles.Core.State;
 using Nibbles.Ui;
 using Xunit;
@@ -35,13 +36,21 @@ public sealed class CrashHandlerTests
     public Task The_owner_tells_an_error_in_the_window_in_front() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "kept");
-        StatusBar bar = rig.Window.GetVisualDescendants().OfType<StatusBar>().Single();
+        string other = Windows.Folder("b.txt");
+        MainWindow second = rig.Another(other);
+        StatusBar behind = rig.Window.GetVisualDescendants().OfType<StatusBar>().Single();
+        StatusBar front = second.GetVisualDescendants().OfType<StatusBar>().Single();
+        rig.Owner.Open(other);
         using (CrashHandler.GoOnAfterUiErrors(rig.Owner.Say))
         {
             Dispatcher.UIThread.Post(() => throw new InvalidOperationException("another method failed"));
-            await Headless.Until(() => bar.Said?.Contains(CrashLog.FileName, StringComparison.Ordinal) == true, "the window to be told");
+            await Headless.Until(() => front.Said?.Contains(CrashLog.FileName, StringComparison.Ordinal) == true, "the window in front to be told");
         }
 
+        Assert.DoesNotContain(CrashLog.FileName, behind.Said ?? string.Empty);
         Assert.True(rig.Window.IsVisible);
+        Assert.True(second.IsVisible);
+        second.Close();
+        Windows.Delete(other);
     });
 }

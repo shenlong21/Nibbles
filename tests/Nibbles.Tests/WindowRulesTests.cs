@@ -31,6 +31,11 @@ public sealed partial class WindowRulesTests
     [Fact]
     public void The_features_are_turned_by_the_owner_alone() => Holds(PutInForce(), Owner, "FeatureSwitches.cs");
 
+    /// <summary>A window opens in the Nibbles that runs: our own program is not started again. Its path is had only for ssh,
+    /// which asks it for a password.</summary>
+    [Fact]
+    public void Our_own_program_is_not_started_again() => Holds(OwnProgram(), "ConnectionsController.cs");
+
     private static void Holds(Regex wrong, params string[] homes)
     {
         List<string> found = [.. Directory.EnumerateFiles(Path.Combine(Root, "src"), "*.cs", SearchOption.AllDirectories)
@@ -48,6 +53,9 @@ public sealed partial class WindowRulesTests
         + @"|\b(MainWindow|ConnectionStore|UpdatesController)\??\s+\w+\s*(\{[^}]*\}\s*)?=\s*new\s*\("
         + @"|\b(Settings|Session)\.Load\(")]
     private static partial Regex Made();
+
+    [GeneratedRegex(@"\bEnvironment\.ProcessPath\b|\bGetCurrentProcess\(\)[^;]*\.MainModule\b|\bGetCommandLineArgs\(\)\[0\]")]
+    private static partial Regex OwnProgram();
 
     [GeneratedRegex(@"\bApplyTheme\(")]
     private static partial Regex ApplyTheme();

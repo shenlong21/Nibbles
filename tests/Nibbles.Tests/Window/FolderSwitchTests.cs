@@ -64,6 +64,6 @@ public sealed class FolderSwitchTests
     {
         rig.Window.FolderPicker = () => Task.FromResult<string?>(folder);
         rig.Window.Commands.First(action => action.Name == "Open Folder…").Run();
-        await Headless.Until(() => Paths.Same(((Nibbles.App.Shell.ITabsHost)rig.Window).Folder, folder), "the folder to open");
+        await Headless.Until(() => Paths.Same(((Nibbles.App.Shell.ITabsHost)rig.Window).UntitledPlace, folder), "the folder to open");
     }
 }

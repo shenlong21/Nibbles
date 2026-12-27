@@ -9,9 +9,6 @@ namespace Nibbles.App.Terminals;
 /// stay the window's to place; their text size is set here too.</summary>
 internal sealed class TerminalsController
 {
-    /// <summary>The longest whoever ends the process waits for the shells to go.</summary>
-    private static readonly TimeSpan EndingLimit = TimeSpan.FromSeconds(3);
-
     private readonly ITerminalsHost host;
     private readonly TerminalPanel panel;
     private readonly string runFolder = Path.Combine(Path.GetTempPath(), "nibbles-run", Guid.NewGuid().ToString("N"));
@@ -212,16 +209,12 @@ internal sealed class TerminalsController
     public void End(TerminalHandle handle) => panel.End(handle);
 
     /// <summary>Starts ending every terminal, the panel's and the tab bar's, without blocking; the task is done when the
-    /// shells have gone and what running a selection wrote is cleared. For a window that closes while others stay.</summary>
+    /// shells have gone and what running a selection wrote is cleared. It may be waited for on the window's thread.</summary>
     public async Task EndAsync()
     {
         await panel.EndAsync(host.OpenTabs.OfType<TerminalTab>().Select(tab => tab.Handle)).ConfigureAwait(false);
         ClearRunFolder();
     }
-
-    /// <summary>As <see cref="EndAsync"/>, and waits for it up to a limit: for a window whose closing ends the process,
-    /// which would otherwise go before its shells.</summary>
-    public void Shutdown() => EndAsync().Wait(EndingLimit);
 
     private void ClearRunFolder()
     {

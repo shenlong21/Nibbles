@@ -111,7 +111,7 @@ internal sealed class TabsController
     public void OpenUntitled()
     {
         // A number whose file exists is passed over too: another Nibbles may hold it.
-        (int number, string path) = Scratch.CreateNext(host.Folder, taken => Editors().Any(open => open.UntitledNumber == taken));
+        (int number, string path) = Scratch.CreateNext(host.UntitledPlace, taken => Editors().Any(open => open.UntitledNumber == taken));
         EditorTab tab = EditorTab.OpenUntitled(number, path, host.FontSize);
         host.Configure(tab);
         tabs.Add(tab);
@@ -123,9 +123,10 @@ internal sealed class TabsController
     /// <summary>Opens again the untitled files this folder was left with; one that was left empty is let go.</summary>
     public void RestoreUntitled()
     {
-        foreach ((int number, string path) in Scratch.Existing(host.Folder))
+        foreach ((int number, string path) in Scratch.Existing(host.UntitledPlace))
         {
-            if (Editors().Any(open => open.UntitledNumber == number))
+            // Two Welcome windows share a place: what another has open is its own, an empty one too.
+            if (Editors().Any(open => open.UntitledNumber == number) || host.HeldElsewhere(path))
             {
                 continue;
             }
@@ -349,6 +350,31 @@ internal sealed class TabsController
             strip.SelectedIndex = Math.Min(index, tabs.Count - 1);
         }
         host.ShowActive();
+    }
+
+    /// <summary>Lets every tab go as its window closes: what watched it, its server and its timers. An untitled file with
+    /// text stays for the next time; the terminals' shells are ended by whoever owns them.</summary>
+    public void LetAllGo()
+    {
+        foreach (ITab tab in tabs.ToList())
+        {
+            switch (tab)
+            {
+                case EditorTab editor:
+                    editor.Abandon(keepUntitled: editor.HasText);
+                    break;
+                case DiffTab diff:
+                    diff.Abandon();
+                    break;
+                case TerminalTab terminal:
+                    terminal.Release();
+                    break;
+            }
+            Let(tab);
+        }
+        tabs.Clear();
+        closed.Clear();
+        recent.Clear();
     }
 
     /// <summary>Takes every tab away, and what was closed, for another folder.</summary>

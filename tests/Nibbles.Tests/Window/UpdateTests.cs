@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Nibbles.App;
 using Nibbles.App.Shell;
@@ -113,6 +114,93 @@ public sealed class UpdateTests
 
         await Headless.Until(() => installer.Installed.Count > 0, "the install");
         Assert.Equal([true], installer.Installed);
+        Forget();
+    });
+
+    [Fact]
+    public Task With_two_windows_it_is_asked_for_once_and_installed_once_when_both_have_closed() => Headless.Run(async () =>
+    {
+        Installer installer = new(new UpdateOutcome.Ready());
+        int asked = 0;
+        using Rig rig = await Rig.Open("a.txt", "a");
+        string other = Windows.Folder("b.txt");
+        MainWindow second = rig.Another(other);
+        rig.Owner.StartUpdates(cancel =>
+        {
+            asked++;
+            return Offering(cancel);
+        }, installer);
+        await Headless.Until(() => Item(rig, "Restart to update") is not null, "the update to be ready");
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+
+        await rig.Click(Item(rig, "Restart to update")!);
+
+        await Headless.Until(() => installer.Installed.Count > 0, "the install");
+        Assert.Equal(1, asked);
+        Assert.Equal([true], installer.Installed);
+        Assert.Empty(rig.Owner.Windows);
+        Assert.False(second.IsVisible);
+        Windows.Delete(other);
+        Forget();
+    });
+
+    [Fact]
+    public Task A_window_that_stays_open_stops_the_restart_and_nothing_is_installed() => Headless.Run(async () =>
+    {
+        Installer installer = new(new UpdateOutcome.Ready());
+        using Rig rig = await Rig.Open("a.txt", "a");
+        string other = Windows.Folder("b.txt");
+        MainWindow second = rig.Another(other);
+        rig.Owner.StartUpdates(Offering, installer);
+        await Headless.Until(() => Item(rig, "Restart to update") is not null, "the update to be ready");
+        rig.Owner.Open(Path.GetDirectoryName(rig.PathOf("a.txt")));
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        rig.Owner.Settings.ConfirmBeforeClosing = true;
+        try
+        {
+            await rig.Click(Item(rig, "Restart to update")!);
+
+            // The one behind is asked first, coming forward to ask; the front one is asked last.
+            Assert.Same(second, Windows.Front(rig));
+            await Windows.Answer(second, "Cancel");
+            await Headless.Pass(TimeSpan.FromMilliseconds(100));
+
+            Assert.True(second.IsVisible);
+            Assert.True(rig.Window.IsVisible);
+            Assert.Empty(rig.Window.OwnedWindows);
+
+            // Closed by hand later, it is closed and not installed with a start asked for.
+            rig.Owner.Settings.ConfirmBeforeClosing = false;
+            second.Close();
+            Assert.Empty(installer.Installed);
+            rig.Window.Close();
+            Assert.Equal([false], installer.Installed);
+        }
+        finally
+        {
+            rig.Owner.Settings.ConfirmBeforeClosing = false;
+        }
+        Windows.Delete(other);
+        Forget();
+    });
+
+    [Fact]
+    public Task A_log_off_asks_no_confirmation_and_installs_nothing() => Headless.Run(async () =>
+    {
+        Installer installer = new(new UpdateOutcome.Ready());
+        using Rig rig = await Rig.Open("a.txt", "a");
+        rig.Owner.StartUpdates(Offering, installer);
+        await Headless.Until(() => Item(rig, "Restart to update") is not null, "the update to be ready");
+        rig.Owner.Settings.ConfirmBeforeClosing = true;
+        Assert.True(rig.Window.AsksToConfirm(WindowCloseReason.WindowClosing));
+        Assert.False(rig.Window.AsksToConfirm(WindowCloseReason.OSShutdown));
+        rig.Owner.Settings.ConfirmBeforeClosing = false;
+
+        // As a window's closing for that reason says.
+        rig.Owner.SystemEnding();
+        rig.Window.Close();
+
+        Assert.Empty(installer.Installed);
         Forget();
     });
 

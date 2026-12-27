@@ -7,6 +7,9 @@ internal static class WindowsWords
 {
     public const string Dismiss = "Dismiss";
 
+    /// <summary>Said in the front window of a path handed over that is not there.</summary>
+    public static string NotThere(string path) => $"{path} is not there.";
+
     /// <summary>What to tell of a kept file that was not read: set aside, or not written from now on. Null where there is
     /// nothing to tell.</summary>
     public static string? Of(KeptFile? kept)

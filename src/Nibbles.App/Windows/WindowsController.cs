@@ -1,11 +1,14 @@
 using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using Nibbles.App.Preferences;
 using Nibbles.App.Shell;
 using Nibbles.App.Updates;
+using Nibbles.Core.Files;
 using Nibbles.Core.Preferences;
 using Nibbles.Core.Remote;
 using Nibbles.Core.State;
 using Nibbles.Core.Updates;
+using Passenger.Core;
 
 namespace Nibbles.App.Windows;
 
@@ -16,11 +19,23 @@ internal sealed class WindowsController : IUpdatesHost
 {
     public static readonly string SessionFile = DataFolder.Of("session.json");
 
+    /// <summary>The longest the last window's closing waits for the shells to go, or the process would go before them.</summary>
+    private static readonly TimeSpan EndingLimit = TimeSpan.FromSeconds(3);
+
     private readonly Application app;
     private readonly List<IAppWindow> windows = [];
 
+    /// <summary>What closed windows left to end.</summary>
+    private readonly List<Task> ending = [];
+
     /// <summary>What is to be told of a file that was not read, until a window has been told it.</summary>
     private string? untold;
+
+    /// <summary>All windows are being closed, one by one: the last folder is held still meanwhile.</summary>
+    private bool closingAll;
+
+    /// <summary>The system is logging off or shutting down, which installs nothing.</summary>
+    private bool systemEnding;
 
     /// <param name="app">The app, which the theme is put on.</param>
     /// <param name="settings">What a test gives in place of the file's.</param>
@@ -50,13 +65,30 @@ internal sealed class WindowsController : IUpdatesHost
 
     public UpdatesController Updates { get; }
 
+    /// <summary>The folder a window with none of its own stands on; a test gives one of its own.</summary>
+    public string Home { get; set; } = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+    /// <summary>The open windows, the one last in front first.</summary>
+    public IReadOnlyList<IAppWindow> Windows => windows;
+
+    /// <summary>A password one of the windows has put on the clipboard and not yet cleared, which no window's Paste from
+    /// History offers.</summary>
+    public string? SecretOnClipboard => windows.Select(window => window.SecretCopied).FirstOrDefault(secret => secret is not null);
+
     private IAppWindow? Front => windows.Count > 0 ? windows[0] : null;
 
     /// <summary>The window a start opens: "nibbles &lt;folder&gt;" opens the folder; "nibbles &lt;file&gt;" opens its folder and
-    /// the file; "nibbles" alone opens the folder last left while "Reopen the last folder" holds, with its tabs, else the home
-    /// folder with the Welcome page in front (what that folder had open before is not brought back).</summary>
+    /// the file; "nibbles" alone opens the folder last left while "Reopen the last folder" holds, with its tabs, else a
+    /// window with no folder of its own, on the Welcome page.</summary>
     public MainWindow Start(string? given, string home)
     {
+        Home = home;
+        if (given is null && !Settings.ReopenLastFolder)
+        {
+            MainWindow welcome = Make(null);
+            welcome.Restore();
+            return welcome;
+        }
         bool isFile = given is not null && File.Exists(given);
         string folder = StartFolder.Choose(given, isFile, Session.LastFolder, Settings.ReopenLastFolder, home);
         MainWindow window = Make(folder);
@@ -68,8 +100,9 @@ internal sealed class WindowsController : IUpdatesHost
         return window;
     }
 
-    /// <summary>A window on a folder, not yet shown: the one place a window is made.</summary>
-    public MainWindow Make(string folder)
+    /// <summary>A window on a folder, or with none of its own (the Welcome window), not yet shown: the one place a window is
+    /// made.</summary>
+    public MainWindow Make(string? folder)
     {
         FeatureSwitches.PutInForce(Settings);
         MainWindow window = new(this, folder);
@@ -86,6 +119,103 @@ internal sealed class WindowsController : IUpdatesHost
         return window;
     }
 
+    /// <summary>New Window: the Welcome window that has nothing open comes forward, else a new one is made beside the window
+    /// it was asked from.</summary>
+    public void NewWindow(MainWindow? from)
+    {
+        if (windows.FirstOrDefault(window => window.IsBlank) is { } blank)
+        {
+            BringToFront(blank);
+            return;
+        }
+        ShowNew(null, from);
+    }
+
+    /// <summary>Open Folder's "New Window": as a folder handed over, it goes to the window that has it, else to a blank
+    /// Welcome window, else to a new one.</summary>
+    public void OpenInNewWindow(string folder, MainWindow from) => UnawaitedWork.Observe(ShowFolderAsync(folder, from, null));
+
+    /// <summary>Brings forward the other window that has this folder open; false where none does.</summary>
+    public bool BringForward(IAppWindow asking, string folder)
+    {
+        if (Holding(folder) is not { } other || other == asking)
+        {
+            return false;
+        }
+        BringToFront(other);
+        return true;
+    }
+
+    /// <summary>What a start hands to the Nibbles that runs (and what step 5 calls with a <see cref="StartRequest"/>'s
+    /// path): nothing brings the window last in front; a folder, or a file, goes to the window that holds it; a path that is
+    /// not there brings the front window, which says so. False where no window is left to take it.</summary>
+    public bool Open(string? path)
+    {
+        if (Front is not { } front)
+        {
+            return false;
+        }
+        if (path is null)
+        {
+            BringToFront(front);
+        }
+        else if (Directory.Exists(path))
+        {
+            UnawaitedWork.Observe(ShowFolderAsync(path, null, null));
+        }
+        else if (File.Exists(path))
+        {
+            if (HolderOf(path) is { } held)
+            {
+                BringToFront(held.Window);
+                held.Window.OpenFile(held.Path);
+            }
+            else
+            {
+                UnawaitedWork.Observe(ShowFolderAsync(Path.GetDirectoryName(Path.GetFullPath(path))!, null, path));
+            }
+        }
+        else
+        {
+            BringToFront(front);
+            front.Say(WindowsWords.NotThere(path));
+        }
+        return true;
+    }
+
+    /// <summary>Closes the windows one by one, the front one last, each coming forward and asking what closing asks. False
+    /// where one stayed open; those closed before it stay closed.</summary>
+    public async Task<bool> CloseAllAsync()
+    {
+        if (closingAll || Front is not { } front)
+        {
+            return false;
+        }
+        closingAll = true;
+        try
+        {
+            foreach (IAppWindow window in windows.Skip(1).Append(front).ToList())
+            {
+                if (!windows.Contains(window))
+                {
+                    continue;
+                }
+                BringToFront(window);
+                if (!await window.CloseAsync())
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+        finally
+        {
+            closingAll = false;
+            // The one that stayed is in front now.
+            SetLastFolder(Front);
+        }
+    }
+
     /// <summary>Keeps what a window was left with: its own folder's entry, and the layout where it has one to give (a
     /// minimized window has none). A window that has closed writes nothing, as a late answer (from Git, a timer) would
     /// write an empty state over the folder.</summary>
@@ -100,7 +230,7 @@ internal sealed class WindowsController : IUpdatesHost
             Session.Remember(folder, state);
             if (window == Front)
             {
-                Session.SetLastFolder(folder);
+                SetLastFolder(window);
             }
         }
         if (layout is not null)
@@ -117,6 +247,23 @@ internal sealed class WindowsController : IUpdatesHost
         }
     }
 
+    /// <summary>Whether a window is the one last in front, which alone takes up a theme's sizes and open tool windows.</summary>
+    public bool IsFront(IAppWindow window) => window == Front;
+
+    /// <summary>Whether another window than this has a file open in a tab.</summary>
+    public bool HeldElsewhere(IAppWindow window, string file) => windows.Any(other => other != window && other.Holds(file));
+
+    /// <summary>What a closing window left to end, which the last window's closing waits for.</summary>
+    public void Ending(Task work)
+    {
+        ending.RemoveAll(done => done.IsCompleted);
+        ending.Add(work);
+        UnawaitedWork.Observe(work);
+    }
+
+    /// <summary>A window is closing because the system is logging off or shutting down.</summary>
+    public void SystemEnding() => systemEnding = true;
+
     /// <summary>Looks for newer releases from now on; the app's own start calls it.</summary>
     public void StartUpdates() => StartUpdates(
         cancel => Releases.AskAsync(Releases.Listing, Product.Version, cancel),
@@ -132,7 +279,8 @@ internal sealed class WindowsController : IUpdatesHost
 
     void IUpdatesHost.OpenWeb(Uri page) => Front?.OpenWeb(page);
 
-    void IUpdatesHost.Close() => Front?.Close();
+    /// <summary>Restart to update: every window closes, and the update is installed as the last one goes.</summary>
+    void IUpdatesHost.Close() => UnawaitedWork.Observe(RestartAsync());
 
     void IUpdatesHost.Changed()
     {
@@ -142,24 +290,122 @@ internal sealed class WindowsController : IUpdatesHost
         }
     }
 
+    private async Task RestartAsync()
+    {
+        if (!closingAll && !await CloseAllAsync())
+        {
+            Updates.StayedOpen();
+        }
+    }
+
+    private MainWindow ShowNew(string? folder, MainWindow? from)
+    {
+        MainWindow window = Make(folder);
+        window.Restore();
+        if (from is not null)
+        {
+            window.SitBeside(from);
+        }
+        window.Show();
+        return window;
+    }
+
+    private async Task ShowFolderAsync(string folder, MainWindow? from, string? file)
+    {
+        IAppWindow window;
+        if (Holding(folder) is { } has)
+        {
+            window = has;
+            BringToFront(window);
+        }
+        else if (windows.FirstOrDefault(open => open.IsBlank) is { } blank)
+        {
+            window = blank;
+            BringToFront(window);
+            await window.TakeFolderAsync(folder);
+        }
+        else
+        {
+            window = ShowNew(folder, from ?? Front as MainWindow);
+        }
+        if (file is not null)
+        {
+            // Under the window's own name for the folder, or a link would open it twice.
+            window.OpenFile(HolderOf(file) is { } held && held.Window == window ? held.Path : file);
+        }
+    }
+
+    /// <summary>The window whose own folder this is, whichever way it is named.</summary>
+    private IAppWindow? Holding(string folder)
+    {
+        string real = Paths.Real(folder);
+        return windows.FirstOrDefault(window => window.OwnFolder is { } own && Paths.Same(Paths.Real(own), real));
+    }
+
+    /// <summary>The window whose folder holds a file, the innermost where several do, and the file's path under that window's
+    /// name for the folder.</summary>
+    private (IAppWindow Window, string Path)? HolderOf(string file)
+    {
+        // The folders' links are followed; a file that is a link stays itself.
+        string full = Path.GetFullPath(file);
+        string real = Path.Combine(Paths.Real(Path.GetDirectoryName(full)!), Path.GetFileName(full));
+        Dictionary<string, IAppWindow> folders = new(Paths.Comparer);
+        foreach (IAppWindow window in windows)
+        {
+            if (window.OwnFolder is { } own)
+            {
+                folders.TryAdd(Paths.Real(own), window);
+            }
+        }
+        if (Paths.Innermost(real, folders.Keys) is not { } inner)
+        {
+            return null;
+        }
+        IAppWindow holder = folders[inner];
+        return (holder, Paths.Moved(real, inner, holder.OwnFolder!)!);
+    }
+
+    private void BringToFront(IAppWindow window)
+    {
+        ComeForward(window);
+        window.ComeToFront();
+    }
+
     private void ComeForward(IAppWindow window)
     {
         if (windows.Remove(window))
         {
             windows.Insert(0, window);
-            if (window.OwnFolder is { } folder)
-            {
-                Session.SetLastFolder(folder);
-            }
+            systemEnding = false;
+            SetLastFolder(window);
+            window.CameForward();
+        }
+    }
+
+    private void SetLastFolder(IAppWindow? window)
+    {
+        if (!closingAll && window?.OwnFolder is { } folder)
+        {
+            Session.SetLastFolder(folder);
         }
     }
 
     private void Closed(IAppWindow window)
     {
-        if (windows.Remove(window) && windows.Count == 0)
+        if (!windows.Remove(window))
         {
+            return;
+        }
+        if (windows.Count == 0)
+        {
+            // Shells still going would be left behind by a process that ends now.
+            Task.WhenAll(ending).Wait(EndingLimit);
             // An update made ready is installed as the last window goes.
-            Updates.Closed();
+            Updates.Closed(install: !systemEnding);
+        }
+        else if (app.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && Front is MainWindow front)
+        {
+            desktop.MainWindow = front;
         }
     }
 

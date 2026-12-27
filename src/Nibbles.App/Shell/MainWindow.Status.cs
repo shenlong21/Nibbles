@@ -68,7 +68,7 @@ internal sealed partial class MainWindow
             default:
                 if (choice.StartsWith("recent:", StringComparison.Ordinal))
                 {
-                    OpenFolderAt(choice["recent:".Length..]);
+                    ChooseWindow(choice["recent:".Length..]);
                 }
                 break;
         }
@@ -76,7 +76,7 @@ internal sealed partial class MainWindow
 
     /// <summary>The folders lately open that are still there, the one open now left out.</summary>
     private IEnumerable<string> RecentFolders() => Session.Recent.Where(folder => Directory.Exists(folder) && !Paths.Same(
-        Path.TrimEndingDirectorySeparator(folder), Path.TrimEndingDirectorySeparator(Folder)));
+        Path.TrimEndingDirectorySeparator(folder), OwnFolder is { } own ? Path.TrimEndingDirectorySeparator(own) : null));
 
     private void ShowWelcome() => Empty.Show([.. RecentFolders().Take(6)]);
 

@@ -54,16 +54,14 @@ One Nibbles
 - [ ] R1 (A5) One Nibbles runs for a person, and all windows are its own. New Window, and Open Folder in a new window, open in it.
 - [ ] R2 (A5) Starting Nibbles again, with a folder, a file or nothing, hands that to the one that runs, whose window comes to the front, and
   ends. Two started in the same moment still make one. With nothing, the window last in front comes.
-- [ ] R3 (A5) A folder is open in one window at most. Opening it again, from any place, brings that window to the front, and with a file opens
-  the file there.
-- [ ] R4 (A5) New Window opens a window on the Welcome page, as Q6 settles, and no longer the same folder again.
+- [x] R3 (A5) A folder is open in one window at most. Opening it again, from any place, brings that window to the front, and with a file opens the file there. — evidence: `WindowsTests.A_folder_open_elsewhere_comes_to_the_front`, `WindowsTests.A_file_opens_in_the_innermost_window`, `WindowStateTests.The_same_folder_is_not_opened_twice_so_nothing_of_it_is_lost`
+- [x] R4 (A5) New Window opens a window on the Welcome page, as Q6 settles, and no longer the same folder again. — evidence: `WelcomeWindowTests` (all five, picture `welcome-with-untitled`)
 
 Nothing is lost
 
-- [ ] R5 (A1, A4) The tabs, bookmarks and recent files of every folder are as its window left them, whatever other windows do before or
-  after. The recent folders and the commands last run are one list for all windows.
-- [ ] R6 (A4) No window empties, renumbers or deletes an untitled file of another.
-- [ ] R7 (A1) A setting changed in one window holds and shows in every window at once: theme, fonts, switches and the rest.
+- [x] R5 (A1, A4) The tabs, bookmarks and recent files of every folder are as its window left them, whatever other windows do before or after. The recent folders and the commands last run are one list for all windows. — evidence: `WindowStateTests.A_folders_tabs_survive_another_window_saving_its_own`, `WindowStateTests.The_same_folder_is_not_opened_twice_so_nothing_of_it_is_lost`, `WindowStateTests.The_last_folder_is_the_one_last_in_front_and_holds_while_all_close`
+- [x] R6 (A4) No window empties, renumbers or deletes an untitled file of another. — evidence: `WindowStateTests.An_untitled_file_survives_another_windows_new_one_and_both_closing`, `WelcomeWindowTests.Its_untitled_files_come_back_in_the_next_one_with_the_Welcome_page_in_front`, `ScratchTests.Create_never_empties_a_file_that_is_there`
+- [x] R7 (A1) A setting changed in one window holds and shows in every window at once: theme, fonts, switches and the rest. — evidence: `WindowStateTests.A_setting_changed_in_one_window_shows_in_the_other`
 - [ ] R8 (A1) The saved connections and passwords are changed by one Nibbles only, so two windows cannot lose one.
 - [x] R9 (A1) A damaged settings or session file is set aside as `.bad` and told of once. One that is only held by another program is never
   written over. The files people have now are read as before. — evidence: `WindowNoticeTests` (both cases, picture `window-notice`),
@@ -73,9 +71,8 @@ What was made for one window
 
 - [ ] R10 (A5) Closing a window ends its own work (terminals, language servers, transfers, server logins) and nothing of another's. Nibbles ends
   with its last window.
-- [ ] R11 (A5) Updates are looked for once, not once a window. "Restart to update" asks each window what closing asks, and installs once all are
-  closed; where one stays open, nothing is installed.
-- [ ] R12 (A5) An error that Nibbles goes on after is told in the window in front, and closes none.
+- [x] R11 (A5) Updates are looked for once, not once a window. "Restart to update" asks each window what closing asks, and installs once all are closed; where one stays open, nothing is installed. — evidence: `UpdateTests.With_two_windows_it_is_asked_for_once_and_installed_once_when_both_have_closed`, `UpdateTests.A_window_that_stays_open_stops_the_restart_and_nothing_is_installed`
+- [x] R12 (A5) An error that Nibbles goes on after is told in the window in front, and closes none. — evidence: `CrashHandlerTests.The_owner_tells_an_error_in_the_window_in_front`
 - [ ] R13 (A4, A5) Window tests hold R1 to R12. The three cases of the root cause are among them, and each fails on the code of today. A rule test fails
   where a window is made, or the settings or the session read, in any place but the one that owns them.
 

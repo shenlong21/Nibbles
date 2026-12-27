@@ -19,6 +19,7 @@ namespace Nibbles.Tests.Window;
 internal sealed class Rig : IDisposable
 {
     private readonly string folder;
+    private readonly string home = Directory.CreateTempSubdirectory("nibbles-home-").FullName;
     private readonly bool ownsFolder;
     private readonly double width;
     private readonly double height;
@@ -44,7 +45,8 @@ internal sealed class Rig : IDisposable
     /// <param name="session">The session, or null for the one in the file.</param>
     private MainWindow Show(Session? session)
     {
-        Owner = new WindowsController(Application.Current!, session: session);
+        // Never the person's own home folder, which a window with no folder stands on.
+        Owner = new WindowsController(Application.Current!, session: session) { Home = home };
         MainWindow window = Owner.Make(folder);
         window.Width = width;
         window.Height = height;
@@ -53,6 +55,20 @@ internal sealed class Rig : IDisposable
     }
 
     public MainWindow Window { get; private set; }
+
+    /// <summary>The home folder of this rig's owner, which a window with no folder of its own stands on.</summary>
+    public string Home => home;
+
+    /// <summary>A second window of the same owner, on a folder (or with none of its own), as the owner makes one, shown.</summary>
+    public MainWindow Another(string? on = null)
+    {
+        MainWindow window = Owner.Make(on);
+        window.Restore();
+        window.Width = width;
+        window.Height = height;
+        window.Show();
+        return window;
+    }
 
     /// <summary>The window's owner, one for each start.</summary>
     public WindowsController Owner { get; private set; } = null!;
@@ -233,14 +249,24 @@ internal sealed class Rig : IDisposable
 
     public void Dispose()
     {
-        Window.Close();
-        if (!ownsFolder)
+        // Those made after the rig's own go first.
+        foreach (MainWindow other in Owner.Windows.OfType<MainWindow>().Where(other => other != Window).ToList())
         {
-            return;
+            other.Close();
         }
+        Window.Close();
+        Delete(home);
+        if (ownsFolder)
+        {
+            Delete(folder);
+        }
+    }
+
+    private static void Delete(string path)
+    {
         try
         {
-            Directory.Delete(folder, true);
+            Directory.Delete(path, true);
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
         {

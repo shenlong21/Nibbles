@@ -11,8 +11,11 @@ internal interface ITabsHost
     /// <summary>The window a dialog belongs to.</summary>
     Window Owner { get; }
 
-    /// <summary>The folder being worked in, which an untitled file belongs to and a save starts from.</summary>
-    string Folder { get; }
+    /// <summary>The folder an untitled file belongs to; null on a window with none of its own, which has a place of its own.</summary>
+    string? UntitledPlace { get; }
+
+    /// <summary>Whether another window has a file open.</summary>
+    bool HeldElsewhere(string path);
 
     /// <summary>The editor's text size, which a new editor takes.</summary>
     double FontSize { get; }

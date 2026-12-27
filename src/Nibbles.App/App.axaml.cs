@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
@@ -23,6 +24,8 @@ internal sealed class App : Application
         CrashHandler.Install();
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            // Nibbles ends with its last window, whichever that is.
+            desktop.ShutdownMode = ShutdownMode.OnLastWindowClose;
             WindowsController windows = new(this);
             // The system turning high contrast on or off: only that changes which theme is shown.
             bool asked = Themes.SystemAsksContrast(this);

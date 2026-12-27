@@ -12,7 +12,8 @@ internal interface IUpdatesHost
 
     void OpenWeb(Uri page);
 
-    /// <summary>Closes the window, as the person would.</summary>
+    /// <summary>Closes every window, as the person would, so that the update can be installed; calls
+    /// <see cref="UpdatesController.StayedOpen"/> where one stays.</summary>
     void Close();
 
     /// <summary><see cref="UpdatesController.Words"/> or <see cref="UpdatesController.Tip"/> changed.</summary>
@@ -125,12 +126,13 @@ internal sealed class UpdatesController
     /// <summary>The window was not closed after all.</summary>
     public void StayedOpen() => restart = false;
 
-    /// <summary>The last window has closed: an update made ready is installed, unless another Nibbles still runs.</summary>
-    public void Closed()
+    /// <summary>The last window has closed: an update made ready is installed, unless another Nibbles still runs, or
+    /// <paramref name="install"/> says not now (the system is logging off).</summary>
+    public void Closed(bool install = true)
     {
         hourly.Stop();
         work?.Cancel();
-        if (!ready || updater is null || newer is null || updater.OtherWindowsOpen())
+        if (!install || !ready || updater is null || newer is null || updater.OtherWindowsOpen())
         {
             return;
         }

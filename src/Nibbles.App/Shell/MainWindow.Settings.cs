@@ -8,11 +8,7 @@ namespace Nibbles.App.Shell;
 /// owner has done already (<see cref="Windows.WindowsController"/>). A setting not named here is read where it acts.</summary>
 internal sealed partial class MainWindow
 {
-    private void StartSettings()
-    {
-        settings.Changed += SettingChanged;
-        Closed += (_, _) => settings.Changed -= SettingChanged;
-    }
+    private void StartSettings() => settings.Changed += SettingChanged;
 
     /// <summary>Opens Settings on a page (the first where none is named), at a row where one is.</summary>
     internal void ShowSettings(string? page = null, Setting<Settings>? row = null) => _ = Dialogs.ShowAsync<object>(new SettingsWindow(settings, page, row, Folder), this);
@@ -29,7 +25,8 @@ internal sealed partial class MainWindow
         {
             case nameof(Settings.Theme):
                 // High Contrast may be standing in for the one chosen, whose arrangement then waits.
-                if (Themes.Current.Name == Themes.Find(settings.Theme).Name)
+                // Its sizes and open tool windows are taken up in the window in front alone; the others keep their own.
+                if (owner.IsFront(this) && Themes.Current.Name == Themes.Find(settings.Theme).Name)
                 {
                     OpenAsThemeSays();
                 }

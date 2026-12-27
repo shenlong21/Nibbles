@@ -9,7 +9,9 @@ internal sealed partial class MainWindow : ITabsHost
 {
     Window ITabsHost.Owner => this;
 
-    string ITabsHost.Folder => Folder;
+    string? ITabsHost.UntitledPlace => OwnFolder;
+
+    bool ITabsHost.HeldElsewhere(string path) => owner.HeldElsewhere(this, path);
 
     double ITabsHost.FontSize => settings.EditorSize;
 

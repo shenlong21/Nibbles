@@ -67,7 +67,15 @@ internal sealed partial class MainWindow
         // The folder's bookmarks and recent files come back whether or not its tabs do.
         LoadBookmarks();
         LoadRecentFiles();
-        if (tabs)
+        if (welcome)
+        {
+            // Its untitled files come back as tabs, with the Welcome page still in front.
+            restoring = true;
+            tabBar.RestoreUntitled();
+            restoring = false;
+            ShowActive();
+        }
+        else if (tabs)
         {
             RestoreTabs();
         }
