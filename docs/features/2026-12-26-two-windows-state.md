@@ -1,7 +1,7 @@
 # Two windows overwrite each other's settings and session
 
-status: approved
-branch: fix/palette-and-two-windows
+status: refining
+branch: fix/two-windows-state
 
 ## Asks
 
@@ -9,6 +9,7 @@ branch: fix/palette-and-two-windows
   (theme, tabs, bookmarks): one locked store for the settings and the session".
 - A2 (2026-12-26) "I write up both faults for your approval; no code changes yet"
 - A3 (2026-12-26) "Approve both. I fix the palette first, then design the two-windows fix before coding it"
+- A4 (2026-12-27) "we need to changes the approach for this two windows tab lost. get to the root cause why is this happening?"
 
 ## The fault
 
@@ -23,9 +24,27 @@ From reading the code, not reproduced again for this ledger. Each window is a pr
 - **The saved connections and passwords** are read again before each change, so they are lost only where two windows change them in the
   same instant.
 
+## The root cause (A4)
+
+Reproduced 2026-12-27 with two real windows, each with its own copy of the state as two programs have (a throwaway window test, on `main`):
+
+| What was done | What was left |
+|---|---|
+| A has three tabs open in folder X and closes; B then opens a file in its own folder Y | X has no tabs at all. The next start opens Y alone |
+| Both on X: A opens three tabs and closes; B, never touched, closes | X has no tabs at all |
+| Both on X: A has "MY NOTES" in Untitled-1; B presses Ctrl+N | B empties the same file. As both close, it is deleted and the text is gone |
+
+**Nobody owns the state.** Session restore (2026-12-01) was made for one window: it reads the file once, holds it as its own and writes it
+whole. New Window (2026-12-08) starts a second program, which does the same with the same files. Neither knows that the other is there, so
+the last to write wins with a copy from its start. Untitled files are the same fault: a window counts only its own tabs to choose the next
+number, though the files belong to the folder. New Window opens the folder that is open already, so it leads straight there.
+
+The design below lets every window go on with its own copy, and merges the copies at each save. That treats the effect, and it does not cover
+the untitled files. The requirement and the design wait for the owner's choice in Q5.
+
 ## Requirement
 
-Approved by the owner: 2026-12-26 ("Approve both"), with the recommendations as the answers
+Approved by the owner: not yet. The approval of 2026-12-26 was for the approach before A4
 
 - [ ] R1 (A1) A setting changed in one window stays changed whatever another window saves later. Each save changes only what that window
   changed. Where both changed the same setting, the later one holds.
@@ -49,6 +68,14 @@ Approved by the owner: 2026-12-26 ("Approve both"), with the recommendations as 
 - Q3 The window's size and panels: one for all windows, or one a folder? — recommendation: one for all, the last saved, as today. — answer: as recommended (owner, 2026-12-26)
 - Q4 The connections and passwords (R7) here, or apart? — recommendation: here. It is the same turn-taking, and a lost password entry is
   worse than a lost tab. — answer: as recommended (owner, 2026-12-26)
+
+- Q5 (A4) Which approach? — answer:
+  - (a) One Nibbles runs, and has all the windows. New Window opens in it; starting Nibbles again hands the folder to it and ends. There is one
+    copy of the settings and the session, so nothing is merged, and a setting shows in every window at once. A folder that is open already
+    comes to the front in place of a second window on it, so its tabs and untitled files have one owner. The price: a crash takes every
+    window with it, and what the app holds once for a window (theme, features, error messages) must be looked through.
+  - (b) A program a window, as now, with the design below, and the untitled files added to it.
+  - recommendation: (a). It takes the cause away; (b) keeps it and works round it.
 
 ## How Passenger does it
 

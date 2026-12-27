@@ -11,7 +11,7 @@ and the palette's wrong pick.
 
 ## Now
 
-- [Two windows overwrite each other's settings and session](features/2026-12-26-two-windows-state.md): designed, not yet built.
+- [Two windows overwrite each other's settings and session](features/2026-12-26-two-windows-state.md): root cause found; the approach waits for the owner (Q5).
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
 - [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.
 - [Three layout faults in small windows](features/2026-12-26-small-windows.md): fixed, in review.
@@ -65,7 +65,7 @@ Ideas, in no order.
 ## Known to be wrong
 
 - Two windows each write the whole `session.json` and `settings.json`: one can write stale state over the other's, and lose its
-  tabs, bookmarks or settings (in Now).
+  tabs, bookmarks or settings (in Now). On one folder, Ctrl+N in one window empties the other's untitled file.
 - On Linux two `SmallWindowTests` fail each time (the stripe in Phosphor at 720, and names that come back with a theme's font), found 2026-12-26.
 - `PathCrumbsTests.A_click_on_the_empty_end_...` fails each time it is run alone on Windows, found 2026-12-26 (`tests/FLAKES.md`).
 - No shadow on menus and flyouts.
