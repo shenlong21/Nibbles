@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Nibbles.Core.Files;
 using Nibbles.Core.Programs;
 using Nibbles.Core.SourceControl;
@@ -317,70 +316,5 @@ public sealed class GitLimitTests : IAsyncLifetime
             !call.Contains("\tstash\t", StringComparison.Ordinal) && !call.Contains("\tclone\t", StringComparison.Ordinal),
             call.StartsWith("--literal-pathspecs\t", StringComparison.Ordinal)));
         Assert.Contains(calls, call => call.Contains("\tclone\t", StringComparison.Ordinal));
-    }
-}
-
-/// <summary>The FakeProgram copied as "git" into a folder of its own, which stands for the PATH: the real Git, but for what
-/// it is told.</summary>
-internal sealed class FakeGit
-{
-    public FakeGit(string folder)
-    {
-        Folder = folder;
-        foreach (string file in Directory.EnumerateFiles(AppContext.BaseDirectory, "*", SearchOption.AllDirectories)
-            .Where(file => Path.GetExtension(file) is ".dll" or ".json"))
-        {
-            string to = Path.Combine(folder, Path.GetRelativePath(AppContext.BaseDirectory, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-            File.Copy(file, to);
-        }
-        Directory.CreateDirectory(folder);
-        File.Copy(Fake.Program, Path.Combine(folder, OperatingSystem.IsWindows() ? "git.exe" : "git"));
-        Tell();
-    }
-
-    public string Folder { get; }
-
-    private static string Real => ProgramPaths.Find("git")!;
-
-    /// <summary>What it is to do from now on (see the FakeProgram); nothing besides what Git does, with nothing told.</summary>
-    public void Tell(params IEnumerable<string> lines) => File.WriteAllLines(Path.Combine(Folder, "git.told"), ["real=" + Real, .. lines]);
-
-    /// <summary>Waits until a command has come to where it is held, and gives its process id.</summary>
-    public async Task<int> Reached(string command)
-    {
-        string file = Path.Combine(Folder, "git.at." + command);
-        // On a thread of its own: what is waited for may need the test's.
-        await Task.Run(() => Fake.Until(() => File.Exists(file), "git " + command));
-        return Fake.Ids(file)[0];
-    }
-
-    /// <summary>Lets a gated command go on.</summary>
-    public void Go() => File.WriteAllText(Path.Combine(Folder, "git.go"), string.Empty);
-
-    /// <summary>Has a hanging command say a line.</summary>
-    public void Say() => File.WriteAllText(Path.Combine(Folder, "git.say"), string.Empty);
-
-    /// <summary>The arguments of each call so far, with tabs between.</summary>
-    public string[] Calls() => File.ReadAllLines(Path.Combine(Folder, "git.calls"));
-
-    /// <summary>The real Git, to set a test up.</summary>
-    public static void Run(string folder, params string[] arguments)
-    {
-        ProcessStartInfo start = new(Real, arguments) { WorkingDirectory = folder, RedirectStandardError = true };
-        using Process process = Process.Start(start)!;
-        string error = process.StandardError.ReadToEnd();
-        process.WaitForExit();
-        Assert.True(process.ExitCode == 0, error);
-    }
-
-    /// <summary>Removes a test's folder, Git's read-only objects and all.</summary>
-    public static void Remove(string folder)
-    {
-        foreach (string file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
-        {
-            File.SetAttributes(file, FileAttributes.Normal);
-        }
-        Directory.Delete(folder, recursive: true);
     }
 }

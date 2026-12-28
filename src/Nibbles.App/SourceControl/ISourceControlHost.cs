@@ -45,6 +45,10 @@ internal interface ISourceControlHost
     /// <summary>Says something in the status bar.</summary>
     void Say(string text);
 
+    /// <summary>The status bar's item for the Git work under way: its words with a ring, a click stopping it while it
+    /// <paramref name="canStop"/>; nothing while <paramref name="words"/> is null.</summary>
+    void ShowGitWork(string? words, bool canStop);
+
     /// <summary>Reads the folder again: the explorer and the repository.</summary>
     void Refresh();
 

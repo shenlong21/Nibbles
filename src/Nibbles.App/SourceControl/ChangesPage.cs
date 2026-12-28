@@ -226,7 +226,7 @@ internal sealed class ChangesPage : DockPanel
         }
         else
         {
-            panel.Do(null, repository => side == ChangeGroup.Staged ? repository.UnstageAsync(files) : repository.StageAsync(files));
+            panel.Do(side == ChangeGroup.Staged ? Unstaging(files) : Staging(files));
         }
         foreach ((CheckBox box, ChangeNode node) in boxes)
         {
@@ -234,6 +234,10 @@ internal sealed class ChangesPage : DockPanel
         }
         Enable();
     }
+
+    private static GitJob Staging(GitChange[] files) => GitJob.Briefly("Staging…", repository => repository.StageAsync(files));
+
+    private static GitJob Unstaging(GitChange[] files) => GitJob.Briefly("Unstaging…", repository => repository.UnstageAsync(files));
 
     private void Act()
     {
@@ -314,14 +318,14 @@ internal sealed class ChangesPage : DockPanel
             menu.Items.Add(new Separator());
             if (staged)
             {
-                menu.Items.Add(ListMenus.Item("Unstage Changes", () => panel.Do(null, repository => repository.UnstageAsync(files)), enabled: !panel.Busy));
+                menu.Items.Add(ListMenus.Item("Unstage Changes", () => panel.Do(Unstaging(files)), enabled: !panel.Busy));
             }
             else
             {
-                menu.Items.Add(ListMenus.Item("Stage Changes", () => panel.Do(null, repository => repository.StageAsync(files)), enabled: !panel.Busy));
+                menu.Items.Add(ListMenus.Item("Stage Changes", () => panel.Do(Staging(files)), enabled: !panel.Busy));
                 menu.Items.Add(ListMenus.Item("Discard Changes…", () => panel.Discard(files), enabled: !panel.Busy && files.All(Git.CanDiscard)));
                 // Only a file Git does not track yet: a rule does nothing for one it does.
-                menu.Items.Add(ListMenus.Item("Add to .gitignore", () => panel.Do(null, repository => repository.IgnoreAsync(files)),
+                menu.Items.Add(ListMenus.Item("Add to .gitignore", () => panel.Do(GitJob.Ignore(files)),
                     enabled: !panel.Busy && files.All(change => change.Letter == 'U')));
             }
             menu.Items.Add(new Separator());
@@ -345,7 +349,17 @@ internal sealed class ChangesPage : DockPanel
             return;
         }
         MenuFlyout menu = new() { Placement = PlacementMode.TopEdgeAlignedRight };
-        foreach (string earlier in (await repository.MessagesAsync(MostMessages)).Distinct())
+        IReadOnlyList<string> messages = [];
+        try
+        {
+            messages = await repository.MessagesAsync(MostMessages);
+        }
+        catch (GitException failed)
+        {
+            // Said where the messages would be.
+            menu.Items.Add(ListMenus.Item(failed.Message, () => { }, enabled: false));
+        }
+        foreach (string earlier in messages.Distinct())
         {
             string line = earlier.Split('\n')[0].Trim();
             line = line.Length > MostMessage ? line[..MostMessage] + "…" : line;
@@ -376,7 +390,16 @@ internal sealed class ChangesPage : DockPanel
         {
             return;
         }
-        IReadOnlyList<string> last = await repository.MessagesAsync(1);
+        IReadOnlyList<string> last;
+        try
+        {
+            last = await repository.MessagesAsync(1);
+        }
+        catch (GitException failed)
+        {
+            panel.Fail(failed.Message);
+            return;
+        }
         if (last.Count > 0 && amend.IsChecked == true && string.IsNullOrWhiteSpace(message.Text))
         {
             message.Text = filled = last[0];
@@ -408,10 +431,10 @@ internal sealed class ChangesPage : DockPanel
         bool signing = SignOff;
         bool indexed = Indexed;
         GitChange[] files = [.. status.Unstaged.Where(Ticked)];
-        bool committed = await panel.Run("Committing…", repository => indexed
-            ? repository.CommitAsync(text, amending, signing)
-            : repository.CommitFilesAsync(files, text, amending, signing), changesFiles: false);
-        if (!committed)
+        GitDone committed = await panel.Run(GitJob.Commit((repository, stop) => indexed
+            ? repository.CommitAsync(text, amending, signing, stop)
+            : repository.CommitFilesAsync(files, text, amending, signing, stop)));
+        if (!committed.Succeeded)
         {
             return;
         }
@@ -419,9 +442,18 @@ internal sealed class ChangesPage : DockPanel
         filled = null;
         amend.IsChecked = false;
         ticks.Clear();
-        if (push)
+        if (!push)
         {
-            await panel.Run("Pushing…", repository => repository.PushAsync(status), changesFiles: false);
+            return;
+        }
+        // A stop that came too late for the commit still holds for the push.
+        if (committed.Stopped)
+        {
+            panel.Told(GitWords.CommittedNotPushed);
+        }
+        else
+        {
+            await panel.Run(GitJob.Push(status));
         }
     }
 }

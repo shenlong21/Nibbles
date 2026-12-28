@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Nibbles.App.Preferences;
 using Nibbles.App.ServerFiles;
+using Nibbles.App.SourceControl;
 using Nibbles.Core.Files;
 using Nibbles.Core.Text;
 using Nibbles.Editor;
@@ -17,6 +18,7 @@ internal sealed partial class MainWindow
     private StatusItem problemsStatus = null!;
     private StatusItem serverStatus = null!;
     private StatusItem jobStatus = null!;
+    private StatusItem gitStatus = null!;
     private StatusItem modeStatus = null!;
     private StatusItem caretStatus = null!;
     private StatusItem eolStatus = null!;
@@ -34,6 +36,8 @@ internal sealed partial class MainWindow
         problemsStatus = StatusBar.Add("Show the file's problems", Shortcuts.Problems, () => problems.ShowCurrent(), apart: true, name: "ProblemsStatus");
         // The transfer that is running, whichever tab is in front; a click stops it. It is there only while one runs.
         jobStatus = StatusBar.Add(ServerFilesWords.StopTransferTip, click: server.StopTransfer, name: "serverJob");
+        // The same for a fetch, pull, push or commit, which may have been begun with no panel open.
+        gitStatus = StatusBar.Add(GitWords.StopTip, click: () => scm.Stop(), name: "gitJob");
         // The server of the page or the file in front; a click logs in again where the session is gone.
         serverStatus = StatusBar.Add(ServerFilesWords.Reconnect, click: server.ReconnectFront, apart: true, name: "ServerStatus");
         modeStatus = StatusBar.Add("Editor mode: click to leave column selection and overwrite", click: () => modes.Leave());

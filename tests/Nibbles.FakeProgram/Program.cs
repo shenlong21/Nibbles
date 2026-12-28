@@ -102,7 +102,7 @@ static void Write(Stream stream, string text)
 static void Report(string file, params int[] ids)
 {
     File.WriteAllText(file + ".part", string.Join(' ', ids));
-    File.Move(file + ".part", file);
+    File.Move(file + ".part", file, overwrite: true);
 }
 
 static void Forever() => Thread.CurrentThread.Join();

@@ -18,6 +18,9 @@ internal sealed class CloneDialog : DialogWindow
     private readonly Button clone;
     private CancellationTokenSource? working;
 
+    /// <summary>The folder open in the window that asked, where no Git is to be looked for.</summary>
+    public string? OpenFolder { get; init; }
+
     public CloneDialog(string startIn) : base("Clone Repository", PopupFrame.Narrow)
     {
         parent = new TextBox { Text = startIn };
