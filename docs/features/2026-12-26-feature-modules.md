@@ -9,6 +9,8 @@ branch: feature/ponytail-audit
   being scalable, as we did with the components in UI, same kind of thing for the feature and modules, as we are going to have the
   toggle buttons for all of them."
 - A2 (2026-12-26) "If something needs a new project, and a separation of classes for functionanlity, ask me and do it."
+- A3 (2026-12-28) "what are all the bugs that are in the backlog or in the audit? we are going to address them first." and, of the two
+  faults of Q3, "these above two are done." So this waits behind the known faults.
 
 ## The skill
 
@@ -57,7 +59,7 @@ Questions:
   and start time, and every type they share would have to be made public. — answer:
 - Q2 (A2) A new project for the server code? — recommendation: no. `Core/Remote` and `Core/Transfers` are 4,713 lines, over a third of Core,
   and `Nibbles.Remote` is there to take them if that is ever wanted; nothing is wrong today because of it. — answer:
-- Q3 The two faults (1, 2) before or after? — recommendation: before, each a fix of its own. — answer:
+- Q3 The two faults (1, 2) before or after? — recommendation: before, each a fix of its own. — answer: both are done (owner, 2026-12-28)
 
 ## Design
 
