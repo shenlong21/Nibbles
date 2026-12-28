@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Nibbles.Core.Remote;
+using Nibbles.Core.State;
 
 namespace Nibbles.App.Connections;
 
@@ -98,6 +99,7 @@ internal sealed class ConnectionDialog : DialogWindow
     {
         bool byKey = method.SelectedIndex == 1;
         string typed = secret.Text ?? string.Empty;
+        KnownSecrets.Add(typed);
         Connection connection = new(
             before?.Id ?? Guid.NewGuid(),
             name.Text?.Trim() ?? string.Empty,
