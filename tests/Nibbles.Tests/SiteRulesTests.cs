@@ -214,6 +214,31 @@ public sealed partial class SiteRulesTests
         Assert.Matches(@"\.piece \{[^}]*width: min\([^)]*%\)", phone);
     }
 
+    /// <summary>The page is quiet, so that the app stands out in it: nothing in spaced capitals, no wash or glow of colour behind
+    /// what is read, headings no bolder than they need, and spaces in steps of 4 px (docs/features/2026-12-28-site-unslop.md).</summary>
+    [Fact]
+    public void The_page_is_quiet_and_its_spaces_are_steps()
+    {
+        string sheet = Regex.Replace(Read("site/styles.css"), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        Assert.DoesNotContain("text-transform", sheet, StringComparison.Ordinal);
+        Match bold = Regex.Match(sheet, @"font-weight: ([789]00|bold)");
+        Assert.False(bold.Success, $"styles.css: '{bold.Value}': a heading is at 600");
+
+        // The dots of a drawn window and the line under the heading's word are drawn with a gradient, each of one colour.
+        string[] drawn = ["radial-gradient(circle, var(--edge) 3px, transparent 3.5px)", "linear-gradient(var(--mark), var(--mark))"];
+        string washed = drawn.Aggregate(sheet, (rest, each) => rest.Replace(each, string.Empty, StringComparison.Ordinal));
+        Assert.DoesNotContain("gradient(", washed, StringComparison.Ordinal);
+        Match glow = Regex.Match(sheet, @"box-shadow:[^;]*(?<!\d )\b0 0 [1-9]\d*px[^;]*");
+        Assert.False(glow.Success, $"styles.css: '{glow.Value}' is a glow");
+
+        string[] odd = [.. Regex.Matches(sheet, @"(?<![\w-])(?:margin|padding|gap)[\w-]*\s*:[^;{}]*").SelectMany(space => Regex.Matches(space.Value, @"(\d*\.?\d+)rem")
+            .Where(step => double.Parse(step.Groups[1].Value, CultureInfo.InvariantCulture) % 0.25 != 0).Select(_ => space.Value.Trim()))];
+        Assert.True(odd.Length == 0, $"styles.css: a space is a step of 0.25rem: {string.Join(", ", odd)}");
+
+        string[] stopped = [.. Regex.Matches(Page, "<h2[^>]*>([^<]*)</h2>").Select(heading => heading.Groups[1].Value).Where(words => words.EndsWith('.'))];
+        Assert.True(stopped.Length == 0, $"A section's heading ends without a full stop: {string.Join(", ", stopped)}");
+    }
+
     private static string Part(string id) => Regex.Match(Page, $"<section id=\"{id}\".*?</section>", RegexOptions.Singleline).Value;
 
     [Fact]

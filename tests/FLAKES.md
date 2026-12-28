@@ -5,6 +5,7 @@ Newest first.
 
 | Date | Test | Where | Cause |
 |---|---|---|---|
+| 2026-12-28 | `PathCrumbsTests.A_click_on_the_empty_end_puts_a_field_with_the_current_path_in_the_crumbs_place` | Windows, the suite in four parts at once | Again (its rows of 2026-12-26 and 2026-12-22 are below): the click on a crumb was not heard, in a test that took 12 s. The change was the site's alone. |
 | 2026-12-27 | `ToolWindowOptionsTests.The_window_that_has_the_keys_shows_the_mark_on_its_header_and_no_other_does` | Linux (WSL), the window tests in four parts at once | Not found: "a different thread owns it", thrown in Avalonia's headless platform as it was set up, before the test's own code. Alone its class passed 3 of 3. |
 | 2026-12-27 | The test host with `Window.Server*` | Linux (WSL), the window tests in four parts at once | Not found: it hangs and never ends. The same on `baa6c68`, so not of one Nibbles for all windows. Alone 187 of 187 passed, three times. |
 | 2026-12-26 | `PathCrumbsTests.A_click_on_the_empty_end_puts_a_field_with_the_current_path_in_the_crumbs_place` | Windows, run alone, every time (7 of 7); also in the suite in seven parts at once | Not a fault of one change: the same on `5ae3e44`. It fails as the first test of a run and mostly passes after others, which fits its guessed 50 ms being too short for a cold start; not proven. |
