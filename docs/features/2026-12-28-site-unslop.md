@@ -1,6 +1,6 @@
 # The site, unslopped
 
-status: review
+status: building
 branch: feature/site-unslop
 
 ## Asks
@@ -42,7 +42,7 @@ Approved by the owner: 2026-12-28 (A2)
 - [x] R5 (A1) — evidence: seen; the same test. Headings are at weight 600, and the sections' end without a full stop (A1)
 - [x] R6 (A1) — evidence: the page's headings and first lines; one differs from the table, see Audit. Headings and first lines say what Nibbles does in its own words, claiming nothing new (A1)
 - [x] R7 (A1) — evidence: seen; the card's rule in `styles.css` changes the border alone. "What's new" has an icon that is not a sparkle; a card's border answers the pointer and the card stays put (A1)
-- [x] R8 (A1) — evidence: the same test. Margins, paddings and gaps of the page's own parts are steps of 4 px (A1)
+- [ ] R8 (A1) (unticked by the review, finding 1) Margins, paddings and gaps of the page's own parts are steps of 4 px (A1)
 - [x] R9 (A1) — evidence: every text measured in the browser in 14 themes, dark and light: at AA; no sideways scroll at eleven widths, 320 to 1440. Every theme still reads at AA, nothing scrolls sideways on a phone, and a rule test holds R1, R3 and R5 (A1)
 
 Words proposed for R6:
@@ -72,7 +72,54 @@ One group: the page, its sheet, its rule test.
 
 ## Review
 
-(reviewer: not yet)
+Reviewed 2026-12-28: `0567372..ce4a932`, by reading; no browser. **Verdict: pass with findings.** A1 and A2 are covered by R1 to R9,
+the approved words are in, and what A2 keeps is still in the page (the four windows, the centred and typed headings, the header's
+icons, the cards' drawings). 1 and 2 are to be settled before the merge; the rest are small.
+
+1. **R8 is not true as written, and its evidence does not show it; it should be unticked.** The item says margins, paddings and
+   gaps are steps of 4 px. The test reads `rem` alone, so spaces in px pass whatever they are: `site/styles.css:55` (14px), `:96`
+   (2px 8px, written by this change), `:258` (2px 7px), `:565` (1px 6px), `:617` (gap 6px, padding 11px 10px), `:629` (4px 6px).
+   Either step them and have the test read px, or have R8 say which small parts are let off.
+2. **Balanced headings may move while they are typed** (`site/styles.css:67` with `:691`; not seen, to be looked at). The caret is an
+   inline-block, a place where a line may break, and it passes through the middle of words. `text-wrap: balance` breaks near the
+   middle of a two-line heading, so a word there can split or the lines shift for some frames. `site/app.js` promises that "the
+   lines never move". It was not on the approved list and touches what A2 keeps. Watch "For your scripts, and the servers they run
+   on" being typed at desktop and phone widths, or take the rule out.
+3. **Two other colours still answer the visitor (R4).** A footer link turns teal under the pointer (`site/styles.css:433`,
+   `--cyan`) where the header's turn to the link's colour (`:82`), and a button's or tab's focus ring is amber (`:117`, `--glance`)
+   where every other is the accent's (`:440`). Both are older than this change.
+4. **The new test misses near forms of what it holds** (`tests/Nibbles.Tests/SiteRulesTests.cs:220`). Run against the old sheet, its
+   checks find the capitals, weight 700, three gradients, the glow and 89 odd spaces. Tried on added rules, they let through
+   `font: 700 ...`, `font-weight: bolder`, `font-weight:700` with no space, a glow written `0px 0px 40px` or in rem, `drop-shadow`,
+   and `row-gap: 0.65rem`. They fail on two harmless things: `text-transform: none` and a hairline `box-shadow: 0 0 1px`. The
+   heading check skips an `h2` with markup inside, and nothing holds R1's five labels gone, or capitals typed in the page.
+5. **`site/assets/fonts/inter-bold.woff2` (34 KB) should be deleted.** Nothing names it, visitors never fetch it, and
+   `scripts/site-assets.mjs` can make it again. No rule finds a font the sheet does not use; one line in `SiteRulesTests` would.
+6. **The main buttons are lower:** `.btn` (`site/styles.css:111`) works out at about 41 px, from about 45, under the 44 px the
+   header's links keep (`:80`). It matters on a phone, for the two downloads.
+7. **Drawn pieces placed by px were not moved with their rows.** By the padding, a row of the file drawings is about 3 px
+   shorter, but `.menu` (`:566`, top 78px), `.flying` (`:574`) and its `carry` keyframes (`:681`) are as before. The flying file now
+   ends about 13 px below the row it lands on, from about 7. To be looked at.
+8. **Dead declarations were stepped too:** `.hero`'s padding (`:128`), `.hero-sub`'s margin (`:161`), `.workspace-tabs`' columns
+   (`:199`), `.workspace-body`'s height (`:228`) and `.cap-grid`'s columns (`:299`) are each overridden later in the sheet. Older
+   than this change; no variable is unused.
+
+**What differs from the approved list.** "Servers saved for each folder" is sound: `ConnectionStore`
+(`src/Nibbles.Core/Remote/Connections.cs:58`) keeps them by folder in the user's profile, never in the folder. It is still a change
+to approved words, so the owner should be told. The quiet version label follows from R4. Balanced headings follow from no item (2).
+Not named in the Audit: the SSH card's sentence now starts "Kept in your own profile"; every `b` and `strong`, the measured figures
+among them, went to 600 where R5 speaks of headings; the roadmap's labels have a column of one width. All three are harmless.
+
+**The rest of the sheet, read:** the negative margins match their paddings (1rem in `.code`, 0.75rem in `.beside .code`); the phone
+rules still come after what they override; everything that moves is still inside the reduced motion block.
+
+**Evidence:** "seen" and R9's measuring in 14 themes left no picture or figures, so they are taken on the builder's word.
+`Every_theme_reads_at_AA` does hold the quiet text on the page, band and surface colours in every theme.
+
+**Tests:** `Nibbles.Tests`, Release, not built again, without the window tests: 347 passed, 0 failed, 41 skipped (real servers).
+
+**Not checked:** how anything looks or moves, at any width or in any theme; the build, the unit tests and the window tests (the main
+session's run); Firefox, Safari, a real phone, a screen reader; the page's claims that this change did not touch.
 
 ## Audit
 
@@ -84,3 +131,7 @@ One group: the page, its sheet, its rule test.
   After it only the height of the security cards' drawings changed, by 4 px, and the rule tests passed again.
 - Below AA, as before and no text: the two small squares of the memory drawing's key.
 - Not checked: a real phone, Firefox, Safari, a screen reader. `inter-bold.woff2` is used by nothing now and is still there.
+- After the review, measured in the browser 2026-12-28, nothing fixed yet. **Finding 2 is a fault:** while a heading of two lines is
+  typed, words jump from line to line. Without the even lines it happened at many widths already; with them, at every width where a
+  heading wraps. **Finding 7 is a fault:** the flying file ends 13 px below its row, 6 before. **Finding 6 is so:** the main buttons are 40 px
+  high, 44 before.
