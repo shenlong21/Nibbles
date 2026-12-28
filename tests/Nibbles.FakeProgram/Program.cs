@@ -9,6 +9,12 @@ Stream output = Console.OpenStandardOutput();
 Stream errors = Console.OpenStandardError();
 string[] rest = args.Length > 1 ? args[1..] : [];
 
+// Copied as "git", it stands for Git and takes no manner: its arguments are Git's.
+if (Path.GetFileNameWithoutExtension(Environment.ProcessPath) == "git")
+{
+    return StandForGit(args, errors);
+}
+
 switch (args.Length > 0 ? args[0] : string.Empty)
 {
     // How it was started: its arguments, its PATH, and what else a child is given.
@@ -100,3 +106,59 @@ static void Report(string file, params int[] ids)
 }
 
 static void Forever() => Thread.CurrentThread.Join();
+
+// Git, as told by "git.told" beside it: lines of "name=value", the commands named by their first word. Every call is
+// added to "git.calls". The real Git (real=) does all that it is not told otherwise. A command it is to stop at makes
+// the files of lock=, then "git.at.<command>", and:
+//   gate=<command>  waits for the file "git.go", then does the command.
+//   hang=<command>  waits for ever, saying a line on its errors each time the file "git.say" is made. A clone has then
+//                   made its folder.
+//   fail=<command>  says why as Git would, progress first, and ends with 1; it makes no "git.at" file.
+static int StandForGit(string[] arguments, Stream errors)
+{
+    string home = Path.GetDirectoryName(Environment.ProcessPath)!;
+    ILookup<string, string> told = File.ReadAllLines(Path.Combine(home, "git.told"))
+        .Select(line => line.Split('=', 2))
+        .ToLookup(parts => parts[0], parts => parts[1]);
+    File.AppendAllText(Path.Combine(home, "git.calls"), string.Join('\t', arguments) + "\n");
+    int at = 0;
+    while (at < arguments.Length && arguments[at].StartsWith('-'))
+    {
+        at += arguments[at] == "-c" ? 2 : 1;
+    }
+    string command = at < arguments.Length ? arguments[at] : string.Empty;
+
+    if (told["fail"].Contains(command))
+    {
+        Write(errors, $"remote: counting 1%\rremote: counting 100%\nfatal: told to fail {command}\n");
+        return 1;
+    }
+    bool hang = told["hang"].Contains(command);
+    if (hang || told["gate"].Contains(command))
+    {
+        foreach (string held in told["lock"])
+        {
+            File.WriteAllText(held, string.Empty);
+        }
+        if (hang && command == "clone")
+        {
+            File.WriteAllText(Path.Combine(Directory.CreateDirectory(arguments[^1]).FullName, "half"), string.Empty);
+        }
+        Report(Path.Combine(home, "git.at." + command), Environment.ProcessId);
+        if (hang)
+        {
+            string say = Path.Combine(home, "git.say");
+            for (int said = 1; ; said++)
+            {
+                SpinWait.SpinUntil(() => File.Exists(say));
+                File.Delete(say);
+                Write(errors, $"line {said}\r");
+            }
+        }
+        SpinWait.SpinUntil(() => File.Exists(Path.Combine(home, "git.go")));
+    }
+    // Its streams are this one's own, handed on.
+    using Process real = Process.Start(new ProcessStartInfo(told["real"].Single(), arguments))!;
+    real.WaitForExit();
+    return real.ExitCode;
+}
