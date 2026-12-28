@@ -220,23 +220,46 @@ public sealed partial class SiteRulesTests
     public void The_page_is_quiet_and_its_spaces_are_steps()
     {
         string sheet = Regex.Replace(Read("site/styles.css"), @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
-        Assert.DoesNotContain("text-transform", sheet, StringComparison.Ordinal);
-        Match bold = Regex.Match(sheet, @"font-weight: ([789]00|bold)");
+        Match capitals = Regex.Match(sheet, @"text-transform\s*:\s*uppercase|font-variant[\w-]*\s*:[^;{}]*caps");
+        Assert.False(capitals.Success, $"styles.css: '{capitals.Value}': a label is written as it is read");
+        Match bold = Regex.Match(sheet, @"(?<![\w-])font(-weight)?\s*:[^;{}]*\b([789]00|bold(er)?)\b");
         Assert.False(bold.Success, $"styles.css: '{bold.Value}': a heading is at 600");
 
         // The dots of a drawn window and the line under the heading's word are drawn with a gradient, each of one colour.
         string[] drawn = ["radial-gradient(circle, var(--edge) 3px, transparent 3.5px)", "linear-gradient(var(--mark), var(--mark))"];
         string washed = drawn.Aggregate(sheet, (rest, each) => rest.Replace(each, string.Empty, StringComparison.Ordinal));
         Assert.DoesNotContain("gradient(", washed, StringComparison.Ordinal);
-        Match glow = Regex.Match(sheet, @"box-shadow:[^;]*(?<!\d )\b0 0 [1-9]\d*px[^;]*");
-        Assert.False(glow.Success, $"styles.css: '{glow.Value}' is a glow");
+        // A shadow that falls nowhere and is blurred wide is a glow; a ring has no blur.
+        string[] glows = [.. Regex.Matches(sheet, @"shadow\b[^;{}]*?(?<!\d(?:px|rem|em)? )(?<![\w.])0(?:px)? 0(?:px)? (?<blur>\d*\.?\d+)(?<unit>px|rem|em)")
+            .Where(glow => double.Parse(glow.Groups["blur"].Value, CultureInfo.InvariantCulture) * (glow.Groups["unit"].Value == "px" ? 1 : 16) > 4).Select(glow => glow.Value)];
+        Assert.True(glows.Length == 0, $"styles.css: a glow: {string.Join(", ", glows)}");
 
-        string[] odd = [.. Regex.Matches(sheet, @"(?<![\w-])(?:margin|padding|gap)[\w-]*\s*:[^;{}]*").SelectMany(space => Regex.Matches(space.Value, @"(\d*\.?\d+)rem")
-            .Where(step => double.Parse(step.Groups[1].Value, CultureInfo.InvariantCulture) % 0.25 != 0).Select(_ => space.Value.Trim()))];
-        Assert.True(odd.Length == 0, $"styles.css: a space is a step of 0.25rem: {string.Join(", ", odd)}");
+        // Two are no spaces of the page: a line's border taken from its padding, and what hides words from the eye.
+        string spaced = sheet.Replace("calc(1rem - 3px)", string.Empty, StringComparison.Ordinal).Replace("margin: -1px", string.Empty, StringComparison.Ordinal);
+        string[] odd = [.. Regex.Matches(spaced, @"(?<![\w-])(?:margin|padding|(?:row-|column-)?gap)[\w-]*\s*:[^;{}]*").SelectMany(space => Regex.Matches(space.Value, @"(?<size>\d*\.?\d+)(?<unit>px|rem)")
+            .Where(step => double.Parse(step.Groups["size"].Value, CultureInfo.InvariantCulture) % (step.Groups["unit"].Value == "px" ? 4 : 0.25) != 0).Select(_ => space.Value.Trim()))];
+        Assert.True(odd.Length == 0, $"styles.css: a space is a step of 4px or 0.25rem: {string.Join(", ", odd)}");
+    }
 
-        string[] stopped = [.. Regex.Matches(Page, "<h2[^>]*>([^<]*)</h2>").Select(heading => heading.Groups[1].Value).Where(words => words.EndsWith('.'))];
-        Assert.True(stopped.Length == 0, $"A section's heading ends without a full stop: {string.Join(", ", stopped)}");
+    /// <summary>A label over a heading says what the heading does not, in ordinary letters, and a section's heading has no full stop.</summary>
+    [Fact]
+    public void Labels_and_headings_are_plain()
+    {
+        string[] labels = [.. Regex.Matches(Page, "<p class=\"eyebrow[^>]*>(.*?)</p>").Select(label => Regex.Replace(label.Groups[1].Value, "<span data-release>.*?</span>", "(version)"))];
+        Assert.Equal(["One job, start to finish", "Latest · (version)", "Next up"], labels);
+
+        string[] headings = [.. Regex.Matches(Page, "<h2[^>]*>(.*?)</h2>", RegexOptions.Singleline).Select(heading => Regex.Replace(heading.Groups[1].Value, "<[^>]*>", string.Empty).Trim())];
+        Assert.NotEmpty(headings);
+        Assert.All(headings, words => Assert.False(words.EndsWith('.') || !words.Any(char.IsLower), $"A section's heading is in ordinary letters, with no full stop: {words}"));
+    }
+
+    [Fact]
+    public void Every_font_is_used()
+    {
+        string sheet = Read("site/styles.css");
+        string[] unused = [.. Directory.EnumerateFiles(Path.Combine(Window.Repo.Root, "site", "assets", "fonts"), "*.woff2").Select(file => Path.GetFileName(file))
+            .Where(name => !sheet.Contains($"assets/fonts/{name}", StringComparison.Ordinal))];
+        Assert.True(unused.Length == 0, $"Fonts that styles.css does not name: {string.Join(", ", unused)}");
     }
 
     private static string Part(string id) => Regex.Match(Page, $"<section id=\"{id}\".*?</section>", RegexOptions.Singleline).Value;

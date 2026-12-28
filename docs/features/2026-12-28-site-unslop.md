@@ -1,12 +1,13 @@
 # The site, unslopped
 
-status: building
+status: review
 branch: feature/site-unslop
 
 ## Asks
 
 - A1 (2026-12-28) "see this github repo and unslop the website: https://github.com/heydamir/unslop"
 - A2 (2026-12-28) "Approve as listed I build all of it and keep the animation, centred and typed headings, icons, drawings"
+- A3 (2026-12-28) "Fix all eight I fix every finding and delete inter-bold.woff2, then retest and commit" (the review's eight findings)
 
 ## Audit against unslop
 
@@ -42,7 +43,7 @@ Approved by the owner: 2026-12-28 (A2)
 - [x] R5 (A1) — evidence: seen; the same test. Headings are at weight 600, and the sections' end without a full stop (A1)
 - [x] R6 (A1) — evidence: the page's headings and first lines; one differs from the table, see Audit. Headings and first lines say what Nibbles does in its own words, claiming nothing new (A1)
 - [x] R7 (A1) — evidence: seen; the card's rule in `styles.css` changes the border alone. "What's new" has an icon that is not a sparkle; a card's border answers the pointer and the card stays put (A1)
-- [ ] R8 (A1) (unticked by the review, finding 1) Margins, paddings and gaps of the page's own parts are steps of 4 px (A1)
+- [x] R8 (A1) — evidence: `SiteRulesTests.The_page_is_quiet_and_its_spaces_are_steps`, which now reads px too. Margins, paddings and gaps of the page's own parts are steps of 4 px (A1)
 - [x] R9 (A1) — evidence: every text measured in the browser in 14 themes, dark and light: at AA; no sideways scroll at eleven widths, 320 to 1440. Every theme still reads at AA, nothing scrolls sideways on a phone, and a rule test holds R1, R3 and R5 (A1)
 
 Words proposed for R6:
@@ -130,8 +131,21 @@ session's run); Firefox, Safari, a real phone, a screen reader; the page's claim
   `PathCrumbsTests.A_click_on_the_empty_end_...`, known to fail now and then (`tests/FLAKES.md`), which passed twice with its class.
   After it only the height of the security cards' drawings changed, by 4 px, and the rule tests passed again.
 - Below AA, as before and no text: the two small squares of the memory drawing's key.
-- Not checked: a real phone, Firefox, Safari, a screen reader. `inter-bold.woff2` is used by nothing now and is still there.
+- Not checked: a real phone, Firefox, Safari, a screen reader.
 - After the review, measured in the browser 2026-12-28, nothing fixed yet. **Finding 2 is a fault:** while a heading of two lines is
   typed, words jump from line to line. Without the even lines it happened at many widths already; with them, at every width where a
   heading wraps. **Finding 7 is a fault:** the flying file ends 13 px below its row, 6 before. **Finding 6 is so:** the main buttons are 40 px
   high, 44 before.
+- **All eight findings fixed 2026-12-28 (A3).** The reviewer has not seen these fixes.
+  1. The px spaces are steps too. Two stay, named in the test: a line's border taken from its padding, and the hidden words' -1 px.
+  2. The caret stands outside the line, so a heading keeps its lines while it is typed, and keeps its even lines. Measured on all
+     eight headings at 89 widths each: of 253 that wrap, two still move, each at one width, where a word fits by a hair.
+  3. A footer link's hover is the link colour, and every focus ring is the accent's mark.
+  4. The test reads `font:`, `bolder`, any spacing, `drop-shadow`, rem glows and `row-gap`, and lets `none` and a 1 px shadow be:
+     tried with each. `Labels_and_headings_are_plain` holds the labels and the headings.
+  5. `inter-bold.woff2` is deleted; `Every_font_is_used` holds that no other is left behind.
+  6. The main buttons are 44 px high again.
+  7. The flying file starts and ends on its row, within 1 px, and the menu stands by its row again.
+  8. The declarations that a later one overrode are gone.
+- Checked again on the final code: the whole suite, Windows, Release, all passed (1,946 passed, 59 skipped); no sideways scroll at eleven widths, 320 to
+  1440; seen at 1240 and 375 wide in Passenger dark.
