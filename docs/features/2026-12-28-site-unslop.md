@@ -32,12 +32,12 @@ night shift; **moments**, the opening's window and the measured numbers; **signa
 
 Approved by the owner: not yet
 
-- [ ] R1 No label is in spaced capitals. The five that repeat their heading go; "One job, start to finish", "Latest" and "Next up"
-  stay, as written, and so do the footer's (A1)
+- [ ] R1 (A1) No label is in spaced capitals. The five that repeat their heading go; "One job, start to finish", "Latest" and "Next up"
+  stay, as written, and so do the footer's
 - [ ] R2 The six cards have no numbers, and a card's small label is in the quiet text colour. The story's 01 to 03 stay: they are steps (A1)
 - [ ] R3 No wash, glow or gradient of two colours stands behind content; the drawings stand on one flat surface of the theme (A1)
-- [ ] R4 The accent marks the main button, what is chosen and the measured figures. The heading's second line is in the text's
-  colour, and "Planned" and "Later" are quiet words. Colours inside code and drawings of the app stay (A1)
+- [ ] R4 (A1) The accent marks the main button, what is chosen and the measured figures. The heading's second line is in the text's
+  colour, and "Planned" and "Later" are quiet words. Colours inside code and drawings of the app stay
 - [ ] R5 Headings are at weight 600, and the sections' end without a full stop (A1)
 - [ ] R6 Headings and first lines say what Nibbles does in its own words, claiming nothing new (A1)
 - [ ] R7 "What's new" has an icon that is not a sparkle; a card's border answers the pointer and the card stays put (A1)
