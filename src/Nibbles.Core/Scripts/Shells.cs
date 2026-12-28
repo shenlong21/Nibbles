@@ -1,5 +1,6 @@
 using System.Text;
 using Nibbles.Core.Files;
+using Nibbles.Core.Programs;
 using Nibbles.Core.Remote;
 
 namespace Nibbles.Core.Scripts;
@@ -53,12 +54,12 @@ public static class Shells
         if (type == ShellType.PowerShell)
         {
             string system = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
-            return OnPath("pwsh.exe") ?? (File.Exists(system) ? system : null);
+            return ProgramPaths.Find("pwsh") ?? (File.Exists(system) ? system : null);
         }
 
         // Git's bash, not the bash.exe of System32, which is WSL's.
         List<string> installs = [];
-        if (OnPath("git.exe") is { } git && Path.GetDirectoryName(Path.GetDirectoryName(git)) is { } root)
+        if (ProgramPaths.Find("git") is { } git && Path.GetDirectoryName(Path.GetDirectoryName(git)) is { } root)
         {
             installs.Add(root);
         }
@@ -115,13 +116,6 @@ public static class Shells
         return path;
     }
 
-    /// <summary>A program on the PATH by its name, with Windows' ".exe" where it takes one.</summary>
-    public static string? Program(string name) => OnPath(OperatingSystem.IsWindows() ? name + ".exe" : name);
-
-    internal static string? OnPath(string file) =>
-        (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
-            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-            .Where(Path.IsPathFullyQualified)
-            .Select(folder => Path.Combine(folder, file))
-            .FirstOrDefault(File.Exists);
+    /// <summary><see cref="ProgramPaths.Find"/>, where there is no open folder to name.</summary>
+    public static string? Program(string name) => ProgramPaths.Find(name);
 }

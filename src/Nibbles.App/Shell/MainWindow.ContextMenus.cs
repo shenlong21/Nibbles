@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -9,6 +8,7 @@ using Nibbles.App.ServerFiles;
 using Nibbles.App.SourceControl;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Files;
+using Nibbles.Core.Programs;
 using Nibbles.Editor;
 using Passenger.Editor;
 
@@ -135,7 +135,7 @@ internal sealed partial class MainWindow
         {
             if (FileManager.Showing(path) is { } start)
             {
-                Process.Start(start)?.Dispose();
+                ChildProcesses.StartApart(start);
                 return;
             }
             StatusBar.Said = "No file manager was found.";

@@ -2,7 +2,7 @@
 // See THIRD_PARTY_NOTICES.md.
 using System.Text;
 
-namespace Nibbles.Terminal.Support;
+namespace Nibbles.Core.Programs;
 
 /// <summary>Words as one Windows command line, which a program reading its command line by the C runtime's rules splits
 /// back into the same words: each pasted as .NET pastes <see cref="System.Diagnostics.ProcessStartInfo.ArgumentList"/>; and
