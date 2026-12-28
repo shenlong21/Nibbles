@@ -653,7 +653,7 @@ svg .theirs { fill: color-mix(in srgb, var(--edge) 45%, var(--page)); }
 .os-panel p { max-width: 80ch; }
 .cmd-row code { font-family: var(--font-mono); }
 .footer-links h3 { font-weight: 400; }
-.footer-links a { display: inline-block; min-height: 24px; }
+.footer-links a { min-height: 24px; }
 
 @media (max-width: 960px) {
   .ws-panel, .sec-grid, .roadmap-grid, .themes { grid-template-columns: minmax(0, 1fr); }
@@ -665,6 +665,18 @@ svg .theirs { fill: color-mix(in srgb, var(--edge) 45%, var(--page)); }
   .conns { border-right: 0; border-bottom: 1px solid var(--border); }
   .tab-num { display: none; }
   .notice, .footer-links { flex-wrap: wrap; }
+  /* The header's links stand under the name, and the opening's light still starts behind both. */
+  .top { flex-wrap: wrap; align-content: center; min-height: 112px; padding-inline: 1.25rem; }
+  .top nav { flex-wrap: wrap; justify-content: space-between; gap: 0 0.6rem; width: 100%; }
+  .top nav a { gap: 0.35rem; font-size: 0.88rem; white-space: nowrap; }
+  .hero { margin-top: -112px; padding-top: calc(112px + 1.6rem); }
+  /* The four windows are as wide as the opening leaves them, their words with them. */
+  .piece { width: min(440px, 82%); font-size: min(0.8rem, 2.6vw); }
+  .piece-body { padding: 0.5rem 0.6rem; }
+  .piece-1 { left: 0; top: -8%; --x: 30px; --y: 40px; }
+  .piece-2 { left: 0; top: 52%; --x: 30px; --y: -20px; }
+  .piece-3 { right: 0; top: 10%; --x: -30px; --y: 30px; }
+  .piece-4 { right: 0; top: 70%; --x: -30px; --y: -40px; }
 }
 
 @keyframes arrive { from { opacity: 0; transform: scale(0.9); } }

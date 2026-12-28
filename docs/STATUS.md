@@ -1,7 +1,7 @@
 # Status
 
-The one page to read for what is being worked on, what comes next and what waits. 0.1.6 is the newest release
-(2026-12-26); 0.1.7 is prepared, and holds all that `main` has.
+The one page to read for what is being worked on, what comes next and what waits. 0.1.7 is the newest release
+(2026-12-28), and holds all that `main` has.
 
 - What is finished is in its ledger (`docs/features/`, whose README says how work is run) and in `CHANGELOG.md`, not here.
 - A line here says what a thing is and links to the rest. A rule test holds that every open ledger is in Now, every waiting one
@@ -10,11 +10,11 @@ The one page to read for what is being worked on, what comes next and what waits
 
 ## Now
 
-- **The release of 0.1.7** (the owner, 2026-12-27: "lets prepare for a release"): prepared; the owner tags and publishes it.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, waiting for the owner's yes.
 - [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.
 - [Three layout faults in small windows](features/2026-12-26-small-windows.md): fixed, in review.
 - [The Explorer losing its chosen row](features/2026-12-26-explorer-refresh-choice.md) when files come and go: fixed, in review.
+- [The site scrolling sideways on a phone](features/2026-12-27-site-phone-scroll.md): fixed, in review.
 
 ## Next, in order
 
@@ -28,7 +28,7 @@ As recommended on 2026-12-26; the owner has not settled it. Each gets its ledger
    [Passenger's features](passenger-features.md) and [window](passenger-diff.md).
 5. **The foundations** left in the local audit (`reference/`, not in the repository): one starter for programs, rules for
    background work, lock files, everyday edges, then trusting a folder.
-6. **The next release,** only when the owner says so. To check with it: an installed copy updating to it, and
+6. **The next release,** only when the owner says so. To check with it: Restart to update with several windows open, and
    whether the Linux AppImage's own updating needs FUSE.
 7. **More languages** (`REQUIREMENTS.md`, Later): Python, then C# and Java once a folder can be trusted.
 
@@ -80,7 +80,7 @@ Tests that fail now and then are in `tests/FLAKES.md`.
 ## Never checked by hand
 
 - Linux: the terminal, scripts, Git, language servers, ssh, the keyring prompt.
-- The Setup.exe, and an update from GitHub's releases.
+- The Setup.exe on a computer that never had Nibbles. (The owner's own copy was updated to 0.1.7 on 2026-12-28.)
 - Menus and dialogs in the new shapes; a real crash and the next start's line.
 - Several windows: coming to the front on X11 and Wayland, one as administrator, Restart to update, a log-off.
 - The Server Explorer with a login that asks more than the password (a one-time code).
