@@ -11,7 +11,7 @@ The one page to read for what is being worked on, what comes next and what waits
 ## Now
 
 - [Programs, downloads and the crash log](features/2026-12-28-programs-and-secrets.md): the first of the known faults, which come before
-  anything new (the owner, 2026-12-28); waiting for the owner's yes.
+  anything new (the owner, 2026-12-28); approved, being designed.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, after the faults.
 - [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.
 - [Three layout faults in small windows](features/2026-12-26-small-windows.md): fixed, in review.
