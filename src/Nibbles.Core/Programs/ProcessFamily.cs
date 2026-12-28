@@ -29,7 +29,10 @@ internal sealed partial class ProcessFamily
     private static readonly TimeSpan PruneEvery = TimeSpan.FromSeconds(1);
     private static readonly Lock Gate = new();
     private static readonly HashSet<ProcessFamily> Held = [];
-    private static readonly Lazy<string?> Setsid = new(() => ProgramPaths.Find("setsid"));
+
+    /// <summary>Looked for only where a system keeps its own programs, never on the PATH: it starts every child.</summary>
+    private static readonly Lazy<string?> Setsid = new(() => ProgramPaths.Find("setsid", path: "/usr/bin:/bin:/run/current-system/sw/bin"));
+
     private static Timer? pruning;
     private static Process? watcher;
 

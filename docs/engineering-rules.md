@@ -38,6 +38,16 @@ can be written.
   as a secret goes to a log.
 - An action that is greyed out says why in its tip.
 
+## Programs
+- A program is looked for with `ProgramPaths.Find`, naming the open folder, and started with `ChildProcesses`, by its full
+  path and, where it is run to its end, with a `ChildLimit` said outright **(test: `ProgramRulesTests` and the banned
+  `Process.Start`)**.
+- A shell script written in C# as a raw string takes `.ReplaceLineEndings("\n")`: the source's line ends are the building
+  machine's **(test: `ProgramRulesTests`)**.
+- A language server's version is raised with `scripts/server-versions.ps1 <server> <version>`, which writes the version and
+  its checksum or lock file. Read the diff, then run the tests the script's help names, the one that installs all four
+  (`NIBBLES_NETWORK`) included.
+
 ## Features and animations
 - Every new feature, an animation included, is declared in `AppFeatures` and has one switch in Settings **(test:
   `FeatureRulesTests`)**. What to write, and what off must mean: `docs/feature-switches.md`.

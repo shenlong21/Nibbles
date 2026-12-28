@@ -1,7 +1,7 @@
 using System.IO.Pipes;
 using System.Security.Cryptography;
 using System.Text;
-using Nibbles.Core.Scripts;
+using Nibbles.Core.Programs;
 
 namespace Nibbles.Core.Remote;
 
@@ -20,10 +20,11 @@ public enum PromptKind
 
 public static class Ssh
 {
-    /// <summary>The ssh on the PATH, else Windows' own.</summary>
-    public static string? Find()
+    /// <summary>The ssh on the PATH, else Windows' own. <paramref name="folder"/> is the open one, which is never looked in
+    /// (<see cref="ProgramPaths.Find"/>); <paramref name="path"/> stands for the PATH.</summary>
+    public static string? Find(string? folder = null, string? path = null)
     {
-        if (Shells.Program("ssh") is { } found)
+        if (ProgramPaths.Find("ssh", folder, path) is { } found)
         {
             return found;
         }
