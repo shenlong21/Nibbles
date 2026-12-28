@@ -10,6 +10,7 @@ branch: fix/programs-and-secrets
   downloads, and what `crash.log` keeps.
 - A3 (2026-12-28) "I write group 1's ledger for your approval, leaving folder trust for last"
 - A4 (2026-12-28) "Approve, limit all Git": "Same, but fetch, pull, push and commit get a time limit as well as Stop"
+- A5 (2026-12-28) "Yes, download them": "I fix versions and checksums, then test all four in a scratch folder"
 
 This ledger says what is to hold. What is behind each item is in the local audit (`reference/`), as the working agreement asks.
 Trusting a folder is not in it: it gets a ledger of its own, last.
@@ -192,7 +193,7 @@ form of both. Every R item can be met; four are read as follows, and the owner m
   nothing was installed.
 - **npm:** `src/Nibbles.Core/Lsp/Npm/<bash|yaml|json>/` holds `package.json` and `package-lock.json`, embedded in Core. They are
   written to the fresh folder and `npm ci --ignore-scripts --omit=dev --no-audit --no-fund` runs there. A test reads each lock: every
-  package has a SHA-512 and an https address, and none has an install script, so turning scripts off loses nothing.
+  package has a SHA-512 and an https address, and none but `core-js` has an install script, so turning scripts off loses nothing.
 - **Licences:** the locks hold names, addresses and hashes, no code, so `THIRD_PARTY_NOTICES.md` needs nothing for them.
 - **To look up in the build, not written here:** the current version of all four, the archive's SHA-256 (computed from the download and
   compared with the one GitHub shows for the asset), and the lock files (npm makes them with `--package-lock-only`).
@@ -241,9 +242,30 @@ No file is in two groups. A and B come first and can run side by side; then C an
 | **E** Git in the window | `App/SourceControl/*`, `HistoryController.cs`, `MainWindow.Actions.cs`, `MainWindow.Status.cs`, `MainWindow.SourceControl.cs`; their window tests |
 | **F** The rule and documents | `BannedSymbols.txt`, `ProgramRulesTests`, `LayeringTests`; the documents above |
 
+### The versions, looked up and tried 2026-12-28 (A5)
+
+| Server | Version | Checked |
+|---|---|---|
+| PowerShell Editor Services | 4.7.0, 20,484,361 bytes | SHA-256 `5084f0326cc88539e9d880b08f6c52ce5be4672bb8ecee8921e35f8895a6b9d7`, computed from the download; GitHub shows the same for the asset |
+| `bash-language-server` | 5.8.1 | 36 packages, needs Node 20 |
+| `yaml-language-server` | 2.0.0 | 21 packages, needs Node 22.13 |
+| `vscode-langservers-extracted` (JSON) | 4.10.0 | 33 packages |
+
+- Every package in the three locks has a SHA-512 and comes from `https://registry.npmjs.org`. `npm ci --ignore-scripts --omit=dev` installed all three.
+- **Tried on Windows in a scratch folder** (Node 24.20), each started from a folder of its own with `NoDefaultCurrentDirectoryInExePath` set:
+  all four started and answered for a file's symbols; PowerShell, YAML and JSON also reported the fault in it. Bash reports faults through
+  ShellCheck, which is not on this computer, so that was not seen. Linux was not tried.
+- **One package has an install script:** `core-js` (JSON's), read whole: it only prints a request for donations. The lock files' test names it
+  as the one allowed.
+- **`npm audit`** names faults in packages under two servers, and none under YAML's. JSON's are in its Markdown part, which the JSON server
+  was seen not to load. Bash's are `zod` (reads the server's settings, which Nibbles gives) and `minimatch` (reads the patterns of a project's
+  `.editorconfig`): at worst that server hangs or runs out of memory. The versions its makers chose are kept; forcing the mended `zod` would
+  put a new major version under it. The server started with both forced, so that stays open to us.
+- The note before installing also says which Node is needed, and an older one is told of before anything is fetched.
+
 ### Open points
 
-1. The build must download the PowerShell archive and ask the npm registry for the lock files. Downloads need the owner's yes.
+1. ~~The build's downloads need the owner's yes.~~ Given 2026-12-28 (A5).
 2. No switch for Stop (above), if the owner reads the rule more strictly.
 3. Not yet tried, to be seen in the build: that `node` started by a shim, and what a server starts, heed
    `NoDefaultCurrentDirectoryInExePath`; that no server needs an install script; the servers run from Nibbles' own folder.
