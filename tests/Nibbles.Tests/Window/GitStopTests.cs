@@ -196,7 +196,7 @@ public sealed class GitStopTests
         held.Fake.Tell("hang=status");
         held.Refresh();
         await held.Fake.Reached("status");
-                await held.RunOut(() => held.Bar == Late, "the bar to say it");
+        await held.RunOut(() => held.Bar == Late, "the bar to say it");
 
         Assert.NotNull(held.Row("a.txt"));
         Assert.Single(rig.Editor.ChangeMarks);
@@ -205,7 +205,7 @@ public sealed class GitStopTests
 
         File.WriteAllText(rig.PathOf("new.txt"), "new\n");
         held.Fake.Tell();
-        await rig.Click(held.Offered("Try Again")!);
+        await held.TryAgain();
         await Headless.Until(() => held.Bar is null && held.Row("new.txt") is not null, "it to be read");
     });
 
@@ -217,14 +217,14 @@ public sealed class GitStopTests
         held.Fake.Tell("hang=" + command);
         held.Reopen();
         await held.Fake.Reached(command);
-                await held.RunOut(() => held.Empty.Contains(Late, StringComparison.Ordinal), "the panel to say it");
+        await held.RunOut(() => held.Empty.Contains(Late, StringComparison.Ordinal), "the panel to say it");
 
         Assert.DoesNotContain("not in a Git repository", held.Empty);
         Assert.Null(held.Bar);
         await held.Pictures("git-late-empty-" + command);
 
         held.Fake.Tell();
-        await held.Rig.Click(held.Offered("Try Again")!);
+        await held.TryAgain();
         await Headless.Until(() => held.Empty.Contains("No changes", StringComparison.Ordinal), "it to be read");
     }, open: false);
 
@@ -234,7 +234,7 @@ public sealed class GitStopTests
         held.Fake.Tell("hang=for-each-ref");
         held.Command("Branches…").Run();
         await held.Fake.Reached("for-each-ref");
-                await held.RunOut(() => held.Shown(Late), "the list to say it");
+        await held.RunOut(() => held.Shown(Late), "the list to say it");
         Assert.True(held.Shown("Try Again"));
         held.Rig.Shot("git-late-branches");
     });
@@ -251,7 +251,7 @@ public sealed class GitStopTests
         held.Fake.Tell("hang=diff");
         held.Refresh();
         await held.Fake.Reached("diff");
-                await held.RunOut(() => held.Shown(Late), "the diff to say it");
+        await held.RunOut(() => held.Shown(Late), "the diff to say it");
         Assert.Contains("changed", held.Diff!.Text);
         rig.Shot("git-late-diff");
     });
@@ -265,18 +265,18 @@ public sealed class GitStopTests
         await Headless.Until(() => Tab(rig.Find<HistoryView>(), "Git") is { Bounds.Height: > 0 }, "the history window");
         await rig.Click(Tab(rig.Find<HistoryView>(), "Git")!);
         await held.Fake.Reached("log");
-                await held.RunOut(() => held.Shown(Late), "the window to say it");
+        await held.RunOut(() => held.Shown(Late), "the window to say it");
         Assert.NotNull(held.Offered("Try Again"));
         rig.Shot("git-late-history-none");
 
         held.Fake.Tell();
-        await rig.Click(held.Offered("Try Again")!);
+        await held.TryAgain();
         await Headless.Until(() => held.Shown("first") && !held.Shown(Late), "the commits");
 
         held.Fake.Tell("hang=log");
         held.Refresh();
         await held.Fake.Reached("log");
-                await held.RunOut(() => held.Shown(Late), "the window to say it");
+        await held.RunOut(() => held.Shown(Late), "the window to say it");
         Assert.True(held.Shown("first"), "The commits listed were taken away.");
         rig.Shot("git-late-history-kept");
     });
@@ -293,7 +293,7 @@ public sealed class GitStopTests
         held.Fake.Tell("hang=diff");
         await rig.Click(held.Row("half done")!);
         await held.Fake.Reached("diff");
-                await held.RunOut(() => held.Bar == Late, "the bar to say it");
+        await held.RunOut(() => held.Bar == Late, "the bar to say it");
 
         held.Fake.Tell();
         await rig.Click(held.Row("half done")!);
@@ -310,14 +310,14 @@ public sealed class GitStopTests
         held.Fake.Tell("hang=log");
         await held.Rig.Click(earlier);
         await held.Fake.Reached("log");
-                await held.RunOut(() => held.Menu(Late) is { IsEnabled: false }, "the menu to say it");
+        await held.RunOut(() => held.Menu(Late) is { IsEnabled: false }, "the menu to say it");
         await held.Rig.Press(PhysicalKey.Escape);
 
         held.Fake.Tell("hang=log");
         CheckBox amend = held.Panel.GetVisualDescendants().OfType<CheckBox>().Single(box => Equals(box.Content, "Amend"));
         amend.IsChecked = true;
         await held.Fake.Reached("log");
-                await held.RunOut(() => held.Bar == Late, "the bar to say it");
+        await held.RunOut(() => held.Bar == Late, "the bar to say it");
     });
 
     [Fact]
@@ -330,7 +330,7 @@ public sealed class GitStopTests
 
         await rig.Press(PhysicalKey.Z, RawInputModifiers.Control | RawInputModifiers.Alt);
         await held.Fake.Reached("diff");
-                await held.RunOut(() => held.Said == "Git: " + Late, "the status bar to say it");
+        await held.RunOut(() => held.Said == "Git: " + Late, "the status bar to say it");
         Assert.Single(rig.Editor.ChangeMarks);
         Assert.Equal("changed\n", rig.Text);
 
@@ -448,6 +448,14 @@ public sealed class GitStopTests
             Time.Pass(TimeSpan.FromSeconds(60));
             return false;
         }, what);
+
+        /// <summary>Clicks Try Again, once a read the folder's watcher began while the fake still hung has run out: with the clock
+        /// held it would never end, and the click would wait for it.</summary>
+        public async Task TryAgain()
+        {
+            await RunOut(() => Offered("Try Again") is not null, "Try Again");
+            await Rig.Click(Offered("Try Again")!);
+        }
 
         public string Git(params string[] arguments)
         {
