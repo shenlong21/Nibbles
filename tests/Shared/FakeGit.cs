@@ -55,8 +55,20 @@ internal sealed class FakeGit
     {
         string file = Path.Combine(Folder, "git.at." + command);
         // On a thread of its own: what is waited for may need the test's.
-        await Task.Run(() => Assert.True(SpinWait.SpinUntil(() => File.Exists(file), TimeSpan.FromSeconds(30)), "Waited in vain for git " + command));
-        return int.Parse(File.ReadAllText(file), CultureInfo.InvariantCulture);
+        int id = 0;
+        await Task.Run(() => Assert.True(SpinWait.SpinUntil(() =>
+        {
+            try
+            {
+                return File.Exists(file) && int.TryParse(File.ReadAllText(file), CultureInfo.InvariantCulture, out id);
+            }
+            catch (IOException)
+            {
+                // Just put there, and still held: by the fake, or by what looks files over for viruses.
+                return false;
+            }
+        }, TimeSpan.FromSeconds(30)), "Waited in vain for git " + command));
+        return id;
     }
 
     /// <summary>Lets a gated command go on.</summary>
