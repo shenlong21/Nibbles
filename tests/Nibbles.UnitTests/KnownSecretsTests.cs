@@ -98,7 +98,12 @@ public sealed class KnownSecretsTests
     [InlineData("ssh://a:p@ss@example.invalid:22/x", "ssh://(hidden)@example.invalid:22/x")]
     [InlineData("http://ann:pa/ss@example.invalid/x", "http://(hidden)@example.invalid/x")]
     [InlineData("a://u@h.invalid and b://v@i.invalid", "a://(hidden)@h.invalid and b://(hidden)@i.invalid")]
-    [InlineData("see http://example.invalid:8080/users/a@b and file:///tmp/a@b", "see http://example.invalid:8080/users/a@b and file:///tmp/a@b")]
+    [InlineData("see http://example.invalid:8080/users and file:///tmp/a@b", "see http://example.invalid:8080/users and file:///tmp/a@b")]
+    [InlineData("http://example.invalid:8080 was refused for a@b", "http://example.invalid:8080 was refused for a@b")]
+    [InlineData("https://ann:12/34@example.invalid/x", "https://(hidden)@example.invalid/x")]
+    [InlineData("https://ann:pa ss w@example.invalid/x and a@b", "https://(hidden)@example.invalid/x and a@b")]
+    [InlineData("https://ann:12 34@example.invalid/x", "https://(hidden)@example.invalid/x")]
+    [InlineData("https://ann:pa ss\nmail a@b", "https://ann:pa ss\nmail a@b")]
     [InlineData("http://[::1]:80/x@y, mail ann@example.invalid", "http://[::1]:80/x@y, mail ann@example.invalid")]
     public void The_user_and_password_of_an_address_are_hidden_registered_or_not(string words, string written) =>
         Assert.Equal(written, KnownSecrets.Mask(words));

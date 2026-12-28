@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using Nibbles.Core.Files;
 using Nibbles.Core.Programs;
 
 // What a test tells it to be: its first argument is the manner, the rest what that manner takes. No sleeps: it waits for
@@ -53,8 +54,7 @@ switch (args.Length > 0 ? args[0] : string.Empty)
     case "talk":
         for (int said = 1; ; said++)
         {
-            SpinWait.SpinUntil(() => File.Exists(rest[0]));
-            File.Delete(rest[0]);
+            SpinWait.SpinUntil(() => File.Exists(rest[0]) && Took(rest[0]));
             Write(errors, $"line {said}\r");
         }
     // Starts a child of its own, which holds its streams, writes both ids into a file, and stays or leaves.
@@ -69,13 +69,22 @@ switch (args.Length > 0 ? args[0] : string.Empty)
             Write(output, "left");
             return 0;
         }
+    // Stands for another Nibbles at an install: fills a fresh folder for the one named, writes its id into a file, and waits.
+    case "fill":
+        {
+            using FreshFolder fresh = FreshFolder.For(rest[0]);
+            File.WriteAllText(Path.Combine(fresh.Path, "file"), "half");
+            Report(rest[1], Environment.ProcessId);
+            Forever();
+            return 0;
+        }
     // Stands for Nibbles: a child that stays, with its own child, and a program started apart. "exit" ends by itself once
     // told to, on its input; "stay" waits to be killed.
     case "host":
         {
             ProcessStartInfo child = Self("spawn", rest[0] + ".child", "stay");
-            using RunningChild running = ChildProcesses.Start(child);
-            ChildProcesses.StartApart(Self("pid", rest[0] + ".apart"));
+            using RunningChild running = ChildProcesses.Start(child, openFolder: null);
+            ChildProcesses.StartApart(Self("pid", rest[0] + ".apart"), openFolder: null);
             if (rest[1] == "exit")
             {
                 Console.ReadLine();
@@ -105,10 +114,24 @@ static void Report(string file, params int[] ids)
     File.Move(file + ".part", file, overwrite: true);
 }
 
+// The test that made the file may hold it for a moment more.
+static bool Took(string file)
+{
+    try
+    {
+        File.Delete(file);
+        return true;
+    }
+    catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
+    {
+        return false;
+    }
+}
+
 static void Forever() => Thread.CurrentThread.Join();
 
 // Git, as told by "git.told" beside it: lines of "name=value", the commands named by their first word. Every call is
-// added to "git.calls". The real Git (real=) does all that it is not told otherwise. A command it is to stop at makes
+// added to "git.calls", and the PATH it was given is put in "git.path". The real Git (real=) does all that it is not told otherwise. A command it is to stop at makes
 // the files of lock=, then "git.at.<command>", and:
 //   gate=<command>  waits for the file "git.go", then does the command.
 //   hang=<command>  waits for ever, saying a line on its errors each time the file "git.say" is made. A clone has then
@@ -121,6 +144,7 @@ static int StandForGit(string[] arguments, Stream errors)
         .Select(line => line.Split('=', 2))
         .ToLookup(parts => parts[0], parts => parts[1]);
     File.AppendAllText(Path.Combine(home, "git.calls"), string.Join('\t', arguments) + "\n");
+    File.WriteAllText(Path.Combine(home, "git.path"), Environment.GetEnvironmentVariable("PATH"));
     int at = 0;
     while (at < arguments.Length && arguments[at].StartsWith('-'))
     {

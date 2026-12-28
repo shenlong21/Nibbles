@@ -7,24 +7,23 @@ namespace Nibbles.Core.Programs;
 public static class ProgramPaths
 {
     /// <summary>A program by its bare name, with Windows' ".exe" added where the name lacks it; null if it is not found.
-    /// <paramref name="folder"/> is the open one, which is skipped. <paramref name="path"/> stands for the PATH.</summary>
-    public static string? Find(string name, string? folder = null, string? path = null) =>
+    /// <paramref name="folder"/> is the open one, which is skipped; null, said outright, where none can be.
+    /// <paramref name="path"/> stands for the PATH.</summary>
+    public static string? Find(string name, string? folder, string? path = null) =>
         Look(OperatingSystem.IsWindows() && !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name + ".exe" : name, folder, path);
 
     /// <summary>A batch file (".cmd") by its name, as <see cref="Find"/> looks; null if it is not found.</summary>
-    public static string? Batch(string name, string? folder = null, string? path = null) => Look(name + ".cmd", folder, path);
+    public static string? Batch(string name, string? folder, string? path = null) => Look(name + ".cmd", folder, path);
 
-    /// <summary>The PATH's folders that may be looked in: each absolute, and neither <paramref name="folder"/> nor the current
-    /// one.</summary>
-    internal static IEnumerable<string> Folders(string? path, string? folder)
+    /// <summary>The PATH's folders that may be looked in: each absolute, and none of them <paramref name="folders"/> or the
+    /// current one.</summary>
+    internal static IEnumerable<string> Folders(string? path, params IEnumerable<string?> folders)
     {
-        string current = Plain(Directory.GetCurrentDirectory());
-        string? open = string.IsNullOrEmpty(folder) ? null : Plain(folder);
+        string[] skipped = [Plain(Directory.GetCurrentDirectory()), .. folders.Where(folder => !string.IsNullOrEmpty(folder)).Select(folder => Plain(folder!))];
         return (path ?? Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
             .Select(entry => entry.Trim('"'))
-            .Where(entry => Path.IsPathFullyQualified(entry) && Plain(entry) is var plain
-                && !Paths.Same(plain, current) && !Paths.Same(plain, open));
+            .Where(entry => Path.IsPathFullyQualified(entry) && !skipped.Contains(Plain(entry), Paths.Comparer));
     }
 
     private static string? Look(string file, string? folder, string? path) =>

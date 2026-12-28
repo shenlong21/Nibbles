@@ -24,7 +24,7 @@ internal sealed class FakeGit
 
     public string Folder { get; }
 
-    private static string Real => ProgramPaths.Find("git")!;
+    private static string Real => ProgramPaths.Find("git", folder: null)!;
 
     /// <summary>What it is to do from now on (see the FakeProgram); nothing besides what Git does, with nothing told.</summary>
     public void Tell(params IEnumerable<string> lines)
@@ -79,6 +79,21 @@ internal sealed class FakeGit
 
     /// <summary>The arguments of each call so far, with tabs between.</summary>
     public string[] Calls() => File.ReadAllLines(Path.Combine(Folder, "git.calls"));
+
+    /// <summary>The folders of the PATH its last call was given, where Git looks for what it starts in turn.</summary>
+    public string[] Searched() => File.ReadAllText(Path.Combine(Folder, "git.path")).Split(Path.PathSeparator);
+
+    /// <summary>Has a repository's commits, once made, make the file and then wait for ever.</summary>
+    public static void HoldAfterCommit(string repository, string made)
+    {
+        string hook = Path.Combine(repository, ".git", "hooks", "post-commit");
+        Directory.CreateDirectory(Path.GetDirectoryName(hook)!);
+        File.WriteAllText(hook, $"#!/bin/sh\n: > '{made.Replace('\\', '/')}'\nwhile :; do sleep 1; done\n");
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(hook, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
 
     /// <summary>The real Git, to set a test up.</summary>
     public static void Run(string folder, params string[] arguments)

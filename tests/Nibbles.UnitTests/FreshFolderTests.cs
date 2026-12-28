@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Nibbles.Core.Files;
 using Xunit;
 
@@ -67,5 +68,32 @@ public sealed class FreshFolderTests : IDisposable
         Assert.Throws<IOException>(() => FreshFolder.For(Target));
 
         Assert.True(Directory.Exists(first.Path), "The second cleared the first's folder away");
+    }
+
+    [Fact]
+    public void A_folder_another_Nibbles_is_filling_is_left_to_it_until_it_has_ended()
+    {
+        string ready = Path.Combine(folder, "ready");
+        using Process other = Process.Start(Fake.Start("fill", Target, ready))!;
+        try
+        {
+            Fake.Until(() => File.Exists(ready), "the other to begin");
+
+            Assert.Contains("already", Assert.Throws<IOException>(() => FreshFolder.For(Target)).Message);
+
+            string filling = Assert.Single(Directory.GetDirectories(folder));
+            Assert.Equal("half", File.ReadAllText(Path.Combine(filling, "file")));
+        }
+        finally
+        {
+            other.Kill();
+            other.WaitForExit();
+        }
+
+        // Killed, it holds nothing any more, and what it left is cleared.
+        using (FreshFolder fresh = FreshFolder.For(Target))
+        {
+            Assert.Equal([fresh.Path], Directory.GetDirectories(folder));
+        }
     }
 }

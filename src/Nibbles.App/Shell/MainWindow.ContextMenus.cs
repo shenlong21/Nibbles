@@ -135,7 +135,7 @@ internal sealed partial class MainWindow
         {
             if (FileManager.Showing(path, Folder) is { } start)
             {
-                ChildProcesses.StartApart(start);
+                ChildProcesses.StartApart(start, Folder);
                 return;
             }
             StatusBar.Said = "No file manager was found.";

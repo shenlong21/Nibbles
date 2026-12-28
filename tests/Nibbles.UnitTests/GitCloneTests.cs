@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Nibbles.Core.Files;
 using Nibbles.Core.Programs;
 using Nibbles.Core.SourceControl;
 using Nibbles.Core.State;
@@ -106,6 +107,23 @@ public sealed class GitCloneTests : IDisposable
     }
 
     [Fact]
+    public async Task What_a_clone_starts_in_turn_is_not_looked_for_in_the_open_folder()
+    {
+        FakeGit fake = new(Path.Combine(folder, "fake"));
+        fake.Tell("fail=clone");
+        string open = Directory.CreateDirectory(Path.Combine(folder, "open")).FullName;
+
+        using (OnThePath.With(open))
+        {
+            await Assert.ThrowsAsync<GitException>(() => GitClone.CloneAsync("https://example.invalid/a.git",
+                Path.Combine(folder, "elsewhere", "copy"), new Heard(), CancellationToken.None, new GitLimits { SearchPath = fake.Folder }, open));
+        }
+
+        Assert.DoesNotContain(open, fake.Searched(), Paths.Comparer);
+        Assert.NotEmpty(fake.Searched());
+    }
+
+    [Fact]
     public async Task A_clone_that_is_cancelled_says_so_and_leaves_nothing()
     {
         FakeGit fake = new(Path.Combine(folder, "fake"));
@@ -135,6 +153,7 @@ public sealed class GitCloneTests : IDisposable
             "https://carol-4411:p%40ss-w0rd-7731@example.invalid/a.git",
             "https://tok3n-alone-9920@example.invalid/a.git",
             "git@example.invalid:owner/name.git",
+            "https://dave:8841/9907-22@example.invalid/a.git",
         })
         {
             GitException failed = await Assert.ThrowsAsync<GitException>(() =>
@@ -146,10 +165,10 @@ public sealed class GitCloneTests : IDisposable
         Assert.Contains("remote: counting 1%", heard.Lines);
 
         CrashLog.Write("b", "test", new InvalidOperationException(
-            "said carol-4411 with p%40ss-w0rd-7731, that is p@ss-w0rd-7731, then tok3n-alone-9920; run git again"), false, folder);
+            "said carol-4411 with p%40ss-w0rd-7731, that is p@ss-w0rd-7731, then tok3n-alone-9920, or 8841/9907-22; run git again"), false, folder);
 
         string log = File.ReadAllText(Path.Combine(folder, CrashLog.FileName));
-        Assert.Contains("said (hidden) with (hidden), that is (hidden), then (hidden); run git again", log);
+        Assert.Contains("said (hidden) with (hidden), that is (hidden), then (hidden), or (hidden); run git again", log);
     }
 
     private sealed class Heard : IProgress<string>

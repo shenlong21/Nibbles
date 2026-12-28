@@ -74,9 +74,9 @@ public sealed class ProgramsTests : IDisposable
     [InlineData("./git")]
     public async Task The_starter_takes_only_a_full_path(string program)
     {
-        await Assert.ThrowsAsync<ArgumentException>(() => ChildProcesses.RunAsync(new ProcessStartInfo(program), ChildLimit.None));
-        Assert.Throws<ArgumentException>(() => ChildProcesses.Start(new ProcessStartInfo(program)));
-        Assert.Throws<ArgumentException>(() => ChildProcesses.StartApart(new ProcessStartInfo(program)));
+        await Assert.ThrowsAsync<ArgumentException>(() => ChildProcesses.RunAsync(new ProcessStartInfo(program), null, ChildLimit.None));
+        Assert.Throws<ArgumentException>(() => ChildProcesses.Start(new ProcessStartInfo(program), null));
+        Assert.Throws<ArgumentException>(() => ChildProcesses.StartApart(new ProcessStartInfo(program), null));
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed class ProgramsTests : IDisposable
     {
         ProcessStartInfo start = new(Path.Combine(folder, "nothing.exe"));
 
-        await Assert.ThrowsAsync<Win32Exception>(() => ChildProcesses.RunAsync(start, ChildLimit.None));
+        await Assert.ThrowsAsync<Win32Exception>(() => ChildProcesses.RunAsync(start, null, ChildLimit.None));
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public sealed class ProgramsTests : IDisposable
         string tools = Make("tools");
         start.Environment["PATH"] = string.Join(Path.PathSeparator, ".", start.WorkingDirectory, tools, "bin");
 
-        ChildResult result = await ChildProcesses.RunAsync(start, ChildLimit.Whole(Long));
+        ChildResult result = await ChildProcesses.RunAsync(start, null, ChildLimit.Whole(Long));
 
         Dictionary<string, string?> said = JsonSerializer.Deserialize<Dictionary<string, string?>>(result.Output)!;
         Assert.Equal(odd, JsonSerializer.Deserialize<string[]>(said["arguments"]!)!);
@@ -110,7 +110,7 @@ public sealed class ProgramsTests : IDisposable
         string much = string.Concat(Enumerable.Repeat("é 0123456789 abcdefghij\n", 200_000));
         int lines = 0;
 
-        ChildResult result = await ChildProcesses.RunAsync(Fake.Start("echo"), ChildLimit.Whole(Long), much, _ => lines++).WaitAsync(Long);
+        ChildResult result = await ChildProcesses.RunAsync(Fake.Start("echo"), null, ChildLimit.Whole(Long), much, _ => lines++).WaitAsync(Long);
 
         Assert.Equal(0, result.ExitCode);
         Assert.Equal(much, result.Output);
@@ -121,7 +121,7 @@ public sealed class ProgramsTests : IDisposable
     [Fact]
     public async Task A_program_that_ends_before_reading_its_input_is_not_a_fault()
     {
-        ChildResult result = await ChildProcesses.RunAsync(Fake.Start("exit", "3"), ChildLimit.None, new string('x', 4_000_000)).WaitAsync(Long);
+        ChildResult result = await ChildProcesses.RunAsync(Fake.Start("exit", "3"), null, ChildLimit.None, new string('x', 4_000_000)).WaitAsync(Long);
 
         Assert.Equal(3, result.ExitCode);
     }
@@ -130,7 +130,7 @@ public sealed class ProgramsTests : IDisposable
     public async Task A_limit_on_the_whole_ends_the_program_and_what_it_started_when_it_passes_and_not_before()
     {
         string ids = Ids();
-        Task<ChildResult> run = ChildProcesses.RunAsync(Fake.Start("spawn", ids, "stay"), ChildLimit.Whole(TimeSpan.FromSeconds(60), clock));
+        Task<ChildResult> run = ChildProcesses.RunAsync(Fake.Start("spawn", ids, "stay"), null, ChildLimit.Whole(TimeSpan.FromSeconds(60), clock));
         Fake.Until(() => File.Exists(ids), "the program and its child");
 
         clock.Pass(TimeSpan.FromSeconds(59));
@@ -148,7 +148,7 @@ public sealed class ProgramsTests : IDisposable
     {
         string say = Path.Combine(folder, "say");
         int heard = 0;
-        Task<ChildResult> run = ChildProcesses.RunAsync(Fake.Start("talk", say), ChildLimit.Silent(TimeSpan.FromMinutes(10), clock),
+        Task<ChildResult> run = ChildProcesses.RunAsync(Fake.Start("talk", say), null, ChildLimit.Silent(TimeSpan.FromMinutes(10), clock),
             said: _ => Interlocked.Increment(ref heard));
 
         for (int line = 1; line <= 3; line++)
@@ -169,7 +169,7 @@ public sealed class ProgramsTests : IDisposable
     {
         string ids = Ids();
         using CancellationTokenSource stop = new();
-        Task<ChildResult> run = ChildProcesses.RunAsync(Fake.Start("spawn", ids, "stay"), ChildLimit.None, cancel: stop.Token);
+        Task<ChildResult> run = ChildProcesses.RunAsync(Fake.Start("spawn", ids, "stay"), null, ChildLimit.None, cancel: stop.Token);
         Fake.Until(() => File.Exists(ids), "the program and its child");
 
         await stop.CancelAsync();
@@ -185,7 +185,7 @@ public sealed class ProgramsTests : IDisposable
         string ids = Ids();
 
         ChildEndedException ended = await Assert.ThrowsAsync<ChildEndedException>(
-            () => ChildProcesses.RunAsync(Fake.Start("pid", ids), ChildLimit.None, cancel: new CancellationToken(true)));
+            () => ChildProcesses.RunAsync(Fake.Start("pid", ids), null, ChildLimit.None, cancel: new CancellationToken(true)));
 
         Assert.Equal(ChildEnd.Cancelled, ended.Why);
         Assert.False(File.Exists(ids));
@@ -196,7 +196,7 @@ public sealed class ProgramsTests : IDisposable
     {
         string ids = Ids();
 
-        ChildResult result = await ChildProcesses.RunAsync(Fake.Start("spawn", ids, "leave"), ChildLimit.Whole(Long)).WaitAsync(Long);
+        ChildResult result = await ChildProcesses.RunAsync(Fake.Start("spawn", ids, "leave"), null, ChildLimit.Whole(Long)).WaitAsync(Long);
 
         Assert.Equal("left", result.Output);
         // What it left is not ended with it: it is held until Nibbles ends.
@@ -206,7 +206,7 @@ public sealed class ProgramsTests : IDisposable
     [Fact]
     public async Task A_program_that_stays_has_its_streams_and_ends_with_all_it_started()
     {
-        using RunningChild echo = ChildProcesses.Start(Fake.Start("echo"));
+        using RunningChild echo = ChildProcesses.Start(Fake.Start("echo"), null);
         await echo.StandardInput.WriteLineAsync("hello");
         await echo.StandardInput.FlushAsync();
         Assert.Equal("hello", await echo.StandardOutput.ReadLineAsync().WaitAsync(Long));
@@ -214,7 +214,7 @@ public sealed class ProgramsTests : IDisposable
         await echo.WaitForExitAsync().WaitAsync(Long);
 
         string ids = Ids();
-        using RunningChild stays = ChildProcesses.Start(Fake.Start("spawn", ids, "leave"));
+        using RunningChild stays = ChildProcesses.Start(Fake.Start("spawn", ids, "leave"), null);
         await stays.WaitForExitAsync().WaitAsync(Long);
         Assert.True(Fake.Runs(Fake.Ids(ids)[1]));
 

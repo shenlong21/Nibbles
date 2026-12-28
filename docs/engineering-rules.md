@@ -39,7 +39,7 @@ can be written.
 - An action that is greyed out says why in its tip.
 
 ## Programs
-- A program is looked for with `ProgramPaths.Find`, naming the open folder, and started with `ChildProcesses`, by its full
+- A program is looked for with `ProgramPaths.Find` and started with `ChildProcesses`, both asked for the open folder by the compiler, by its full
   path and, where it is run to its end, with a `ChildLimit` said outright **(test: `ProgramRulesTests` and the banned
   `Process.Start`)**.
 - A shell script written in C# as a raw string takes `.ReplaceLineEndings("\n")`: the source's line ends are the building

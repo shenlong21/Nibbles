@@ -51,6 +51,54 @@ public sealed class GitLimitTests : IAsyncLifetime
     private static Task<GitEndedException> Ended(Task running) =>
         Assert.ThrowsAsync<GitEndedException>(() => running.WaitAsync(TimeSpan.FromSeconds(30)));
 
+    [Fact]
+    public async Task What_Git_starts_in_turn_is_not_looked_for_in_the_open_folder_inside_the_repository()
+    {
+        string open = Directory.CreateDirectory(Path.Combine(Work, "open")).FullName;
+        using (OnThePath.With(open))
+        {
+            Git inside = (await Git.OpenAsync(open, Limits))!;
+            Assert.DoesNotContain(open, fake.Searched(), Paths.Comparer);
+
+            await inside.StatusAsync();
+        }
+
+        Assert.DoesNotContain(open, fake.Searched(), Paths.Comparer);
+        Assert.NotEmpty(fake.Searched());
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task A_commit_ended_after_it_was_made_says_that_it_was_made(bool stopped, bool ticked)
+    {
+        string ran = Path.Combine(folder, "ran");
+        FakeGit.HoldAfterCommit(Work, ran);
+        File.WriteAllText(Changed, "two\n");
+        FakeGit.Run(Work, "add", "a.txt");
+        using CancellationTokenSource stop = new();
+
+        Task running = ticked
+            ? git.CommitFilesAsync([new GitChange("a.txt", 'M')], "second", cancel: stop.Token)
+            : git.CommitAsync("second", cancel: stop.Token);
+        await Task.Run(() => Fake.Until(() => File.Exists(ran), "the hook"));
+        if (stopped)
+        {
+            stop.Cancel();
+        }
+        else
+        {
+            time.Pass(10 * Minute);
+        }
+
+        GitEndedException ended = await Ended(running);
+        Assert.True(ended.Committed);
+        Assert.StartsWith(stopped ? "Git was stopped. The commit had already been made."
+            : "Git did not finish within 10 minutes, and was ended. The commit had already been made.", ended.Message);
+        Assert.Equal("second", (await git.MessagesAsync(1))[0]);
+    }
+
     public static TheoryData<string> Looking => ["rev-parse", "status", "log messages", "log history", "stash", "ls-tree", "for-each-ref", "diff", "show"];
 
     [Theory]

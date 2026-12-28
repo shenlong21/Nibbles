@@ -40,7 +40,7 @@ public sealed class BatchTests : IDisposable
     private static async Task Run(LspLaunch launch, string open)
     {
         Directory.CreateDirectory(launch.Folder!);
-        ChildResult ran = await ChildProcesses.RunAsync(launch.ToStart(open), ChildLimit.Whole(TimeSpan.FromSeconds(30)));
+        ChildResult ran = await ChildProcesses.RunAsync(launch.ToStart(open), open, ChildLimit.Whole(TimeSpan.FromSeconds(30)));
         Assert.True(ran.ExitCode == 0, ran.Errors);
     }
 

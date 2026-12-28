@@ -63,7 +63,7 @@ public static class GitClone
         try
         {
             // Progress is written over and over on one line, ended by a carriage return.
-            ChildResult ran = await ChildProcesses.RunAsync(start, ChildLimit.Silent(limits.Silence, limits.Clock),
+            ChildResult ran = await ChildProcesses.RunAsync(start, openFolder, ChildLimit.Silent(limits.Silence, limits.Clock),
                 said: progress.Report, cancel: cancel);
             cancel.ThrowIfCancellationRequested();
             done = ran.ExitCode == 0;
@@ -110,6 +110,17 @@ public static class GitClone
         string authority = slash < 0 ? rest : rest[..slash];
         // Without a scheme, "user@host:path" is an address too; anything else with an "@" is a folder's name.
         int at = authority.LastIndexOf('@');
+        if (scheme >= 0 && at < 0 && authority.IndexOf(':') is var begun && begun > 0 && authority[0] != '[')
+        {
+            // A password with a slash in it. What stands before the colon may be a host and its port, so it is not kept.
+            for (int end = rest.IndexOf('@'); end >= 0; end = rest.IndexOf('@', end + 1))
+            {
+                string password = rest.Substring(begun + 1, end - begun - 1);
+                KnownSecrets.Add(password);
+                KnownSecrets.Add(Uri.UnescapeDataString(password));
+            }
+            return;
+        }
         if (at <= 0 || (scheme < 0 && (authority.IndexOf(':') is var colon && colon >= 0 && colon < at || rest.IndexOf(':', at) < 0)))
         {
             return;

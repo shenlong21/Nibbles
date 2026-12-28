@@ -18,6 +18,9 @@ internal sealed record GitJob(string Words, Func<Git, CancellationToken, Task> R
     /// <summary>One too short to be worth saying in the panel's report bar (a stage).</summary>
     public bool Quiet { get; init; }
 
+    /// <summary>The repository it is for, whichever is open by the time it runs; null for the one that is open.</summary>
+    public Git? For { get; init; }
+
     public static GitJob Fetch { get; } = new("Fetching…", (repository, stop) => repository.FetchAsync(stop)) { CanStop = true };
 
     public static GitJob Pull { get; } = new("Pulling…", (repository, stop) => repository.PullAsync(stop)) { CanStop = true, ChangesFiles = true };
@@ -61,7 +64,7 @@ internal static class GitWords
     public const string TryAgain = "Try Again";
     public const string Reading = "Reading…";
     public const string MayHaveReached = "The push may already have reached the server.";
-    public const string CommittedNotPushed = "The commit was already made when you stopped it. It was not pushed.";
+    public const string CommittedNotPushed = "The commit was already made when Git was stopped. It was not pushed.";
 
     public static string Busy(string words, bool canStop) =>
         $"Git is busy ({words.TrimEnd('…')}): wait for it{(canStop ? ", or stop it" : string.Empty)}.";

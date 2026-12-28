@@ -355,7 +355,7 @@ public static class LspServers
         start.Environment["PATH"] = string.Join(Path.PathSeparator, ProgramPaths.Folders(SearchPath, openFolder));
         try
         {
-            return await ChildProcesses.RunAsync(start, limit, cancel: cancel);
+            return await ChildProcesses.RunAsync(start, openFolder, limit, cancel: cancel);
         }
         catch (ChildEndedException ended) when (ended.Why == ChildEnd.Cancelled)
         {

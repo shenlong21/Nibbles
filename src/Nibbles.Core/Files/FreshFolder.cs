@@ -2,41 +2,38 @@ namespace Nibbles.Core.Files;
 
 /// <summary>A new folder beside another, which takes its place by renaming only once what was made in it is whole. Until
 /// then the old one is as it was; disposed without <see cref="TakeAsync"/>, the new one is removed. What a process that was
-/// killed left beside the folder is cleared by the next.</summary>
+/// killed left beside the folder is cleared by the next. A file held open beside it keeps every other copy of Nibbles out
+/// meanwhile; the system lets go of it however the one that holds it ends.</summary>
 public sealed class FreshFolder : IDisposable
 {
     private const string New = ".new-";
     private const string Old = ".old-";
+    private const string Held = ".lock";
 
     /// <summary>A rename that Windows refuses for a moment (a virus scanner reading what was just written) is tried again.</summary>
     private const int Tries = 10;
 
     private static readonly TimeSpan Between = TimeSpan.FromMilliseconds(200);
-    private static readonly HashSet<string> Busy = new(Paths.Comparer);
 
     private readonly string target;
+    private readonly FileStream held;
     private bool taken;
 
-    private FreshFolder(string target)
+    private FreshFolder(string target, FileStream held)
     {
         this.target = target;
+        this.held = held;
         Path = target + New + Guid.NewGuid().ToString("N");
     }
 
     /// <summary>The new folder, to fill.</summary>
     public string Path { get; }
 
-    /// <exception cref="IOException">A fresh folder for this one is being filled already.</exception>
+    /// <exception cref="IOException">A fresh folder for this one is being filled already, by this Nibbles or another.</exception>
     public static FreshFolder For(string target)
     {
-        FreshFolder fresh = new(System.IO.Path.GetFullPath(target));
-        lock (Busy)
-        {
-            if (!Busy.Add(fresh.target))
-            {
-                throw new IOException("It is being installed already.");
-            }
-        }
+        string full = System.IO.Path.GetFullPath(target);
+        FreshFolder fresh = new(full, Hold(full));
         try
         {
             ClearLeft(fresh.target);
@@ -85,9 +82,20 @@ public sealed class FreshFolder : IDisposable
         {
             TryDelete(Path);
         }
-        lock (Busy)
+        held.Dispose();
+    }
+
+    private static FileStream Hold(string target)
+    {
+        string file = target + Held;
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
+        try
         {
-            Busy.Remove(target);
+            return new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, bufferSize: 1, FileOptions.DeleteOnClose);
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException && File.Exists(file))
+        {
+            throw new IOException("It is being installed already.", failed);
         }
     }
 

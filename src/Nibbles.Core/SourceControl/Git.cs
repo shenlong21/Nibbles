@@ -71,9 +71,10 @@ public class GitException(string message) : Exception(message);
 /// to be read as "there is nothing there".</summary>
 public sealed class GitEndedException : GitException
 {
-    internal GitEndedException(ChildEnd why, TimeSpan limit, bool looking, IReadOnlyList<string> locks)
-        : base(Words(why, limit, looking, locks))
+    internal GitEndedException(ChildEnd why, TimeSpan limit, bool looking, IReadOnlyList<string> locks, bool committed = false)
+        : base(Words(why, limit, looking, locks, committed))
     {
+        Committed = committed;
         Why = why;
         Limit = limit;
         Locks = locks;
@@ -88,7 +89,10 @@ public sealed class GitEndedException : GitException
     /// Git at work in the repository would make the same ones.</summary>
     public IReadOnlyList<string> Locks { get; }
 
-    private static string Words(ChildEnd why, TimeSpan limit, bool looking, IReadOnlyList<string> locks)
+    /// <summary>Whether it was a commit, and was ended only once the commit was made (a hook that runs after it, or Git's tidying).</summary>
+    public bool Committed { get; }
+
+    private static string Words(ChildEnd why, TimeSpan limit, bool looking, IReadOnlyList<string> locks, bool committed)
     {
         string time = limit is { TotalMinutes: >= 2, Seconds: 0 }
             ? Plurals.Of((int)limit.TotalMinutes, "minute", "minutes")
@@ -99,7 +103,7 @@ public sealed class GitEndedException : GitException
             ChildEnd.TookTooLong => $"Git did not finish within {time}, and was ended.",
             ChildEnd.SaidNothing => $"Git said nothing for {time}, and was ended.",
             _ => "Git was stopped.",
-        };
+        } + (committed ? " The commit had already been made." : string.Empty);
         return locks.Count == 0 ? said
             : said + "\n\nA lock file that was not there before is left:\n" + string.Join('\n', locks)
                 + "\n\nThe command that was ended most likely left it, but another Git at work in this repository makes the same "
@@ -118,12 +122,14 @@ public sealed class Git
 {
     private readonly string program;
     private readonly GitLimits limits;
+    private readonly string openFolder;
 
     /// <summary>The Git directory and the common one, once asked for.</summary>
     private (string Own, string Common)? directories;
 
-    private Git(string program, string root, GitLimits limits)
+    private Git(string program, string root, GitLimits limits, string openFolder)
     {
+        this.openFolder = openFolder;
         this.program = program;
         this.limits = limits;
         Root = root;
@@ -145,8 +151,8 @@ public sealed class Git
         }
         try
         {
-            string root = (await new Git(program, folder, limits).LookAsync("rev-parse", "--show-toplevel")).Trim();
-            return root.Length == 0 ? null : new Git(program, System.IO.Path.GetFullPath(root), limits);
+            string root = (await new Git(program, folder, limits, folder).LookAsync("rev-parse", "--show-toplevel")).Trim();
+            return root.Length == 0 ? null : new Git(program, System.IO.Path.GetFullPath(root), limits, folder);
         }
         catch (GitException failed) when (failed is not GitEndedException)
         {
@@ -162,7 +168,7 @@ public sealed class Git
         {
             throw new GitException("Git was not found. Install it, then open Nibbles again.");
         }
-        await new Git(program, folder, limits).ChangeAsync("init");
+        await new Git(program, folder, limits, folder).ChangeAsync("init");
     }
 
     public async Task<GitStatus> StatusAsync() =>
@@ -251,13 +257,15 @@ public sealed class Git
 
     /// <summary>Commits what is staged; <paramref name="amend"/> in place of the last commit.</summary>
     public Task CommitAsync(string message, bool amend = false, bool signOff = false, CancellationToken cancel = default) =>
-        ChangeAsync(["commit", "--file=-", .. How(amend, signOff)], message, cancel);
+        CommittingAsync(() => ChangeAsync(["commit", "--file=-", .. How(amend, signOff)], message, cancel));
 
     /// <summary>Commits these files as they are in the folder, new ones among them, and nothing else; with none and
     /// <paramref name="amend"/>, only the last commit's message is changed. Where the commit is not made, the files are
     /// left unstaged as they were.</summary>
-    public async Task CommitFilesAsync(IReadOnlyList<GitChange> changes, string message, bool amend = false, bool signOff = false,
-        CancellationToken cancel = default)
+    public Task CommitFilesAsync(IReadOnlyList<GitChange> changes, string message, bool amend = false, bool signOff = false,
+        CancellationToken cancel = default) => CommittingAsync(() => CommitOnlyAsync(changes, message, amend, signOff, cancel));
+
+    private async Task CommitOnlyAsync(IReadOnlyList<GitChange> changes, string message, bool amend, bool signOff, CancellationToken cancel)
     {
         if (changes.Count == 0)
         {
@@ -291,6 +299,41 @@ public sealed class Git
                 throw;
             }
         }, cancel);
+    }
+
+    /// <summary>Makes a commit; one that is ended says whether the commit had been made by then.</summary>
+    private async Task CommittingAsync(Func<Task> commit)
+    {
+        string? before = await HeadAsync();
+        try
+        {
+            await commit();
+        }
+        catch (GitEndedException ended) when (before is not null)
+        {
+            if (await HeadAsync() is { } after && after != before)
+            {
+                throw new GitEndedException(ended.Why, ended.Limit, looking: false, ended.Locks, committed: true);
+            }
+            throw;
+        }
+    }
+
+    /// <summary>The commit the folder is at; empty before the first, null where Git did not say in time.</summary>
+    private async Task<string?> HeadAsync()
+    {
+        try
+        {
+            return (await LookAsync("rev-parse", "--verify", "--quiet", "HEAD")).Trim();
+        }
+        catch (GitEndedException)
+        {
+            return null;
+        }
+        catch (GitException)
+        {
+            return string.Empty;
+        }
     }
 
     private static string[] How(bool amend, bool signOff) =>
@@ -794,7 +837,7 @@ public sealed class Git
         start.Environment["GIT_OPTIONAL_LOCKS"] = "0";
         try
         {
-            ChildResult ran = await ChildProcesses.RunAsync(start, ChildLimit.None, input, cancel: stop);
+            ChildResult ran = await ChildProcesses.RunAsync(start, openFolder, ChildLimit.None, input, cancel: stop);
             string complaint = ran.Errors.Trim();
             return ran.ExitCode == 0
                 ? ran.Output

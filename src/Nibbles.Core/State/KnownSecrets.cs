@@ -276,9 +276,10 @@ public static class KnownSecrets
             return new string(upper);
         }
 
-        /// <summary>Hides what stands between <c>://</c> and <c>@</c>. An address ends at a space, a quote or a slash; a slash
-        /// after a colon that no port number follows is taken as part of a password. Where the text was cut before an
-        /// address ended, all of it is hidden.</summary>
+        /// <summary>Hides what stands between <c>://</c> and <c>@</c>. An address ends at a space, a quote or a slash. With a
+        /// colon and no <c>@</c> before that, it may be a password with a slash or a space in it, or a host and its port: they look
+        /// alike, so what comes before the next <c>@</c> is hidden, looked for on the rest of the line, or after what may be a
+        /// port only one word on. Where the text was cut before an address ended, all of it is hidden.</summary>
         private static void HideAddresses(string text, bool cut, bool[] hidden)
         {
             for (int scheme = text.IndexOf("://", StringComparison.Ordinal); scheme >= 0;)
@@ -289,14 +290,26 @@ public static class KnownSecrets
                 {
                     end++;
                 }
-                if (end < text.Length && text[end] == '/' && !text.AsSpan(start, end - start).Contains('@') && PasswordBegun(text.AsSpan(start, end - start)))
+                ReadOnlySpan<char> authority = text.AsSpan(start, end - start);
+                int at = LastAt(text, start, end);
+                int colon = authority.IndexOf(':');
+                if (at < 0 && colon >= 0 && authority[0] != '[')
                 {
-                    while (end < text.Length && !EndsAddress(text[end]))
+                    int most = authority[(colon + 1)..].ContainsAnyExceptInRange('0', '9') ? int.MaxValue : 1;
+                    for (int spaces = 0; ; spaces++, end++)
                     {
-                        end++;
+                        int from = end;
+                        while (end < text.Length && !EndsAddress(text[end]))
+                        {
+                            end++;
+                        }
+                        at = LastAt(text, from, end);
+                        if (at >= 0 || spaces == most || end == text.Length || text[end] is not (' ' or '\t'))
+                        {
+                            break;
+                        }
                     }
                 }
-                int at = end > start ? text.LastIndexOf('@', end - 1, end - start) : -1;
                 if (cut && end == text.Length)
                 {
                     at = end;
@@ -311,11 +324,6 @@ public static class KnownSecrets
 
         private static bool EndsAddress(char c) => char.IsWhiteSpace(c) || c is '"' or '<' or '>';
 
-        /// <summary>Whether what follows a colon is not a port number, nor the colon one of an IPv6 address.</summary>
-        private static bool PasswordBegun(ReadOnlySpan<char> authority)
-        {
-            int colon = authority.IndexOf(':');
-            return colon >= 0 && !authority.StartsWith("[") && authority[(colon + 1)..].ContainsAnyExceptInRange('0', '9');
-        }
+        private static int LastAt(string text, int from, int end) => end > from ? text.LastIndexOf('@', end - 1, end - from) : -1;
     }
 }

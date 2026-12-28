@@ -80,7 +80,7 @@ public sealed class LspSession : IDisposable
         {
             Directory.CreateDirectory(own);
         }
-        RunningChild process = ChildProcesses.Start(start);
+        RunningChild process = ChildProcesses.Start(start, workingFolder);
         // One cancelled before now is ended at once.
         ends.Register(process.End);
         // Anything the server writes to its error stream is read and dropped, or it would fill and stop the server.

@@ -9,7 +9,8 @@ public sealed record ChildResult(int ExitCode, string Output, string Errors);
 
 /// <summary>
 /// Where Nibbles starts programs, each by its full path (<see cref="ProgramPaths"/>), with no shell and no window, UTF-8
-/// streams and a PATH of the folders <see cref="ProgramPaths"/> would look in. One run or started here ends with Nibbles,
+/// streams and a PATH of the folders <see cref="ProgramPaths"/> would look in: what the program starts in turn is not looked for
+/// in the open folder either, which every caller names (null where there is none). One run or started here ends with Nibbles,
 /// however Nibbles ends; one started apart does not.
 /// </summary>
 public static class ChildProcesses
@@ -25,10 +26,10 @@ public static class ChildProcesses
     /// <exception cref="ArgumentException">The program is not a full path.</exception>
     /// <exception cref="Win32Exception">It did not start.</exception>
     /// <exception cref="ChildEndedException">The limit passed, or it was cancelled; it and all it started have been ended.</exception>
-    public static async Task<ChildResult> RunAsync(ProcessStartInfo start, ChildLimit limit, string? input = null,
+    public static async Task<ChildResult> RunAsync(ProcessStartInfo start, string? openFolder, ChildLimit limit, string? input = null,
         Action<string>? said = null, CancellationToken cancel = default)
     {
-        Redirect(start);
+        Redirect(start, openFolder);
         string program = start.FileName;
         if (cancel.IsCancellationRequested)
         {
@@ -133,9 +134,9 @@ public static class ChildProcesses
     /// <summary>Starts a program that stays. It ends with its <see cref="RunningChild.End"/>, or with Nibbles.</summary>
     /// <exception cref="ArgumentException">The program is not a full path.</exception>
     /// <exception cref="Win32Exception">It did not start.</exception>
-    public static RunningChild Start(ProcessStartInfo start)
+    public static RunningChild Start(ProcessStartInfo start, string? openFolder)
     {
-        Redirect(start);
+        Redirect(start, openFolder);
         ProcessFamily family = ProcessFamily.Start(start, out Process process);
         return new RunningChild(process, family);
     }
@@ -143,16 +144,16 @@ public static class ChildProcesses
     /// <summary>Starts a program that is not Nibbles' to end (the file manager): it goes on when Nibbles has gone.</summary>
     /// <exception cref="ArgumentException">The program is not a full path.</exception>
     /// <exception cref="Win32Exception">It did not start.</exception>
-    public static void StartApart(ProcessStartInfo start)
+    public static void StartApart(ProcessStartInfo start, string? openFolder)
     {
-        Prepare(start);
+        Prepare(start, openFolder);
         using Process process = new() { StartInfo = start };
         process.Start();
     }
 
-    private static void Redirect(ProcessStartInfo start)
+    private static void Redirect(ProcessStartInfo start, string? openFolder)
     {
-        Prepare(start);
+        Prepare(start, openFolder);
         start.RedirectStandardInput = true;
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
@@ -161,7 +162,7 @@ public static class ChildProcesses
         start.StandardErrorEncoding ??= Utf8;
     }
 
-    private static void Prepare(ProcessStartInfo start)
+    private static void Prepare(ProcessStartInfo start, string? openFolder)
     {
         if (!Path.IsPathFullyQualified(start.FileName))
         {
@@ -175,7 +176,7 @@ public static class ChildProcesses
         start.UseShellExecute = false;
         start.CreateNoWindow = true;
         start.Environment.TryGetValue("PATH", out string? path);
-        start.Environment["PATH"] = string.Join(Path.PathSeparator, ProgramPaths.Folders(path ?? string.Empty, start.WorkingDirectory));
+        start.Environment["PATH"] = string.Join(Path.PathSeparator, ProgramPaths.Folders(path ?? string.Empty, start.WorkingDirectory, openFolder));
         if (OperatingSystem.IsWindows())
         {
             start.Environment["NoDefaultCurrentDirectoryInExePath"] = "1";

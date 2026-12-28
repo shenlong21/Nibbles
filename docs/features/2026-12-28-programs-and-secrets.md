@@ -304,4 +304,85 @@ The groups are the Design's, with their files. One worker each; the main session
 
 ## Review
 
+2026-12-28, `main...0c5e2b8`. **Fail**: findings 1 to 4 are to be mended before the items they name are ticked. "Proved" means seen by
+running it, in a scratch copy of the branch or with a scratch program on the Release build of Core; "read" means from the code alone.
+
+**Findings, the most serious first**
+
+1. **Commit and Push can push another folder's repository.** `ChangesPage.cs:456` starts the push as a second job, and
+   `SourceControlController.cs:283` takes whichever repository is open by then. Proved with a window test: folder B is opened in the same
+   window while A's commit runs, and B's commits, which nobody asked to send, arrive on B's server. A's status also decides whether an
+   upstream is set. `main` has the same fault by reading, but it is in the code this change rewrote. The push must keep the commit's
+   repository, or not run once the folder has changed. No test has this.
+2. **R1: the open folder stays on the PATH that Git's own children are given.** `ChildProcesses.cs:178` takes out the folder the child *runs
+   in*, not the open one, against the Design ("a PATH of the entries `Find` would use"). The two differ for a clone (`GitClone.cs:55`; the
+   filtered path of line 40 is used only to find Git) and where the open folder is inside the repository (`Git.cs:783` runs at its root).
+   Proved for both, with the open folder on the PATH: Git ran an `ssh.exe` planted there. Hooks and credential helpers are looked up the same way.
+   `A_git_planted_in_the_open_folder_does_not_clone` checks Git alone.
+3. **R4: a browser that Git's sign-in opens is ended with Nibbles, or by Stop.** What a child opens is in its job
+   (`ProcessFamily.cs:209`, no breakaway) or, on Linux, its process group. Proved on Windows with a harmless program: opened through the shell
+   by a child that had already ended, it was gone once the host ended. So where a credential manager opens a browser that was not
+   running, closing Nibbles, Stop or the 10 minutes should close that browser with all its tabs; not tried with a real browser. R4 and
+   `CHANGELOG.md` say the browser is left alone. Mend it, or put it to the owner and change both.
+4. **R8, R9: a second copy of Nibbles deletes an install under way in the first.** `FreshFolder.cs:42` clears every `.new-*` beside the
+   server, and "being installed already" (line 15) is known only inside one process. Proved with two processes: the first one's folder went,
+   and what it wrote afterwards was put in place without the file it had written before. A server can so be called installed with packages
+   missing. It needs a lock that both processes see.
+5. **R6: a commit that was made is told as stopped.** `Git.cs:271-293`: Stop, or the limit, during a post-commit hook or the `gc` now kept in
+   the foreground comes after the commit exists. Proved with a post-commit hook: "Git was stopped.", and the commit is in the log. The message
+   stays in its box, and nothing says a commit was made, as a stopped push does. Compare HEAD before and after, or say it may have been made.
+6. **R7: two forms of address are not masked.** `KnownSecrets.cs:293-300`: a password of digits up to a slash (`https://me:12/34@host`) and one
+   with a space (`https://me:pa ss@host`) are written whole. Proved with `Mask`. A clone's address registers the second but, by reading, not the first
+   (`GitClone.cs:109` ends at the first slash).
+7. **The rule test holds less than `docs/engineering-rules.md` says.** "Naming the open folder" is marked **(test)**, but
+   `ProgramRulesTests` passes a `ProgramPaths.Find("git")` that names none (read). Findings of the kind of 2 would come again unseen.
+8. **A stop that comes too late for the commit has no test** (`ChangesPage.cs:450`). By reading it is right: the push is not begun, and
+   the bar says so. Taken out, every test would still pass.
+
+**For the owner to know:** closing the last window while a commit or push runs now ends it half way, without asking, and a lock it
+leaves is told by nobody. That is R4 as written; before, Git went on to its end.
+
+**The items**
+
+| Item | Its evidence |
+|---|---|
+| R1 | Does not hold: finding 2. The lookup itself does, and every caller in `src` names the open folder |
+| R2 | Holds on Windows. A bare `nibbles-cannot-ask` planted in the current folder was not run by Windows' `ssh-keygen` either (proved) |
+| R3 | Holds for starting and for reading the PATH; finding 7 |
+| R4 | Holds for Git, servers and installs; the browser does not (finding 3). A Nibbles killed between a child's start and its being held leaves that child: accepted in the Design for Windows, true of Linux too |
+| R5 | Holds; pictures looked at |
+| R6 | The limits, Stop and locks hold; finding 5, and finding 1 beside it |
+| R7 | Holds for what is registered; finding 6 |
+| R8 | Holds: the checksum is compared before anything is unpacked; finding 4 |
+| R9 | Holds on Windows; finding 4. The real install was not run on Linux |
+| R10 | Holds; both questions' pictures name the version |
+| R11 | Not yet: Linux was still running, findings 1 to 6 have no test, and no item was taken out here to see its test fail |
+
+**Counts:** the Release build of the copy, 0 warnings and 0 errors. Unit evidence 94 of 94 twice, after a first run in which 2 failed while a window
+test ran beside it: `ProgramsTests.A_limit_on_silence_leaves_a_program_that_talks_and_ends_a_silent_one` (waited in vain for a line) and
+one whose name was not kept. A likely cause, not measured: the FakeProgram's `talk` deletes its file while the test may still hold it,
+and ends on the error. It belongs in `tests/FLAKES.md`. `GitLimitTests` 52 of 52, `GitStopTests` 18 of 18, the rules, layering, secrets and install window tests 41 of 41.
+
+**Not checked:** the whole suite (the main session's); anything on Linux but by reading, the watcher and `setsid` included; the opt-in
+network test; the lock files' contents beyond their test; a real credential manager or browser.
+
+**After the review** (2026-12-28, the main session). Each test named was seen to fail with its mending taken out, in a scratch copy.
+
+1. Mended: a push begun by a commit goes to the commit's repository (`GitJob.For`), whatever folder is open by then.
+   `GitStopTests.Commit_and_Push_pushes_what_it_committed_though_another_folder_was_opened_meanwhile`
+2. Mended: `ChildProcesses` is told the open folder by every caller and takes it off the PATH too.
+   `GitCloneTests.What_a_clone_starts_in_turn_is_not_looked_for_in_the_open_folder`,
+   `GitLimitTests.What_Git_starts_in_turn_is_not_looked_for_in_the_open_folder_inside_the_repository`
+3. **Open: put to the owner.**
+4. Mended: a file held open beside the folder, which the system lets go of when its Nibbles ends, keeps other copies out.
+   `FreshFolderTests.A_folder_another_Nibbles_is_filling_is_left_to_it_until_it_has_ended`
+5. Mended: HEAD is compared before and after. A commit that was made is told as made, its message leaves the box, and nothing is pushed.
+   `GitLimitTests.A_commit_ended_after_it_was_made_says_that_it_was_made`
+6. Mended for the forms found. A host and its port look like a user and a password, so `host:8080/users/a` before an `@` is hidden as
+   well: a report loses that much. Not caught where the address is not a clone's: a password with both an `@` and, after it, a space;
+   and one that begins with digits only and has two spaces or more.
+   `KnownSecretsTests.The_user_and_password_of_an_address_are_hidden_registered_or_not`
+7. Mended by the compiler: the open folder is asked for by `Find`, `Batch`, `RunAsync`, `Start` and `StartApart`, with no default.
+8. Mended: `GitStopTests.A_stop_too_late_for_the_commit_does_not_push_and_says_the_commit_was_made`
+
 ## Audit

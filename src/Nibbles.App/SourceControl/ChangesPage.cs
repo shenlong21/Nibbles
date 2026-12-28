@@ -431,14 +431,22 @@ internal sealed class ChangesPage : DockPanel
         bool signing = SignOff;
         bool indexed = Indexed;
         GitChange[] files = [.. status.Unstaged.Where(Ticked)];
-        GitDone committed = await panel.Run(GitJob.Commit((repository, stop) => indexed
-            ? repository.CommitAsync(text, amending, signing, stop)
-            : repository.CommitFilesAsync(files, text, amending, signing, stop)));
+        Git? worked = null;
+        GitDone committed = await panel.Run(GitJob.Commit((repository, stop) =>
+        {
+            worked = repository;
+            return indexed
+                ? repository.CommitAsync(text, amending, signing, stop)
+                : repository.CommitFilesAsync(files, text, amending, signing, stop);
+        }));
         if (!committed.Succeeded)
         {
             return;
         }
-        message.Text = string.Empty;
+        if (message.Text?.Trim() == text)
+        {
+            message.Text = string.Empty;
+        }
         filled = null;
         amend.IsChecked = false;
         ticks.Clear();
@@ -453,7 +461,8 @@ internal sealed class ChangesPage : DockPanel
         }
         else
         {
-            await panel.Run(GitJob.Push(status));
+            // Another folder may have been opened while the commit ran: what is pushed is what was committed.
+            await panel.Run(GitJob.Push(status) with { For = worked });
         }
     }
 }

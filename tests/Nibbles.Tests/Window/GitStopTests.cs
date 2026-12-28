@@ -9,6 +9,7 @@ using Nibbles.App.Docking;
 using Nibbles.App.History;
 using Nibbles.App.Shell;
 using Nibbles.App.SourceControl;
+using Nibbles.Core.Files;
 using Nibbles.Core.SourceControl;
 using Nibbles.Editor;
 using Nibbles.Ui;
@@ -147,6 +148,60 @@ public sealed class GitStopTests
 
         Assert.DoesNotContain(held.Fake.Calls(), call => call.Split('\t').Contains("push"));
         Assert.Equal("second", held.Message.Text);
+    });
+
+    [Fact]
+    public Task A_stop_too_late_for_the_commit_does_not_push_and_says_the_commit_was_made() => Run(async held =>
+    {
+        string ran = Path.Combine(held.Fake.Folder, "ran");
+        FakeGit.HoldAfterCommit(held.Rig.PathOf("."), ran);
+        File.WriteAllText(held.Rig.PathOf("a.txt"), "changed\n");
+        await Headless.Until(() => held.Box("a.txt") is { Bounds.Height: > 0 }, "the change to be listed");
+        held.Message.Text = "second";
+        held.Command("Commit and Push…").Run();
+        await Headless.Until(() => File.Exists(ran), "the commit to be made");
+
+        held.Command("Stop Git").Run();
+        await Headless.Until(() => held.Bar == "The commit was already made when Git was stopped. It was not pushed.", "the stop");
+        await Headless.Until(() => !held.Rig.Window.ReadingRepository, "the folder to be read again");
+
+        Assert.Equal("second", held.Git("log", "-1", "--format=%s"));
+        Assert.True(string.IsNullOrEmpty(held.Message.Text), "The message of a commit that was made is still there.");
+        Assert.DoesNotContain(held.Fake.Calls(), call => call.Split('\t').Contains("push"));
+        Assert.Empty(held.Rig.Window.OwnedWindows);
+    });
+
+    [Fact]
+    public Task Commit_and_Push_pushes_what_it_committed_though_another_folder_was_opened_meanwhile() => Run(async held =>
+    {
+        string other = Directory.CreateDirectory(Path.Combine(held.Fake.Folder, "other")).FullName;
+        string first = Path.Combine(other, "first.git"), second = Path.Combine(other, "second.git"), folder = Path.Combine(other, "b");
+        FakeGit.Run(other, "init", "-q", "--bare", first);
+        FakeGit.Run(other, "init", "-q", "--bare", second);
+        FakeGit.Run(other, "init", "-q", "--initial-branch=main", folder);
+        FakeGit.Run(folder, "config", "user.name", "Test");
+        FakeGit.Run(folder, "config", "user.email", "test@example.invalid");
+        FakeGit.Run(folder, "commit", "-q", "--allow-empty", "-m", "not to be sent");
+        FakeGit.Run(folder, "remote", "add", "origin", second);
+        if (held.Git("remote").Length > 0)
+        {
+            held.Git("remote", "remove", "origin");
+        }
+        held.Git("remote", "add", "origin", first);
+        File.WriteAllText(held.Rig.PathOf("a.txt"), "changed\n");
+        await Headless.Until(() => held.Box("a.txt") is { Bounds.Height: > 0 }, "the change to be listed");
+        held.Message.Text = "second";
+        held.Fake.Tell("gate=commit");
+        held.Command("Commit and Push…").Run();
+        await held.Fake.Reached("commit");
+
+        held.Rig.Window.OpenFolder(folder);
+        await Headless.Until(() => held.Rig.Window.SourceControl.Repository is { } now && Paths.Same(now.Root, folder), "the other folder");
+        held.Fake.Go();
+        await Headless.Until(() => File.Exists(Path.Combine(first, "refs", "heads", "main")), "the push");
+        await Headless.Until(() => held.Bar is null, "it to end");
+
+        Assert.False(File.Exists(Path.Combine(second, "refs", "heads", "main")), "The other folder's commits were pushed.");
     });
 
     [Fact]

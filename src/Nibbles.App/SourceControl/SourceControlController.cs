@@ -280,7 +280,7 @@ internal sealed class SourceControlController
             host.Say(GitWords.Busy(running.Words, CanStop));
             return new GitDone(false);
         }
-        if (Repository is not { } repository)
+        if ((job.For ?? Repository) is not { } repository)
         {
             return new GitDone(false, Failed: "There is no repository.");
         }
@@ -320,6 +320,17 @@ internal sealed class SourceControlController
         if (problem is not GitEndedException ended)
         {
             return new GitDone(false, stopped, problem.Message);
+        }
+        if (ended.Committed)
+        {
+            // It did its work: only what comes after a commit was cut short.
+            panel.Told(ended.Message);
+            host.Say(ended.Message.Split('\n')[0]);
+            if (ended.Why != ChildEnd.Cancelled || ended.Locks.Count > 0)
+            {
+                Report(ended.Message);
+            }
+            return new GitDone(true, Stopped: true);
         }
         string words = job.Sends ? $"{ended.Message}\n\n{GitWords.MayHaveReached}" : ended.Message;
         if (ended.Why != ChildEnd.Cancelled)

@@ -210,7 +210,7 @@ internal sealed partial class MainWindow : Window
             : relative.Replace(Path.DirectorySeparatorChar.ToString(), "  ›  ");
     }
 
-    private void OpenFolder(string folder)
+    internal void OpenFolder(string folder)
     {
         explorer.Open(folder, scm.Decorations);
         terminal.Folder = folder;
