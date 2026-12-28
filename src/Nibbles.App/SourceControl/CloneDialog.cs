@@ -91,7 +91,7 @@ internal sealed class CloneDialog : DialogWindow
         }));
         try
         {
-            await GitClone.CloneAsync(address.Text!.Trim(), target, said, working.Token);
+            await GitClone.CloneAsync(address.Text!.Trim(), target, said, working.Token, openFolder: OpenFolder);
             working = null;
             Close(target);
         }
