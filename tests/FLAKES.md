@@ -5,6 +5,8 @@ Newest first.
 
 | Date | Test | Where | Cause |
 |---|---|---|---|
+| 2026-12-28 | `GitStopTests.The_status_bar_item_stops_a_push_begun_from_the_menu_which_may_have_reached_the_server` | Windows, the suite in five parts at once; then alone, nearly every time | Found, by measuring: on a slow machine the move to the item and the press took longer than a tip waits (400 ms). With no screen a tip lies in the window itself and took the press: 4 of 4 failed with the tip, 4 of 4 passed without. `Rig.Press` keeps tips shut during a click. |
+| 2026-12-28 | `PathCrumbsTests.A_click_on_the_empty_end_puts_a_field_with_the_current_path_in_the_crumbs_place` | Windows, run alone | Not that tip: with `Rig.Press` it still failed 2 of 3. |
 | 2026-12-28 | `PathCrumbsTests.A_click_on_the_empty_end_puts_a_field_with_the_current_path_in_the_crumbs_place` | Windows, the suite in four parts at once | Again (its rows of 2026-12-26 and 2026-12-22 are below): the click on a crumb was not heard, in a test that took 12 s. The change was the site's alone. |
 | 2026-12-27 | `ToolWindowOptionsTests.The_window_that_has_the_keys_shows_the_mark_on_its_header_and_no_other_does` | Linux (WSL), the window tests in four parts at once | Not found: "a different thread owns it", thrown in Avalonia's headless platform as it was set up, before the test's own code. Alone its class passed 3 of 3. |
 | 2026-12-27 | The test host with `Window.Server*` | Linux (WSL), the window tests in four parts at once | Not found: it hangs and never ends. The same on `baa6c68`, so not of one Nibbles for all windows. Alone 187 of 187 passed, three times. |
