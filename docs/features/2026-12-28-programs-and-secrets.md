@@ -290,9 +290,16 @@ The groups are the Design's, with their files. One worker each; the main session
   A cancel throws `ChildEndedException` too. Started as administrator with no path given, Nibbles leaves Windows' system folder, as it leaves
   its own, or nothing there would be found.
 - B: one entry holds at most 100 errors, and a message is searched up to 16,384 characters; the rest is left out, and says so.
-- Left for C, D and F: each caller names its open folder to `Find`. C does Git, D the servers (`LspHub.cs` and `LspDocument.cs` with them), F
-  `Shells`, `Ssh` and `FileManager`.
-- Left for C: the user and password of a clone's address are given to `KnownSecrets`, as typed and percent-decoded.
+- A: the Linux watcher's script took the line ends of the machine it was built on, so a package for Linux made on Windows ended nothing. It is
+  now always Linux's (`LifelineTests`), and the Linux tests are run from a copy with Windows' line ends.
+- C: a limit is counted by `GitLimits.Clock`, over all the commands of one change; `GitLimits.SearchPath` is for tests. A clone runs in the nearest
+  folder there is above its target. The names a host takes before a token (`git`, `oauth2`, `x-access-token`, `x-token-auth`) are not masked. A
+  lock is said to be "most likely" the ended command's: another Git could have made it meanwhile.
+- D: npm has no limit: it says nothing until it is done, and gives up on a dead network by itself. A PowerShell download in which nothing
+  arrives for 60 seconds is given up. JSON's lock asks for Node 22 only by its Markdown part; it is asked for all the same.
+- Left for E: `ShowMessages`, `Amend` and `ReadCommits` now meet a `GitEndedException` with nothing to catch it, and `Read`, `ChangeOnAsync`,
+  `ReadMarksAsync` and `ReadFilesAsync` read it as "nothing there".
+- Left for F: `Shells`, `Ssh` and `FileManager` name the open folder to `Find`.
 - Left for F: `THIRD_PARTY_NOTICES.md` names `Core/Programs` for Passenger's adapted code.
 
 ## Review
