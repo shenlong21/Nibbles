@@ -5,6 +5,7 @@ Newest first.
 
 | Date | Test | Where | Cause |
 |---|---|---|---|
+| 2026-12-28 | `FirstTourTests.The_stashes_tab_and_the_offer_of_a_repository_are_whole` | Windows, the suite in five parts at once | Again (its row of 2026-12-26 is below). It looked for the branch button at once, before a slow machine had shown it; it waits for it now. |
 | 2026-12-28 | `ProgramsTests.A_limit_on_silence_leaves_a_program_that_talks_and_ends_a_silent_one` | Windows, beside a window test | Likely found, by reading: the FakeProgram deleted a file the test might still hold, and ended on the error. It tries again now. |
 | 2026-12-28 | `GitStopTests.With_nothing_read_the_panel_says_Git_was_too_slow_and_never_that_there_is_no_repository` (`rev-parse`) | Linux, the suite in five parts at once | Found, by making it happen: a second read begun while the fake Git still hung never ended, as the test holds the clock, and Try Again waited for it. With such a read the old test failed 2 of 2; `TryAgain`, which runs that read out first, passed 2 of 2. |
 | 2026-12-28 | `GitStopTests.The_status_bar_item_stops_a_push_begun_from_the_menu_which_may_have_reached_the_server` | Windows, the suite in five parts at once; then alone, nearly every time | Found, by measuring: on a slow machine the move to the item and the press took longer than a tip waits (400 ms). With no screen a tip lies in the window itself and took the press: 4 of 4 failed with the tip, 4 of 4 passed without. `Rig.Press` keeps tips shut during a click. |
