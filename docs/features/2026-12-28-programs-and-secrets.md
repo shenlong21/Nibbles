@@ -284,6 +284,17 @@ The groups are the Design's, with their files. One worker each; the main session
 - `LayeringTests` goes with A, not F, if the Terminal's new reference to Core needs its row changed: each step must leave the tests passing.
 - A leaves every caller working as before; C and D move Git and the servers onto the starter.
 
+**As built, where it differs from the Design**
+
+- A: the lookup is `ProgramPaths` (`Find`, `Batch`), not `Programs`: a class named as its namespace cannot be reached from the rest of Core.
+  A cancel throws `ChildEndedException` too. Started as administrator with no path given, Nibbles leaves Windows' system folder, as it leaves
+  its own, or nothing there would be found.
+- B: one entry holds at most 100 errors, and a message is searched up to 16,384 characters; the rest is left out, and says so.
+- Left for C, D and F: each caller names its open folder to `Find`. C does Git, D the servers (`LspHub.cs` and `LspDocument.cs` with them), F
+  `Shells`, `Ssh` and `FileManager`.
+- Left for C: the user and password of a clone's address are given to `KnownSecrets`, as typed and percent-decoded.
+- Left for F: `THIRD_PARTY_NOTICES.md` names `Core/Programs` for Passenger's adapted code.
+
 ## Review
 
 ## Audit

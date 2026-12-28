@@ -42,10 +42,13 @@ internal static class Program
     }
 
     /// <summary>Started from its own shortcut, Nibbles stands in the folder it is installed in: it would open that folder as
-    /// the first project, and hold it against the next update.</summary>
+    /// the first project, and hold it against the next update. Started as administrator it stands in Windows' system folder,
+    /// which no program would then be found in: the current folder is never looked in (<see cref="Core.Programs.ProgramPaths"/>).</summary>
     private static void LeaveOwnFolder(string[] args)
     {
-        if (args.Length == 0 && Paths.Same(Path.TrimEndingDirectorySeparator(Environment.CurrentDirectory), Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory))
+        string current = Path.TrimEndingDirectorySeparator(Environment.CurrentDirectory);
+        if (args.Length == 0
+            && (Paths.Same(current, Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)) || Paths.Same(current, Environment.SystemDirectory))
             && Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) is { Length: > 0 } documents && Directory.Exists(documents))
         {
             Environment.CurrentDirectory = documents;
