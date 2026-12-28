@@ -21,8 +21,7 @@ Approved by the owner: 2026-12-28 ("Approve, limit all Git"), with the recommend
 
 **Starting programs**
 
-- [x] R1 (A2) Every program Nibbles starts is started by its full path, found one way. The folder that is open, and the one Nibbles
-  runs in, are never looked in for it. — evidence: ProgramsTests, PlantedProgramTests, GitCloneTests.What_a_clone_starts_in_turn_is_not_looked_for_in_the_open_folder, GitLimitTests.What_Git_starts_in_turn_is_not_looked_for_in_the_open_folder_inside_the_repository
+- [x] R1 (A2) Every program Nibbles starts is started by its full path, found one way. The folder that is open, and the one Nibbles runs in, are never looked in for it. — evidence: ProgramsTests, PlantedProgramTests, GitCloneTests.What_a_clone_starts_in_turn_is_not_looked_for_in_the_open_folder, GitLimitTests.What_Git_starts_in_turn_is_not_looked_for_in_the_open_folder_inside_the_repository
 - [x] R2 (A2) The same holds for what a batch file goes on to start: npm, and a language server the person installed themselves. — evidence: BatchTests
 - [x] R3 (A2) A rule test fails where a program is started, or looked for on the PATH, anywhere but in that one place. — evidence: ProgramRulesTests.A_program_is_started_and_looked_for_only_in_Core_Programs
 
@@ -31,22 +30,16 @@ Approved by the owner: 2026-12-28 ("Approve, limit all Git"), with the recommend
 - [ ] R4 (A2) No Git command, language server or install that Nibbles started runs on after Nibbles has ended, however it ended: closed,
   crashed or killed. What a person starts in a terminal, and the file manager and browser, are not touched by this.
 - [x] R5 (A2) A Git command that only looks (status, diff, log) is ended once it passes a limit, and the window says so and can try again (Q1). — evidence: GitLimitTests.A_command_that_only_looks_is_ended_after_60_seconds_and_says_so, GitStopTests
-- [x] R6 (A2, A4) A fetch, pull, push or commit can be stopped by the person, and is ended by itself after 10 minutes (Q2). Every other
-  Git command that changes something has the same limit. A clone, which has its Stop already and can rightly take longer, is ended
-  after 10 minutes in which Git said nothing. The window says what was ended and why, and whether a lock file was left behind; it
-  never deletes one by itself. — evidence: GitLimitTests.A_command_that_changes_something_is_ended_after_10_minutes, GitLimitTests.A_commit_ended_after_it_was_made_says_that_it_was_made, GitCloneTests, GitStopTests
+- [x] R6 (A2, A4) A fetch, pull, push or commit can be stopped by the person, and is ended by itself after 10 minutes (Q2). Every other Git command that changes something has the same limit. A clone, which has its Stop already and can rightly take longer, is ended after 10 minutes in which Git said nothing. The window says what was ended and why, and whether a lock file was left behind; it never deletes one by itself. — evidence: GitLimitTests.A_command_that_changes_something_is_ended_after_10_minutes, GitLimitTests.A_commit_ended_after_it_was_made_says_that_it_was_made, GitCloneTests, GitStopTests
 
 **The crash log**
 
-- [x] R7 (A2) `crash.log` never holds a password or passphrase given to Nibbles, or the user and password written in an address. The error's
-  kind, where it happened and the rest of its words stay, so that a report is still of use (Q3). — evidence: KnownSecretsTests, SecretsInCrashLogTests, GitCloneTests.The_user_and_password_of_an_address_are_never_written_to_the_crash_log
+- [x] R7 (A2) `crash.log` never holds a password or passphrase given to Nibbles, or the user and password written in an address. The error's kind, where it happened and the rest of its words stay, so that a report is still of use (Q3). — evidence: KnownSecretsTests, SecretsInCrashLogTests, GitCloneTests.The_user_and_password_of_an_address_are_never_written_to_the_crash_log; but for two odd forms of an address (After the review, 6)
 
 **Downloads**
 
-- [x] R8 (A2) PowerShell Editor Services is installed at a version Nibbles names, and is unpacked only if its SHA-256 is the one Nibbles holds. If
-  it is not, nothing is installed and the person is told. — evidence: ServerInstallTests, FreshFolderTests.A_folder_another_Nibbles_is_filling_is_left_to_it_until_it_has_ended
-- [x] R9 (A2) The Bash, YAML and JSON servers are installed at versions Nibbles names, with everything they depend on, each checked by npm
-  against a lock file that ships with Nibbles. — evidence: ServerInstallTests, FreshFolderTests, ServerNetworkTests (by hand, Windows)
+- [x] R8 (A2) PowerShell Editor Services is installed at a version Nibbles names, and is unpacked only if its SHA-256 is the one Nibbles holds. If it is not, nothing is installed and the person is told. — evidence: ServerInstallTests, FreshFolderTests.A_folder_another_Nibbles_is_filling_is_left_to_it_until_it_has_ended
+- [x] R9 (A2) The Bash, YAML and JSON servers are installed at versions Nibbles names, with everything they depend on, each checked by npm against a lock file that ships with Nibbles. — evidence: ServerInstallTests, FreshFolderTests, ServerNetworkTests (by hand, Windows)
 - [x] R10 (A2) What installing says before the person agrees names the version. Servers already installed go on working (Q4). — evidence: ServerInstallTests
 
 **All of it**
