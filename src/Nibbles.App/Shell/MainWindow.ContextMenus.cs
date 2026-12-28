@@ -133,7 +133,7 @@ internal sealed partial class MainWindow
     {
         try
         {
-            if (FileManager.Showing(path) is { } start)
+            if (FileManager.Showing(path, Folder) is { } start)
             {
                 ChildProcesses.StartApart(start);
                 return;

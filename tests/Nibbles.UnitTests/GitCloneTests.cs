@@ -94,6 +94,18 @@ public sealed class GitCloneTests : IDisposable
     }
 
     [Fact]
+    public async Task A_git_planted_in_the_open_folder_does_not_clone()
+    {
+        FakeGit planted = new(Path.Combine(folder, "open"));
+
+        GitException failed = await Assert.ThrowsAsync<GitException>(() => GitClone.CloneAsync("https://example.invalid/a.git",
+            Path.Combine(folder, "copy"), new Heard(), CancellationToken.None, new GitLimits { SearchPath = planted.Folder }, planted.Folder));
+
+        Assert.Contains("Git was not found", failed.Message);
+        Assert.False(File.Exists(Path.Combine(planted.Folder, "git.calls")));
+    }
+
+    [Fact]
     public async Task A_clone_that_is_cancelled_says_so_and_leaves_nothing()
     {
         FakeGit fake = new(Path.Combine(folder, "fake"));

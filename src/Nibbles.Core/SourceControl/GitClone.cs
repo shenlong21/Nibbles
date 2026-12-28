@@ -26,18 +26,19 @@ public static class GitClone
 
     /// <summary>Clones <paramref name="address"/> into <paramref name="target"/>, which must not hold anything. Stopped or
     /// failed, what it made there is taken away again. It may take as long as it keeps saying something
-    /// (<see cref="GitLimits.Silence"/>).</summary>
+    /// (<see cref="GitLimits.Silence"/>). Git is never looked for in <paramref name="openFolder"/>, nor beside the target.</summary>
     /// <exception cref="GitException">Git was not found, the folder is not empty, or Git would not clone.</exception>
     /// <exception cref="GitEndedException">It said nothing for too long.</exception>
     /// <exception cref="OperationCanceledException">It was stopped.</exception>
     public static async Task CloneAsync(string address, string target, IProgress<string> progress, CancellationToken cancel,
-        GitLimits? limits = null)
+        GitLimits? limits = null, string? openFolder = null)
     {
         limits ??= GitLimits.Default;
         Remember(address);
         string full = Path.GetFullPath(target);
         string? parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(full));
-        if (ProgramPaths.Find("git", parent, limits.SearchPath) is not { } program)
+        string path = string.Join(Path.PathSeparator, ProgramPaths.Folders(limits.SearchPath, openFolder));
+        if (ProgramPaths.Find("git", parent, path) is not { } program)
         {
             throw new GitException("Git was not found. Install it, then open Nibbles again.");
         }

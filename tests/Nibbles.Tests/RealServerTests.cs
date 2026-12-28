@@ -4,8 +4,8 @@ using System.Net;
 using System.Net.Sockets;
 using System.Runtime.Versioning;
 using System.Text;
+using Nibbles.Core.Programs;
 using Nibbles.Core.Remote;
-using Nibbles.Core.Scripts;
 using Nibbles.Core.Transfers;
 using Nibbles.Remote;
 using Nibbles.Terminal;
@@ -48,7 +48,7 @@ internal static class Sshd
     }
 
     private static string? Find(string name) =>
-        Shells.Program(name) ?? Places.Select(folder => Path.Combine(folder, name)).FirstOrDefault(File.Exists);
+        ProgramPaths.Find(name) ?? Places.Select(folder => Path.Combine(folder, name)).FirstOrDefault(File.Exists);
 }
 
 /// <summary>An OpenSSH <c>sshd</c> started for the tests: as the current user (no root), on a free port, with a host key made
