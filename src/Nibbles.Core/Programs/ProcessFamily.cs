@@ -307,8 +307,9 @@ internal sealed partial class ProcessFamily
     // ---- The watcher (not on Windows). All under the gate. ----
 
     /// <summary>"+T" puts T (a process, or with "-" before it a group) on the list and "-T" strikes it off; at the end of its
-    /// input every one listed is killed.</summary>
-    private const string WatchScript = """
+    /// input every one listed is killed. The source's line ends are the machine's it was built on, and a shell reads only
+    /// Linux's.</summary>
+    internal static readonly string WatchScript = """
         exec >/dev/null 2>&1
         trap '' HUP INT TERM
         list=' '
@@ -319,7 +320,7 @@ internal sealed partial class ProcessFamily
           esac
         done
         for target in $list; do kill -s KILL -- "$target"; done
-        """;
+        """.ReplaceLineEndings("\n");
 
     /// <summary>Starts the watcher, if none runs, and tells it what is held.</summary>
     private static void Watch()

@@ -73,7 +73,7 @@ public sealed class LspDocument : IDisposable
         }
         if (session is null)
         {
-            SetState(Kind.Find() is null ? LspState.Missing : LspState.Failed);
+            SetState(Kind.Find(folder) is null ? LspState.Missing : LspState.Failed);
             return;
         }
         Session = session;

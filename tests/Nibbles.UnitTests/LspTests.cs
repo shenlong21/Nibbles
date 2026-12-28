@@ -276,6 +276,33 @@ public class LspTests
             path, new LspPosition(0, 0), TimeSpan.FromSeconds(30), gaveUp.Token));
     }
 
+    [Fact]
+    public async Task A_server_is_told_Nibbles_own_version()
+    {
+        Pipe toServer = new();
+        Pipe fromServer = new();
+        Stream requests = toServer.Reader.AsStream();
+        using LspSession session = new(new LspConnection(fromServer.Reader.AsStream(), toServer.Writer.AsStream()));
+
+        Task<bool> introduced = session.InitializeAsync(Path.GetTempPath(), TimeSpan.FromSeconds(10));
+        JsonNode request = await ReadRequest(requests);
+        await Respond(fromServer.Writer.AsStream(), 1, """{"jsonrpc":"2.0","id":1,"result":{}}""");
+        Assert.True(await introduced);
+
+        string version = request["params"]!["clientInfo"]!["version"]!.GetValue<string>();
+        Assert.Contains($"<Version>{version}</Version>", File.ReadAllText(Path.Combine(Repository(), "Directory.Build.props")));
+    }
+
+    private static string Repository()
+    {
+        string at = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(at, "Directory.Build.props")))
+        {
+            at = Path.GetDirectoryName(at)!;
+        }
+        return at;
+    }
+
     /// <summary>Reads the one message a client has sent over a wire.</summary>
     private static async Task<JsonNode> ReadRequest(Stream wire)
     {

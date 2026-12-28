@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Nibbles.Core.Programs;
 using Xunit;
 
 namespace Nibbles.UnitTests;
@@ -18,6 +19,10 @@ public sealed class LifelineTests : IDisposable
         }
         Directory.Delete(folder, recursive: true);
     }
+
+    [Fact]
+    public void The_watchers_script_has_Linuxs_line_ends_wherever_it_was_built() =>
+        Assert.DoesNotContain('\r', ProcessFamily.WatchScript);
 
     [Theory]
     [InlineData("stay")]
