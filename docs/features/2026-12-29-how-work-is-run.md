@@ -23,9 +23,9 @@ Items marked *proposed* were the agent's, not the owner's words; the owner took 
 
 - [x] R1 The main folder stays on `main`. Asks, requirement, design and plan are written there and committed on `main`, a feature's own ledger and the documents only (A2) — evidence: HookRulesTests.The_main_folder_commits_on_main_and_one_ledger_at_a_time, docs/features/README.md, the Review
 - [x] R2 Code and tests are never changed in the main folder: a commit on `main` that holds anything but documents is refused, saying what to do instead. A merge of a finished branch is let through (A2) — evidence: HookRulesTests.Only_documents_are_committed_on_main, HookRulesTests.Code_is_not_edited_in_the_main_folder
-- [ ] R3 Each feature is built in one worktree of its own, on one branch cut from `main` once its plan is committed. Its workers all work there (A2)
-- [ ] R4 The reviewer reads, runs the tests and writes the Review in that worktree (A2)
-- [ ] R5 When the review passes, the branch is merged into `main`, one feature at a time, and its worktree is taken away once nothing in it is left unmerged (A2, Q1)
+- [x] R3 Each feature is built in one worktree of its own, on one branch cut from `main` once its plan is committed. Its workers all work there (A2) — evidence: the first fix run this way (Audit)
+- [x] R4 The reviewer reads, runs the tests and writes the Review in that worktree (A2) — evidence: the first fix run this way (Audit)
+- [x] R5 When the review passes, the branch is merged into `main`, one feature at a time, and its worktree is taken away once nothing in it is left unmerged (A2, Q1) — evidence: HookRulesTests.A_worktree_goes_only_without_force, the first fix run this way (Audit)
 - [x] R6 Two tasks at once do not hold each other up: a session's end is stopped only for the feature it works on, and a commit is judged by the branch of the folder it is made in, not the main folder's. A command that only has the word in its text is let through (A1) — evidence: HookRulesTests.A_session_is_held_for_its_own_feature_alone, HookRulesTests.A_word_in_a_text_is_not_a_command, HookRulesTests.Only_documents_are_committed_on_main
 - [x] R7 *Proposed:* one place holds a ledger at a time. `main`'s copy until the building starts, the worktree's from then until the merge. `docs/STATUS.md` is changed on `main` only (A1) — evidence: HookRulesTests.A_ledger_and_the_status_page_have_one_place, the Review
 - [x] R8 *Proposed:* a plan names the files it changes. Two features that change the same file are built one after the other, or the plan says why it is safe (A1) — evidence: ProcessRulesTests.Two_plans_that_change_one_file_say_why
@@ -37,7 +37,7 @@ Items marked *proposed* were the agent's, not the owner's words; the owner took 
 
 **A lighter path**
 
-- [ ] R11 Small work takes a lighter path: the asks and a short requirement, the owner's yes, one worker in a worktree, one review, the merge. No architect and no groups. `docs/features/README.md` says what counts as small (A4, Q3)
+- [x] R11 Small work takes a lighter path: the asks and a short requirement, the owner's yes, one worker in a worktree, one review, the merge. No architect and no groups. `docs/features/README.md` says what counts as small (A4, Q3) — evidence: the first fix run this way (Audit)
 - [ ] R12 Work that turns out not to be small goes over to the full path, and the ledger says so (A4)
 
 **The crash recovery check**
@@ -47,7 +47,7 @@ Items marked *proposed* were the agent's, not the owner's words; the owner took 
 
 **The tests**
 
-- [ ] R15 *Proposed:* a worker runs the tests of what it changed. The whole suite is run once a feature, at the review after R9, and again only for what the review's mending touched. A change of documents alone runs the rule tests alone (A3)
+- [ ] R15 *Proposed:* a worker runs the tests of what it changed. The whole suite is run once a feature, at the review after R9, and again only for what the review's mending touched. A change of documents alone runs the rule tests alone (A3) — evidence: the first fix run this way (Audit)
 - [x] R16 *Proposed:* one script runs the whole suite in parts at once, each part with folders of its own for pictures and data, and ends with one list of what failed. Every test runs in one part and only one (A3) — evidence: TestPartsTests.Every_class_is_in_one_part, TestPartsTests.A_run_fails_for_a_failed_a_missing_and_a_doubled_test, What B measured
 - [ ] R17 *Proposed:* the whole suite on Linux is run by CI and before a release, not for each feature, unless the feature touches what differs there: programs, paths, the terminal, ssh (A3, Q4)
 
@@ -432,9 +432,22 @@ crash in the script (the builder's word); two workers with `-p:ArtifactsPath`.
 EnterWorktree and ExitWorktree (keep) worked on a worktree that was there already, and the hooks went on working after both.
 
 **Not checked:** which `settings.json` is read after EnterWorktree (the two are the same now, so it cannot be told); a subagent's
-end; the mark "this session's" on a message sent from a worktree; each hook's other rules, which `HookRulesTests` holds.
+end; the mark "this session's" on a message sent from a worktree (seen since, below); each hook's other rules, which `HookRulesTests` holds.
 
 **Found after it:** `prompt-ledger.ps1` calls a worktree's copy live after its branch is merged. The editor's one (`editor-ux`) was older
 than `main`'s and lacked its last ask. It should read `main`'s copy once the branch has nothing unmerged, as the pre-commit hook does.
 
-Still open, and why this is not `done`: R3, R4, R5, R9, R11, R12, R15 and R17 are shown only by the first real feature.
+### The first fix run this way
+
+2026-12-30: [Paste makes a deleted folder again](2026-12-29-paste-gone-folder.md), on the small path from its ledger on `main` to its merge (6f0fc01).
+
+- **R3, R4, R5, R11:** one worktree cut after the plan's commit, one worker and one reviewer in it, no architect; merged on the owner's yes, then
+  taken away without force. The mending of the review's findings was looked at by the same reviewer, a second time.
+- **R15:** the worker ran the tests of what it changed, the reviewer the whole suite once, and after the mending only what it touched was run.
+- **The hooks held it:** `Stop` made the answer name the open item while it was being built, and later found evidence written on an item's
+  second line. The prompt said "this session's" in the worktree, which the trial above had not checked.
+- **Learned:** an item's ask and evidence stand on its first line, which is all the hook and the rule test read; the template does not say
+  so. Windows kept the emptied worktree folder a while after Git had let it go, held by some process.
+
+Still open, and why this is not `done`: R9 (`main` had gained nothing, so there was nothing to bring in), R12 (nothing small has turned out
+larger) and R17 (no run of CI or a release since).
