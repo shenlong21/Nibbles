@@ -1,6 +1,6 @@
 # The message hook names the right copy of a ledger, and evidence has its place
 
-status: building
+status: review
 path: small
 branch: fix/live-ledger-copy
 
@@ -16,9 +16,9 @@ The owner's words, as said, dated. Only ever added to.
 
 A fix: the owner's asking is the yes (`README.md`, The small path).
 
-- [ ] R1 Once a branch is merged, the message hook reads `main`'s copy of its ledger and does not call the worktree's live; a test holds it (A1).
+- [x] R1 Once a branch is merged, the message hook reads `main`'s copy of its ledger and does not call the worktree's live; a test holds it (A1). — evidence: HookRulesTests.The_copy_of_a_merged_branch_is_not_called_live, HookRulesTests.The_copy_in_a_worktree_just_cut_is_the_live_one
   Until then it goes on naming the worktree's copy, also in a worktree just cut, with nothing committed yet
-- [ ] R2 The template and `docs/features/README.md` say that an item's ask and its evidence stand on its first line (A1)
+- [x] R2 The template and `docs/features/README.md` say that an item's ask and its evidence stand on its first line (A1) — evidence: the sentence in each; ProcessRulesTests passes with the template's
 
 ## Design
 

@@ -372,6 +372,44 @@ public sealed class HookRulesTests : IDisposable
         Assert.Equal(string.Empty, Prompt(scratch.Main).Trim());
     }
 
+    [Fact]
+    public void The_copy_of_a_merged_branch_is_not_called_live()
+    {
+        if (Scripts.Pwsh is null)
+        {
+            return;
+        }
+        Scratch scratch = New();
+        scratch.Write(scratch.Tree, Probe, Ledger("review") + "- [ ] R2 two (A1)\n");
+        scratch.Setup(scratch.Tree);
+        scratch.Done(scratch.Main, "merge", "-q", "--no-ff", "--no-edit", "feature/x");
+        scratch.Write(scratch.Main, Probe, Ledger("review") + "- [ ] R2 two (A1)\n- [ ] R3 three (A1)\n");
+
+        foreach (string cwd in new[] { scratch.Main, scratch.Tree })
+        {
+            string said = scratch.Script(scratch.Main, "prompt-ledger.ps1", Json(new { cwd }));
+            Assert.Contains($"{Probe} (review, 3 open)", said);
+            Assert.DoesNotContain("live in", said);
+        }
+    }
+
+    [Fact]
+    public void The_copy_in_a_worktree_just_cut_is_the_live_one()
+    {
+        if (Scripts.Pwsh is null)
+        {
+            return;
+        }
+        Scratch scratch = New();
+        // Main moves on by the plan's commit; the branch has none of its own.
+        scratch.Write(scratch.Main, Probe, Ledger("building"));
+        scratch.Setup(scratch.Main);
+        scratch.Write(scratch.Tree, Probe, Ledger("review") + "- [ ] R2 two (A1)\n");
+
+        string said = scratch.Script(scratch.Main, "prompt-ledger.ps1", Json(new { cwd = scratch.Main }));
+        Assert.Contains($"{Probe} (review, 2 open, live in .claude/worktrees/feature)", said);
+    }
+
     public void Dispose()
     {
         foreach (Scratch scratch in _scratches)
