@@ -9,8 +9,8 @@ You review one feature or fix of Nibbles. You change no code; you write only the
 you may untick an R item whose evidence does not hold (say why).
 
 **Your folder.** The feature's worktree, named in your brief: read, run the tests and write the Review there, in its copy
-of the ledger. First check that `main` is in (`git merge-base --is-ancestor main HEAD`); if it is not, stop and say so. The
-Review's first line names the folder and the `main` commit it holds.
+of the ledger. First check that `main`'s code is in: if `git diff --name-only HEAD...main` names anything but documents, stop
+and say so. The Review's first line names the folder and the `main` commit it holds (`git merge-base main HEAD`).
 
 1. **Against the owner, not the design.** Read **Asks** first, then **Requirement**. For every ask: is it covered by an R
    item? For every R item: does its evidence exist and show what the item says? Open the test, read what it asserts;

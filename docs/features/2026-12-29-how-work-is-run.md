@@ -1,6 +1,6 @@
 # How work is run: main, worktrees, and fewer test runs
 
-status: building
+status: review
 branch: docs/how-work-is-run
 
 ## Asks
@@ -20,19 +20,19 @@ Items marked *proposed* were the agent's, not the owner's words; the owner took 
 
 **The main folder and the worktrees**
 
-- [ ] R1 The main folder stays on `main`. Asks, requirement, design and plan are written there and committed on `main`, a feature's own ledger and the documents only (A2)
+- [x] R1 The main folder stays on `main`. Asks, requirement, design and plan are written there and committed on `main`, a feature's own ledger and the documents only (A2) — evidence: HookRulesTests.The_main_folder_commits_on_main_and_one_ledger_at_a_time, docs/features/README.md, the Review
 - [x] R2 Code and tests are never changed in the main folder: a commit on `main` that holds anything but documents is refused, saying what to do instead. A merge of a finished branch is let through (A2) — evidence: HookRulesTests.Only_documents_are_committed_on_main, HookRulesTests.Code_is_not_edited_in_the_main_folder
 - [ ] R3 Each feature is built in one worktree of its own, on one branch cut from `main` once its plan is committed. Its workers all work there (A2)
 - [ ] R4 The reviewer reads, runs the tests and writes the Review in that worktree (A2)
 - [ ] R5 When the review passes, the branch is merged into `main`, one feature at a time, and its worktree is taken away once nothing in it is left unmerged (A2, Q1)
 - [x] R6 Two tasks at once do not hold each other up: a session's end is stopped only for the feature it works on, and a commit is judged by the branch of the folder it is made in, not the main folder's. A command that only has the word in its text is let through (A1) — evidence: HookRulesTests.A_session_is_held_for_its_own_feature_alone, HookRulesTests.A_word_in_a_text_is_not_a_command, HookRulesTests.Only_documents_are_committed_on_main
-- [ ] R7 *Proposed:* one place holds a ledger at a time. `main`'s copy until the building starts, the worktree's from then until the merge. `docs/STATUS.md` is changed on `main` only (A1)
+- [x] R7 *Proposed:* one place holds a ledger at a time. `main`'s copy until the building starts, the worktree's from then until the merge. `docs/STATUS.md` is changed on `main` only (A1) — evidence: HookRulesTests.A_ledger_and_the_status_page_have_one_place, the Review
 - [x] R8 *Proposed:* a plan names the files it changes. Two features that change the same file are built one after the other, or the plan says why it is safe (A1) — evidence: ProcessRulesTests.Two_plans_that_change_one_file_say_why
 - [ ] R9 *Proposed:* `main` is brought into the worktree before the review, so that what is reviewed is what lands (A2)
 
 **No more than two features**
 
-- [ ] R10 At most two features are in `building` or `review` at once. A third is not started: the session says which two are open and what each waits for. Any number may be refined, designed or waiting (A4, Q2)
+- [x] R10 At most two features are in `building` or `review` at once. A third is not started: the session says which two are open and what each waits for. Any number may be refined, designed or waiting (A4, Q2) — evidence: HookRulesTests.A_third_feature_is_not_started, docs/features/README.md, After the review (2)
 
 **A lighter path**
 
@@ -52,8 +52,8 @@ Items marked *proposed* were the agent's, not the owner's words; the owner took 
 
 **The rules say the same everywhere**
 
-- [ ] R18 `CLAUDE.md`, `docs/working-agreement.md`, `docs/features/README.md`, the template, the three agents and the hooks all say the new way, and nothing of the old is left in them (A1, A2, A4)
-- [ ] R19 What a hook or a rule test can hold of the above is held by one, each tried on a case it must refuse and one it must let through (A1)
+- [x] R18 `CLAUDE.md`, `docs/working-agreement.md`, `docs/features/README.md`, the template, the three agents and the hooks all say the new way, and nothing of the old is left in them (A1, A2, A4) — evidence: ProcessRulesTests.The_rules_say_the_new_way, the Review, After the review (2 to 5)
+- [x] R19 What a hook or a rule test can hold of the above is held by one, each tried on a case it must refuse and one it must let through (A1) — evidence: HookRulesTests, ProcessRulesTests, TestPartsTests, After the review (1)
 
 Not in this: fixing the tests that fail now and then, and making a window test cheaper. Each is a piece of work of its own,
 to come after this one.
@@ -328,7 +328,91 @@ Not tried: a whole run on Linux (`-Deal` and `-Check` only).
 
 ## Review
 
-(reviewer: verdict, each R item checked, rule tests run, findings)
+2026-12-29, in the worktree `.claude/worktrees/how-work-is-run`: staged on `main`'s f416a39, tree 2187efc, not committed yet.
+
+**Verdict: pass with findings.** Two must be mended before the merge (1, 2); both are small.
+
+**Tests.** `pwsh scripts/test.ps1`, once: 2,174 passed, none failed, 60 skipped, of 2,234 listed, 331 s. Nothing for
+`tests/FLAKES.md`. Linux was needed (hooks, paths, programs): `HookRulesTests`, `ProcessRulesTests` and `TestPartsTests` in a
+copy in WSL, 26 passed. The hook and the guard were also tried in scratch repositories, about 55 cases each.
+
+**Must be mended before the merge**
+
+1. `scripts/test.ps1:244-249`: **it can say "Passed" with a whole project not run.** `dotnet test <dll> --list-tests` ends with 0
+   when it fails: tried on a copy of the unit tests with `Nibbles.Core.dll` gone, and with a host that could not start; both listed
+   0 tests with exit code 0. The script stops only when *both* projects list nothing. The real results judged with the window
+   project left out of the list: "Passed: 1013 passed, 0 failed", exit 0. R16 is unticked for this. Mend: fail when either project
+   lists no test, and when a listing holds `Exception discovering tests` or anything on its error output (a project may list only
+   some); with a case in `TestPartsTests`.
+2. `docs/features/README.md:73-74`: **taking up a `waiting` feature leaves `main`'s copy `waiting`**, so R10 fails. Tried: b set `waiting`,
+   two others begun, b taken up as written: three are being built and no hook says so. It also takes `waiting` into the worktree's copy.
+   Mend: "set it `building` on `main` first, with its line in `docs/STATUS.md` (the hook counts it there), then bring `main` in".
+
+**Should be mended**
+
+3. `.claude/agents/reviewer.md:11-13`: the reviewer stops unless all of `main` is in. Any session's documents commit after `main` was
+   brought in makes that fail (tried), and those are frequent; so two tasks still hold each other up (A1). Mend: stop only when
+   `git diff --name-only HEAD...main` names something other than documents.
+4. `docs/features/README.md:82-90`: two steps in the main folder are left to guess. (a) Git refuses the merge of A while another session's new
+   ledger is staged (tried); say: add and commit in one command, and if a merge is refused for another's file, wait, never
+   unstage it. (b) A merge with a conflict cannot be concluded by naming files ("cannot do a partial commit during a
+   merge"); say: `git commit --no-edit`. This comes at once: `feature/background-picture-switch` conflicts with `main` in
+   `docs/STATUS.md`. Concluded that way, the hook lets it through.
+5. `docs/features/README.md:19,43-45`: nothing says to run the rule tests before the plan's commit, so two plans with one file are found
+   only when some worktree next runs them, after building has begun. Mend: say it in step 5.
+6. `.claude/hooks/guard-git.ps1`: **much simpler would do.** A trial of about 25 lines (take out here-documents, quoted texts and comments
+   unless an interpreter is named, then eight patterns) gave the wanted answer on 99 of 104 of `HookRulesTests`' own examples. Lost:
+   `git subtree push`, `core.hooksPath ""`, a quoted path to `bash.exe`; wrongly refused: two PowerShell texts. The reader
+   has gaps of its own: `py -c` or `node -e` with a push, `Start-Process git -ArgumentList "push origin main"`. Recommended: the short one, and a
+   `.githooks/pre-push` that refuses when `CLAUDECODE` is set (it is, in this session), which judges the push itself however it was written.
+   To check first: that the owner's own terminal does not have it. The reader is tested and works, so this can be its own small piece of work.
+
+**May wait**
+
+7. The guard wrongly refuses `echo git push`, `grep -e git -e push`, and a commit message with those words when the same command also runs
+   `pwsh` or `py`. Its answer says what to do. A 3,000-line script fed to `py` took it 5.8 s, of the hook's 30; others 0.6 to 1.3 s.
+8. Known holes, tried: cherry-pick, revert and fast-forward bring code onto `main` unjudged. `README.md:85` forbids them and merges are
+   `--no-ff`: enough for now. A main folder switched to a branch without `.githooks` commits anything; this ends as the old branches go,
+   and an absolute path would not mend it. A merge being concluded takes any code added by hand.
+9. `rm -rf <worktree> && git worktree prune` passes the guard; a sentence at `README.md:91` would do.
+10. `.githooks/pre-commit`: `status: Building` is not counted (the rule test catches it later); renaming a ledger counts as two and is refused;
+    line 23's `|| refuse` sees only `tr`'s result, never Git's.
+11. `ProcessRulesTests.cs:149`: a `Files:` list that goes on to a second line is read only to the end of the first.
+12. `scripts/test.ps1:310`: the `shots` folder is not emptied, so a picture no test makes any more looks like this run's. A part whose
+    tests are all skipped still passes, with the skips listed.
+13. `CLAUDE.md:100` names only `dotnet test Nibbles.slnx` for the whole suite; name the script beside it.
+
+**The walk.** One full feature, a second at once, closing, a branch that is gone or was never there, and `waiting` all go through
+the hooks as the README says, but for 2, 3 and 4. The five in `review` have nothing unmerged, so the hook lets each be closed.
+
+**Each item**
+
+- Holds: R1, R2 (but for 8), R6, R8 (see 5), R13, R14, and R7 (`HookRulesTests.A_ledger_and_the_status_page_have_one_place`).
+- In part: R10 (2), R16 (1), R9 (3), R5 (the guard and Git's refusals hold; 4), R18 (nothing old found in the files it names; 2 to 5
+  are what is missing or wrong), R19 (what is held has both cases; the listing in 1 has none).
+- Written and held as far as words can be; shown only by the first real feature: R3, R4, R11, R12, R15, R17.
+
+No private name, path or email was found in the diff.
+
+**Not checked:** the hooks inside a real Claude Code session (landing, step 4), and which `settings.json` is read after EnterWorktree;
+EnterWorktree and ExitWorktree themselves; a whole run on Linux; a build started in the worktree while the script runs; a hang or
+crash in the script (the builder's word); two workers with `-p:ArtifactsPath`.
+
+### After the review
+
+2026-12-29, by the main session; the findings by their numbers.
+
+- **1. Mended:** the script fails when either project lists no test, when the runner says it could not read one, and when it writes anything
+  on its error output. Held by `TestPartsTests.A_run_fails_for_a_failed_a_missing_and_a_doubled_test`. Tried on a real build: both
+  projects list (1,024 and 1,210 rows) with nothing on the error output, and a copy without `Nibbles.Core.dll`, which the runner ends
+  with 0, is refused. The last whole run's results, judged again by the mended script, pass. The whole suite was not run again.
+- **2, 4, 5. Mended** in `docs/features/README.md`: a `waiting` feature is set `building` on `main` before it is taken up; adding and committing are
+  one command; what to do when a merge is refused or conflicts; `ProcessRulesTests` is run before the plan's commit.
+- **3. Mended** in the reviewer's instructions: documents that `main` gained do not stop a review.
+- **6. Left**, as small work of its own after the merge: a short guard and a `pre-push` hook, for the owner to approve.
+- **13. Mended** in `CLAUDE.md`. **11:** the README says that a long list is several `Files:` lines.
+- **7 to 10 and 12. Left:** none lets a fault through that the commit's hook or the review would not see, but for a forced
+  deletion of a worktree's folder (9), which no instruction asks for.
 
 ## Audit
 

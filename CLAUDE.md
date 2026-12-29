@@ -97,7 +97,7 @@ feature and fix. The main folder stays on `main`, for documents; code is changed
   `CompletionList` for a list under the caret, `EditorLayer` to place a card over the text.
 - `Nibbles.Ui` never takes the App, the Terminal or the editor (`LayeringTests`); something shared that needs them
   belongs elsewhere.
-- `dotnet test Nibbles.slnx` runs them all: `tests/Nibbles.UnitTests` (Core's logic, no window) and `tests/Nibbles.Tests`
+- `scripts/test.ps1` (or `dotnet test Nibbles.slnx`) runs them all: `tests/Nibbles.UnitTests` (Core's logic, no window) and `tests/Nibbles.Tests`
   (the design, theme and layering rules, and what needs the built app). Use `-c Release` when a copy of the app is running,
   which locks the Debug build.
 

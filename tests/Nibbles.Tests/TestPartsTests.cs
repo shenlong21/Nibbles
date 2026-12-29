@@ -74,6 +74,11 @@ public sealed class TestPartsTests : IDisposable
         Fails(Check(listed, ("window1", "Sequence_1.xml", sequence), good), "window1 crashed; running " + two);
         Fails(Check(listed, [("window1", "Sequence_1.xml", sequence), ("window1", "log.txt", "The hang timeout was reached.")], good),
             "window1 hung; running " + two);
+
+        // A project the runner could not list, which it says with an exit code of 0: what is left passed, and is not all.
+        Fails(Check([one], ("unit", [(one, "Passed")])), "No tests of Nibbles.Tests are listed");
+        Fails(Check([two], ("window1", [(two, "Passed")])), "No tests of Nibbles.UnitTests are listed");
+        Fails(Check([.. listed[..^1], rows + "\nException discovering tests from Nibbles.Tests"], good), "The tests could not all be listed");
     }
 
     public void Dispose() => Directory.Delete(_folder, true);

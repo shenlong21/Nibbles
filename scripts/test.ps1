@@ -29,7 +29,7 @@ How long a test may be silent, as dotnet test's --blame-hang-timeout takes it.
 How long a part may take.
 
 .PARAMETER Deal
-No run: prints the parts for the tests in a listing (the output of dotnet test --list-tests, of one or both projects).
+No run: prints the parts for the tests in a listing (the output of dotnet test --list-tests, of both projects).
 
 .PARAMETER Check
 No run: judges the results already in a folder laid out as artifacts/tests is (list.txt, and a folder a part).
@@ -62,7 +62,7 @@ $windowParts = 9
 $atOnce = 4
 
 # The listing's tests, each as Namespace.Class.Method with how many rows of it are listed. A line under the heading that is
-# not a test's name is an error: a test left out here would never run and never be missed.
+# not a test's name is an error, and so is a project with no tests: a test left out here would never run and never be missed.
 function Read-Listing([string] $path) {
     $methods = [System.Collections.Generic.Dictionary[string, int]]::new([StringComparer]::Ordinal)
     $listing = $false
@@ -73,7 +73,17 @@ function Read-Listing([string] $path) {
         $name = $Matches.name
         $methods[$name] = 1 + ($methods.ContainsKey($name) ? $methods[$name] : 0)
     }
-    if ($methods.Count -eq 0) { throw "No tests are listed in $path." }
+    # The runner says a project it could not read with these words or with no tests at all, and ends with 0 all the same.
+    if (Select-String -LiteralPath $path -Pattern 'Exception discovering tests' -SimpleMatch -Quiet) {
+        Write-Host "The tests could not all be listed: see $path."
+        exit 1
+    }
+    foreach ($project in $unitProject, $windowProject) {
+        if (-not ($methods.Keys | Where-Object { $_.StartsWith("$project.", [StringComparison]::Ordinal) })) {
+            Write-Host "No tests of $project are listed: see $path."
+            exit 1
+        }
+    }
     $methods
 }
 
@@ -242,8 +252,14 @@ try {
     $dll = { param($project) Join-Path $bin $project $Configuration.ToLowerInvariant() "$project.dll" }
     $list = Join-Path $out 'list.txt'
     foreach ($project in $unitProject, $windowProject) {
-        $lines = dotnet test (& $dll $project) --list-tests
-        if ($LASTEXITCODE -ne 0) { $lines; Write-Host "The tests of $project could not be listed."; exit 1 }
+        $errors = Join-Path $out "list-errors-$project.txt"
+        $lines = dotnet test (& $dll $project) --list-tests 2> $errors
+        if ($LASTEXITCODE -ne 0 -or (Get-Item -LiteralPath $errors).Length -gt 0) {
+            $lines
+            Get-Content -LiteralPath $errors
+            Write-Host "The tests of $project could not be listed."
+            exit 1
+        }
         Add-Content -LiteralPath $list -Encoding utf8 $lines
     }
     $parts = @(Get-Parts (Read-Listing $list))

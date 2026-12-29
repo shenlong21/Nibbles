@@ -42,7 +42,8 @@ sets one of the two `waiting`.
 
 A plan names the files it changes, on `Files:` lines under **Plan**, with commas between (`Files: src/a.cs, src/b/*.cs`).
 Two features that change the same file are built one after the other, or one plan says why it is safe, a line a file:
-`Shared: <file>: <why>`.
+`Shared: <file>: <why>`. A long list is several `Files:` lines. Run `ProcessRulesTests` before the plan is committed: it finds such a
+file before anything is built.
 
 ## The small path
 
@@ -70,8 +71,9 @@ the worktree if there is one, on the copy that is live.
   ask in that time goes into the worktree's copy. `docs/STATUS.md` is changed on `main` only.
 - **The main session commits there**, after each group's work and after the review; workers and the reviewer do not. The hook
   guards `main`'s copy of the ledger from the branch's first commit on.
-- **Set `waiting` half way**, only the `status:` line and the owner's words change in `main`'s copy, and the worktree stays. When it is
-  taken up again, `main` is brought into the worktree, and the work goes on in the worktree's copy.
+- **Set `waiting` half way**, only the `status:` line and the owner's words change in `main`'s copy, and the worktree stays. To take it
+  up again, `main`'s copy is first set `building` and moved back to Now, committed on `main`, where the hook counts it. Then `main`
+  is brought into the worktree, and the work goes on in the worktree's copy.
 - **A session that finds itself in another worktree** leaves it before it writes asks; if it cannot, it says so.
 - **Two workers at once** in one worktree each get build output of their own (`-p:ArtifactsPath=...` under `artifacts/`),
   since they would lock each other's.
@@ -79,15 +81,16 @@ the worktree if there is one, on the copy that is live.
 
 ## Commits and the merge
 
-- **In the main folder a commit names its files:** `git add <file>` for a new one, then `git commit -F - -- <files>`. That
-  takes only those files, whatever another session has staged. `docs/STATUS.md` is one file for every session: change it and
+- **In the main folder a commit names its files:** `git add <file>` for a new one, then `git commit -F - -- <files>`, both in one
+  command, so that nothing is left staged. That takes only those files, whatever another session has staged. `docs/STATUS.md` is one file for every session: change it and
   commit it in one go. If Git says the index is locked, wait and try again; the lock is never deleted.
 - **Code reaches `main` only by merging its branch.** Never cherry-pick, revert, rebase, am or pull code in the main folder:
   Git runs no pre-commit hook for those.
 - **Merging:** once the review has passed, the session asks the owner, and after the yes to that feature: ExitWorktree
   (keep), then `git merge --no-ff <branch>` in the main folder, one feature at a time. If `main` gained code since the
   review, it is brought into the worktree again first, and the build, the rule tests and the feature's own tests are run
-  again. Pushing is the owner's alone.
+  again. If Git refuses because another session has something staged, wait; never unstage it. If `docs/STATUS.md` conflicts, keep both
+  sides' lines, `git add` it and end the merge with `git commit --no-edit`, naming no files. Pushing is the owner's alone.
 - **Taking away:** `git worktree remove <path>`, then `git branch -d <branch>`, both without force. Git refuses the first
   while a file is uncommitted and the second while a commit is unmerged. If refused, it stays and the owner is told why.
 - **`done` is set on `main`**, after the merge, in a documents commit with `docs/STATUS.md`.
