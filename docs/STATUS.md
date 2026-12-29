@@ -10,14 +10,9 @@ The one page to read for what is being worked on, what comes next and what waits
 
 ## Now
 
-- [How work is run](features/2026-12-29-how-work-is-run.md): main and worktrees, two features at most, a lighter path, fewer
-  test runs; built and reviewed, its first real use to come.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, after the faults.
-- [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.
-- [Three layout faults in small windows](features/2026-12-26-small-windows.md): fixed, in review.
-- [The Explorer losing its chosen row](features/2026-12-26-explorer-refresh-choice.md) when files come and go: fixed, in review.
-- [The site scrolling sideways on a phone](features/2026-12-27-site-phone-scroll.md): fixed, in review.
-- [The site, unslopped](features/2026-12-28-site-unslop.md): built, its review's findings fixed; in review.
+- [The Explorer losing its chosen row](features/2026-12-26-explorer-refresh-choice.md) when files come and go: fixed, its last fixes
+  being reviewed.
 
 ## Next, in order
 
@@ -39,6 +34,8 @@ trusting a folder. After them, as recommended on 2026-12-26 and not settled by t
 
 Set aside by the owner; not started until they say so.
 
+- **How work is run:** built, merged and in use; eight items wait for the first real feature to show them
+  ([ledger](features/2026-12-29-how-work-is-run.md)). 2026-12-29.
 - **Terminal links:** a web address, a file at its line, a server's path, on Ctrl+click
   ([ledger](features/2026-12-16-terminal-links.md); its Q1 and Q4 wait for an answer). 2026-12-26.
 - **Previews:** images, CSV as a table, side-by-side Markdown, SVG and HTML. 2026-12-26.

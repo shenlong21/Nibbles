@@ -1,6 +1,6 @@
 # How work is run: main, worktrees, and fewer test runs
 
-status: review
+status: waiting
 branch: docs/how-work-is-run
 
 ## Asks
@@ -11,6 +11,7 @@ The owner's words, as said, dated. Only ever added to.
 - A2 (2026-12-29) "The requirement specification and designing part needed to be done in main branch and in the main folder. (main folder is intended to be at the main branch) and then the workers (the actual work) that will always be done in the worktrees, so something that the next task is analysing is not getting any surprises. Now in the reviewer analyses in the worktree only, when the task is complete the worktree's branch will be merged in the main and changes comes to it."
 - A3 (2026-12-29) "also there is one more thing that the tests we are running are taking too much time, any change and there are two suits of the test series that we need to check. So now, most of the time is going into the test runs then in developmenet. we need to do something of it."
 - A4 (2026-12-29) "lets wait till the two open things build up, then write the ledger, cover the workfliw, a two feature limit, a lighter path, a crash recovery check in every new feature (not every requirement)"
+- A5 (2026-12-29) "do as recommended" (set this ledger `waiting` until the first real feature has shown its open items; it is merged and in use)
 
 ## Requirement
 
@@ -432,5 +433,8 @@ EnterWorktree and ExitWorktree (keep) worked on a worktree that was there alread
 
 **Not checked:** which `settings.json` is read after EnterWorktree (the two are the same now, so it cannot be told); a subagent's
 end; the mark "this session's" on a message sent from a worktree; each hook's other rules, which `HookRulesTests` holds.
+
+**Found after it:** `prompt-ledger.ps1` calls a worktree's copy live after its branch is merged. The editor's one (`editor-ux`) was older
+than `main`'s and lacked its last ask. It should read `main`'s copy once the branch has nothing unmerged, as the pre-commit hook does.
 
 Still open, and why this is not `done`: R3, R4, R5, R9, R11, R12, R15 and R17 are shown only by the first real feature.
