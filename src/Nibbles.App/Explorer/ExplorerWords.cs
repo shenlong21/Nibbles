@@ -9,7 +9,7 @@ internal static class ExplorerWords
 
     public const string ChooseTwoToCompare = "Choose two files in the Explorer (Ctrl+click) to compare.";
 
-    /// <summary>Said when the folder a new name was asked for went away meanwhile.</summary>
+    /// <summary>Said when the folder something was to be made or pasted in has gone.</summary>
     public static string FolderGone(string folder) => $"The folder {folder} is no longer there.";
 
     /// <summary>The title of the file list that picks the second file.</summary>

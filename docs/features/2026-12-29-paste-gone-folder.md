@@ -1,6 +1,6 @@
 # Paste makes a deleted folder again
 
-status: building
+status: review
 path: small
 branch: fix/paste-gone-folder
 
@@ -16,8 +16,8 @@ The owner's words, as said, dated. Only ever added to.
 
 A fix: the owner's asking is the yes (`README.md`, The small path).
 
-- [ ] R1 Paste into a folder that is gone does not make it again, and a test holds it (A1). Nothing is pasted, the status bar says that the
-  folder is no longer there, and what was copied or cut is still held and still where it was: a folder and a file, copied and cut
+- [x] R1 Paste into a folder that is gone does not make it again, and a test holds it (A1). Nothing is pasted, the status bar says that the
+  folder is no longer there, and what was copied or cut is still held and still where it was: a folder and a file, copied and cut — evidence: ExplorerFollowTests.A_paste_into_a_folder_just_deleted_does_not_make_it_again_and_what_was_taken_is_kept (4 rows)
 
 ## Design
 

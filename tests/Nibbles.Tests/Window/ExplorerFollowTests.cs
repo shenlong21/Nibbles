@@ -174,6 +174,44 @@ public sealed class ExplorerFollowTests
         Assert.False(Path.Exists(rig.PathOf("new")));
     });
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public Task A_paste_into_a_folder_just_deleted_does_not_make_it_again_and_what_was_taken_is_kept(bool folder, bool cut) => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        string thing = folder ? "box" : "k.txt";
+        string source = rig.PathOf(Path.Combine("keep", thing));
+        Directory.CreateDirectory(rig.PathOf(Path.Combine("keep", "box")));
+        File.WriteAllText(rig.PathOf(Path.Combine("keep", "box", "b.txt")), "b\n");
+        await InFolder(rig, "keep", "k.txt");
+        await Headless.Until(() => rig.Editor.IsKeyboardFocusWithin, "the editor to have the keys");
+        await BookmarkTests.ChooseRow(rig, thing);
+        await rig.Press(cut ? PhysicalKey.X : PhysicalKey.C, RawInputModifiers.Control);
+        await InFolder(rig, "dir", "in.txt");
+        await Headless.Until(() => rig.Editor.IsKeyboardFocusWithin, "the editor to have the keys");
+        await BookmarkTests.ChooseRow(rig, "in.txt");
+
+        // Nothing is awaited between these, so the tree has not been read again and the row is still chosen.
+        Directory.Delete(rig.PathOf("dir"), true);
+        Assert.Equal(rig.PathOf(Path.Combine("dir", "in.txt")), Chosen(rig));
+        rig.Window.KeyPressQwerty(PhysicalKey.V, RawInputModifiers.Control);
+        rig.Window.KeyReleaseQwerty(PhysicalKey.V, RawInputModifiers.Control);
+
+        Assert.False(Directory.Exists(rig.PathOf("dir")), "the deleted folder was made again");
+        Assert.Equal(ExplorerWords.FolderGone("dir"), rig.Window.StatusBar.Said);
+        Assert.True(Path.Exists(source));
+        Assert.False(Path.Exists(rig.PathOf(thing)));
+
+        // It is still held: once the tree has let go of the row, it goes into the open folder.
+        await Headless.Until(() => Row(rig, "dir") is null, "the folder gone from the tree");
+        await FromMenu(rig, "Paste");
+        await Headless.Until(() => Path.Exists(rig.PathOf(thing)), "it in the open folder");
+        Assert.Equal(!cut, Path.Exists(source));
+    });
+
     /// <summary>Makes a folder with a file in it and opens the file, so that its row is chosen.</summary>
     private static async Task InFolder(Rig rig, string folder, string name)
     {
