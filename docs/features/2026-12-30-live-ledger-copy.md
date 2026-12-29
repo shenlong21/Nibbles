@@ -1,0 +1,51 @@
+# The message hook names the right copy of a ledger, and evidence has its place
+
+status: building
+path: small
+branch: fix/live-ledger-copy
+
+## Asks
+
+The owner's words, as said, dated. Only ever added to.
+
+- A1 (2026-12-30) "Fix both. I fix the message hook and the template note as one small piece, reviewed before merge" (the two faults found
+  while [how work is run](2026-12-29-how-work-is-run.md) was tried: the hook calls a worktree's copy of a ledger live after its branch is merged,
+  though `main`'s is newer; and nothing says that an item's evidence must stand on its first line)
+
+## Requirement
+
+A fix: the owner's asking is the yes (`README.md`, The small path).
+
+- [ ] R1 Once a branch is merged, the message hook reads `main`'s copy of its ledger and does not call the worktree's live; a test holds it (A1).
+  Until then it goes on naming the worktree's copy, also in a worktree just cut, with nothing committed yet
+- [ ] R2 The template and `docs/features/README.md` say that an item's ask and its evidence stand on its first line (A1)
+
+## Design
+
+None: the small path. "The branch has no commit that `main` lacks" is not enough for R1: that is so of a worktree just cut too, whose copy is
+the live one. Merged is: the branch's last commit is in `main`, but not on `main`'s own line of commits (`--first-parent`), since
+branches are merged with `--no-ff`. A branch that was moved on to `main`'s newest commit counts as just cut.
+
+## Plan
+
+One worker, in `.claude/worktrees/live-ledger-copy`:
+
+1. In `HookRulesTests`, beside `The_open_features_are_named_from_their_live_copies`: a merged branch whose worktree still stands, with an older copy
+   of the ledger there (seen to fail first); and a worktree just cut, with no commit of its own, still named as live.
+2. `prompt-ledger.ps1`: a merged branch's worktree is passed over.
+3. The words: one sentence in the template's Requirement and one in the README's rule on evidence.
+
+Files: .claude/hooks/prompt-ledger.ps1, tests/Nibbles.Tests/HookRulesTests.cs
+Files: docs/features/_template.md, docs/features/README.md
+
+## Crash check
+
+None: no part of Nibbles itself is changed.
+
+## Review
+
+(reviewer: verdict, each R item checked, tests run, findings)
+
+## Audit
+
+(commits, what was checked, what was not)

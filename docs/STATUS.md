@@ -10,6 +10,7 @@ The one page to read for what is being worked on, what comes next and what waits
 
 ## Now
 
+- [The message hook names the right copy of a ledger](features/2026-12-30-live-ledger-copy.md), and where evidence stands: a small fix, being built.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, after the faults.
 
 ## Next, in order
