@@ -83,6 +83,27 @@ build, the running app by hand, the 60 skipped tests, a folder that goes between
 - Tests (Release, Windows): build with 0 warnings; `ExplorerFollowTests`, `FolderSwitchTests` and `ScriptArgumentsTests` 43 passed, the rule tests
   181 passed, the five rows of paste three times more; none failed. The whole suite was not run again.
 
+### Second review
+
+`.claude/worktrees/paste-gone-folder`, holding `main` at 03c50fb. 2026-12-30, `reviewer`, on 77aebdb alone.
+
+**Verdict: pass.** The first review's three findings are met, and R1 now holds for a cut file pasted where it was too. No new findings.
+
+- **An ordinary paste** does as before. The two early returns are now followed by one more reading of the folder, as every other paste
+  is: the chosen row and the keys stay (tried with a file cut and pasted where it is).
+- **What `Try` now catches from `CanLeave`:** a save catches its own disk errors and shows them on its tab, so little can reach it. What does
+  is said in the status bar, nothing is moved and the cut is still held; before, it was caught by nothing in `Paste`.
+- **The editor `CanLeave` brings to the front stays there** through the reading that follows (tried: still in front a second later, its
+  edits kept, the cut file not moved).
+- **Finding 3 has no test, which does not matter:** it is held by the same first line of `Paste` as finding 2, whose test fails if the check
+  goes back below the first return. Only a check put between the two returns would escape it, and that would cost a message, not a file.
+  Tried here with an edited file of the gone folder: it is said, the folder is not made again, the edits and the cut file are kept.
+
+Tests (Release, Windows, a copy of 77aebdb outside the repository): build with 0 warnings; `ExplorerFollowTests` 25 passed, the five paste rows
+among them, and the reviewer's three tries, not kept, passed; none failed. After this was written, `ProcessRulesTests` in the worktree.
+
+Not checked: the whole suite again, Linux, the Debug build, the running app by hand, an error made to come out of `CanLeave` (by reading only).
+
 ## Audit
 
 (commits, what was checked, what was not)
