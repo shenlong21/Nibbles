@@ -1,6 +1,6 @@
 # The site, unslopped
 
-status: review
+status: done
 branch: feature/site-unslop
 
 ## Asks
@@ -149,3 +149,5 @@ session's run); Firefox, Safari, a real phone, a screen reader; the page's claim
   8. The declarations that a later one overrode are gone.
 - Checked again on the final code: the whole suite, Windows, Release, all passed (1,946 passed, 59 skipped); no sideways scroll at eleven widths, 320 to
   1440; seen at 1240 and 375 wide in Passenger dark.
+- Closed 2026-12-29 by the owner ("do as recommended"), who was told of the heading that differs, "Servers saved for each folder": merged
+  (14d5fc5) and pushed. No reviewer has seen the fixes of the eight findings.
