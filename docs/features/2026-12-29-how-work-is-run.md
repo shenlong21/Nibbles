@@ -47,7 +47,7 @@ Items marked *proposed* were the agent's, not the owner's words; the owner took 
 
 **The tests**
 
-- [ ] R15 *Proposed:* a worker runs the tests of what it changed. The whole suite is run once a feature, at the review after R9, and again only for what the review's mending touched. A change of documents alone runs the rule tests alone (A3) — evidence: the first fix run this way (Audit)
+- [x] R15 *Proposed:* a worker runs the tests of what it changed. The whole suite is run once a feature, at the review after R9, and again only for what the review's mending touched. A change of documents alone runs the rule tests alone (A3) — evidence: the first fix run this way (Audit)
 - [x] R16 *Proposed:* one script runs the whole suite in parts at once, each part with folders of its own for pictures and data, and ends with one list of what failed. Every test runs in one part and only one (A3) — evidence: TestPartsTests.Every_class_is_in_one_part, TestPartsTests.A_run_fails_for_a_failed_a_missing_and_a_doubled_test, What B measured
 - [ ] R17 *Proposed:* the whole suite on Linux is run by CI and before a release, not for each feature, unless the feature touches what differs there: programs, paths, the terminal, ssh (A3, Q4)
 
