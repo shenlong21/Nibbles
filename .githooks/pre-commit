@@ -1,0 +1,101 @@
+#!/bin/sh
+# What may be committed where (docs/features/README.md). Git runs this in the folder the commit is really made in, with the
+# files it really holds, however the command was written. Set once, in the main folder: git config core.hooksPath .githooks
+
+refuse() {
+    echo "pre-commit: $1" >&2
+    exit 1
+}
+
+# A merge being concluded brings what a branch has committed already.
+git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1 && exit 0
+
+branch=$(git symbolic-ref -q --short HEAD)
+folders=$(git rev-parse --path-format=absolute --git-dir --git-common-dir) || refuse "Git did not say which folder this is."
+own=$(printf '%s\n' "$folders" | sed -n 1p)
+common=$(printf '%s\n' "$folders" | sed -n 2p)
+
+if [ "$own" = "$common" ] && [ "$branch" != main ]; then
+    refuse "the main folder stays on main, and this is '${branch:-no branch}'. Switch it back (git switch main); a branch is worked on in a worktree of its own (git worktree add .claude/worktrees/<slug> -b <branch> main)."
+fi
+
+files=$(git -c core.quotepath=off diff --cached --name-only --no-renames --ignore-submodules=none -z | tr '\0' '\n') ||
+    refuse "Git did not say which files are committed."
+
+if [ "$branch" != main ]; then
+    if printf '%s\n' "$files" | grep -qix 'docs/STATUS.md'; then
+        refuse "docs/STATUS.md is changed on main only. Take it out of this commit (git restore --staged docs/STATUS.md) and change it in the main folder."
+    fi
+    exit 0
+fi
+
+ledger=
+ledgers=0
+while IFS= read -r file; do
+    [ -n "$file" ] || continue
+    case $(printf '%s' "$file" | tr '[:upper:]' '[:lower:]') in
+        .claude/* | src/* | site/*) document=no ;;
+        *.md) document=yes ;;
+        *) document=no ;;
+    esac
+    [ $document = yes ] ||
+        refuse "only documents are committed on main, and '$file' is not one. Cut a worktree (git worktree add .claude/worktrees/<slug> -b <branch> main) and commit it there."
+    case $file in
+        docs/features/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.md)
+            ledger=$file
+            ledgers=$((ledgers + 1))
+            ;;
+    esac
+done <<EOF
+$files
+EOF
+
+[ $ledgers -eq 0 ] && exit 0
+[ $ledgers -eq 1 ] ||
+    refuse "a commit on main holds one ledger, and this one holds $ledgers. Name its files: git commit -F - -- <the ledger> <its documents>."
+
+# The first 'status:' or 'branch:' of the text read.
+field() {
+    sed -n "s/^$1:[[:space:]]*\`*\([^[:space:]\`]*\).*/\1/p" | head -n 1
+}
+
+# A feature being built or reviewed is written in its worktree, once its branch has something main lacks.
+was=$(git show "HEAD:$ledger" 2>/dev/null | field status)
+will=$(git show ":$ledger" 2>/dev/null | field status)
+case $was in
+    building | review)
+        of=$(git show "HEAD:$ledger" | field branch)
+        ahead=0
+        if [ -n "$of" ]; then
+            ahead=$(git rev-list --count "HEAD..refs/heads/$of" 2>/dev/null) || ahead=0
+        fi
+        if [ "$will" != waiting ] && [ "$ahead" -gt 0 ]; then
+            refuse "$ledger is '$was' and its branch '$of' is not merged: its live copy is in that branch's worktree. Change it there, merge the branch first, or set it 'waiting'."
+        fi
+        ;;
+esac
+
+# The ledgers that are being built or reviewed, in the index (--cached) or a commit (HEAD).
+open_ledgers() {
+    if [ "$1" = --cached ]; then
+        git -c core.quotepath=off grep --cached --no-color -n --no-column -E '^status:' -- 'docs/features/????-??-??-*.md'
+    else
+        git -c core.quotepath=off grep --no-color -n --no-column -E '^status:' "$1" -- 'docs/features/????-??-??-*.md' 2>/dev/null |
+            sed "s/^$1://"
+    fi | awk -F: '!seen[$1]++ {
+        line = $0
+        sub(/^[^:]*:[0-9]+:status:[ \t]*/, "", line)
+        split(line, word, /[ \t\r]/)
+        if (word[1] == "building" || word[1] == "review") print $1
+    }'
+}
+
+before=$(open_ledgers HEAD | grep -c .)
+open=$(open_ledgers --cached)
+after=$(printf '%s\n' "$open" | grep -c .)
+if [ "$after" -gt 2 ] && [ "$after" -gt "$before" ]; then
+    refuse "no more than two features are in 'building' or 'review' at once, and this would make $after:
+$open
+Close one, or set it 'waiting', first."
+fi
+exit 0
