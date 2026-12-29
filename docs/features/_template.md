@@ -1,6 +1,7 @@
 # <Feature name>
 
 status: refining
+path: <small or full>
 branch: <branch>
 
 ## Asks
@@ -21,15 +22,27 @@ Approved by the owner: <date, or "not yet">
 
 ## Design
 
-(architect)
+(architect; none on the small path)
 
 ## Plan
 
-(main session: file-level steps, one group a worker, no file in two groups)
+(main session: file-level steps, one group a worker, no file in two groups; every file changed is named on a `Files:`
+line, with commas between)
+
+Files:
+
+## Crash check
+
+(main session, before the review: the four lines, or instead of them `None: <why>`; see README.md)
+
+Killed while:
+Files and unsaved text:
+Settings:
+Left behind:
 
 ## Review
 
-(reviewer: verdict, each R item checked, rule tests run, findings)
+(reviewer: verdict, each R item checked, tests run, findings)
 
 ## Audit
 

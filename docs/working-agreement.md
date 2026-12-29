@@ -15,10 +15,14 @@ Standing rules from the owner. They hold in every session, whatever the task. (T
   Source Control view.
 
 ## Git and releases
-- Work on a branch, never on `main`. Commit at the end of each small milestone. Commit messages end with the attribution line
-  the harness gives (`Co-Authored-By: ...`).
+- The main folder stays on `main`, for documents; code is changed in a worktree of the feature's own, and reaches `main`
+  by the merge of its branch (`docs/features/README.md` says how). Commit at the end of each small milestone. Commit messages
+  end with the attribution line the harness gives (`Co-Authored-By: ...`).
+- **Once on a new clone**, the owner runs in the main folder `git config core.hooksPath .githooks`: Git then judges every
+  commit. Claude does not set it, and cannot commit until it is set. The owner may pass the hook with `--no-verify`.
 - **Do not release, tag or bump the version until told.** Installed copies update from what is published.
-- **Never push** without the owner's yes. Give the owner the merge and push commands, each in its own code block; they run them.
+- The session merges a reviewed branch once the owner says yes to that feature.
+- **Pushing is the owner's alone.** Give them the command in its own code block; they run it.
 - `gh` is not installed. CI is GitHub Actions (Windows and Ubuntu); a failure's log comes from the owner.
 
 ## The repository is public
@@ -40,7 +44,8 @@ Standing rules from the owner. They hold in every session, whatever the task. (T
   `chr(92)`, and check that it compiles. The shell is Git Bash on Windows; WSL (Ubuntu-24.04) is there for Linux checks.
 
 ## Testing
-- `dotnet test Nibbles.slnx` (add `-c Release` while the app is open). Warnings are errors. All of it must pass before a merge.
+- Which tests are run when: `docs/features/README.md`, Tests. Use Release while the app is open. Warnings are errors, and
+  what was run must pass before a merge.
 - A fault found becomes a test; a fault that could come again elsewhere becomes a rule test (the way `DesignRulesTests` and
   `KeyRulesTests` are). Prefer a rule test to a sentence here: a sentence is forgotten.
 - Load the `dotnet:csharp-refactoring` skill before moving, extracting or renaming code.

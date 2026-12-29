@@ -228,12 +228,15 @@ internal sealed class Rig : IDisposable
         await Headless.Pass(TimeSpan.FromMilliseconds(20));
     }
 
-    /// <summary>The window as it is drawn, kept under artifacts/shots to be looked at.</summary>
+    /// <summary>The window as it is drawn, kept to be looked at in <c>shots</c> beside the tests, or where
+    /// <c>NIBBLES_SHOTS</c> says: <c>scripts/test.ps1</c> gives each of its parts a folder of its own.</summary>
     public void Shot(string name) => Shot(Window, name);
 
     public static void Shot(TopLevel window, string name)
     {
-        string shots = Path.Combine(AppContext.BaseDirectory, "shots");
+        string shots = Environment.GetEnvironmentVariable("NIBBLES_SHOTS") is { Length: > 0 } said
+            ? said
+            : Path.Combine(AppContext.BaseDirectory, "shots");
         Directory.CreateDirectory(shots);
         using Avalonia.Media.Imaging.Bitmap? frame = window.CaptureRenderedFrame();
         frame?.Save(Path.Combine(shots, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());

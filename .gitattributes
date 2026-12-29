@@ -9,3 +9,6 @@
 
 # The sudo test setup is run by bash on Linux (also from a Windows checkout, through WSL): it is never CRLF.
 tests/RealServer/* text eol=lf
+
+# Git's own hooks are run by sh, on Linux and by Git for Windows: they are never CRLF.
+.githooks/* text eol=lf

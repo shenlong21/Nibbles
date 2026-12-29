@@ -20,6 +20,12 @@
         "hooks": [
           { "type": "command", "command": "pwsh -NoProfile -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-git.ps1\"", "timeout": 30 }
         ]
+      },
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          { "type": "command", "command": "pwsh -NoProfile -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-files.ps1\"", "timeout": 30 }
+        ]
       }
     ]
   }
