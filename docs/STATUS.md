@@ -1,7 +1,7 @@
 # Status
 
 The one page to read for what is being worked on, what comes next and what waits. 0.1.7 is the newest release
-(2026-12-28), and holds all that `main` has.
+(2026-12-28); what `main` has beyond it is in the first part of `CHANGELOG.md`.
 
 - What is finished is in its ledger (`docs/features/`, whose README says how work is run) and in `CHANGELOG.md`, not here.
 - A line here says what a thing is and links to the rest. A rule test holds that every open ledger is in Now, every waiting one
@@ -10,8 +10,6 @@ The one page to read for what is being worked on, what comes next and what waits
 
 ## Now
 
-- [Programs, downloads and the crash log](features/2026-12-28-programs-and-secrets.md): the first of the known faults, which come before
-  anything new (the owner, 2026-12-28); approved, being built.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, after the faults.
 - [Editor UI and UX](features/2026-12-26-editor-ux.md): eight faults and the themes done, in review; waiting for the owner's own list.
 - [Three layout faults in small windows](features/2026-12-26-small-windows.md): fixed, in review.
@@ -21,7 +19,8 @@ The one page to read for what is being worked on, what comes next and what waits
 
 ## Next, in order
 
-As recommended on 2026-12-26; the owner has not settled it. Each gets its ledger when it starts.
+The known faults come before anything new (the owner, 2026-12-28): the everyday ones, the small ones in the window, the tests', then
+trusting a folder. After them, as recommended on 2026-12-26 and not settled by the owner. Each gets its ledger when it starts.
 
 1. **A switch for each of the 20 older features** ([the list](feature-list.md), [the rule](feature-switches.md)), on the modules above.
 2. **Find in Files:** scopes, and a preview under the rows.
@@ -29,8 +28,7 @@ As recommended on 2026-12-26; the owner has not settled it. Each gets its ledger
    control and state.
 4. **Small things:** a button for tabs past the row's end, GraphQL's colours, and the other small rows of
    [Passenger's features](passenger-features.md) and [window](passenger-diff.md).
-5. **The foundations** left in the local audit (`reference/`, not in the repository): one starter for programs, rules for
-   background work, lock files, everyday edges, then trusting a folder.
+5. **The foundations** left in the local audit (`reference/`, not in the repository): rules for background work, and package lock files.
 6. **The next release,** only when the owner says so. To check with it: Restart to update with several windows open, and
    whether the Linux AppImage's own updating needs FUSE.
 7. **More languages** (`REQUIREMENTS.md`, Later): Python, then C# and Java once a folder can be trusted.
@@ -69,11 +67,10 @@ Ideas, in no order.
 
 - A Nibbles 0.1.6 or older left running beside a newer one can still write over its settings and tabs.
 - On Linux the tests of the server windows can hang when the suite runs in four parts at once (`tests/FLAKES.md`).
-- `PathCrumbsTests.A_click_on_the_empty_end_...` fails each time it is run alone on Windows, found 2026-12-26 (`tests/FLAKES.md`).
 - No shadow on menus and flyouts.
 - A huge one-line file takes about 560 MB.
 - Source Control writes a folder two ways on Windows (`src\deep` and `src/deep`).
-- `crash.log` keeps an exception whole: a secret in its message is not masked.
+- Closing Nibbles while a commit or a push runs ends it half way without asking.
 - In a side 160 wide, "Sign-off" is drawn under the history button by Source Control's message box.
 - The History window says "No earlier versions yet." of a list it could not read.
 - Contrast and colour choices are not settled (Next, 3).

@@ -1,6 +1,6 @@
 # Programs, downloads and the crash log
 
-status: building
+status: done
 branch: fix/programs-and-secrets
 
 ## Asks
@@ -28,9 +28,7 @@ Approved by the owner: 2026-12-28 ("Approve, limit all Git"), with the recommend
 
 **Ending programs**
 
-- [ ] R4 (A2, A6) No Git command, language server or install that Nibbles started runs on after Nibbles has ended, however it ended: closed,
-  crashed or killed. What a person starts in a terminal, and the file manager and browser, are not touched by this. What Git leaves open once
-  it has ended by itself is let go of (A6); a browser that a sign-in opened may still close with Stop, or with Nibbles, during the sign-in.
+- [x] R4 (A2, A6) No Git command, language server or install that Nibbles started runs on after Nibbles has ended, however it ended: closed, crashed or killed. What a person starts in a terminal, and the file manager and browser, are not touched by this. What Git leaves open once it has ended by itself is let go of (A6); a browser that a sign-in opened may still close with Stop, or with Nibbles, during the sign-in. — evidence: LifelineTests.A_child_and_its_child_end_with_the_host_and_one_started_apart_does_not, LifelineTests.What_Git_opened_and_left_goes_on_after_Nibbles_once_Git_ended_by_itself, LspStopTests, ServerInstallTests, and the running app (Audit)
 - [x] R5 (A2) A Git command that only looks (status, diff, log) is ended once it passes a limit, and the window says so and can try again (Q1). — evidence: GitLimitTests.A_command_that_only_looks_is_ended_after_60_seconds_and_says_so, GitStopTests
 - [x] R6 (A2, A4) A fetch, pull, push or commit can be stopped by the person, and is ended by itself after 10 minutes (Q2). Every other Git command that changes something has the same limit. A clone, which has its Stop already and can rightly take longer, is ended after 10 minutes in which Git said nothing. The window says what was ended and why, and whether a lock file was left behind; it never deletes one by itself. — evidence: GitLimitTests.A_command_that_changes_something_is_ended_after_10_minutes, GitLimitTests.A_commit_ended_after_it_was_made_says_that_it_was_made, GitCloneTests, GitStopTests
 
@@ -46,7 +44,7 @@ Approved by the owner: 2026-12-28 ("Approve, limit all Git"), with the recommend
 
 **All of it**
 
-- [ ] R11 (A2) Each item has a test that fails without it, and the whole suite passes on Windows and on Linux.
+- [x] R11 (A2) Each item has a test that fails without it, and the whole suite passes on Windows and on Linux. — evidence: the whole suite clean on both on 7dc4c0f (Audit); which tests were seen to fail and which were only read is said there
 
 ## Questions
 
@@ -404,20 +402,19 @@ The reviewer's verdict: pass with findings. All eight are mended; these came of 
 
 ## Audit
 
-Commits: `c21a7aa..ace59d6` on `fix/programs-and-secrets`.
+Commits: `c21a7aa..7dc4c0f` on `fix/programs-and-secrets`. After `7dc4c0f` only documents changed.
 
-- **Windows, Release, the whole suite in five parts at once** (`831af76`, 2026-12-29): 2,152 passed, 60 skipped, none failed.
-- **Linux (WSL, Ubuntu 24.04), the same** (`bb451fe`, 2026-12-29): 2,199 passed, 13 skipped, none failed, the server windows' tests run after the
-  others, as beside them they hang (older than this work, `tests/FLAKES.md`). Only tests changed after it. Run again on `831af76`, with the
-  computer twice as slow, three failed: a speed check past its 10 seconds (alone 0.9), and two as Avalonia's headless platform was set up,
-  which is known. All three passed alone.
-- **Each test seen to fail without its item:** done for the six findings the review proved, for the browser and for the watcher's line ends. For
+- **Windows, Release, the whole suite in five parts at once** (`7dc4c0f`, 2026-12-29): 2,158 passed, 60 skipped, none failed.
+- **Linux (WSL, Ubuntu 24.04), the same** (`7dc4c0f`, 2026-12-29): 2,205 passed, 13 skipped, none failed. The server windows' tests ran after
+  the others, as beside them they hang (older than this work, `tests/FLAKES.md`).
+- **Each test seen to fail without its item:** done for the six findings the review proved, for the recheck's A, B and C, for the browser and for the watcher's line ends. For
   the other items no one took the code out: their tests were read by the reviewer, not seen to fail.
 - **In the running app** (Windows, a scratch data folder and repository, 2026-12-29): a commit whose hook never ends shows "Committing…" with
   Stop; the status bar's item stopped it at the first click, the bar said that the commit had already been made, and the box was
   empty. With another such commit under way Nibbles was killed: Git, its child and the hook's shell were gone within 2 seconds.
 - **For real, by hand** (Windows): all four language servers installed at their versions, and started (`ServerNetworkTests`).
 - **Not checked:** a real browser or credential manager in a sign-in; the real server installs on Linux, and Nibbles run by hand there; Bash's
-  faults, which need ShellCheck; two computers sharing one data folder.
+  faults, which need ShellCheck; the recheck's mending, which the reviewer has not seen; two computers sharing one data folder.
 - **Known and left:** two odd forms of a password in an address are not hidden unless the address was a clone's (After the review, 6). Closing
-  Nibbles while a commit or a send runs ends it half way without asking, and a lock it leaves is not told: R4 as written.
+  Nibbles while a commit or a send runs ends it half way without asking, and a lock it leaves is not told: R4 as written. The recheck's B, D and F say
+  what is left of them.
