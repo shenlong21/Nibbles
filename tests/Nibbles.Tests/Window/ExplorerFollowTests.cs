@@ -212,6 +212,25 @@ public sealed class ExplorerFollowTests
         Assert.Equal(!cut, Path.Exists(source));
     });
 
+    [Fact]
+    public Task A_cut_file_pasted_where_it_was_says_so_when_its_folder_is_gone() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        await InFolder(rig, "dir", "in.txt");
+        await Headless.Until(() => rig.Editor.IsKeyboardFocusWithin, "the editor to have the keys");
+        await BookmarkTests.ChooseRow(rig, "in.txt");
+        await rig.Press(PhysicalKey.X, RawInputModifiers.Control);
+
+        // As above, nothing is awaited between the two.
+        Directory.Delete(rig.PathOf("dir"), true);
+        Assert.Equal(rig.PathOf(Path.Combine("dir", "in.txt")), Chosen(rig));
+        rig.Window.KeyPressQwerty(PhysicalKey.V, RawInputModifiers.Control);
+        rig.Window.KeyReleaseQwerty(PhysicalKey.V, RawInputModifiers.Control);
+
+        Assert.Equal(ExplorerWords.FolderGone("dir"), rig.Window.StatusBar.Said);
+        Assert.False(Directory.Exists(rig.PathOf("dir")));
+    });
+
     /// <summary>Makes a folder with a file in it and opens the file, so that its row is chosen.</summary>
     private static async Task InFolder(Rig rig, string folder, string name)
     {

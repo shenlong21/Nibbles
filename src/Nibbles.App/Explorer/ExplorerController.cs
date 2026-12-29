@@ -331,19 +331,19 @@ internal sealed class ExplorerController
             return;
         }
         string folder = TargetFolder();
-        // Pasting a cut file where it already is leaves it there.
-        if (taken.Cut && Paths.Same(Path.GetDirectoryName(taken.Path)!, folder))
-        {
-            held = null;
-            return;
-        }
-        if (taken.Cut && !host.CanLeave())
-        {
-            return;
-        }
         host.Try(() =>
         {
             ThrowIfGone(folder);
+            // Pasting a cut file where it already is leaves it there.
+            if (taken.Cut && Paths.Same(Path.GetDirectoryName(taken.Path)!, folder))
+            {
+                held = null;
+                return;
+            }
+            if (taken.Cut && !host.CanLeave())
+            {
+                return;
+            }
             if (FileCopies.Inside(folder, taken.Path))
             {
                 throw new IOException("A folder cannot go into itself.");
