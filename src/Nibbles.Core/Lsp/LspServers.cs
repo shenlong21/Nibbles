@@ -68,7 +68,7 @@ public sealed class LspServerKind
 
     /// <summary>How to start it, or null where it is not installed. <paramref name="openFolder"/> is never looked in for a
     /// program.</summary>
-    public LspLaunch? Find(string? openFolder = null) => find(this, openFolder);
+    public LspLaunch? Find(string? openFolder) => find(this, openFolder);
 
     /// <summary>Installs the version Nibbles names. A failure or a cancel leaves what was there as it was.</summary>
     /// <exception cref="IOException">It could not be downloaded, run or put in place; the words are for the person.</exception>

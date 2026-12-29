@@ -385,4 +385,39 @@ network test; the lock files' contents beyond their test; a real credential mana
 7. Mended by the compiler: the open folder is asked for by `Find`, `Batch`, `RunAsync`, `Start` and `StartApart`, with no default.
 8. Mended: `GitStopTests.A_stop_too_late_for_the_commit_does_not_push_and_says_the_commit_was_made`
 
+### The recheck (2026-12-29, `0c5e2b8..ace59d6`)
+
+The reviewer's verdict: pass with findings. All eight are mended; these came of the mending or beside it.
+
+- **A. Mended:** a branch switched to while a commit ran, and then a stop, was told as a commit that was made, and the message was lost. The new
+  commit's parent and message are looked at now, and in doubt the message is kept.
+  `GitLimitTests.A_branch_switched_to_while_a_commit_ran_is_not_told_as_the_commit`
+- **B. Mended in part:** what was chosen for a folder opened during a Commit and Push is kept
+  (`GitStopTests.Commit_and_Push_pushes_what_it_committed_though_another_folder_was_opened_meanwhile`). Left: "Pushing…" and a failed push
+  show in the panel of the folder that is open now, without the other's name; and closing the window during the commit pushes nothing and
+  says nothing.
+- **C. Mended:** a lock file that cannot be opened is named. `FreshFolderTests.A_file_in_the_way_that_cannot_be_opened_is_named`
+- **D. Left:** a password with an `@` and, after it, a `/` is not hidden, a clone's address included. Git cannot use such an address.
+- **E. Mended by the compiler:** `Shells`, `Ssh`, `FileManager`, `LspServerKind`, `GitClone` and `TerminalSession` ask for the open folder too.
+- **F. Mended in part:** Stop ends the look at HEAD before a commit. After a stop it is looked at once more, which a folder that does
+  not answer can hold for up to a minute.
+
 ## Audit
+
+Commits: `c21a7aa..ace59d6` on `fix/programs-and-secrets`.
+
+- **Windows, Release, the whole suite in five parts at once** (`831af76`, 2026-12-29): 2,152 passed, 60 skipped, none failed.
+- **Linux (WSL, Ubuntu 24.04), the same** (`bb451fe`, 2026-12-29): 2,199 passed, 13 skipped, none failed, the server windows' tests run after the
+  others, as beside them they hang (older than this work, `tests/FLAKES.md`). Only tests changed after it. Run again on `831af76`, with the
+  computer twice as slow, three failed: a speed check past its 10 seconds (alone 0.9), and two as Avalonia's headless platform was set up,
+  which is known. All three passed alone.
+- **Each test seen to fail without its item:** done for the six findings the review proved, for the browser and for the watcher's line ends. For
+  the other items no one took the code out: their tests were read by the reviewer, not seen to fail.
+- **In the running app** (Windows, a scratch data folder and repository, 2026-12-29): a commit whose hook never ends shows "Committing…" with
+  Stop; the status bar's item stopped it at the first click, the bar said that the commit had already been made, and the box was
+  empty. With another such commit under way Nibbles was killed: Git, its child and the hook's shell were gone within 2 seconds.
+- **For real, by hand** (Windows): all four language servers installed at their versions, and started (`ServerNetworkTests`).
+- **Not checked:** a real browser or credential manager in a sign-in; the real server installs on Linux, and Nibbles run by hand there; Bash's
+  faults, which need ShellCheck; two computers sharing one data folder.
+- **Known and left:** two odd forms of a password in an address are not hidden unless the address was a clone's (After the review, 6). Closing
+  Nibbles while a commit or a send runs ends it half way without asking, and a lock it leaves is not told: R4 as written.

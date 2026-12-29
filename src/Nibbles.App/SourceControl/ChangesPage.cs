@@ -447,9 +447,13 @@ internal sealed class ChangesPage : DockPanel
         {
             message.Text = string.Empty;
         }
-        filled = null;
-        amend.IsChecked = false;
-        ticks.Clear();
+        // With another folder open by now, these are what was chosen for that one.
+        if (worked is not null && panel.Repository is { } now && Paths.Same(now.Root, worked.Root))
+        {
+            filled = null;
+            amend.IsChecked = false;
+            ticks.Clear();
+        }
         if (!push)
         {
             return;

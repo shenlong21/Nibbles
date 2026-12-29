@@ -730,7 +730,7 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
             File.WriteAllText(helper, $"#!/bin/sh\ncase \"$1\" in\n  *passphrase*) echo '{SshdFixture.Passphrase}' ;;\n  *yes/no*|*fingerprint*) echo yes ;;\n  *) echo ;;\nesac\n");
             File.SetUnixFileMode(helper, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             TerminalLogin login = new(sshd);
-            await login.session.StartAsync(work, Ssh.Find(), Ssh.Arguments(sshd.Connection),
+            await login.session.StartAsync(work, Ssh.Find(folder: null), Ssh.Arguments(sshd.Connection),
                 new Dictionary<string, string> { ["SSH_ASKPASS"] = helper, ["SSH_ASKPASS_REQUIRE"] = "force" });
             Assert.True(await login.session.ReadyAsync(TimeSpan.FromMilliseconds(400), TimeSpan.FromSeconds(30)), "the login to be ready");
             return login;

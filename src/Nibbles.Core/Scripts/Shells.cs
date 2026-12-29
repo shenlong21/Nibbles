@@ -46,7 +46,7 @@ public static class Shells
 
     /// <summary>The shell's program, or null where it is not installed. <paramref name="folder"/> is the open one, which is
     /// never looked in (<see cref="ProgramPaths.Find"/>); <paramref name="path"/> stands for the PATH.</summary>
-    public static string? Find(ShellType type, string? folder = null, string? path = null)
+    public static string? Find(ShellType type, string? folder, string? path = null)
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -70,7 +70,7 @@ public static class Shells
     }
 
     /// <summary>An interactive shell, found as <see cref="Find"/> does.</summary>
-    public static LaunchCommand? Open(ShellType type, string? folder = null) => Find(type, folder) is not { } program
+    public static LaunchCommand? Open(ShellType type, string? folder) => Find(type, folder) is not { } program
         ? null
         : new LaunchCommand(program, type == ShellType.PowerShell ? ["-NoLogo"] : ["--login", "-i"]);
 
@@ -85,7 +85,7 @@ public static class Shells
     /// <paramref name="arguments"/> is passed to the script: split into words after <c>-File</c> for PowerShell, read by the
     /// shell for bash. The shell is found as <see cref="Find"/> does, <paramref name="folder"/> being the open one.</summary>
     /// <exception cref="ArgumentException">The arguments are ones <see cref="CheckArguments"/> refuses.</exception>
-    public static LaunchCommand? Run(ShellType type, string script, string? arguments = null, string? folder = null)
+    public static LaunchCommand? Run(ShellType type, string script, string? arguments, string? folder)
     {
         string line = arguments ?? string.Empty;
         if (CheckArguments(type, line) is { } why)

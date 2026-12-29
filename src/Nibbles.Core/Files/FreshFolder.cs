@@ -93,9 +93,13 @@ public sealed class FreshFolder : IDisposable
         {
             return new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, bufferSize: 1, FileOptions.DeleteOnClose);
         }
-        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException && File.Exists(file))
+        catch (IOException failed) when (File.Exists(file))
         {
             throw new IOException("It is being installed already.", failed);
+        }
+        catch (UnauthorizedAccessException failed) when (File.Exists(file))
+        {
+            throw new IOException($"The file {file} cannot be opened. Try again; if it is still in the way, delete it.", failed);
         }
     }
 

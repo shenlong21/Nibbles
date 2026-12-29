@@ -198,11 +198,14 @@ public sealed class GitStopTests
 
         held.Rig.Window.OpenFolder(folder);
         await Headless.Until(() => held.Rig.Window.SourceControl.Repository is { } now && Paths.Same(now.Root, folder), "the other folder");
+        CheckBox amend = held.Panel.GetVisualDescendants().OfType<CheckBox>().Single(box => Equals(box.Content, "Amend"));
+        amend.IsChecked = true;
         held.Fake.Go();
         await Headless.Until(() => File.Exists(Path.Combine(first, "refs", "heads", "main")), "the push");
         await Headless.Until(() => held.Bar is null, "it to end");
 
         Assert.False(File.Exists(Path.Combine(second, "refs", "heads", "main")), "The other folder's commits were pushed.");
+        Assert.True(amend.IsChecked, "What was chosen for the other folder was dropped.");
     });
 
     [Fact]

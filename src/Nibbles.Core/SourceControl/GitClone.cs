@@ -31,7 +31,7 @@ public static class GitClone
     /// <exception cref="GitEndedException">It said nothing for too long.</exception>
     /// <exception cref="OperationCanceledException">It was stopped.</exception>
     public static async Task CloneAsync(string address, string target, IProgress<string> progress, CancellationToken cancel,
-        GitLimits? limits = null, string? openFolder = null)
+        string? openFolder, GitLimits? limits = null)
     {
         limits ??= GitLimits.Default;
         Remember(address);

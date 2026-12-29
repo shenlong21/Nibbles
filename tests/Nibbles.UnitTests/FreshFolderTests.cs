@@ -71,6 +71,22 @@ public sealed class FreshFolderTests : IDisposable
     }
 
     [Fact]
+    public void A_file_in_the_way_that_cannot_be_opened_is_named()
+    {
+        string file = Target + ".lock";
+        File.WriteAllText(file, string.Empty);
+        File.SetAttributes(file, FileAttributes.ReadOnly);
+        try
+        {
+            Assert.Contains(file, Assert.Throws<IOException>(() => FreshFolder.For(Target)).Message);
+        }
+        finally
+        {
+            File.SetAttributes(file, FileAttributes.Normal);
+        }
+    }
+
+    [Fact]
     public void A_folder_another_Nibbles_is_filling_is_left_to_it_until_it_has_ended()
     {
         string ready = Path.Combine(folder, "ready");

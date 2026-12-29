@@ -99,6 +99,68 @@ public sealed class GitLimitTests : IAsyncLifetime
         Assert.Equal("second", (await git.MessagesAsync(1))[0]);
     }
 
+    [Fact]
+    public async Task An_amend_ended_after_it_was_made_says_that_it_was_made()
+    {
+        string ran = Path.Combine(folder, "ran");
+        FakeGit.HoldAfterCommit(Work, ran);
+        using CancellationTokenSource stop = new();
+
+        Task running = git.CommitAsync("first, said better", amend: true, cancel: stop.Token);
+        await Task.Run(() => Fake.Until(() => File.Exists(ran), "the hook"));
+        stop.Cancel();
+
+        Assert.True((await Ended(running)).Committed);
+    }
+
+    [Fact]
+    public async Task A_first_commit_ended_after_it_was_made_says_that_it_was_made()
+    {
+        string begun = Path.Combine(folder, "begun"), ran = Path.Combine(folder, "ran");
+        FakeGit.Run(folder, "init", "-q", "--initial-branch=main", begun);
+        FakeGit.Run(begun, "config", "user.name", "Test");
+        FakeGit.Run(begun, "config", "user.email", "test@example.invalid");
+        FakeGit.Run(begun, "config", "commit.gpgsign", "false");
+        File.WriteAllText(Path.Combine(begun, "a.txt"), "one\n");
+        FakeGit.Run(begun, "add", "a.txt");
+        FakeGit.HoldAfterCommit(begun, ran);
+        Git empty = (await Git.OpenAsync(begun, Limits))!;
+        using CancellationTokenSource stop = new();
+
+        Task running = empty.CommitAsync("the first", cancel: stop.Token);
+        await Task.Run(() => Fake.Until(() => File.Exists(ran), "the hook"));
+        stop.Cancel();
+
+        Assert.True((await Ended(running)).Committed);
+    }
+
+    /// <summary>A branch that stands one commit on, as this one would; and one with the same message, further on.</summary>
+    [Theory]
+    [InlineData(false, "theirs")]
+    [InlineData(false, "between", "second")]
+    [InlineData(true, "second")]
+    public async Task A_branch_switched_to_while_a_commit_ran_is_not_told_as_the_commit(bool amend, params string[] theirs)
+    {
+        FakeGit.Run(Work, "switch", "-q", "-c", "elsewhere");
+        foreach (string message in theirs)
+        {
+            FakeGit.Run(Work, "commit", "-q", "--allow-empty", "-m", message);
+        }
+        FakeGit.Run(Work, "switch", "-q", "main");
+        string begun = Path.Combine(folder, "begun");
+        FakeGit.HoldBeforeCommit(Work, begun);
+        File.WriteAllText(Changed, "two\n");
+        FakeGit.Run(Work, "add", "a.txt");
+        using CancellationTokenSource stop = new();
+
+        Task running = git.CommitAsync("second", amend, cancel: stop.Token);
+        await Task.Run(() => Fake.Until(() => File.Exists(begun), "the hook"));
+        FakeGit.Run(Work, "symbolic-ref", "HEAD", "refs/heads/elsewhere");
+        stop.Cancel();
+
+        Assert.False((await Ended(running)).Committed, "A commit that was not made was told as made.");
+    }
+
     public static TheoryData<string> Looking => ["rev-parse", "status", "log messages", "log history", "stash", "ls-tree", "for-each-ref", "diff", "show"];
 
     [Theory]
@@ -356,7 +418,7 @@ public sealed class GitLimitTests : IAsyncLifetime
         await git.StatusAsync();
         await git.StageAllAsync();
         await git.StashesAsync();
-        await GitClone.CloneAsync(Work, Path.Combine(folder, "copy"), new Progress<string>(), CancellationToken.None, Limits);
+        await GitClone.CloneAsync(Work, Path.Combine(folder, "copy"), new Progress<string>(), CancellationToken.None, openFolder: null, Limits);
 
         string[] calls = fake.Calls();
         Assert.All(calls, call => Assert.Contains("-c\tcore.fsmonitor=false\t-c\tgc.autoDetach=false\t-c\tmaintenance.autoDetach=false\t", call));

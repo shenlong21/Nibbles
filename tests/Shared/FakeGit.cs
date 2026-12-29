@@ -84,9 +84,14 @@ internal sealed class FakeGit
     public string[] Searched() => File.ReadAllText(Path.Combine(Folder, "git.path")).Split(Path.PathSeparator);
 
     /// <summary>Has a repository's commits, once made, make the file and then wait for ever.</summary>
-    public static void HoldAfterCommit(string repository, string made)
+    public static void HoldAfterCommit(string repository, string made) => HoldAt("post-commit", repository, made);
+
+    /// <summary>Has a repository's commits, before they are made, make the file and then wait for ever.</summary>
+    public static void HoldBeforeCommit(string repository, string begun) => HoldAt("pre-commit", repository, begun);
+
+    private static void HoldAt(string name, string repository, string made)
     {
-        string hook = Path.Combine(repository, ".git", "hooks", "post-commit");
+        string hook = Path.Combine(repository, ".git", "hooks", name);
         Directory.CreateDirectory(Path.GetDirectoryName(hook)!);
         File.WriteAllText(hook, $"#!/bin/sh\n: > '{made.Replace('\\', '/')}'\nwhile :; do sleep 1; done\n");
         if (!OperatingSystem.IsWindows())

@@ -257,13 +257,14 @@ public sealed class Git
 
     /// <summary>Commits what is staged; <paramref name="amend"/> in place of the last commit.</summary>
     public Task CommitAsync(string message, bool amend = false, bool signOff = false, CancellationToken cancel = default) =>
-        CommittingAsync(() => ChangeAsync(["commit", "--file=-", .. How(amend, signOff)], message, cancel));
+        CommittingAsync(() => ChangeAsync(["commit", "--file=-", .. How(amend, signOff)], message, cancel), message, amend, cancel);
 
     /// <summary>Commits these files as they are in the folder, new ones among them, and nothing else; with none and
     /// <paramref name="amend"/>, only the last commit's message is changed. Where the commit is not made, the files are
     /// left unstaged as they were.</summary>
     public Task CommitFilesAsync(IReadOnlyList<GitChange> changes, string message, bool amend = false, bool signOff = false,
-        CancellationToken cancel = default) => CommittingAsync(() => CommitOnlyAsync(changes, message, amend, signOff, cancel));
+        CancellationToken cancel = default) => 
+        CommittingAsync(() => CommitOnlyAsync(changes, message, amend, signOff, cancel), message, amend, cancel);
 
     private async Task CommitOnlyAsync(IReadOnlyList<GitChange> changes, string message, bool amend, bool signOff, CancellationToken cancel)
     {
@@ -302,16 +303,16 @@ public sealed class Git
     }
 
     /// <summary>Makes a commit; one that is ended says whether the commit had been made by then.</summary>
-    private async Task CommittingAsync(Func<Task> commit)
+    private async Task CommittingAsync(Func<Task> commit, string message, bool amend, CancellationToken cancel)
     {
-        string? before = await HeadAsync();
+        string? before = await HeadAsync(cancel);
         try
         {
             await commit();
         }
         catch (GitEndedException ended) when (before is not null)
         {
-            if (await HeadAsync() is { } after && after != before)
+            if (await HeadAsync(CancellationToken.None) is { } after && await MadeAsync(before, after, message, amend))
             {
                 throw new GitEndedException(ended.Why, ended.Limit, looking: false, ended.Locks, committed: true);
             }
@@ -319,12 +320,40 @@ public sealed class Git
         }
     }
 
-    /// <summary>The commit the folder is at; empty before the first, null where Git did not say in time.</summary>
-    private async Task<string?> HeadAsync()
+    /// <summary>Whether the folder went from one commit to the other by this commit, and not by a branch switched to or a
+    /// commit made elsewhere meanwhile. In doubt it did not: a message kept for nothing is less than one lost.</summary>
+    private async Task<bool> MadeAsync(string before, string after, string message, bool amend)
+    {
+        if (after.Length == 0 || after == before)
+        {
+            return false;
+        }
+        string[] asked = before.Length == 0 ? [after] : [after, before];
+        string[] commits;
+        try
+        {
+            commits = (await LookAsync(["log", "-z", "--no-walk=unsorted", "--no-show-signature", "--format=%P%n%B", .. asked])).Split('\0');
+        }
+        catch (GitException)
+        {
+            return false;
+        }
+        string parents = Parents(commits[0]);
+        bool follows = before.Length == 0 ? parents.Length == 0
+            : amend ? parents == Parents(commits[1])
+            : parents.Split(' ')[0] == before;
+        // A hook may have written more around it.
+        return follows && commits[0].Contains(message.Trim().Split('\n')[0].TrimEnd(), StringComparison.Ordinal);
+
+        static string Parents(string commit) => commit.Split('\n')[0].Trim();
+    }
+
+    /// <summary>The commit the folder is at; empty before the first, null where Git did not say in time or was stopped.</summary>
+    private async Task<string?> HeadAsync(CancellationToken cancel)
     {
         try
         {
-            return (await LookAsync("rev-parse", "--verify", "--quiet", "HEAD")).Trim();
+            return (await LookAsync(["rev-parse", "--verify", "--quiet", "HEAD"], cancel)).Trim();
         }
         catch (GitEndedException)
         {
@@ -750,20 +779,23 @@ public sealed class Git
     };
 
     /// <summary>Runs a command that only looks; any other is refused.</summary>
-    private async Task<string> LookAsync(params string[] arguments)
+    private Task<string> LookAsync(params string[] arguments) => LookAsync(arguments, CancellationToken.None);
+
+    private async Task<string> LookAsync(string[] arguments, CancellationToken cancel)
     {
         if (!Looks(arguments))
         {
             throw new InvalidOperationException($"\"git {arguments[0]}\" changes something: it is not run as a look.");
         }
         using CancellationTokenSource time = new(limits.Look, limits.Clock);
+        using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(cancel, time.Token);
         try
         {
-            return await RunAsync(arguments, null, time.Token);
+            return await RunAsync(arguments, null, either.Token);
         }
         catch (ChildEndedException)
         {
-            throw new GitEndedException(ChildEnd.TookTooLong, limits.Look, looking: true, []);
+            throw new GitEndedException(cancel.IsCancellationRequested ? ChildEnd.Cancelled : ChildEnd.TookTooLong, limits.Look, looking: true, []);
         }
     }
 
@@ -818,7 +850,7 @@ public sealed class Git
         return await Task.Run(() => GitLocks.In(own, common), CancellationToken.None);
     }
 
-    /// <summary>Runs Git to its end, until <paramref name="stop"/> ends it: <see cref="LookAsync"/> and
+    /// <summary>Runs Git to its end, until <paramref name="stop"/> ends it: <see cref="LookAsync(string[])"/> and
     /// <see cref="ChangeAsync(string[])"/> say what stops it.</summary>
     /// <exception cref="ChildEndedException">It was ended.</exception>
     private async Task<string> RunAsync(string[] arguments, string? input, CancellationToken stop)

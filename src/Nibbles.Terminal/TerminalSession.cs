@@ -362,7 +362,7 @@ public sealed partial class TerminalSession : IAsyncDisposable
 
     /// <summary>On Windows PowerShell 7 when it is installed, else Windows PowerShell; elsewhere the user's own shell
     /// ($SHELL), else bash.</summary>
-    public static (string App, string[] Arguments) DefaultShell(string? folder = null) => OperatingSystem.IsWindows()
+    public static (string App, string[] Arguments) DefaultShell(string? folder) => OperatingSystem.IsWindows()
         ? (ProgramPaths.Find("pwsh", folder) ?? Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), ["-NoLogo"])
         : (Environment.GetEnvironmentVariable("SHELL") is { Length: > 0 } own && Path.IsPathFullyQualified(own) && File.Exists(own) ? own : "/bin/bash", []);
 

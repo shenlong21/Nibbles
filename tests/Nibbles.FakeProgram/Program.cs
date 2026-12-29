@@ -87,7 +87,7 @@ switch (args.Length > 0 ? args[0] : string.Empty)
             {
                 if (rest[1] == "clone")
                 {
-                    await GitClone.CloneAsync("https://example.invalid/a.git", rest[2], new Progress<string>(), CancellationToken.None, limits);
+                    await GitClone.CloneAsync("https://example.invalid/a.git", rest[2], new Progress<string>(), CancellationToken.None, openFolder: null, limits);
                 }
                 else
                 {

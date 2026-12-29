@@ -12,7 +12,7 @@ public static class FileManager
     /// <summary>What to start to show a file: Explorer with the file chosen, or elsewhere the file's folder in whatever opens
     /// folders; null where there is nothing to start. <paramref name="folder"/> is the open one, which what is started is never
     /// looked for in (<see cref="ProgramPaths.Find"/>); <paramref name="searchPath"/> stands for the PATH.</summary>
-    public static ProcessStartInfo? Showing(string path, string? folder = null, string? searchPath = null)
+    public static ProcessStartInfo? Showing(string path, string? folder, string? searchPath = null)
     {
         if (OperatingSystem.IsWindows())
         {
