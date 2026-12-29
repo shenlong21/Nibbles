@@ -138,6 +138,23 @@ static void Report(string file, params int[] ids)
     File.Move(file + ".part", file, overwrite: true);
 }
 
+// Several calls run at once and share these files, and the test writes one: a file held by another is tried again.
+static T Held<T>(Func<T> work)
+{
+    long begun = Stopwatch.GetTimestamp();
+    while (true)
+    {
+        try
+        {
+            return work();
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException && Stopwatch.GetElapsedTime(begun) < TimeSpan.FromSeconds(20))
+        {
+            Thread.Yield();
+        }
+    }
+}
+
 // The test that made the file may hold it for a moment more.
 static bool Took(string file)
 {
@@ -166,11 +183,19 @@ static void Forever() => Thread.CurrentThread.Join();
 static int StandForGit(string[] arguments, Stream errors)
 {
     string home = Path.GetDirectoryName(Environment.ProcessPath)!;
-    ILookup<string, string> told = File.ReadAllLines(Path.Combine(home, "git.told"))
+    ILookup<string, string> told = Held(() => File.ReadAllLines(Path.Combine(home, "git.told")))
         .Select(line => line.Split('=', 2))
         .ToLookup(parts => parts[0], parts => parts[1]);
-    File.AppendAllText(Path.Combine(home, "git.calls"), string.Join('\t', arguments) + "\n");
-    File.WriteAllText(Path.Combine(home, "git.path"), Environment.GetEnvironmentVariable("PATH"));
+    Held(() =>
+    {
+        File.AppendAllText(Path.Combine(home, "git.calls"), string.Join('\t', arguments) + "\n");
+        return true;
+    });
+    Held(() =>
+    {
+        File.WriteAllText(Path.Combine(home, "git.path"), Environment.GetEnvironmentVariable("PATH"));
+        return true;
+    });
     int at = 0;
     while (at < arguments.Length && arguments[at].StartsWith('-'))
     {
@@ -206,8 +231,7 @@ static int StandForGit(string[] arguments, Stream errors)
             string say = Path.Combine(home, "git.say");
             for (int said = 1; ; said++)
             {
-                SpinWait.SpinUntil(() => File.Exists(say));
-                File.Delete(say);
+                SpinWait.SpinUntil(() => File.Exists(say) && Took(say));
                 Write(errors, $"line {said}\r");
             }
         }

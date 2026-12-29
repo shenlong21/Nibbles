@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -346,12 +347,12 @@ public sealed class GitStopTests
         await rig.Click(Tab(held.Panel, "Stashes 1")!);
         await Headless.Until(() => held.Row("half done") is { Bounds.Height: > 0 }, "the stash listed");
         held.Fake.Tell("hang=diff");
-        await rig.Click(held.Row("half done")!);
+        await held.ClickRow("half done");
         await held.Fake.Reached("diff");
         await held.RunOut(() => held.Bar == Late, "the bar to say it");
 
         held.Fake.Tell();
-        await rig.Click(held.Row("half done")!);
+        await held.ClickRow("half done");
         await Headless.Until(() => held.Row("a.txt") is not null, "its file, read this time");
     });
 
@@ -554,6 +555,13 @@ public sealed class GitStopTests
 
         public ListBoxItem? Row(string name) => Panel.GetVisualDescendants().OfType<ListBoxItem>()
             .FirstOrDefault(item => item.IsEffectivelyVisible && item.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == name));
+
+        /// <summary>Clicks a row once it is laid out: a read that ended just now lists the rows anew.</summary>
+        public async Task ClickRow(string name)
+        {
+            await Headless.Until(() => Row(name) is { Bounds.Height: > 0 } row && row.TranslatePoint(default, Rig.Window) is not null, name);
+            await Rig.Click(Row(name)!);
+        }
 
         public CheckBox? Box(string name) => Row(name)?.GetVisualDescendants().OfType<CheckBox>().SingleOrDefault();
 

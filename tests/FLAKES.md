@@ -5,6 +5,8 @@ Newest first.
 
 | Date | Test | Where | Cause |
 |---|---|---|---|
+| 2026-12-29 | `GitStopTests.The_History_window_says_Git_was_too_slow_over_the_commits_it_had_and_in_place_of_none` | Windows, the suite in five parts at once; 1 of 4 alone, four at a time | Found: calls of the fake Git that run at once share its files, and one that found `git.calls` held crashed (1 of 40, eight at a time). It tries again now. |
+| 2026-12-29 | `GitStopTests.A_stash_whose_files_were_not_read_in_time_is_read_again_when_opened` | Windows, the suite in five parts at once, once | Likely: the row was listed anew and not laid out yet when it was clicked. `ClickRow` waits for it. |
 | 2026-12-28 | `FirstTourTests.The_stashes_tab_and_the_offer_of_a_repository_are_whole` | Windows, the suite in five parts at once | Again (its row of 2026-12-26 is below). It looked for the branch button at once, before a slow machine had shown it; it waits for it now. |
 | 2026-12-28 | `ProgramsTests.A_limit_on_silence_leaves_a_program_that_talks_and_ends_a_silent_one` | Windows, beside a window test | Likely found, by reading: the FakeProgram deleted a file the test might still hold, and ended on the error. It tries again now. |
 | 2026-12-28 | `GitStopTests.With_nothing_read_the_panel_says_Git_was_too_slow_and_never_that_there_is_no_repository` (`rev-parse`) | Linux, the suite in five parts at once | Found, by making it happen: a second read begun while the fake Git still hung never ended, as the test holds the clock, and Try Again waited for it. With such a read the old test failed 2 of 2; `TryAgain`, which runs that read out first, passed 2 of 2. |
