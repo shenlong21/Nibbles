@@ -10,7 +10,6 @@ The one page to read for what is being worked on, what comes next and what waits
 
 ## Now
 
-- [Paste makes a deleted folder again](features/2026-12-29-paste-gone-folder.md): a small fix, being built.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, after the faults.
 
 ## Next, in order
@@ -33,7 +32,7 @@ trusting a folder. After them, as recommended on 2026-12-26 and not settled by t
 
 Set aside by the owner; not started until they say so.
 
-- **How work is run:** built, merged and in use; eight items wait for the first real feature to show them
+- **How work is run:** built, merged and in use; three items wait for a feature to show them
   ([ledger](features/2026-12-29-how-work-is-run.md)). 2026-12-29.
 - **Terminal links:** a web address, a file at its line, a server's path, on Ctrl+click
   ([ledger](features/2026-12-16-terminal-links.md); its Q1 and Q4 wait for an answer). 2026-12-26.
@@ -65,8 +64,6 @@ Ideas, in no order.
 
 - A Nibbles 0.1.6 or older left running beside a newer one can still write over its settings and tabs.
 - On Linux the tests of the server windows can hang when the suite runs in four parts at once (`tests/FLAKES.md`).
-- A copied folder pasted in the Explorer just as its target folder is deleted makes that folder again
-  ([ledger](features/2026-12-26-explorer-refresh-choice.md), the third review).
 - No shadow on menus and flyouts.
 - A huge one-line file takes about 560 MB.
 - Source Control writes a folder two ways on Windows (`src\deep` and `src/deep`).

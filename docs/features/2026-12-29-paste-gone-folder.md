@@ -1,6 +1,6 @@
 # Paste makes a deleted folder again
 
-status: review
+status: done
 path: small
 branch: fix/paste-gone-folder
 
@@ -106,4 +106,7 @@ Not checked: the whole suite again, Linux, the Debug build, the running app by h
 
 ## Audit
 
-(commits, what was checked, what was not)
+- Commits: 75eed96 (the check and its test), 77aebdb (the review's findings mended), 1b9ed1f (the second review); merged as 6f0fc01 on
+  2026-12-30, on the owner's yes ("Merge it"). `main` had gained nothing since the worktree was cut. Not pushed.
+- Checked: as the two reviews and After the review say. The whole suite was run once, on 75eed96 with R1's evidence moved.
+- Not checked: the running app by hand; Linux; the whole suite since 77aebdb.
