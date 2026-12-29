@@ -135,42 +135,49 @@ internal sealed class Rig : IDisposable
         field.Text = with;
         Control found = Window.GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, button) && b.IsEffectivelyVisible);
         Shot("find-and-replace");
-        Point at = Of(found).Center;
-        Window.MouseMove(at);
-        Window.MouseDown(at, MouseButton.Left);
-        Window.MouseUp(at, MouseButton.Left);
+        Press(Window, Of(found).Center);
         await Headless.Pass(TimeSpan.FromMilliseconds(50));
+    }
+
+    /// <summary>Moves the mouse to a point and presses there, with no tip opening meanwhile. A slow machine takes longer over the
+    /// move than a tip waits, and with no screen a tip lies in the window itself, where it takes the press; on a screen it is a
+    /// window of its own.</summary>
+    public static void Press(Avalonia.Controls.Window window, Point at, MouseButton button = MouseButton.Left, int times = 1)
+    {
+        ToolTip.SetServiceEnabled(window, false);
+        try
+        {
+            window.MouseMove(at);
+            for (int i = 0; i < times; i++)
+            {
+                window.MouseDown(at, button);
+                window.MouseUp(at, button);
+            }
+        }
+        finally
+        {
+            window.ClearValue(ToolTip.ServiceEnabledProperty);
+        }
     }
 
     /// <summary>A left click in a control's middle.</summary>
     public async Task Click(Control control)
     {
-        Point at = Of(control).Center;
-        Window.MouseMove(at);
-        Window.MouseDown(at, MouseButton.Left);
-        Window.MouseUp(at, MouseButton.Left);
+        Press(Window, Of(control).Center);
         await Headless.Pass(TimeSpan.FromMilliseconds(50));
     }
 
     /// <summary>A double click in a control's middle, or at a point of it.</summary>
     public async Task DoubleClick(Control control, Point? at = null)
     {
-        Point point = at ?? Of(control).Center;
-        Window.MouseMove(point);
-        Window.MouseDown(point, MouseButton.Left);
-        Window.MouseUp(point, MouseButton.Left);
-        Window.MouseDown(point, MouseButton.Left);
-        Window.MouseUp(point, MouseButton.Left);
+        Press(Window, at ?? Of(control).Center, times: 2);
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
     }
 
     /// <summary>A right click in a control's middle.</summary>
     public async Task RightClick(Control control)
     {
-        Point at = Of(control).Center;
-        Window.MouseMove(at);
-        Window.MouseDown(at, MouseButton.Right);
-        Window.MouseUp(at, MouseButton.Right);
+        Press(Window, Of(control).Center, MouseButton.Right);
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
     }
 

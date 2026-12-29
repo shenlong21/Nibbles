@@ -25,6 +25,12 @@ internal interface IHistoryHost
     /// <summary>The folder's repository, or null where there is none.</summary>
     Git? Repository { get; }
 
+    /// <summary>Why the folder's repository could not be read in time, or null.</summary>
+    string? GitUnread { get; }
+
+    /// <summary>Reads the repository again.</summary>
+    void RetryGit();
+
     /// <summary>Opens what a commit changed in a file.</summary>
     void ShowCommit(GitCommit commit);
 

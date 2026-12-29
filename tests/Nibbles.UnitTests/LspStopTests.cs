@@ -8,19 +8,31 @@ namespace Nibbles.UnitTests;
 public sealed class LspStopTests
 {
     [Fact]
-    public async Task AServerThatHasNotYetSpokenEndsWhenToldTo()
+    public async Task A_server_that_has_not_yet_spoken_ends_when_told_to()
     {
-        // A program that runs for a minute and never writes the session file, as a server still loading.
-        LspLaunch launch = OperatingSystem.IsWindows()
-            ? new("ping", ["-n", "60", "127.0.0.1"], Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()))
-            : new("sleep", ["60"], Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()));
+        string folder = Directory.CreateTempSubdirectory("nibbles-stop-").FullName;
+        string ids = Path.Combine(folder, "server.ids");
+        // It runs and never writes the session file, as a server still loading.
+        LspLaunch launch = new(Fake.Program, ["pid", ids], Path.Combine(folder, "session.json"));
         using CancellationTokenSource ends = new();
-        Task<LspSession> starting = LspSession.StartAsync(launch, Path.GetTempPath(), ends.Token);
-        await Task.Delay(TimeSpan.FromMilliseconds(300));
-        Assert.False(starting.IsCompleted);
+        Task<LspSession> starting = LspSession.StartAsync(launch, folder, ends.Token);
+        try
+        {
+            Fake.Until(() => File.Exists(ids), "the server to run");
+            Assert.False(starting.IsCompleted);
 
-        await ends.CancelAsync();
+            await ends.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<IOException>(() => starting.WaitAsync(TimeSpan.FromSeconds(20)));
+            await Assert.ThrowsAnyAsync<IOException>(() => starting.WaitAsync(TimeSpan.FromSeconds(20)));
+            Fake.Until(() => !Fake.Runs(Fake.Ids(ids)[0]), "the server to go");
+        }
+        finally
+        {
+            foreach (int id in File.Exists(ids) ? Fake.Ids(ids) : [])
+            {
+                Fake.Kill(id);
+            }
+        }
+        Directory.Delete(folder, recursive: true);
     }
 }

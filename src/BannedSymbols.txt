@@ -16,3 +16,9 @@ M:System.IO.File.WriteAllTextAsync(System.String,System.String,System.Threading.
 M:System.IO.File.WriteAllTextAsync(System.String,System.ReadOnlyMemory{System.Char},System.Threading.CancellationToken);A whole file is written through AtomicFile.Write, so no reader finds half of it
 M:System.IO.File.WriteAllTextAsync(System.String,System.String,System.Text.Encoding,System.Threading.CancellationToken);A whole file is written through AtomicFile.Write, so no reader finds half of it
 M:System.IO.File.WriteAllTextAsync(System.String,System.ReadOnlyMemory{System.Char},System.Text.Encoding,System.Threading.CancellationToken);A whole file is written through AtomicFile.Write, so no reader finds half of it
+M:System.Diagnostics.Process.Start(System.Diagnostics.ProcessStartInfo);A program is started by its full path, through Nibbles.Core.Programs.ChildProcesses
+M:System.Diagnostics.Process.Start(System.String);A program is started by its full path, through Nibbles.Core.Programs.ChildProcesses
+M:System.Diagnostics.Process.Start(System.String,System.String);A program is started by its full path, through Nibbles.Core.Programs.ChildProcesses
+M:System.Diagnostics.Process.Start(System.String,System.Collections.Generic.IEnumerable{System.String});A program is started by its full path, through Nibbles.Core.Programs.ChildProcesses
+M:System.Diagnostics.Process.Start(System.String,System.String,System.Security.SecureString,System.String);A program is started by its full path, through Nibbles.Core.Programs.ChildProcesses
+M:System.Diagnostics.Process.Start(System.String,System.String,System.String,System.Security.SecureString,System.String);A program is started by its full path, through Nibbles.Core.Programs.ChildProcesses

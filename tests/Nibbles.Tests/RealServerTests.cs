@@ -4,8 +4,8 @@ using System.Net;
 using System.Net.Sockets;
 using System.Runtime.Versioning;
 using System.Text;
+using Nibbles.Core.Programs;
 using Nibbles.Core.Remote;
-using Nibbles.Core.Scripts;
 using Nibbles.Core.Transfers;
 using Nibbles.Remote;
 using Nibbles.Terminal;
@@ -48,7 +48,7 @@ internal static class Sshd
     }
 
     private static string? Find(string name) =>
-        Shells.Program(name) ?? Places.Select(folder => Path.Combine(folder, name)).FirstOrDefault(File.Exists);
+        ProgramPaths.Find(name, folder: null) ?? Places.Select(folder => Path.Combine(folder, name)).FirstOrDefault(File.Exists);
 }
 
 /// <summary>An OpenSSH <c>sshd</c> started for the tests: as the current user (no root), on a free port, with a host key made
@@ -730,7 +730,7 @@ public sealed class RealServerTests : IClassFixture<SshdFixture>, IDisposable
             File.WriteAllText(helper, $"#!/bin/sh\ncase \"$1\" in\n  *passphrase*) echo '{SshdFixture.Passphrase}' ;;\n  *yes/no*|*fingerprint*) echo yes ;;\n  *) echo ;;\nesac\n");
             File.SetUnixFileMode(helper, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             TerminalLogin login = new(sshd);
-            await login.session.StartAsync(work, Ssh.Find(), Ssh.Arguments(sshd.Connection),
+            await login.session.StartAsync(work, Ssh.Find(folder: null), Ssh.Arguments(sshd.Connection),
                 new Dictionary<string, string> { ["SSH_ASKPASS"] = helper, ["SSH_ASKPASS_REQUIRE"] = "force" });
             Assert.True(await login.session.ReadyAsync(TimeSpan.FromMilliseconds(400), TimeSpan.FromSeconds(30)), "the login to be ready");
             return login;

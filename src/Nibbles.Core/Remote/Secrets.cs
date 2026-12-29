@@ -54,6 +54,7 @@ public static class Secrets
     /// <exception cref="CryptographicException">It could not be saved; the message says why.</exception>
     public static async Task<string> SaveAsync(Connection connection, string secret, SecretPlace place)
     {
+        KnownSecrets.Add(secret);
         switch (place)
         {
             case SecretPlace.Windows when OperatingSystem.IsWindows():
@@ -72,6 +73,13 @@ public static class Secrets
     /// <summary>A connection's saved secret.</summary>
     /// <exception cref="CryptographicException">It cannot be read; the message says why.</exception>
     public static async Task<string> RevealAsync(Connection connection)
+    {
+        string secret = await ReadSavedAsync(connection);
+        KnownSecrets.Add(secret);
+        return secret;
+    }
+
+    private static async Task<string> ReadSavedAsync(Connection connection)
     {
         string saved = connection.Secret ?? throw new CryptographicException("No secret is saved.");
         switch (PlaceOf(saved))

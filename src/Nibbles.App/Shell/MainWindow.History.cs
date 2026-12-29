@@ -30,6 +30,10 @@ internal sealed partial class MainWindow : IHistoryHost
 
     Git? IHistoryHost.Repository => scm.Repository;
 
+    string? IHistoryHost.GitUnread => scm.Unread;
+
+    void IHistoryHost.RetryGit() => scm.Retry();
+
     void IHistoryHost.ShowCommit(GitCommit commit) => scm.OpenCommit(commit);
 
     void IHistoryHost.CopyText(string text) => CopyText(text);

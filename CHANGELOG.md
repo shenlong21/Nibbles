@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.8 (not released)
+
+### New since 0.1.7
+
+- **Language servers at named versions.** Installing one fetches the version Nibbles names, checked before it is used:
+  PowerShell Editor Services 4.7.0, and the Bash (5.8.1), YAML (2.0.0) and JSON (4.10.0) servers with everything they
+  depend on. The question before installing says the version and the Node it needs. Servers already installed go on working.
+- **Limits for Git.** A command that only looks is ended after 60 seconds, and Source Control offers Try Again. A change,
+  such as a commit or a push, is ended after 10 minutes, and a clone after 10 minutes in which Git said nothing. If a lock
+  file is left, it is named; Nibbles never deletes one.
+- **Stop** ends a fetch, pull, push or commit: in Source Control, in the status bar, or as Git: Stop in the palette.
+- **Nothing left running.** Git commands, language servers and installs that Nibbles started end with it, however it ends.
+  Terminals and the file manager are left alone, and so is what Git leaves open once it has ended by itself, such as the
+  browser a sign-in opened. Stop, or closing Nibbles during the sign-in, may close that browser.
+
+### Fixed
+
+- `crash.log` no longer holds passwords or passphrases given to Nibbles, or the user and password written in an address. A
+  crash log from an earlier version should be looked through before it is sent.
+
 ## 0.1.7 (2026-12-27)
 
 For Windows and Linux (x64). The same downloads as 0.1.6; an installed 0.1.6 offers this one by itself. Close every window

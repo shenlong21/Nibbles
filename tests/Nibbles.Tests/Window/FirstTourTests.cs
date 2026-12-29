@@ -168,7 +168,8 @@ public sealed class FirstTourTests
     public Task The_stashes_tab_and_the_offer_of_a_repository_are_whole() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("a.txt", "one\n");
-        await rig.Click(rig.Window.GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == "Version control" && text.IsEffectivelyVisible));
+        await Headless.Until(() => Words(rig, "Version control") is { Bounds.Width: > 0 }, "the branch button");
+        await rig.Click(Words(rig, "Version control")!);
         await Headless.Until(() => Words(rig, "Create Git Repository") is { Bounds.Width: > 0 }, "the offer");
         rig.Shot("tour-create-repository");
         Assert.False(Cut(Words(rig, "Create Git Repository")!));

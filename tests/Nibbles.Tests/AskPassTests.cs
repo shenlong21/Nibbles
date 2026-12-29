@@ -18,7 +18,7 @@ public sealed class AskPassTests : IDisposable
     public async Task OpenSshGetsThePassphraseThroughTheApp(string? answer, bool unlocks)
     {
         // Beside ssh: on Windows its own folder (System32\OpenSSH) need not be on the PATH.
-        string keygen = Path.Combine(Path.GetDirectoryName(Ssh.Find())!, OperatingSystem.IsWindows() ? "ssh-keygen.exe" : "ssh-keygen");
+        string keygen = Path.Combine(Path.GetDirectoryName(Ssh.Find(folder: null))!, OperatingSystem.IsWindows() ? "ssh-keygen.exe" : "ssh-keygen");
         string key = Path.Combine(folder, "id");
         Assert.Equal(0, await Run(keygen, ["-q", "-t", "ed25519", "-N", "correct horse é", "-C", "test", "-f", key], []));
         List<string> asked = [];

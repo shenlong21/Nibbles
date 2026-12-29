@@ -28,7 +28,7 @@ public sealed class TerminalSettingsTests
     [Fact]
     public Task A_new_terminal_starts_the_chosen_shell_and_an_open_one_keeps_its_own() => Headless.Run(async () =>
     {
-        if (Shells.Find(ShellType.GitBash) is null)
+        if (Shells.Find(ShellType.GitBash, folder: null) is null)
         {
             return;
         }
@@ -58,7 +58,7 @@ public sealed class TerminalSettingsTests
     [Fact]
     public Task The_New_Terminal_command_that_carries_the_key_opens_the_chosen_shell() => Headless.Run(async () =>
     {
-        if (Shells.Find(ShellType.GitBash) is null)
+        if (Shells.Find(ShellType.GitBash, folder: null) is null)
         {
             return;
         }

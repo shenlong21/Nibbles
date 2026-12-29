@@ -14,7 +14,7 @@ public sealed class ShellFactAttribute : FactAttribute
 {
     public ShellFactAttribute(ShellType shell)
     {
-        if (Shells.Find(shell) is null)
+        if (Shells.Find(shell, folder: null) is null)
         {
             Skip = $"{Shells.Name(shell)} was not found on this computer.";
         }
@@ -33,7 +33,7 @@ public sealed class LocalRunTests
         using Folder folder = new();
         // A quote and no space: Git Bash reads such a path on its command line as something else.
         string script = folder.Write("it's.sh", "echo \"got:$1\"\nsleep 60\necho not-stopped\n");
-        await using TerminalSession session = await Started(folder, Shells.Run(ShellType.GitBash, script, "\"a b\"")!);
+        await using TerminalSession session = await Started(folder, Shells.Run(ShellType.GitBash, script, "\"a b\"", folder: null)!);
         await Shows(session, "got:a b");
 
         // On a busy machine a press that lands before sleep has started can be lost: it is pressed again, as a person would.
@@ -62,7 +62,7 @@ public sealed class LocalRunTests
     {
         using Folder folder = new();
         string script = folder.Write("words.ps1", "-join ($args | ForEach-Object { \"[$_]\" }) | Set-Content words.txt\n'written'\n");
-        await using TerminalSession session = await Started(folder, Shells.Run(ShellType.PowerShell, script, "\"\" 'a\"b' 'c d\\' e")!);
+        await using TerminalSession session = await Started(folder, Shells.Run(ShellType.PowerShell, script, "\"\" 'a\"b' 'c d\\' e", folder: null)!);
 
         await Shows(session, "written");
 

@@ -8,6 +8,7 @@ using Nibbles.App.ScriptArguments;
 using Nibbles.Core.Features;
 using Nibbles.App.ServerFiles;
 using Nibbles.App.ServerScripts;
+using Nibbles.App.SourceControl;
 using Nibbles.App.Docking;
 using Nibbles.App.Terminals;
 using Nibbles.Editor.LanguageServers;
@@ -530,23 +531,30 @@ internal sealed partial class MainWindow
 
         public AppAction CommitAndPush { get; } = new("Commit and Push…", null, () => w.scm.CommitAndPush()) { Can = () => w.actions.Repository, Palette = "Git: Commit and Push…" };
 
-        public AppAction Fetch { get; } = new("Fetch", null, () => w.scm.Run(r => r.FetchAsync(), false)) { Can = () => w.actions.Repository, Palette = "Git: Fetch" };
+        public AppAction Fetch { get; } = new("Fetch", null, () => w.scm.Run(GitJob.Fetch)) { Can = () => w.actions.Repository, Palette = "Git: Fetch" };
 
-        public AppAction Pull { get; } = new("Pull", null, () => w.scm.Run(r => r.PullAsync(), true)) { Can = () => w.actions.Repository, Palette = "Git: Pull" };
+        public AppAction Pull { get; } = new("Pull", null, () => w.scm.Run(GitJob.Pull)) { Can = () => w.actions.Repository, Palette = "Git: Pull" };
 
-        public AppAction Push { get; } = new("Push", null, () => w.scm.Run(r => r.PushAsync(w.scm.Status!), false))
+        public AppAction Push { get; } = new("Push", null, () => w.scm.Run(GitJob.Push(w.scm.Status!)))
         {
             Can = () => w.scm.Status is not null,
             Palette = "Git: Push",
         };
 
-        public AppAction StashAll { get; } = new("Stash All Changes", null, () => w.scm.Run(r => r.StashAsync(string.Empty), true))
+        public AppAction StopGit { get; } = new(GitWords.StopCommand, null, () => w.scm.Stop())
+        {
+            Can = () => w.scm.CanStop,
+            Why = GitWords.StopWhy,
+            Palette = GitWords.StopPalette,
+        };
+
+        public AppAction StashAll { get; } = new("Stash All Changes", null, () => w.scm.Run(GitJob.Stash(string.Empty)))
         {
             Can = () => w.scm.Status is { } s && s.Staged.Count + s.Unstaged.Count > 0,
             Palette = "Git: Stash All Changes",
         };
 
-        public AppAction PopStash { get; } = new("Pop Latest Stash", null, () => w.scm.Run(r => r.PopAsync(w.scm.Stashes[0]), true))
+        public AppAction PopStash { get; } = new("Pop Latest Stash", null, () => w.scm.Run(GitJob.Pop(w.scm.Stashes[0])))
         {
             Can = () => w.scm.Stashes.Count > 0,
             Palette = "Git: Pop Latest Stash",
@@ -700,7 +708,7 @@ internal sealed partial class MainWindow
             GoToFile, RecentFiles, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewUntitled, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, CloseToLeft, ReopenClosed, CompareFiles,
             CopyPath, ShowInFileManager, TerminalHere,
             SidePanel, MaximisePanel, HideAllPanels, ResetLayout, Terminal, Problems, NewTerminal, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,
-            Commit, CommitAndPush, Fetch, Pull, Push, StashAll, PopStash, DiscardChange, FileHistory, NewBranch, Branches,
+            Commit, CommitAndPush, Fetch, Pull, Push, StopGit, StashAll, PopStash, DiscardChange, FileHistory, NewBranch, Branches,
             ToggleBookmark, NextBookmark, PreviousBookmark, ShowBookmarks, .. NumberedBookmarks,
             Undo, Redo, Cut, Copy, Paste, PasteFromHistory, SelectAll, Find, Replace, WordWrap, CommandPalette, NextTab, PreviousTab,
             QuickInfo, Complete, FoldAll, UnfoldAll, NewConnection,

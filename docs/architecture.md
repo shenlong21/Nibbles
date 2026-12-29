@@ -11,7 +11,7 @@ as Nibbles is.
 | `src/Nibbles.Core` | The logic that needs no window: files, text, Git, LSP, SSH, sessions, themes worked out from palettes. | nothing of ours, no Avalonia |
 | `src/Nibbles.Ui` | The design system: the tokens, the icons, the styles every control takes, and the controls shared across features. | Core |
 | `src/Nibbles.Editor` | The editor: the tab a file is edited in, its gutter, sticky lines, colours, Markdown preview, hover and problem marks, and its side of the language servers. | Core, Ui |
-| `src/Nibbles.Terminal` | The terminal control (from Passenger's). | Avalonia only |
+| `src/Nibbles.Terminal` | The terminal control (from Passenger's). | Core |
 | `src/Nibbles.App` | The window: the features, and the shell that puts them together. | everything above |
 | `tests/Nibbles.UnitTests` | Core's logic, with no window. | Core |
 | `tests/Nibbles.Tests` | The rules (design, theme, keys, layering), what needs the built app, and the window driven headless (`Window/`). | everything |
@@ -28,7 +28,8 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
 |---|---|
 | `Text/` | a file's text and encoding (`TextFile`), very long lines (`LargeText`), folds, JSON, problems (`Diagnostics`) |
 | `Files/` | the one whole-file writer (`AtomicFile`), the folder's files (`Workspace`), find in files (`Search`), the kinds of file (`Languages`: each one's name, extensions, icon and colour, language server, the shell it runs in, and whether it is JSON or Markdown; the one place an extension is read) |
-| `SourceControl/` | Git, through the person's `git` |
+| `SourceControl/` | Git, through the person's `git`, each command with its limit |
+| `Programs/` | the one place a program is looked for and started: `ProgramPaths` (the PATH's absolute folders, never the open folder), `ChildProcesses` (by full path; what it runs or starts ends with Nibbles), `WindowsCommandLine` |
 | `Remote/` | saved connections, SSH and its password helper, the private clipboard, a server's session and the safe save, the tree steps (count, delete, move), the sudo save (`SudoSave` over the SFTP link and a second login with a command channel, `IRemoteCommands`; `SudoCommand` holds every line that runs as root, `SudoPassword` the typed password in memory only), and `RemoteRun`: the line that runs a script on a server (quoting, the arguments' checks, whether a login may run a file, the run bits' arithmetic) |
 | `Transfers/` | copying files and folders between this computer and a server: `Transfer.RunAsync` over two `ITransferSide`s (`LocalSide` written through `AtomicFile` alone, `RemoteSide` over a `RemoteSession`, a piece a step), the clash and its answers (`ClashPolicy`), the report |
 | `Scripts/` | the shells a script or a terminal runs in |
@@ -145,7 +146,8 @@ log, and the sender is told it was not taken.
 |---|---|
 | A warning is an error, the code style's included, and is fixed at its cause. | `Directory.Build.props` |
 | An unused import is an error; a doc comment's references and parameters name what is there. | `.editorconfig` (IDE0005), `GenerateDocumentationFile` |
-| A banned call fails the build, saying what to call instead (a whole file is written only through `AtomicFile`). | `src/BannedSymbols.txt` |
+| A banned call fails the build, saying what to call instead (a whole file is written only through `AtomicFile`, a program started only through `ChildProcesses`). | `src/BannedSymbols.txt` |
+| A program is started, and looked for on the PATH, only in Core's `Programs/` (the terminal's pseudo-terminal only in `PseudoTerminal`); a shell script written as a raw string is given Linux's line ends. | `ProgramRulesTests` |
 | What each assembly may stand on. | `LayeringTests` |
 | No number of its own where a token stands; no colour outside the themes. | `DesignRulesTests`, `ThemeTests` |
 | Every key in its home: C# writes the constant, XAML the words the home holds; no class without a style. | `KeyRulesTests` |

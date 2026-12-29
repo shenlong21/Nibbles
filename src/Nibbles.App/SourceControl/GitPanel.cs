@@ -12,7 +12,17 @@ namespace Nibbles.App.SourceControl;
 /// raises what the window does for it.</summary>
 internal sealed class GitPanel : PanelView
 {
-    private readonly SelectableTextBlock report = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Caption } };
+    private readonly PanelNotice report = new();
+    private readonly Button stop;
+    private readonly Button again;
+
+    /// <summary>What the bar and the empty state are made of: the operation under way (null when it is not to be said), what the
+    /// last one came to, and why the repository could not be read.</summary>
+    private string? working;
+    private bool canStop;
+    private (string Words, string Brush)? told;
+    private string? unread;
+    private bool offerRetry;
     private readonly PanelTabs tabs = new();
     private readonly ToggleButton changesTab;
     private readonly ToggleButton stashesTab;
@@ -33,9 +43,10 @@ internal sealed class GitPanel : PanelView
         DockPanel.SetDock(changes.Tools, Dock.Right);
         DockPanel.SetDock(stashes.Tools, Dock.Right);
         top = AddBar(new DockPanel { Children = { changes.Tools, stashes.Tools, tabs } });
+        stop = Buttons.Of(GitWords.Stop, () => StopRequested?.Invoke());
+        again = Buttons.Link(GitWords.TryAgain, () => RetryRequested?.Invoke());
         said = AddBar(report);
         said.IsVisible = false;
-        none.Say("This folder is not in a Git repository.");
         Children.Add(new Panel { Children = { changes, stashes, none } });
 
         tabs.Chosen += _ => ShowTab();
@@ -67,8 +78,14 @@ internal sealed class GitPanel : PanelView
     /// <summary>Raised when <see cref="ByFolder"/> or <see cref="SignOff"/> is changed here, to be remembered.</summary>
     public event Action? ChoicesChanged;
 
+    /// <summary>Raised by the bar's Stop.</summary>
+    public event Action? StopRequested;
+
+    /// <summary>Raised by Try Again, offered where the repository could not be read.</summary>
+    public event Action? RetryRequested;
+
     /// <summary>Set by the window: runs a Git operation, saving and refreshing around it.</summary>
-    public Func<Func<Git, Task>, bool, Task<string?>> Operate { get; set; } = (_, _) => Task.FromResult<string?>(null);
+    public Func<GitJob, Task<GitDone>> Operate { get; set; } = _ => Task.FromResult(new GitDone(false));
 
     /// <summary>Set by the window: asks before something that cannot be taken back (what is asked, and the button that
     /// does it).</summary>
@@ -118,6 +135,7 @@ internal sealed class GitPanel : PanelView
         Saved = saved;
         if (moved)
         {
+            told = null;
             changes.Forget();
             stashes.Forget();
         }
@@ -129,6 +147,7 @@ internal sealed class GitPanel : PanelView
             ShowTab();
         }
         Enable();
+        Say();
     }
 
     private void ShowTab()
@@ -192,7 +211,7 @@ internal sealed class GitPanel : PanelView
             files.Count == 1 ? null : [.. files.Select(change => change.Path)]))
         {
             Discarding?.Invoke(files);
-            await Run(null, repository => repository.DiscardAsync(files), changesFiles: true);
+            await Run(GitJob.Briefly("Discarding…", repository => repository.DiscardAsync(files), changesFiles: true));
         }
     }
 
@@ -202,41 +221,88 @@ internal sealed class GitPanel : PanelView
         string? text = await Ask("Stash changes", string.Empty);
         if (text is not null)
         {
-            await Run("Stashing…", repository => repository.StashAsync(text.Trim()), changesFiles: true);
+            await Run(GitJob.Stash(text.Trim()));
         }
     }
 
     internal bool HasChanges => Status is { } status && status.Staged.Count + status.Unstaged.Count > 0;
 
-    internal async void Do(string? doing, Func<Git, Task> operation, bool changesFiles = false) =>
-        await Run(doing, operation, changesFiles);
+    internal async void Do(GitJob job) => await Run(job);
 
-    internal void Refresh() => Do("Refreshing…", _ => Task.CompletedTask);
+    internal void Refresh() => Do(GitJob.Of("Refreshing…", _ => Task.CompletedTask));
 
-    /// <summary>One operation at a time, with what it says on failure kept in view.</summary>
-    internal async Task<bool> Run(string? doing, Func<Git, Task> operation, bool changesFiles)
+    /// <summary>Runs an operation, keeping what it says on failure in view.</summary>
+    internal async Task<GitDone> Run(GitJob job)
     {
-        if (Busy)
+        GitDone done = await Operate(job);
+        if (done.Failed is { } failed)
         {
-            return false;
+            Fail(failed);
         }
-        Busy = true;
-        Say(doing, BrushKeys.Text);
-        Enable();
-        string? failed = await Operate(operation, changesFiles);
-        Busy = false;
-        Say(failed, BrushKeys.DiagnosticError);
-        Enable();
-        return failed is null;
+        return done;
     }
 
-    internal void Fail(string message) => Say(message, BrushKeys.DiagnosticError);
-
-    private void Say(string? words, string brush)
+    internal void Fail(string message)
     {
-        report.Text = words;
-        report.Foreground = Theming.Brush(this, brush);
-        said.IsVisible = words is not null;
+        told = (message, BrushKeys.DiagnosticError);
+        Say();
+    }
+
+    /// <summary>Says what came of the last operation, where that is no failure; null takes it away.</summary>
+    internal void Told(string? words)
+    {
+        told = words is null ? null : (words, BrushKeys.Text);
+        Say();
+    }
+
+    /// <summary>The operation under way, or null when there is none; a quiet one is not said.</summary>
+    internal void Working(string? words, bool quiet, bool stoppable)
+    {
+        Busy = words is not null;
+        working = quiet ? null : words;
+        canStop = stoppable;
+        Enable();
+        Say();
+    }
+
+    /// <summary>Why the repository could not be read, or null once it has been.</summary>
+    internal void Unread(string? words, bool offerRetry)
+    {
+        unread = words;
+        this.offerRetry = offerRetry;
+        Say();
+    }
+
+    /// <summary>The report bar, and the empty state while nothing has been read.</summary>
+    private void Say()
+    {
+        if (Status is not null || unread is null)
+        {
+            none.Say("This folder is not in a Git repository.");
+        }
+        else if (offerRetry)
+        {
+            none.Say(unread, GitWords.TryAgain, () => RetryRequested?.Invoke());
+        }
+        else
+        {
+            none.Working(unread);
+        }
+
+        if (Busy)
+        {
+            report.Show(working, BrushKeys.Text, canStop ? stop : null);
+        }
+        else if (Status is not null && unread is not null)
+        {
+            report.Show(told is { } before && before.Words != unread ? $"{before.Words}\n\n{unread}" : unread,
+                told?.Brush ?? BrushKeys.Text, offerRetry ? again : null);
+        }
+        else
+        {
+            report.Show(told?.Words, told?.Brush ?? BrushKeys.Text);
+        }
+        said.IsVisible = report.IsVisible;
     }
 
     private void Enable()
@@ -257,10 +323,10 @@ internal sealed class GitPanel : PanelView
         return
         [
             ListMenus.Item(status.Behind > 0 ? $"Pull  ({status.Behind} behind)" : "Pull",
-                () => Do("Pulling…", repository => repository.PullAsync(), changesFiles: true), enabled: !Busy),
+                () => Do(GitJob.Pull), enabled: !Busy),
             ListMenus.Item(status.Ahead > 0 ? $"Push  ({status.Ahead} ahead)" : "Push",
-                () => Do("Pushing…", repository => repository.PushAsync(Status!)), enabled: !Busy),
-            ListMenus.Item("Fetch", () => Do("Fetching…", repository => repository.FetchAsync()), enabled: !Busy),
+                () => Do(GitJob.Push(Status!)), enabled: !Busy),
+            ListMenus.Item("Fetch", () => Do(GitJob.Fetch), enabled: !Busy),
             null,
             ListMenus.Item("Stash Changes…", Stash, enabled: !Busy && HasChanges),
         ];

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Nibbles.Core.State;
 
 namespace Nibbles.Core.Remote;
 
@@ -13,7 +14,11 @@ public sealed class SudoPassword : IDisposable
     private readonly byte[] bytes;
     private bool disposed;
 
-    public SudoPassword(string typed) => bytes = Encoding.UTF8.GetBytes(typed);
+    public SudoPassword(string typed)
+    {
+        KnownSecrets.Add(typed);
+        bytes = Encoding.UTF8.GetBytes(typed);
+    }
 
     /// <summary>Whether it has been wiped.</summary>
     public bool IsWiped => disposed;

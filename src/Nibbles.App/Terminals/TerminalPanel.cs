@@ -150,7 +150,7 @@ internal sealed class TerminalPanel : BottomView
     {
         TerminalHandle handle = new(Shells.Name(type), null, look) { CloseOnExit = true };
         Add(handle, tabs.Count);
-        Start(handle, Shells.Open(type), folder: folder);
+        Start(handle, Shells.Open(type, Folder), folder: folder);
     }
 
     /// <summary>Runs a script in a tab of its own, which the next run of the same file takes over. The arguments are ones
@@ -165,7 +165,7 @@ internal sealed class TerminalPanel : BottomView
             // Closed once the new tab is there: closing the last tab would hide the panel.
             Close(before);
         }
-        Start(handle, Shells.Run(type, script, arguments));
+        Start(handle, Shells.Run(type, script, arguments, Folder));
     }
 
     /// <summary>Takes in a terminal that was shown elsewhere.</summary>
