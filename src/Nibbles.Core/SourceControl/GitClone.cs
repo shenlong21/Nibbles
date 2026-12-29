@@ -64,7 +64,7 @@ public static class GitClone
         {
             // Progress is written over and over on one line, ended by a carriage return.
             ChildResult ran = await ChildProcesses.RunAsync(start, openFolder, ChildLimit.Silent(limits.Silence, limits.Clock),
-                said: progress.Report, cancel: cancel);
+                said: progress.Report, letGo: true, cancel: cancel);
             cancel.ThrowIfCancellationRequested();
             done = ran.ExitCode == 0;
             if (!done)

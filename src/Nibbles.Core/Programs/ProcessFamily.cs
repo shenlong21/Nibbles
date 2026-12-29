@@ -8,7 +8,8 @@ namespace Nibbles.Core.Programs;
 
 /// <summary>A child with all it starts, held until it is empty so that none of it outlives Nibbles. On Windows it is a job
 /// object, which the system ends as its last handle closes. Elsewhere it is a process group (made by <c>setsid</c>), and a
-/// shell that reads a pipe only Nibbles holds kills every group on its list once the pipe closes.</summary>
+/// shell that reads a pipe only Nibbles holds kills every group on its list once the pipe closes. What a program that ended by
+/// itself left behind can be let go of (<see cref="LetGo"/>).</summary>
 internal sealed partial class ProcessFamily
 {
     private const int NoSuchProcess = 3;
@@ -125,20 +126,48 @@ internal sealed partial class ProcessFamily
             {
                 return false;
             }
-            empty = true;
-            killing?.Dispose();
-            job?.Dispose();
-            job = null;
-            if (Held.Remove(this) && !OperatingSystem.IsWindows())
-            {
-                Tell($"-{Watched}");
-            }
-            if (Held.Count == 0)
-            {
-                pruning?.Dispose();
-                pruning = null;
-            }
+            Drop();
             return true;
+        }
+    }
+
+    /// <summary>Lets go of the family whatever is left of it, which then goes on by itself, after Nibbles too.</summary>
+    public void LetGo()
+    {
+        lock (Gate)
+        {
+            if (empty)
+            {
+                return;
+            }
+            if (OperatingSystem.IsWindows() && job is not null)
+            {
+                JobLimits none = new();
+                if (!SetInformationJobObject(job, ExtendedLimit, ref none, Marshal.SizeOf<JobLimits>()))
+                {
+                    // Closed as it is, the job would end them there and then: they are kept, as any other family is.
+                    return;
+                }
+            }
+            Drop();
+        }
+    }
+
+    /// <summary>Under the gate.</summary>
+    private void Drop()
+    {
+        empty = true;
+        killing?.Dispose();
+        job?.Dispose();
+        job = null;
+        if (Held.Remove(this) && !OperatingSystem.IsWindows())
+        {
+            Tell($"-{Watched}");
+        }
+        if (Held.Count == 0)
+        {
+            pruning?.Dispose();
+            pruning = null;
         }
     }
 

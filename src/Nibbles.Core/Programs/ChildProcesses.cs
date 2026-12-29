@@ -22,12 +22,14 @@ public static class ChildProcesses
 
     /// <summary>Runs a program to its end. <paramref name="input"/> is written to it as the output is read, and then its
     /// input is closed. <paramref name="said"/> hears each line of its errors as it comes, ended by a line feed or a
-    /// carriage return, on a pool thread. <paramref name="start"/> is filled in here.</summary>
+    /// carriage return, on a pool thread. <paramref name="start"/> is filled in here. With <paramref name="letGo"/>, what the
+    /// program leaves behind once it has ended by itself is not Nibbles' to end: a browser that Git's sign-in opened, with the
+    /// person's tabs in it.</summary>
     /// <exception cref="ArgumentException">The program is not a full path.</exception>
     /// <exception cref="Win32Exception">It did not start.</exception>
     /// <exception cref="ChildEndedException">The limit passed, or it was cancelled; it and all it started have been ended.</exception>
     public static async Task<ChildResult> RunAsync(ProcessStartInfo start, string? openFolder, ChildLimit limit, string? input = null,
-        Action<string>? said = null, CancellationToken cancel = default)
+        Action<string>? said = null, bool letGo = false, CancellationToken cancel = default)
     {
         Redirect(start, openFolder);
         string program = start.FileName;
@@ -114,7 +116,14 @@ public static class ChildProcesses
         }
         await Task.WhenAny(exit, Task.Delay(Left, CancellationToken.None)).ConfigureAwait(false);
         await Task.WhenAny(streams, Task.Delay(Left, CancellationToken.None)).ConfigureAwait(false);
-        family.Release();
+        if (letGo && !stopped)
+        {
+            family.LetGo();
+        }
+        else
+        {
+            family.Release();
+        }
         lock (gate)
         {
             over = true;

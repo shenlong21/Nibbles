@@ -12,7 +12,8 @@
   file is left, it is named; Nibbles never deletes one.
 - **Stop** ends a fetch, pull, push or commit: in Source Control, in the status bar, or as Git: Stop in the palette.
 - **Nothing left running.** Git commands, language servers and installs that Nibbles started end with it, however it ends.
-  Terminals, the file manager and the browser are left alone. A password Git cached through Nibbles is asked for again.
+  Terminals and the file manager are left alone, and so is what Git leaves open once it has ended by itself, such as the
+  browser a sign-in opened. Stop, or closing Nibbles during the sign-in, may close that browser.
 
 ### Fixed
 

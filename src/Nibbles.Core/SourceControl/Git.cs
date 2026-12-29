@@ -837,7 +837,7 @@ public sealed class Git
         start.Environment["GIT_OPTIONAL_LOCKS"] = "0";
         try
         {
-            ChildResult ran = await ChildProcesses.RunAsync(start, openFolder, ChildLimit.None, input, cancel: stop);
+            ChildResult ran = await ChildProcesses.RunAsync(start, openFolder, ChildLimit.None, input, letGo: true, cancel: stop);
             string complaint = ran.Errors.Trim();
             return ran.ExitCode == 0
                 ? ran.Output

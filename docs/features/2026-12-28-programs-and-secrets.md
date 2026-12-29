@@ -11,6 +11,7 @@ branch: fix/programs-and-secrets
 - A3 (2026-12-28) "I write group 1's ledger for your approval, leaving folder trust for last"
 - A4 (2026-12-28) "Approve, limit all Git": "Same, but fetch, pull, push and commit get a time limit as well as Stop"
 - A5 (2026-12-28) "Yes, download them": "I fix versions and checksums, then test all four in a scratch folder"
+- A6 (2026-12-29) "yes let go.", to: should Nibbles let go of what Git leaves open once Git has finished by itself?
 
 This ledger says what is to hold. What is behind each item is in the local audit (`reference/`), as the working agreement asks.
 Trusting a folder is not in it: it gets a ledger of its own, last.
@@ -27,8 +28,9 @@ Approved by the owner: 2026-12-28 ("Approve, limit all Git"), with the recommend
 
 **Ending programs**
 
-- [ ] R4 (A2) No Git command, language server or install that Nibbles started runs on after Nibbles has ended, however it ended: closed,
-  crashed or killed. What a person starts in a terminal, and the file manager and browser, are not touched by this.
+- [ ] R4 (A2, A6) No Git command, language server or install that Nibbles started runs on after Nibbles has ended, however it ended: closed,
+  crashed or killed. What a person starts in a terminal, and the file manager and browser, are not touched by this. What Git leaves open once
+  it has ended by itself is let go of (A6); a browser that a sign-in opened may still close with Stop, or with Nibbles, during the sign-in.
 - [x] R5 (A2) A Git command that only looks (status, diff, log) is ended once it passes a limit, and the window says so and can try again (Q1). — evidence: GitLimitTests.A_command_that_only_looks_is_ended_after_60_seconds_and_says_so, GitStopTests
 - [x] R6 (A2, A4) A fetch, pull, push or commit can be stopped by the person, and is ended by itself after 10 minutes (Q2). Every other Git command that changes something has the same limit. A clone, which has its Stop already and can rightly take longer, is ended after 10 minutes in which Git said nothing. The window says what was ended and why, and whether a lock file was left behind; it never deletes one by itself. — evidence: GitLimitTests.A_command_that_changes_something_is_ended_after_10_minutes, GitLimitTests.A_commit_ended_after_it_was_made_says_that_it_was_made, GitCloneTests, GitStopTests
 
@@ -120,7 +122,8 @@ form of both. Every R item can be met; four are read as follows, and the owner m
 |---|---|
 | `gc --auto`, maintenance | Kept, but in the foreground (`gc.autoDetach=false`, `maintenance.autoDetach=false`): part of the command, its limit and its Stop. Git may be ended there safely |
 | fsmonitor | Not started: `core.fsmonitor=false`, for a clone too |
-| credential-cache daemon | Lives on between commands, ends with Nibbles; the password is asked again. One the terminal started is not touched |
+| credential-cache daemon | Lives on until its own time limit, after Nibbles too (A6; before, it ended with Nibbles) |
+| A browser a sign-in opened | Let go of once Git has ended by itself (A6). Ended during the sign-in, Git takes it along |
 | ssh ControlMaster (Linux) | Has a session of its own and goes on, as the person set it to |
 
 ### Git's limits (R5, R6)
@@ -368,7 +371,9 @@ network test; the lock files' contents beyond their test; a real credential mana
 2. Mended: `ChildProcesses` is told the open folder by every caller and takes it off the PATH too.
    `GitCloneTests.What_a_clone_starts_in_turn_is_not_looked_for_in_the_open_folder`,
    `GitLimitTests.What_Git_starts_in_turn_is_not_looked_for_in_the_open_folder_inside_the_repository`
-3. **Open: put to the owner.**
+3. Settled by the owner (A6): what Git leaves open once it has ended by itself is let go of (`ProcessFamily.LetGo`). Not covered, and told
+   to the owner: Stop, a limit or the end of Nibbles during the sign-in may close a browser it opened.
+   `LifelineTests.What_Git_opened_and_left_goes_on_after_Nibbles_once_Git_ended_by_itself`
 4. Mended: a file held open beside the folder, which the system lets go of when its Nibbles ends, keeps other copies out.
    `FreshFolderTests.A_folder_another_Nibbles_is_filling_is_left_to_it_until_it_has_ended`
 5. Mended: HEAD is compared before and after. A commit that was made is told as made, its message leaves the box, and nothing is pushed.

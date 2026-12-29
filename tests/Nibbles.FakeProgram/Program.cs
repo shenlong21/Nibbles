@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Nibbles.Core.Files;
 using Nibbles.Core.Programs;
+using Nibbles.Core.SourceControl;
 
 // What a test tells it to be: its first argument is the manner, the rest what that manner takes. No sleeps: it waits for
 // what it is to wait for.
@@ -78,6 +79,29 @@ switch (args.Length > 0 ? args[0] : string.Empty)
             Forever();
             return 0;
         }
+    // Stands for Nibbles at work with the Git in a folder, which clones or fetches; then writes its id into a file, and waits.
+    case "work":
+        {
+            GitLimits limits = new() { SearchPath = rest[0] };
+            try
+            {
+                if (rest[1] == "clone")
+                {
+                    await GitClone.CloneAsync("https://example.invalid/a.git", rest[2], new Progress<string>(), CancellationToken.None, limits);
+                }
+                else
+                {
+                    await (await Git.OpenAsync(rest[2], limits))!.FetchAsync();
+                }
+            }
+            catch (GitException)
+            {
+                // Told to fail: it ended by itself all the same.
+            }
+            Report(rest[3], Environment.ProcessId);
+            Forever();
+            return 0;
+        }
     // Stands for Nibbles: a child that stays, with its own child, and a program started apart. "exit" ends by itself once
     // told to, on its input; "stay" waits to be killed.
     case "host":
@@ -136,6 +160,8 @@ static void Forever() => Thread.CurrentThread.Join();
 //   gate=<command>  waits for the file "git.go", then does the command.
 //   hang=<command>  waits for ever, saying a line on its errors each time the file "git.say" is made. A clone has then
 //                   made its folder.
+//   open=<program>  has a command that is to fail start this FakeProgram first, as a sign-in opens a browser: it waits, its
+//                   id in "git.opened".
 //   fail=<command>  says why as Git would, progress first, and ends with 1; it makes no "git.at" file.
 static int StandForGit(string[] arguments, Stream errors)
 {
@@ -154,6 +180,12 @@ static int StandForGit(string[] arguments, Stream errors)
 
     if (told["fail"].Contains(command))
     {
+        foreach (string program in told["open"])
+        {
+            string opened = Path.Combine(home, "git.opened");
+            using Process browser = Process.Start(new ProcessStartInfo(program, ["pid", opened]))!;
+            SpinWait.SpinUntil(() => File.Exists(opened));
+        }
         Write(errors, $"remote: counting 1%\rremote: counting 100%\nfatal: told to fail {command}\n");
         return 1;
     }
