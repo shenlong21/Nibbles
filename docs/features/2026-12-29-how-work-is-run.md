@@ -416,4 +416,21 @@ crash in the script (the builder's word); two workers with `-p:ArtifactsPath`.
 
 ## Audit
 
-(commits, what was checked, what was not)
+### The hooks, tried for real (landing, step 4)
+
+2026-12-29, in a new Claude Code desktop session on Windows, after the merge (74125e4) and with `core.hooksPath` set.
+
+| Hook | Refused | Let through |
+|---|---|---|
+| `guard-git.ps1` | `git push --dry-run` to a remote that does not exist: from Bash, from PowerShell, and from Bash after EnterWorktree | the same words in a here-document |
+| `guard-files.ps1` | Write of a new file in `src/` of the main folder | the same in this feature's worktree, then deleted; this ledger on `main` |
+| `.githooks/pre-commit` | a commit on `main` with a file in `src/`, from a scratch index; `HEAD` did not move | the commit of this entry, on `main` |
+| `stop-ledger.ps1` | the end of a turn in this feature's worktree: it named this ledger and its eight open items | not tried on its own: the turn that ended next was the second stop, which always goes through |
+| `prompt-ledger.ps1` | refuses nothing | the owner's message came with the open features, this one's live copy placed in its worktree |
+
+EnterWorktree and ExitWorktree (keep) worked on a worktree that was there already, and the hooks went on working after both.
+
+**Not checked:** which `settings.json` is read after EnterWorktree (the two are the same now, so it cannot be told); a subagent's
+end; the mark "this session's" on a message sent from a worktree; each hook's other rules, which `HookRulesTests` holds.
+
+Still open, and why this is not `done`: R3, R4, R5, R9, R11, R12, R15 and R17 are shown only by the first real feature.
