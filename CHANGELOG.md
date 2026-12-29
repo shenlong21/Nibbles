@@ -19,6 +19,8 @@
 
 - `crash.log` no longer holds passwords or passphrases given to Nibbles, or the user and password written in an address. A
   crash log from an earlier version should be looked through before it is sent.
+- Pasting into a folder that has just been deleted no longer makes it again. The status bar says it is gone, and what was
+  copied or cut can still be pasted.
 
 ## 0.1.7 (2026-12-27)
 

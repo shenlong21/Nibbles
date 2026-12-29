@@ -331,18 +331,19 @@ internal sealed class ExplorerController
             return;
         }
         string folder = TargetFolder();
-        // Pasting a cut file where it already is leaves it there.
-        if (taken.Cut && Paths.Same(Path.GetDirectoryName(taken.Path)!, folder))
-        {
-            held = null;
-            return;
-        }
-        if (taken.Cut && !host.CanLeave())
-        {
-            return;
-        }
         host.Try(() =>
         {
+            ThrowIfGone(folder);
+            // Pasting a cut file where it already is leaves it there.
+            if (taken.Cut && Paths.Same(Path.GetDirectoryName(taken.Path)!, folder))
+            {
+                held = null;
+                return;
+            }
+            if (taken.Cut && !host.CanLeave())
+            {
+                return;
+            }
             if (FileCopies.Inside(folder, taken.Path))
             {
                 throw new IOException("A folder cannot go into itself.");
@@ -495,17 +496,23 @@ internal sealed class ExplorerController
 
     private List<EditorTab> TabsUnder(string path) => [.. host.OpenTabs.OfType<EditorTab>().Where(tab => Paths.Within(tab.Path, path))];
 
+    /// <summary>A folder chosen for something new may have gone since, and making or copying a folder in it would make it
+    /// again.</summary>
+    private static void ThrowIfGone(string folder)
+    {
+        if (!Directory.Exists(folder))
+        {
+            throw new IOException(ExplorerWords.FolderGone(Path.GetFileName(folder)));
+        }
+    }
+
     private static string NewPath(string parent, string name)
     {
         if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name is "." or "..")
         {
             throw new IOException($"\"{name}\" is not a valid name.");
         }
-        // It may have gone while the name was asked, and making a folder would make it again.
-        if (!Directory.Exists(parent))
-        {
-            throw new IOException(ExplorerWords.FolderGone(Path.GetFileName(parent)));
-        }
+        ThrowIfGone(parent);
         string path = Path.Combine(parent, name);
         return Path.Exists(path) ? throw new IOException($"{name} already exists.") : path;
     }
