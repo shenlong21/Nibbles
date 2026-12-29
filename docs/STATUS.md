@@ -11,8 +11,6 @@ The one page to read for what is being worked on, what comes next and what waits
 ## Now
 
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, after the faults.
-- [The Explorer losing its chosen row](features/2026-12-26-explorer-refresh-choice.md) when files come and go: fixed, its last fixes
-  being reviewed.
 
 ## Next, in order
 
@@ -66,6 +64,8 @@ Ideas, in no order.
 
 - A Nibbles 0.1.6 or older left running beside a newer one can still write over its settings and tabs.
 - On Linux the tests of the server windows can hang when the suite runs in four parts at once (`tests/FLAKES.md`).
+- A copied folder pasted in the Explorer just as its target folder is deleted makes that folder again
+  ([ledger](features/2026-12-26-explorer-refresh-choice.md), the third review).
 - No shadow on menus and flyouts.
 - A huge one-line file takes about 560 MB.
 - Source Control writes a folder two ways on Windows (`src\deep` and `src/deep`).

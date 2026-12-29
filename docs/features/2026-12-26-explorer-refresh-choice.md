@@ -1,6 +1,6 @@
 # The Explorer loses its chosen row when files come and go
 
-status: review
+status: done
 branch: fix/explorer-refresh-keeps-choice
 
 ## Asks
@@ -153,3 +153,6 @@ server's page onto a row whose folder went; R1 to R4 again.
   a picture two parts save at once, written in `tests/FLAKES.md`; alone 5 of 5 passed. The Explorer's follow and folder switch tests again: 23 passed.
 - Not checked after that: the running app by hand; Linux; the suite with `main` merged in; Rename of a row whose folder went, which has the
   check but no test. The `reviewer` has not looked at R5 to R7.
+- Closed 2026-12-29, after the third review, as the owner said ("do as recommended"): merged (01f564b) and in 0.1.7. That review's one fault,
+  a copied folder pasted as its target goes, is older than this fix and is in `docs/STATUS.md`, Known to be wrong. Still not checked: the
+  running app by hand; Linux since the first review.
