@@ -5,6 +5,8 @@ Newest first.
 
 | Date | Test | Where | Cause |
 |---|---|---|---|
+| 2026-12-29 | `KnownSecretsTests.A_long_text_with_many_secrets_of_different_lengths_is_masked_quickly` | Linux (WSL), the suite in five parts at once, the machine twice as slow as the run before | Load: 13 s against its limit of 10; alone 0.9 s, three times. |
+| 2026-12-29 | `WelcomeWindowTests.It_writes_nothing_of_itself_to_the_session`, `OptionPagesTests.Opening_at_a_row_chooses_its_page_and_clears_a_search_that_hides_it` | The same run | Not found: "a different thread owns it" as Avalonia's headless platform was set up, as in the row of 2026-12-27. Both classes passed twice alone. |
 | 2026-12-29 | `GitStopTests.The_History_window_says_Git_was_too_slow_over_the_commits_it_had_and_in_place_of_none` | Windows, the suite in five parts at once; 1 of 4 alone, four at a time | Found: calls of the fake Git that run at once share its files, and one that found `git.calls` held crashed (1 of 40, eight at a time). It tries again now. |
 | 2026-12-29 | `GitStopTests.A_stash_whose_files_were_not_read_in_time_is_read_again_when_opened` | Windows, the suite in five parts at once, once | Likely: the row was listed anew and not laid out yet when it was clicked. `ClickRow` waits for it. |
 | 2026-12-28 | `FirstTourTests.The_stashes_tab_and_the_offer_of_a_repository_are_whole` | Windows, the suite in five parts at once | Again (its row of 2026-12-26 is below). It looked for the branch button at once, before a slow machine had shown it; it waits for it now. |
