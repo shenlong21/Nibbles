@@ -11,6 +11,9 @@ public sealed partial class ProgramRulesTests
 {
     private static readonly string Home = Path.Combine("src", "Nibbles.Core", "Programs") + Path.DirectorySeparatorChar;
 
+    /// <summary>The one home of the shells a terminal opens: of $SHELL, and of their names.</summary>
+    private static readonly string Shells = Path.Combine("src", "Nibbles.Core", "Scripts", "TerminalShells.cs");
+
     private static readonly string Pseudo = Path.Combine("src", "Nibbles.Terminal", "PseudoTerminal.cs");
 
     [Fact]
@@ -46,6 +49,8 @@ public sealed partial class ProgramRulesTests
     [InlineData("start.FileName = \"sh\";")]
     [InlineData("new LaunchCommand(\"bash\", [\"-c\", line])")]
     [InlineData("await PtyProvider.SpawnAsync(options, cancel);")]
+    [InlineData("Environment.GetEnvironmentVariable(\"SHELL\")")]
+    [InlineData("new AppAction(\"New Git Bash Terminal\", null, run)")]
     public void The_rule_catches(string code) => Assert.NotEmpty(Faults(Path.Combine("src", "Nibbles.App", "A.cs"), code));
 
     [Theory]
@@ -56,13 +61,14 @@ public sealed partial class ProgramRulesTests
     [InlineData("new ProcessStartInfo(\"/bin/sh\")")]
     [InlineData("\"cmd\" => ShellKind.Cmd,")]
     [InlineData("start.Environment[\"PATH\"] = string.Join(Path.PathSeparator, folders);")]
-    [InlineData("Environment.GetEnvironmentVariable(\"SHELL\")")]
     [InlineData("Environment.GetEnvironmentVariable(\"PATHEXT\")")]
+    [InlineData("w.terminal.New(TerminalShells.GitBash)")]
     public void The_rule_lets_through(string code) => Assert.Empty(Faults(Path.Combine("src", "Nibbles.App", "A.cs"), code));
 
     [Fact]
     public void The_home_of_programs_and_the_pseudo_terminal_are_each_let_their_own()
     {
+        Assert.Empty(Faults(Shells, "Environment.GetEnvironmentVariable(\"SHELL\") is var x && x == \"Git Bash\""));
         Assert.Empty(Faults(Home + "ChildProcesses.cs", "using Process process = new() { StartInfo = start };"));
         Assert.Empty(Faults(Pseudo, "await PtyProvider.SpawnAsync(options, cancel);"));
         Assert.NotEmpty(Faults(Pseudo, "Process process = new();"));
@@ -96,6 +102,14 @@ public sealed partial class ProgramRulesTests
         if (relative != Pseudo && Pty().IsMatch(code))
         {
             yield return "a pseudo-terminal is started only by PseudoTerminal";
+        }
+        if (relative != Shells && ShellRead().IsMatch(code))
+        {
+            yield return "$SHELL is read only in TerminalShells, which says what the system's shell is";
+        }
+        if (relative != Shells && GitBashWords().IsMatch(code))
+        {
+            yield return "a shell's name is said by TerminalShells.Name: Git Bash is Bash away from Windows";
         }
         if (relative.StartsWith(Home, StringComparison.Ordinal))
         {
@@ -149,6 +163,12 @@ public sealed partial class ProgramRulesTests
 
     [GeneratedRegex("(?:ProcessStartInfo\\s*\\(|ProcessStartInfo\\??\\s+\\w+\\s*=\\s*new\\s*\\(|LaunchCommand\\s*\\(|LspLaunch\\s*\\(|FileName\\s*=)\\s*\"(?:cmd|sh|bash|pwsh|powershell)(?:\\.exe)?\"", RegexOptions.IgnoreCase)]
     private static partial Regex Bare();
+
+    [GeneratedRegex("""GetEnvironmentVariable\s*\(\s*"SHELL""")]
+    private static partial Regex ShellRead();
+
+    [GeneratedRegex("\"[^\"\n]*Git Bash[^\"\n]*\"")]
+    private static partial Regex GitBashWords();
 
     [GeneratedRegex(@"\bPtyProvider\b")]
     private static partial Regex Pty();

@@ -1,3 +1,5 @@
+using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Nibbles.App.Explorer;
 using Nibbles.App.Shell;
@@ -19,6 +21,8 @@ public sealed class LetGoTests
         File.WriteAllText(Path.Combine(other, "b.sh"), "function f {\n  echo b\n}\n");
         File.WriteAllText(Path.Combine(other, "c.md"), "# C\n\ntext\n");
 
+        // The terminal's list of shells is left open over the close: what it waits for outlives the window.
+        using IDisposable unsearched = InstalledShells.Holding(null);
         WeakReference closed = await UsedAndClosed(rig, other);
         // A window after it takes what the platform still keeps of the last one in use: focus and the pointer.
         rig.Window.Activate();
@@ -47,9 +51,11 @@ public sealed class LetGoTests
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
         ((IExplorerHost)window).CompareFiles(Path.Combine(folder, "b.sh"), Path.Combine(folder, "c.md"));
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
-        window.TerminalWork.New(OperatingSystem.IsWindows() ? ShellType.PowerShell : ShellType.GitBash);
+        window.TerminalWork.New(OperatingSystem.IsWindows() ? TerminalShells.PowerShell : TerminalShells.GitBash);
         await Headless.Until(() => window.GetVisualDescendants().OfType<TerminalPanel>().Single().Current is { Session.IsRunning: true }, "the shell to start");
+        window.GetVisualDescendants().OfType<TerminalPanel>().Single().ShellsButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         window.Close();
+        Assert.Equal(0, InstalledShells.Listeners);
         return new WeakReference(window);
     }
 }

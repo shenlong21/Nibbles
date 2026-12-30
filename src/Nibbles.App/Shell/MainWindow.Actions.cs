@@ -460,9 +460,9 @@ internal sealed partial class MainWindow
             Heard = false,
         };
 
-        public AppAction NewPowerShell { get; } = new("New PowerShell Terminal", null, () => w.terminal.New(ShellType.PowerShell));
-
-        public AppAction NewGitBash { get; } = new("New Git Bash Terminal", null, () => w.terminal.New(ShellType.GitBash));
+        /// <summary>One for each shell this system can have; each is there only where the last search found its shell.</summary>
+        public IReadOnlyList<AppAction> NewShells { get; } = [.. TerminalShells.Known.Select(id =>
+            new AppAction($"New {TerminalShells.Name(id)} Terminal", null, () => w.terminal.New(id)) { There = () => InstalledShells.Of(id) is not null })];
 
         public AppAction Explorer { get; } = Showing(w, ToolWindowIds.Explorer);
 
@@ -707,7 +707,7 @@ internal sealed partial class MainWindow
             RunScript, SetScriptArguments, RefreshFolder, FolderUp, TypePath, Reconnect, StopServerTransfer, SaveWithSudo, MarkdownPreview, FormatJson, Back, Forward, GoToSymbol, FindUsages, GoToDefinition, RenameSymbol, FormatDocument,
             GoToFile, RecentFiles, FindInFiles, ReplaceInFiles, OpenFolder, Clone, OpenFile, NewUntitled, NewFile, Save, SaveAll, CloseTab, CloseAll, CloseOthers, CloseToRight, CloseToLeft, ReopenClosed, CompareFiles,
             CopyPath, ShowInFileManager, TerminalHere,
-            SidePanel, MaximisePanel, HideAllPanels, ResetLayout, Terminal, Problems, NewTerminal, NewPowerShell, NewGitBash, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,
+            SidePanel, MaximisePanel, HideAllPanels, ResetLayout, Terminal, Problems, NewTerminal, .. NewShells, Explorer, Git, Connections, Structure, LocalHistory, FindWindow, Settings, GoToLine, NewWindow,
             Commit, CommitAndPush, Fetch, Pull, Push, StopGit, StashAll, PopStash, DiscardChange, FileHistory, NewBranch, Branches,
             ToggleBookmark, NextBookmark, PreviousBookmark, ShowBookmarks, .. NumberedBookmarks,
             Undo, Redo, Cut, Copy, Paste, PasteFromHistory, SelectAll, Find, Replace, WordWrap, CommandPalette, NextTab, PreviousTab,

@@ -150,7 +150,7 @@ internal sealed partial class MainWindow
     {
         if ((Directory.Exists(path) ? path : Path.GetDirectoryName(path)) is { } folder && Directory.Exists(folder))
         {
-            terminal.New(((ITerminalsHost)this).Shell, folder);
+            terminal.NewChosen(folder);
         }
         else
         {

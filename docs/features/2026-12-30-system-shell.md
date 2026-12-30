@@ -33,12 +33,12 @@ A3 is read as "in Windows and Linux both": each system opens its own default she
 Settings offers the other shells found as the default (R3); on Windows those are Git Bash and the Command Prompt. The owner was told
 of this reading.
 
-- [ ] R1 On Linux a new terminal opens the person's own shell, the one the system has for them (`$SHELL`: bash, zsh, fish, ...); where that is not set or not there, bash, then sh (A1)
-- [ ] R2 On Windows a new terminal opens what it does today: PowerShell 7, else Windows PowerShell (A1)
+- [x] R1 On Linux a new terminal opens the person's own shell, the one the system has for them (`$SHELL`: bash, zsh, fish, ...); where that is not set or not there, bash, then sh (A1) — evidence: TerminalShellsTests (every row, run on Windows and in WSL); ShellTerminalTests.A_new_terminal_opens_the_systems_own_shell_named_as_it_is and A_login_sh_stands_in_the_folder_it_is_given in WSL, Ubuntu 24.04
+- [x] R2 On Windows a new terminal opens what it does today: PowerShell 7, else Windows PowerShell (A1) — evidence: TerminalShellsTests.Windows_opens_the_PowerShell_it_has_whatever_SHELL_says; ShellTerminalTests.A_new_terminal_opens_the_systems_own_shell_named_as_it_is (Windows)
 - [ ] R3 Settings, Terminal, Shell offers "System default" first, naming the shell it is, then each shell found on this computer; one that is not there is not offered (A1)
 - [ ] R4 "System default" is what a new install has. A kept shell that is not on this computer gives way to it, and the choice is kept (A1, Q1)
-- [ ] R5 The terminal's list of shells, the menu and the palette offer the same shells under their right names: "Git Bash" on Windows alone, "Bash" elsewhere (A1)
-- [ ] R6 A script still runs in the shell of its kind (`.ps1` in PowerShell, `.sh` in bash), whatever the default is; one that is not there is said, naming it (A1)
+- [x] R5 The terminal's list of shells, the menu and the palette offer the same shells under their right names: "Git Bash" on Windows alone, "Bash" elsewhere (A1) — evidence: ShellTerminalTests.The_list_the_menu_and_the_palette_offer_the_shells_found; TerminalShellsTests.Each_system_offers_what_it_has_under_its_own_names; ProgramRulesTests.A_program_is_started_and_looked_for_only_in_Core_Programs ("Git Bash" only in TerminalShells)
+- [x] R6 A script still runs in the shell of its kind (`.ps1` in PowerShell, `.sh` in bash), whatever the default is; one that is not there is said, naming it (A1) — evidence: ShellsTests; LocalRunTests.A_script_runs_in_the_shell_of_its_kind_whatever_the_default_is, A_run_whose_shell_is_missing_names_the_shell_and_the_script
 - [ ] R7 A new terminal of every shell offered stands in the open folder, and one from "Open Terminal Here" in that file's folder; a test starts each in a real terminal, on Linux and Windows (A2)
 
 ## Questions
@@ -190,6 +190,7 @@ Files: tests/Nibbles.UnitTests/TerminalShellsTests.cs, tests/Nibbles.UnitTests/S
 
 2. **The terminals and the commands** (R1, R2, R5, R6, R7): `Shells.Open` gone, `InstalledShells`, the list, `NewShells` and `There`, a run's words.
 Files: src/Nibbles.Core/Scripts/Shells.cs, src/Nibbles.App/Terminals/InstalledShells.cs, src/Nibbles.App/Terminals/TerminalPanel.cs
+Files: src/Nibbles.App/Terminals/TerminalsWords.cs
 Files: src/Nibbles.App/Terminals/TerminalsController.cs, src/Nibbles.App/Terminals/ITerminalsHost.cs, src/Nibbles.App/Shell/AppAction.cs
 Files: src/Nibbles.App/Shell/MainWindow.Actions.cs, src/Nibbles.App/Shell/MainWindow.Menu.cs, src/Nibbles.App/Shell/MainWindow.Terminals.cs
 Files: src/Nibbles.App/Shell/MainWindow.ContextMenus.cs, tests/Nibbles.Tests/LocalRunTests.cs, tests/Nibbles.Tests/ProgramRulesTests.cs

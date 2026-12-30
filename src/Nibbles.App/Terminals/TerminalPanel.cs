@@ -35,12 +35,13 @@ internal sealed class TerminalPanel : BottomView
 
         Button add = Bar(ToolButtons.Of(IconKeys.Add, "New terminal", () => Open(DefaultShell), Shortcuts.NewTerminal));
         Button choose = Bar(ToolButtons.Glyph(IconKeys.ChevronDown, "New terminal of another shell"));
-        MenuFlyout menu = new();
-        foreach (ShellType type in Enum.GetValues<ShellType>())
+        ShellsButton = choose;
+        choose.Click += (_, _) =>
         {
-            menu.Items.Add(ListMenus.Item(Shells.Name(type), () => Open(type)));
-        }
-        choose.Flyout = menu;
+            ShowShells();
+            InstalledShells.Look(Folder);
+        };
+        DetachedFromVisualTree += (_, _) => InstalledShells.Changed -= ShowShellsAgain;
         copy.Click += (_, _) =>
         {
             if (active?.Handle.Server is { } server)
@@ -74,6 +75,17 @@ internal sealed class TerminalPanel : BottomView
     /// <summary>A test's hook: given the tab's title, its command and variables, nothing is started.</summary>
     internal Action<string, LaunchCommand, Dictionary<string, string>>? Launching { get; set; }
 
+    /// <summary>The button of the list of shells, and the list it last opened: the tests read them.</summary>
+    internal Button ShellsButton { get; }
+
+    internal MenuFlyout? ShellList { get; private set; }
+
+    /// <summary>A test's hook: set over the variables of every shell started here (a scratch HOME).</summary>
+    internal IReadOnlyDictionary<string, string>? Variables { get; set; }
+
+    /// <summary>A test's hook: how a script's command is made (<see cref="Shells.Run"/>), so a shell can be said to be missing.</summary>
+    internal Func<ShellType, string, string?, string?, LaunchCommand?> Running { get; set; } = Shells.Run;
+
     /// <summary>The folder new terminals start in.</summary>
     public string Folder { get; set; } = string.Empty;
 
@@ -85,8 +97,8 @@ internal sealed class TerminalPanel : BottomView
     /// <summary>The terminal showing, if any.</summary>
     public TerminalHandle? Current => active?.Handle;
 
-    /// <summary>The shell the + button opens.</summary>
-    public ShellType DefaultShell { get; set; } = ShellType.PowerShell;
+    /// <summary>The kept shell (<see cref="TerminalShells"/>'s id), which the + button opens.</summary>
+    public string DefaultShell { get; set; } = TerminalShells.SystemId;
 
     /// <summary>What every terminal of the panel takes: set, it goes to the open ones too.</summary>
     public TerminalLook Look
@@ -145,12 +157,18 @@ internal sealed class TerminalPanel : BottomView
         return true;
     }
 
-    /// <summary>Opens a shell, in <paramref name="folder"/> or else the open folder.</summary>
-    public void Open(ShellType type, string? folder = null)
+    /// <summary>Opens the shell a kept id stands for, else the system's, in <paramref name="folder"/> or else the open folder.</summary>
+    public void Open(string kept, string? folder = null)
     {
-        TerminalHandle handle = new(Shells.Name(type), null, look) { CloseOnExit = true };
-        Add(handle, tabs.Count);
-        Start(handle, Shells.Open(type, Folder), folder: folder);
+        TerminalShell shell = TerminalShells.Chosen(kept, Folder);
+        Open(shell.Name, shell, folder);
+    }
+
+    /// <summary>Opens the shell picked by its id; its tab says so where it is no longer on this computer.</summary>
+    public void OpenNamed(string id)
+    {
+        TerminalShell? shell = TerminalShells.Find(id, Folder);
+        Open(shell?.Name ?? TerminalShells.Name(id), shell, null);
     }
 
     /// <summary>Runs a script in a tab of its own, which the next run of the same file takes over. The arguments are ones
@@ -165,7 +183,8 @@ internal sealed class TerminalPanel : BottomView
             // Closed once the new tab is there: closing the last tab would hide the panel.
             Close(before);
         }
-        Start(handle, Shells.Run(type, script, arguments, Folder));
+        Start(handle, Running(type, script, arguments, Folder),
+            missing: $"{Shells.Name(type)} was not found on this computer, so {Path.GetFileName(source)} was not run.");
     }
 
     /// <summary>Takes in a terminal that was shown elsewhere.</summary>
@@ -202,6 +221,41 @@ internal sealed class TerminalPanel : BottomView
         return button;
     }
 
+    private void Open(string title, TerminalShell? shell, string? folder)
+    {
+        TerminalHandle handle = new(title, null, look) { CloseOnExit = true };
+        Add(handle, tabs.Count);
+        Start(handle, shell is null ? null : new LaunchCommand(shell.Program, shell.Arguments), folder: folder);
+    }
+
+    /// <summary>Opens the list of the shells found on this computer, made anew each time (a flyout does not show what is
+    /// added to it as it opens). While it is open, an answer that differs shows it anew.</summary>
+    private void ShowShells()
+    {
+        MenuFlyout list = new();
+        if (!InstalledShells.Searched)
+        {
+            list.Items.Add(ListMenus.Item(TerminalsWords.LookingForShells, () => { }, enabled: false));
+        }
+        foreach (TerminalShell shell in InstalledShells.Shells)
+        {
+            list.Items.Add(ListMenus.Item(shell.Name, () => OpenNamed(shell.Id)));
+        }
+        list.Closed += (_, _) => InstalledShells.Changed -= ShowShellsAgain;
+        ShellList = list;
+        list.ShowAt(ShellsButton);
+        InstalledShells.Changed += ShowShellsAgain;
+    }
+
+    private void ShowShellsAgain()
+    {
+        if (ShellList is { IsOpen: true } open)
+        {
+            open.Hide();
+            ShowShells();
+        }
+    }
+
     private Tab Add(TerminalHandle handle, int at)
     {
         Tab? made = null;
@@ -229,15 +283,16 @@ internal sealed class TerminalPanel : BottomView
         return new ContextMenu { Items = { ListMenus.Item("Move to Editor Area", () => MoveRequested?.Invoke(handle)), ListMenus.Item("Close", () => Close(tab)) } };
     }
 
-    private async void Start(TerminalHandle handle, LaunchCommand? command, Dictionary<string, string>? extra = null, string? folder = null)
+    private async void Start(TerminalHandle handle, LaunchCommand? command, Dictionary<string, string>? extra = null, string? folder = null,
+        string? missing = null)
     {
         if (command is null)
         {
-            handle.Session.Say($"{handle.Title} was not found on this computer.\r\n");
+            handle.Session.Say($"{missing ?? $"{handle.Title} was not found on this computer."}\r\n");
             return;
         }
         Dictionary<string, string> given = new(extra ?? []);
-        foreach ((string name, string value) in command.Variables ?? new Dictionary<string, string>())
+        foreach ((string name, string value) in (command.Variables ?? new Dictionary<string, string>()).Concat(Variables ?? new Dictionary<string, string>()))
         {
             given[name] = value;
         }
