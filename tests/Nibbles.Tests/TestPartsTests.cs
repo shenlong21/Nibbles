@@ -26,20 +26,13 @@ public sealed class TestPartsTests : IDisposable
         string listing = Listing([.. window.Select(name => name + ".Holds"), "Nibbles.UnitTests.PathsTests.Holds",
             "Nibbles.UnitTests.PathsTests.Holds(row: \"a (b).c\")", "Nibbles.Tests.Window.SearchTests.Finds"]);
 
-        List<(string Part, List<string> Classes)> parts = Deal(listing, linux: false);
+        List<(string Part, List<string> Classes)> parts = Deal(listing);
         // Nine for the window's assembly, more than run at once; the one with the most window tests starts first.
         Assert.Equal("unit", parts[0].Part);
         Assert.Equal(Enumerable.Range(1, 9).Select(at => $"window{at}"), parts.Skip(1).Select(part => part.Part).Order(StringComparer.Ordinal));
         Assert.Equal(["Nibbles.Tests.Window.SearchTests"], parts[1].Classes);
         Assert.Equal(["Nibbles.UnitTests.PathsTests"], parts[0].Classes);
         Assert.Equal(window.Order(StringComparer.Ordinal), parts.Skip(1).SelectMany(part => part.Classes).Order(StringComparer.Ordinal));
-
-        parts = Deal(listing, linux: true);
-        Assert.Equal("unit", parts[0].Part);
-        Assert.Equal("servers, after the others", parts[^1].Part);
-        Assert.Equal(["Nibbles.Tests.RealServerTests", "Nibbles.Tests.SudoServerTests", "Nibbles.Tests.Window.ServerListTests"],
-            parts[^1].Classes.Order(StringComparer.Ordinal));
-        Assert.Equal(window.Length + 1, parts.Sum(part => part.Classes.Count));
     }
 
     [Fact]
@@ -92,11 +85,11 @@ public sealed class TestPartsTests : IDisposable
     private static string Listing(IEnumerable<string> tests) =>
         "VSTest version 1\nThe following Tests are available:\n" + string.Concat(tests.Select(test => $"    {test}\n"));
 
-    private List<(string Part, List<string> Classes)> Deal(string listing, bool linux)
+    private List<(string Part, List<string> Classes)> Deal(string listing)
     {
         string file = Path.Combine(_folder, "listing.txt");
         File.WriteAllText(file, listing);
-        Scripts.Answer answer = Run("-Deal", file, $"-Linux:${linux}");
+        Scripts.Answer answer = Run("-Deal", file);
         Assert.True(answer.Code == 0, answer.Output + answer.Error);
         List<(string Part, List<string> Classes)> parts = [];
         foreach (string line in answer.Output.ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries))
@@ -106,9 +99,8 @@ public sealed class TestPartsTests : IDisposable
                 parts[^1].Classes.Add(line.Trim());
                 continue;
             }
-            // "name: n tests", and what is said of when it runs.
-            string[] said = line.Split([':', ','], 3);
-            parts.Add((said[0] + (said.Length > 2 ? "," + said[2] : string.Empty), []));
+            // "name: n tests".
+            parts.Add((line.Split(':')[0], []));
         }
         return parts;
     }

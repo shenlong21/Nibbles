@@ -205,7 +205,7 @@ public sealed class NoFolderTests
         ServerPage page = window.ServerWork.Pages.Single();
         window.TerminalWork.New(OperatingSystem.IsWindows() ? TerminalShells.PowerShell : TerminalShells.GitBash);
         TerminalPanel panel = window.GetVisualDescendants().OfType<TerminalPanel>().Single();
-        await Headless.Until(() => panel.Current is { Session: { IsRunning: true, ProcessId: not null } }, "the shell to start", 30);
+        await Headless.Until(() => panel.Current is { Session: { IsRunning: true, ProcessId: not null } }, "the shell to start");
         TerminalHandle shell = panel.Current!;
         int process = shell.Session.ProcessId!.Value;
         List<EditorTab> open = Tabs(window);
@@ -392,9 +392,9 @@ public sealed class NoFolderTests
             return OperatingSystem.IsWindows()
                 ? screen.EndsWith($"{folder}>", StringComparison.OrdinalIgnoreCase)
                 : screen.Length > 0 && "$#%>".Contains(screen[^1]);
-        }, "the shell's prompt", 30);
+        }, "the shell's prompt");
         session.TypeLine("echo here > stood.txt");
-        await Headless.Until(() => File.Exists(Path.Combine(folder, "stood.txt")), $"the shell to stand in {folder}", 30);
+        await Headless.Until(() => File.Exists(Path.Combine(folder, "stood.txt")), $"the shell to stand in {folder}");
     }
 
     private static async Task OpenBy(string way, MainWindow window, string folder)

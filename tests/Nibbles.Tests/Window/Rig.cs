@@ -77,14 +77,19 @@ internal sealed class Rig : IDisposable
     {
         DateTime kept = File.GetLastWriteTimeUtc(WindowsController.SessionFile);
         Window.Close();
-        // A save the disk refuses is let go by the window, as another program (a scanner) may hold the file. What it kept is saved
-        // again here, and what still refuses is said, so it is not taken for a layout or a tab that was lost.
-        string refused = "nothing refused it";
+        // A save the disk refuses is let go by the window, as another program (a scanner) may hold the file. Only then is what it
+        // kept saved again here: a window that did not save at all must fail its test. What refuses is said, so it is not taken
+        // for a layout or a tab that was lost.
+        string? refused = Owner.SaveRefused;
         await Headless.UntilOrSay(() =>
         {
             if (!keepSession || File.GetLastWriteTimeUtc(WindowsController.SessionFile) != kept)
             {
                 return true;
+            }
+            if (refused is null)
+            {
+                return false;
             }
             try
             {
@@ -95,7 +100,7 @@ internal sealed class Rig : IDisposable
                 refused = failed.Message;
             }
             return false;
-        }, () => $"the window's session to be saved as it closed ({refused})");
+        }, () => $"the window's session to be saved as it closed ({refused ?? "nothing refused it"})");
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
         // What the window kept as it closed, as a start brings it back; else a start with nothing kept.
         Window = Show(keepSession ? null : new Session());

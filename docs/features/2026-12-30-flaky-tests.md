@@ -51,7 +51,8 @@ None: the small path. What was found on 2026-12-30, in a copy outside the reposi
 
 One group, in `.claude/worktrees/flaky-tests`:
 
-1. `GrammarHighlighter` reads a line that took its limit once more. A test gives it a grammar that stalls once.
+1. `GrammarHighlighter` reads a line that took its limit once more, after the window's other work, and not again for a line slow twice. Tests give
+   it a grammar that stalls.
 2. `Headless.Run` starts again when the platform's setting up failed before the test's own code ran; a wait is 60 s, not 20.
 3. The hover, crumbs, masking and lifeline tests, and `Rig.Reopen`.
 4. The probes again under load, on Windows and Linux; then `tests/FLAKES.md` and `CHANGELOG.md`.
@@ -60,6 +61,8 @@ Files: src/Nibbles.Editor/Colouring/GrammarHighlighter.cs, src/Nibbles.Editor/Ni
 Files: tests/Nibbles.Tests/Window/ColouringTests.cs, tests/Nibbles.Tests/Window/Headless.cs, tests/Nibbles.Tests/Window/HeadlessTests.cs
 Files: tests/Nibbles.Tests/Window/EditorTests.cs, tests/Nibbles.Tests/Window/PathCrumbsTests.cs, tests/Nibbles.Tests/Window/Rig.cs
 Files: tests/Nibbles.Tests/Window/ServerSudoTests.cs, tests/Nibbles.Tests/Window/ServerFilesTests.cs, tests/Nibbles.Tests/Window/LeftFiles.cs
+Files: src/Nibbles.App/Windows/WindowsController.cs, scripts/test.ps1, tests/Nibbles.Tests/TestPartsTests.cs
+Files: tests/Nibbles.Tests/Window/NoFolderTests.cs, tests/Nibbles.Tests/Window/ShellTerminalTests.cs
 Files: tests/Nibbles.UnitTests/KnownSecretsTests.cs, tests/Nibbles.UnitTests/LifelineTests.cs, tests/Nibbles.UnitTests/Fake.cs
 
 ## Crash check
@@ -67,5 +70,64 @@ Files: tests/Nibbles.UnitTests/KnownSecretsTests.cs, tests/Nibbles.UnitTests/Lif
 None: a fix; it keeps, writes and starts nothing.
 
 ## Review
+
+In `.claude/worktrees/flaky-tests` at 2bc8b6b, which holds `main` at 78edf63 (nothing of `main` is missing).
+
+**Verdict: pass with findings.** Finding 1 is a slowdown a person feels and should be mended before the merge; 2 and 3 are checks made weaker.
+
+Tests: `pwsh scripts/test.ps1 -Configuration Release` on Windows, once: 2328 passed, 0 failed, 64 skipped, of 2392. "Measured" below means in a
+copy outside the repository, with the code changed on purpose.
+
+Findings, most serious first:
+
+1. **Typing in a long line holds the window twice as long** (`GrammarHighlighter.cs:180`). A line that is truly slow takes its limit at every
+   edit, and is now read twice at every edit, before the editor draws. Measured, one edit at the line's start, before and now: JavaScript of
+   5,000 characters 100 and 200 ms; of 100,000, 135 and 265 ms; of 500,000, about 700 to 1,100 and 1,350 ms; JSON of 20,000, 100 and 200 ms.
+   Such a line is an ordinary minified one (only over 1,000,000 characters is a line cut up). The second reading is also outside the 25 ms
+   slice. It could be read again later, from the queue, and not again for a line that was slow twice. No test holds the cost.
+2. **`Rig.Reopen` hides a window that does not save** (`Rig.cs:86-98`). It saves the session itself at the first look, whether or not a save
+   was refused. Measured with the owner's save to disk taken out (`WindowsController.cs:307`): the four tests of bookmarks, recent files and
+   tool windows over a restart all pass; with `main`'s `Rig` all four fail, "The window's session was not saved as it closed". Five of
+   `WindowStateTests` still catch that fault. State never put in the session is still caught. It should save again only where the file
+   was refused.
+3. **The hover test no longer holds the time given to reach the card** (`EditorTests.cs:29-32`). With `Timing.HoverLeave` at 1 ms, where a
+   hand would never reach the card, it passes; the old test failed. It does still hold that the card stays once the pointer is on it
+   (with that taken out it fails). A held clock, or a check that the card is still there within the time, would hold both.
+4. **R8 says more than was done.** `scripts/test.ps1` still runs the Linux server tests as a part of their own after the others, and its lines
+   10-11 still give the hang as the reason. The four parts at once were a trial. Change the script, or the item's words.
+5. Four waits that asked for more than the old 20 s now ask for less than the usual 60: `NoFolderTests.cs:208` and `397`,
+   `ShellTerminalTests.cs:95` and `196` (30 s). `LifelineTests.cs:90` keeps 30 s too.
+6. `ColouringTests.cs:190`: an unrelated edit took the space out of `KeywordsAlike : IEqualityComparer`.
+
+What was asked about, and holds:
+
+- **`Headless.Run`** cannot run a body twice nor hide its failure: `began` is set before the body, and only a failure before it is tried
+  again. It tries again for any `InvalidOperationException` in the setting up, so one of the App's own that comes now and then would be hidden;
+  one that always comes is thrown at the fifth try.
+- **60 s** clashes with nothing: no test relies on an earlier failure, and a wait in vain ends its test well inside the 5 minutes. A part
+  where some twenty tests wait in vain would reach its 20 minutes and be ended.
+- **`LeftFiles`** finds what the old loops found, by reading; measured on Windows, a mark in each of the three places is found. Its times come from
+  the folder's listing, but a file still open for writing could not be read before either. On Linux only files of no length are newly passed over.
+
+Items: every ask has its items, and R1 to R9 stay ticked, R8 with finding 4. R1's test fails without the fix (measured). R2, R5 and R7: their
+tests were read and pass. R6 by reading. R9: the rows agree with the code, but for finding 4. Crash check: right, nothing is kept or started.
+
+Linux was needed for `LeftFiles` and the pipes, and was run by the main session (its log was not seen). The unit tests were not run there: it
+matters little, as only limits, messages and the clearing up changed, but `LifelineTests` and `KnownSecretsTests` run on Linux and should be
+run there once before the release.
+
+Not checked: the figures under Design and in `tests/FLAKES.md` (306 to 649 ms, 1 of 60, 100 and 150 ms a step), that masking without its bound
+takes minutes, and the suite under heavier load.
+
+Mended after it, by the main session:
+
+1. The second reading is made from the queue, after the window's other work, and a line slow twice is read once a key as before the fix:
+   `ColouringTests.TypingInASlowLineReadsItOnceAKey`, and `LinesCutShortAmongEditsEndAsAFreshReading` for edits that come between.
+2. `Rig.Reopen` saves again only where the disk refused the window's save (`WindowsController.SaveRefused`). With the window's save taken out
+   `BookmarkTests.Kept_per_folder_and_back_on_carried_lines` fails: "the window's session to be saved as it closed (nothing refused it)".
+3. The hover test measures how long the card stays once left. With `Timing.HoverLeave` at 1 ms it fails: "The card went before a hand could have
+   reached it."
+4. `scripts/test.ps1` has no part of its own for the server tests on Linux any more; its `-Linux` went with it.
+5. The five waits take the usual 60 s. 6. The space is back.
 
 ## Audit

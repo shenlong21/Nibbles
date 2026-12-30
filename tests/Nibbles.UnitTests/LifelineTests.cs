@@ -87,7 +87,7 @@ public sealed class LifelineTests : IDisposable
         Assert.True(Fake.Runs(browser), "It ended with Git.");
 
         host.Kill();
-        Assert.True(host.WaitForExit(TimeSpan.FromSeconds(30)));
+        Assert.True(host.WaitForExit(TimeSpan.FromSeconds(60)));
 
         // Long enough for the system, or the watcher, to have ended it.
         Assert.False(SpinWait.SpinUntil(() => !Fake.Runs(browser), TimeSpan.FromSeconds(3)), "It ended with Nibbles.");

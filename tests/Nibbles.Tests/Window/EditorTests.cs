@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -41,8 +42,11 @@ public sealed class EditorTests
         await Headless.Pass(Timing.HoverLeave * 3);
         Assert.True(rig.Card is not null, "The card went while the pointer was on it.");
 
+        long left = Stopwatch.GetTimestamp();
         await rig.PointAt(new Point(rig.Window.Width - 40, rig.Window.Height / 2));
         await Headless.Until(() => rig.Card is null, "the card to go");
+        // Measured here, where a slow machine only makes it longer: the same time is given on the way from the word to the card.
+        Assert.True(Stopwatch.GetElapsedTime(left) >= TimeSpan.FromMilliseconds(200), "The card went before a hand could have reached it.");
     });
 
     [Fact]
