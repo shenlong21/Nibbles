@@ -1,6 +1,6 @@
 # The terminal opens the system's own shell
 
-status: approved
+status: building
 path: full
 branch: feature/system-shell
 
@@ -50,14 +50,159 @@ of this reading.
 
 ## Design
 
-(architect; none on the small path)
+### Read first: how four items are taken
+
+- **R3, "each shell found on this computer"** is each of the shells Nibbles knows: PowerShell, Git Bash and Command Prompt on Windows;
+  Bash, Zsh, Fish, PowerShell on Linux, and sh only where there is no bash. `/etc/shells` is not read: it lists what `chsh` takes, so
+  `/bin` and `/usr/bin` twice, and rbash, tmux and git-shell among them. Another shell (nu, ksh) is still opened, and named, where it is
+  the person's own, as "System default (nu)".
+- **R3 with R4:** a kept shell that is not there has to show as something. The row shows it as the chosen one, "Zsh (not installed)", as
+  the font rows do; once another is chosen it is not in the list again. It is never listed for anyone who had not chosen it.
+- **R6 is not so today:** a run whose shell is missing says "Run: a.ps1 was not found on this computer." The words are mended here.
+- **R7, one known limit:** Command Prompt cannot stand in a network folder (`\\server\share`). It says so itself and goes to the Windows
+  folder. The other shells can. Not worked round (`pushd` would take a drive letter).
+
+No new switch: this is a choice within Terminals, a feature from before the switches rule (`FeatureRulesTests` lists its folder).
+
+### The model
+
+- **Two things kept apart.** `ShellType` stays, for scripts alone (`Languages.Runs`, `Shells.ForScript`, `Run`, `WriteSelection`,
+  `CheckArguments`). A terminal's shell is new: `TerminalShell(Id, Name, Program, Arguments)`, made only by `TerminalShells` in
+  `Nibbles.Core/Scripts`, the one home of the shells' names, places, arguments and "the system's shell". `Shells.Open` goes;
+  `Shells.Name` asks `TerminalShells`, which finds PowerShell and bash through `Shells.Find`, so nothing is written twice.
+- **Kept values** (`Settings.TerminalShell`, still a string): `System` (new, the default), `PowerShell` and `GitBash` as in every
+  file today, `CommandPrompt`, `Zsh`, `Fish`, `Sh`. `GitBash` goes on meaning bash on Linux. An older Nibbles reads a new value as PowerShell.
+- **`ShellKind.cs` moves** from `Nibbles.Terminal/Support` to `Nibbles.Core/Scripts` (Passenger's Core uses its own there too), so that
+  Core can tell what `$SHELL` is. `TerminalSession.DefaultShell` goes; a session started with no shell asks `TerminalShells.System`.
+- `TerminalShells` answers: `Known` (ids that can be on this system, in order), `Name(id)`, `System(folder)`, `Found(folder)`,
+  `Find(id, folder)` (null if not there), `Chosen(id, folder)` (the kept one, else the system's; never null). Its rules are
+  written over a small record of facts (the system, `$SHELL`, "where is this program", "can this file run"), so that Linux's, macOS's and
+  Windows' are all tested on any machine. In them a Linux path is absolute if it starts with `/`; `Path` on Windows says otherwise.
+
+| Shell | Looked for | Arguments |
+|---|---|---|
+| PowerShell | `pwsh` on the PATH, else on Windows its own `powershell.exe` | `-NoLogo` |
+| Bash / Git Bash | as `Shells.Find` does today | `--login -i` |
+| Command Prompt | `cmd.exe` of the system folder | none |
+| Zsh, Fish | the PATH | `-l` |
+| sh | `/bin/sh`, where there is no bash | `-l` |
+| the person's own, of another kind | `$SHELL` | none: an option it does not know would end it |
+
+**The system's shell.** Windows: PowerShell 7, else Windows PowerShell. Linux: `$SHELL` where it is an absolute path to a file that can
+be run and is not `nologin`, `false` or `true`; else bash, else sh. macOS: the same, with `/bin/zsh` before bash. Where `$SHELL` is a
+shell of the list, that program is also the one the list opens, on the PATH or not. Scripts still take bash from the PATH.
+
+**The folder.** None of these arguments moves it. Git Bash's `/etc/profile` would, and `CHERE_INVOKING` (kept) stops it. What a
+person's own startup file does with `cd` is theirs.
+
+**The package.** Nibbles for Linux is a `tar.gz`, not an AppImage (`scripts/package.ps1`), and sets nothing a shell inherits, so there is
+nothing to undo. An AppImage, if one is made, must take `ARGV0` out of a terminal's environment, which zsh would pass on to every program.
+
+### The search, and what offers its result
+
+- `InstalledShells` (App, `Terminals/`) holds the last answer: the shells found, by id, and the system's name. `Look(folder)` searches on the
+  thread pool, one search at a time, and raises `Changed` on the window's thread where the answer differs. It is called once a
+  window has drawn (posted at background priority by `TerminalsController`), as Settings opens and as the terminal's list opens. A PATH on a
+  dead network drive holds that one thread; the menus and Settings only read what is held.
+- **Loading the settings searches nothing:** the setting is a `ChoiceSetting` with `keepsUnknown`, whose clamp then never asks for the list.
+- **It only offers.** A terminal looks again for its one shell as it opens, with its own window's folder left out (`ProgramPaths`), on the window's
+  thread as today. So one window's folder never decides for another's, and a shell removed since is not started from an old answer.
+- **Settings:** "System default (Zsh)", then what was found; "System default" alone until the first search ends. For the kept one that is
+  missing, `ChoiceSetting` gains `Missing` (its words for a kept value not in the list) and `SettingEditors.Choice` shows it: general, any
+  choice can use it. "(not installed)" is `OptionWords.NotInstalled`, and is said only after a search. An open Settings follows `Changed`.
+- **The terminal's list** is filled as it opens (now once, when the panel is made).
+- **Menu and palette:** `NewPowerShell` and `NewGitBash` give way to `NewShells`, one `AppAction` for each of `TerminalShells.Known`, as
+  `NumberedBookmarks` is: "New {name} Terminal". `AppAction` gains `There` (a `Func<bool>`: whether what it is for is on this computer), which
+  `Offered` takes in beside the feature. The menu then hides it and the palette leaves it out with no more code, and `MenuRulesTests` holds as it stands.
+- **Opening:** New Terminal, +, Ctrl+` and Open Terminal Here use `Chosen` (gives way, and writes nothing to the settings); the tab is
+  named after the shell that opened. A shell picked by name uses `Find`, and says "Zsh was not found on this computer." if it has gone.
+- **A run** with no shell says "PowerShell was not found on this computer, so a.ps1 was not run."
+
+zsh, fish, sh and Command Prompt have no command marks (`ShellMarks` knows bash and PowerShell), so Ctrl+Up and the red mark of a failed command do
+nothing in them. Not asked for; said in the changelog.
+
+### Passenger
+
+Passenger has a command line as its setting, empty for the login shell. `docs/passenger-decisions.md`, the settings window, item 4 becomes:
+
+> 4. **The terminal's shell is a choice, not a command line** (`ProgramSetting`). "System default" is what Passenger's empty setting is:
+>    `$SHELL`, else bash, else sh; PowerShell on Windows. After it stand the shells Nibbles knows that are on this computer
+>    (`TerminalShells`). A kept one that is not there gives way to the system's and stays kept. A `$SHELL` that is no shell to work in
+>    (`nologin`, `false`) is passed over, and one Nibbles does not know is given no arguments, where Passenger gives every one `-l`.
+
+### Proof
+
+"Any" is Windows, WSL and CI alike. WSL has bash, sh and pwsh; CI's Ubuntu gets zsh and fish (below).
+
+| Item | Test | Runs on |
+|---|---|---|
+| R1 | `TerminalShellsTests` (unit), rows over the facts: `$SHELL` bash, zsh, fish, nu; unset, empty, relative, gone, a folder, not executable, `nologin`, `false`; no bash; macOS. Each row checks program, name and arguments | any |
+| R1 | `ShellTerminalTests` (window): New Terminal really starts, its tab named as the system's shell; and a session with `sh -l` | WSL, CI |
+| R2 | `TerminalShellsTests`: with and without `pwsh`; `ShellTerminalTests`: the real one | any; Windows |
+| R3 | `SettingsWindowTests`: with a given answer (Bash, Zsh) the row lists System default (Zsh), Bash, Zsh and no PowerShell; it follows `Changed`. Pictures `settings-shell` and `settings-shell-missing` | any |
+| R4 | `SettingsWindowTests`: a new `Settings` holds `System`; `PowerShell`, `GitBash` and an unknown value load and save unchanged (lines 353 and 403 change). `TerminalSettingsTests`: with a kept shell that is not there New Terminal opens the system's, and the file still names the kept one. `SettingKindsTests`: `Missing` | any |
+| R5 | `ShellTerminalTests`: given an answer, the terminal's list, the menu's visible items and the palette name the same shells; unit: `GitBash` is "Git Bash" on Windows, "Bash" elsewhere. Rule test: the words "Git Bash" stand in a string of `src` only in `TerminalShells` | any |
+| R6 | `ShellsTests` as they are; `LocalRunTests`: with another default, a `.ps1` and a `.sh` still launch their own shell; with the shell said to be missing, the words name it | any |
+| R7 | `ShellTerminalTests`, for each shell of `TerminalShells.Known`: opened through the window, in the open folder and by Open Terminal Here in a folder under it. The line `echo here > stood.txt`, the same in all of them, is typed, and the test waits for the file in the right folder | Windows: PowerShell, Git Bash, Command Prompt; WSL: bash, pwsh; CI: all |
+
+- **zsh and fish:** their rules are unit tested anywhere. The real ones run where installed and are skipped, saying so, elsewhere; `ci.yml`
+  installs both beside the SSH server, and on CI's Linux a missing one fails the test instead of skipping it.
+- The real shells get a scratch `HOME` with an empty `.zshrc` (without one zsh asks a new user its questions and never prompts), through a test
+  hook of the panel beside `Launching`. The held answer has a hook too, put back after each test.
+- `ProgramRulesTests` gains: `$SHELL` is read only in `TerminalShells`.
+
+### Groups for the plan, one after the other
+
+1. **Core and the session.** `src/Nibbles.Core/Scripts/TerminalShells.cs` (new), `src/Nibbles.Core/Scripts/ShellKind.cs` (moved from
+   `src/Nibbles.Terminal/Support/ShellKind.cs`), `src/Nibbles.Core/Preferences/Setting.cs`, `src/Nibbles.Terminal/TerminalSession.cs`,
+   `src/Nibbles.Terminal/ShellMarks.cs`, `tests/Nibbles.UnitTests/TerminalShellsTests.cs` (new), `tests/Nibbles.UnitTests/SettingKindsTests.cs`.
+2. **The terminals and the commands.** `src/Nibbles.Core/Scripts/Shells.cs`; in `src/Nibbles.App/Terminals`: `InstalledShells.cs` (new),
+   `TerminalPanel.cs`, `TerminalsController.cs`, `ITerminalsHost.cs`; in `src/Nibbles.App/Shell`: `AppAction.cs`, `MainWindow.Actions.cs`,
+   `MainWindow.Menu.cs`, `MainWindow.Terminals.cs`, `MainWindow.ContextMenus.cs`; in `tests/Nibbles.Tests`: `LocalRunTests.cs`,
+   `ProgramRulesTests.cs`, and in `Window`: `ShellTerminalTests.cs` (new), `LetGoTests.cs`, `TerminalPanelTests.cs`, `WindowsTests.cs`,
+   `ServerScriptsTests.cs`, `ServerTerminalTests.cs` (these five only for the changed call).
+3. **Settings.** `src/Nibbles.App/Settings.cs`, `src/Nibbles.App/Preferences/Declared.cs`, `SettingsWords.cs`, `SettingsWindow.cs` (same
+   folder), `src/Nibbles.App/Shell/MainWindow.Settings.cs`, `src/Nibbles.Ui/Controls/SettingEditors.cs`; in `tests/Nibbles.Tests/Window`:
+   `SettingsWindowTests.cs`, `TerminalSettingsTests.cs`.
+4. **Words and CI.** `docs/passenger-decisions.md`, `docs/feature-list.md`, `docs/architecture.md` (Core's `Scripts/`), `REQUIREMENTS.md`
+   (line 84), `CHANGELOG.md`, `.github/workflows/ci.yml`. It touches no code, so it can go beside any of the others.
+
+2 needs 1, and 3 needs 2 (`InstalledShells`). The no-folder feature changes some of group 2's files, and is built after this one.
+
+### Risks and open points
+
+- **zsh and fish in a real terminal are first seen in CI**, after the owner pushes. To see them before the merge, the owner would install both in
+  WSL (`sudo apt-get install zsh fish`). Newer fish (4) asks the terminal what it is as it starts; CI's Ubuntu may have an older one.
+- `$SHELL` is what the login session began with: after `chsh` it changes at the next login, as in every terminal.
+- Opening a terminal still looks along the PATH on the window's thread, as today; a dead network folder there can hold that one click.
+- On Linux a person whose file says `PowerShell` only because it was the old default keeps it where `pwsh` is installed (Q1).
 
 ## Plan
 
-(main session: file-level steps, one group a worker, no file in two groups; every file changed is named on a `Files:`
-line, with commas between)
+As the Design says, a worker a group, in one worktree. Group 1 with 4 beside it, then 2, then 3; each builds with no warning and its
+tests pass before the next starts. The Linux tests are run in WSL by the main session after group 3.
 
-Files:
+1. **Core and the session** (R1, R2, R4's rules): `TerminalShells` over its facts, `ShellKind` moved, `DefaultShell` gone, `Missing` on
+   `ChoiceSetting`.
+Files: src/Nibbles.Core/Scripts/TerminalShells.cs, src/Nibbles.Core/Scripts/ShellKind.cs, src/Nibbles.Terminal/Support/ShellKind.cs
+Files: src/Nibbles.Core/Preferences/Setting.cs, src/Nibbles.Terminal/TerminalSession.cs, src/Nibbles.Terminal/ShellMarks.cs
+Files: tests/Nibbles.UnitTests/TerminalShellsTests.cs, tests/Nibbles.UnitTests/SettingKindsTests.cs
+
+2. **The terminals and the commands** (R1, R2, R5, R6, R7): `Shells.Open` gone, `InstalledShells`, the list, `NewShells` and `There`, a run's words.
+Files: src/Nibbles.Core/Scripts/Shells.cs, src/Nibbles.App/Terminals/InstalledShells.cs, src/Nibbles.App/Terminals/TerminalPanel.cs
+Files: src/Nibbles.App/Terminals/TerminalsController.cs, src/Nibbles.App/Terminals/ITerminalsHost.cs, src/Nibbles.App/Shell/AppAction.cs
+Files: src/Nibbles.App/Shell/MainWindow.Actions.cs, src/Nibbles.App/Shell/MainWindow.Menu.cs, src/Nibbles.App/Shell/MainWindow.Terminals.cs
+Files: src/Nibbles.App/Shell/MainWindow.ContextMenus.cs, tests/Nibbles.Tests/LocalRunTests.cs, tests/Nibbles.Tests/ProgramRulesTests.cs
+Files: tests/Nibbles.Tests/Window/ShellTerminalTests.cs, tests/Nibbles.Tests/Window/LetGoTests.cs, tests/Nibbles.Tests/Window/TerminalPanelTests.cs
+Files: tests/Nibbles.Tests/Window/WindowsTests.cs, tests/Nibbles.Tests/Window/ServerScriptsTests.cs, tests/Nibbles.Tests/Window/ServerTerminalTests.cs
+
+3. **Settings** (R3, R4): the default `System`, the row's choices and its missing one.
+Files: src/Nibbles.App/Settings.cs, src/Nibbles.App/Preferences/Declared.cs, src/Nibbles.App/Preferences/SettingsWords.cs
+Files: src/Nibbles.App/Preferences/SettingsWindow.cs, src/Nibbles.App/Shell/MainWindow.Settings.cs, src/Nibbles.Ui/Controls/SettingEditors.cs
+Files: tests/Nibbles.Tests/Window/SettingsWindowTests.cs, tests/Nibbles.Tests/Window/TerminalSettingsTests.cs
+
+4. **Words and CI.**
+Files: docs/passenger-decisions.md, docs/feature-list.md, docs/architecture.md, REQUIREMENTS.md, CHANGELOG.md, .github/workflows/ci.yml
 
 ## Crash check
 
