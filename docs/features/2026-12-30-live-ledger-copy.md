@@ -1,6 +1,6 @@
 # The message hook names the right copy of a ledger, and evidence has its place
 
-status: review
+status: done
 path: small
 branch: fix/live-ledger-copy
 
@@ -71,4 +71,7 @@ Not checked: Linux, which was not needed (Git's answers are compared as text; no
 
 ## Audit
 
-(commits, what was checked, what was not)
+- Commits: 8876741 (the hook, its tests, the words), 0221304 (the review); merged as 8444efc on 2026-12-30, on the owner's yes given before
+  the review ended ("Merge if it passes"). `main` had gained nothing since the worktree was cut. Not pushed.
+- Checked: as the Review says; and after the merge, with the worktree still there, the hook run on this repository named `main`'s copy.
+- Left: the review's finding 1, which may stay. Not checked: Linux.
