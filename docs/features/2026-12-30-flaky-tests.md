@@ -1,6 +1,6 @@
 # Tests that fail now and then, and a first line left half coloured
 
-status: review
+status: done
 path: small
 branch: fix/flaky-tests
 
@@ -11,6 +11,8 @@ The owner's words, as said, dated. Only ever added to.
 - A1 (2026-12-30) "check for the flaky test cases and check if we can fix them"
 - A2 (2026-12-30) "Fix them all", with "One ledger and worktree: the highlighter, the test changes, then FLAKES.md", in answer to a report of
   the causes below
+- A3 (2026-12-30) "Merge it all", with "Merges into local main, removes the worktree and branch, closes the ledger. No push", in answer to whether
+  to merge with the untitled text fix (R10) included as small work
 
 ## Requirement
 
@@ -183,3 +185,13 @@ Mended after it, by the main session: 1, the move back tries again too, which gi
 types; 3, the Crash check. That R10 goes in on the small path is for the owner to accept. 4 is left: it only delays the message.
 
 ## Audit
+
+- Commits: d8674d1, 69ef472 and 2bc8b6b (built), eb1b523 (the review's findings mended), aadee5a, 071187d and 38b38b2 (R10), c0cc8e5 (the third
+  look's findings mended); merged as 7416c71 on 2026-12-30, on the owner's yes (A3). `main` had gained nothing since the worktree was cut. Not
+  pushed.
+- R10 went in on the small path, though it touches how a person's text is kept: the owner was told so and accepted it (A3).
+- Checked: as the three looks say. The whole suite at c0cc8e5, the merged code, on Windows: 2331 passed, 0 failed, 64 skipped. On Linux at eb1b523,
+  before R10: 2379 passed, 0 failed, 15 skipped.
+- Not checked: Linux since eb1b523, to be run before the release; the running app by hand; the third look's mending, by the reviewer.
+- Not known: why `LifelineTests` failed its once, and whether R10 is what failed `NoFolderTests`; both say more if they fail again. Whether the
+  editor shows the old colours the second look saw below an edit that adds lines (`wanted`).
