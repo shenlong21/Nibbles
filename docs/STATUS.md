@@ -11,6 +11,8 @@ The one page to read for what is being worked on, what comes next and what waits
 ## Now
 
 - [The test of a planted program](features/2026-12-30-planted-program-test.md), which failed in CI on Windows: a small fix, being built.
+- [The terminal opens the system's own shell](features/2026-12-30-system-shell.md), on Linux too: asked, waiting for the owner's yes.
+- [A window with no folder](features/2026-12-30-no-folder.md), in place of the home folder: asked, waiting for the owner's yes.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, after the faults.
 
 ## Next, in order
