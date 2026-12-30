@@ -5,6 +5,7 @@ Newest first.
 
 | Date | Test | Where | Cause |
 |---|---|---|---|
+| 2026-12-30 | `SourceControlTests.The_tabs_give_way_to_the_buttons_in_a_narrow_side` (280), `DropDownTests.A_branch_is_asked_about_before_anything_is_done_with_it` | Windows, the suite in parts at once, a Linux build beside it for part of the run | Likely load, not proven: "Waited 20 s for the stash and the change" and "for the branch to be read". Each passed once alone. |
 | 2026-12-29 | `KnownSecretsTests.A_long_text_with_many_secrets_of_different_lengths_is_masked_quickly` | Linux (WSL), the suite in five parts at once, the machine twice as slow as the run before | Load: 13 s against its limit of 10; alone 0.9 s, three times. |
 | 2026-12-29 | `WelcomeWindowTests.It_writes_nothing_of_itself_to_the_session`, `OptionPagesTests.Opening_at_a_row_chooses_its_page_and_clears_a_search_that_hides_it` | The same run | Not found: "a different thread owns it" as Avalonia's headless platform was set up, as in the row of 2026-12-27. Both classes passed twice alone. |
 | 2026-12-29 | `GitStopTests.The_History_window_says_Git_was_too_slow_over_the_commits_it_had_and_in_place_of_none` | Windows, the suite in five parts at once; 1 of 4 alone, four at a time | Found: calls of the fake Git that run at once share its files, and one that found `git.calls` held crashed (1 of 40, eight at a time). It tries again now. |
