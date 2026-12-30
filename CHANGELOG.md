@@ -7,6 +7,15 @@
 - **Your system's own shell.** A new terminal opens the shell the system has for you: on Linux your own, zsh and fish
   included, and on Windows PowerShell. Settings, Terminal, Shell offers the others found on the computer. Command Prompt is
   new on Windows, and what was called Git Bash is called Bash on Linux.
+- **Nibbles can start empty.** With no folder to open, as on a first start, it opens with no folder instead of on your home
+  folder. Open a folder when you like: the files, text and terminals you have open stay. A terminal opens in your home
+  folder until then.
+- **Started from a terminal** with no folder named, Nibbles no longer takes the folder you are in on a first start. Name it
+  after the program, as in `nibbles .`, to open it. (The installer does not put `nibbles` on the PATH.)
+- **If your last folder was your home folder,** it is not reopened the first time. It stays in the recent folders, with its
+  tabs.
+- **Server connections** saved while no folder was open are still kept under your home folder, and show when you open it.
+  A window with no folder has a list of its own, which starts empty.
 - **Background picture and Corners**, in Settings, Appearance. A theme's picture can be turned off, and the shape of the
   corners, tabs and headers can be chosen over the theme's own.
 - **Language servers at named versions.** Installing one fetches the version Nibbles names, checked before it is used:

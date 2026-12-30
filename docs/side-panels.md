@@ -10,7 +10,7 @@ explorer's. A new one follows this; a change to the look is made in the shared p
 | Header | The window's title, its own icon buttons, then ⋮ Options (the dock shows it) and Hide. A chosen mark lies along its top while the window has the keys (the host's class `toolWindow`, a `:focus-within` style). A double click maximizes. | `ToolHeader` (Ui), which the dock (`ToolPane`) and `BottomView.AddBar` build, from the `ToolWindow`'s `HeaderActions` |
 | Bars | A filter (`SearchBox`), tabs with their buttons (`PanelTabs`). Each has a hairline under it. | `PanelView.AddBar` |
 | List | Flat rows, a tree kept in a list, or a tree. | `ListRow.Content`, `ListRow.Tree`, `TreeView` |
-| Nothing to list | A line in the middle saying why, with a link to what to do about it. | `EmptyState` |
+| Nothing to list | A line in the middle saying why, with a link, or a button, to what to do about it. | `EmptyState` |
 
 ## Rules
 
