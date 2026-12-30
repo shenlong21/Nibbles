@@ -61,11 +61,13 @@ internal sealed class ConnectionsController
     }
 
     /// <summary>The open folder's saved servers; none where they cannot be read, saying why.</summary>
-    public IReadOnlyList<Connection> Saved()
+    public IReadOnlyList<Connection> Saved() => In(host.Folder);
+
+    private IReadOnlyList<Connection> In(string? folder)
     {
         try
         {
-            return connectionStore.For(host.Folder);
+            return connectionStore.For(folder);
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
         {
@@ -87,7 +89,7 @@ internal sealed class ConnectionsController
         {
             return;
         }
-        string folder = host.Folder;
+        string? folder = host.Folder;
         SecretPlace place = await Secrets.PlaceAsync();
         if (await Dialogs.ShowAsync<ConnectionEdit>(new ConnectionDialog(connection, place), host.Owner) is not { } edit)
         {
@@ -134,7 +136,7 @@ internal sealed class ConnectionsController
         {
             return;
         }
-        string folder = host.Folder;
+        string? folder = host.Folder;
         if (await Dialogs.ConfirmAsync(host.Owner, "Delete Connection", $"Delete {connection.Name} ({connection.Address})?", "Delete"))
         {
             await ChangeConnections(() => connectionStore.Delete(folder, connection.Id));
@@ -179,8 +181,9 @@ internal sealed class ConnectionsController
             return Task.FromResult(true);
         });
 
-    /// <summary>The saved connection of an id as it stands now, or null where it was deleted.</summary>
-    public Connection? Current(Guid id) => Saved().FirstOrDefault(saved => saved.Id == id);
+    /// <summary>The saved connection of an id as it stands now, or null where it was deleted. A page opened before the window
+    /// had a folder holds one of the list no folder has, so that one is looked in too.</summary>
+    public Connection? Current(Guid id) => Saved().Concat(In(null)).FirstOrDefault(saved => saved.Id == id);
 
     /// <summary>Remembers that scripts run on a server without asking first, with the connection (across restarts).</summary>
     public Task KeepRunsUnasked(Connection connection)
@@ -189,9 +192,11 @@ internal sealed class ConnectionsController
         {
             return Task.CompletedTask;
         }
-        string folder = host.Folder;
-        Connection saved = (Current(connection.Id) ?? connection) with { RunsUnasked = true };
-        return ChangeConnections(() => connectionStore.Save(folder, saved));
+        // Into whichever list holds it, which need not be the folder's; one no list holds any more goes into the folder's.
+        string? folder = host.Folder;
+        return Current(connection.Id) is { } held
+            ? ChangeConnections(() => connectionStore.Update(held with { RunsUnasked = true }))
+            : ChangeConnections(() => connectionStore.Save(folder, connection with { RunsUnasked = true }));
     }
 
     /// <summary>A test's hook: where ssh is found.</summary>

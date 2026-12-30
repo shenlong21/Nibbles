@@ -13,10 +13,10 @@ internal sealed class SearchController(ISearchHost host)
     private const int MostKept = 5000;
 
     private FindInFilesPopup? popup;
-    private string folder = string.Empty;
+    private string? folder;
 
-    /// <summary>The folder searched; setting it drops what was asked and found in the last.</summary>
-    public string Folder
+    /// <summary>The folder searched, null with none; setting it drops what was asked and found in the last.</summary>
+    public string? Folder
     {
         set
         {
@@ -29,11 +29,14 @@ internal sealed class SearchController(ISearchHost host)
     /// inside it that <paramref name="within"/> names.</summary>
     public void Start(string? text, string? within = null, bool replace = false)
     {
-        string searched = within ?? folder;
+        if ((within ?? folder) is not { } searched)
+        {
+            return;
+        }
         if (popup is null || !Paths.Same(popup.Folder, searched))
         {
             popup = new FindInFilesPopup(searched, () => host.Look, host.SaveAll,
-                Paths.Same(searched, folder) ? null : Path.GetRelativePath(folder, searched));
+                folder is null || Paths.Same(searched, folder) ? null : Path.GetRelativePath(folder, searched));
             popup.Done += Chosen;
             FindInFilesPopup made = popup;
             made.KeepRequested += query => Keep(made.Folder, query);

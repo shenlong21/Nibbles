@@ -5,8 +5,8 @@ namespace Nibbles.App.Problems;
 /// <summary>What Problems asks of the window around it.</summary>
 internal interface IProblemsHost
 {
-    /// <summary>The open folder.</summary>
-    string Folder { get; }
+    /// <summary>The open folder; null with none.</summary>
+    string? Folder { get; }
 
     /// <summary>The editors open in the tab bar.</summary>
     IEnumerable<EditorTab> OpenEditors { get; }

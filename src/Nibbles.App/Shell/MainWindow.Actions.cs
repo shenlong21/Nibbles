@@ -123,6 +123,9 @@ internal sealed partial class MainWindow
 
         private bool Repository => w.scm.Repository is not null;
 
+        /// <summary>What a command that works on the open folder needs (<see cref="AppAction.Needs"/>).</summary>
+        private static Func<string?> AFolder(MainWindow w) => () => w.Folder is null ? NoFolderWords.Why : null;
+
         // The file shown.
         public AppAction RunScript { get; } = new("Run Script or Selection", Shortcuts.RunScript, () => w.RunTab(w.Active!, w.Active!.Selection))
         {
@@ -330,13 +333,13 @@ internal sealed partial class MainWindow
         public AppAction VimKeys { get; } = new("Vim Keys", null, () => w.modes.ToggleVim()) { On = () => w.settings.VimKeys, PaletteOnly = true };
 
         // Files and the window.
-        public AppAction GoToFile { get; } = new("Go to File…", Shortcuts.GoToFile, w.GoToFile) { OverShell = true };
+        public AppAction GoToFile { get; } = new("Go to File…", Shortcuts.GoToFile, w.GoToFile) { OverShell = true, Needs = AFolder(w) };
 
-        public AppAction RecentFiles { get; } = new(RecentFilesWords.Title, Shortcuts.RecentFiles, w.recentFiles.Show) { OverShell = true };
+        public AppAction RecentFiles { get; } = new(RecentFilesWords.Title, Shortcuts.RecentFiles, w.recentFiles.Show) { OverShell = true, Needs = AFolder(w) };
 
-        public AppAction FindInFiles { get; } = new("Find in Files", Shortcuts.FindInFiles, () => w.FindInFiles(replace: false)) { OverShell = true };
+        public AppAction FindInFiles { get; } = new("Find in Files", Shortcuts.FindInFiles, () => w.FindInFiles(replace: false)) { OverShell = true, Needs = AFolder(w) };
 
-        public AppAction ReplaceInFiles { get; } = new("Replace in Files", Shortcuts.ReplaceInFiles, () => w.FindInFiles(replace: true)) { OverShell = true };
+        public AppAction ReplaceInFiles { get; } = new("Replace in Files", Shortcuts.ReplaceInFiles, () => w.FindInFiles(replace: true)) { OverShell = true, Needs = AFolder(w) };
 
         public AppAction OpenFolder { get; } = new("Open Folder…", Shortcuts.OpenFolder, () => w.OnOpenFolder(w, None));
 
@@ -350,7 +353,7 @@ internal sealed partial class MainWindow
             Why = w.owner.KeptNothing,
         };
 
-        public AppAction NewFile { get; } = new("New File…", null, () => w.explorer.Create(folder: false));
+        public AppAction NewFile { get; } = new("New File…", null, () => w.explorer.Create(folder: false)) { Needs = AFolder(w) };
 
         public AppAction Save { get; } = new("Save", Shortcuts.Save, w.SaveActive) { Can = () => w.actions.File };
 
@@ -394,6 +397,7 @@ internal sealed partial class MainWindow
             Can = () => w.explorer.ChosenFiles.Count > 0 || w.ActiveLocal is { IsUntitled: false },
             Palette = "Compare Files",
             PaletteOnly = true,
+            Needs = AFolder(w),
         };
 
         // A file on a server copies its path there; the two that need a place on this computer say why they cannot.
@@ -482,7 +486,7 @@ internal sealed partial class MainWindow
             w.tools.Show(ToolWindowIds.History);
             w.history.ShowCommits();
         })
-        { Can = () => w.actions.Repository, Palette = "Git: File History" };
+        { Can = () => w.actions.Repository, Palette = "Git: File History", Needs = AFolder(w) };
         public AppAction FindWindow { get; } = Showing(w, ToolWindowIds.Find);
 
         // Bookmarks: the numbered ones (digit 0 has no keys, as Ctrl+0 is Reset Zoom) are in the palette only.
@@ -527,18 +531,19 @@ internal sealed partial class MainWindow
         public AppAction Exit { get; } = new("Exit", null, w.Close);
 
         // Git.
-        public AppAction Commit { get; } = new("Commit…", null, () => w.tools.Show(ToolWindowIds.Git)) { Can = () => w.actions.Repository, Palette = "Git: Commit…" };
+        public AppAction Commit { get; } = new("Commit…", null, () => w.tools.Show(ToolWindowIds.Git)) { Can = () => w.actions.Repository, Palette = "Git: Commit…", Needs = AFolder(w) };
 
-        public AppAction CommitAndPush { get; } = new("Commit and Push…", null, () => w.scm.CommitAndPush()) { Can = () => w.actions.Repository, Palette = "Git: Commit and Push…" };
+        public AppAction CommitAndPush { get; } = new("Commit and Push…", null, () => w.scm.CommitAndPush()) { Can = () => w.actions.Repository, Palette = "Git: Commit and Push…", Needs = AFolder(w) };
 
-        public AppAction Fetch { get; } = new("Fetch", null, () => w.scm.Run(GitJob.Fetch)) { Can = () => w.actions.Repository, Palette = "Git: Fetch" };
+        public AppAction Fetch { get; } = new("Fetch", null, () => w.scm.Run(GitJob.Fetch)) { Can = () => w.actions.Repository, Palette = "Git: Fetch", Needs = AFolder(w) };
 
-        public AppAction Pull { get; } = new("Pull", null, () => w.scm.Run(GitJob.Pull)) { Can = () => w.actions.Repository, Palette = "Git: Pull" };
+        public AppAction Pull { get; } = new("Pull", null, () => w.scm.Run(GitJob.Pull)) { Can = () => w.actions.Repository, Palette = "Git: Pull", Needs = AFolder(w) };
 
         public AppAction Push { get; } = new("Push", null, () => w.scm.Run(GitJob.Push(w.scm.Status!)))
         {
             Can = () => w.scm.Status is not null,
             Palette = "Git: Push",
+            Needs = AFolder(w),
         };
 
         public AppAction StopGit { get; } = new(GitWords.StopCommand, null, () => w.scm.Stop())
@@ -552,23 +557,26 @@ internal sealed partial class MainWindow
         {
             Can = () => w.scm.Status is { } s && s.Staged.Count + s.Unstaged.Count > 0,
             Palette = "Git: Stash All Changes",
+            Needs = AFolder(w),
         };
 
         public AppAction PopStash { get; } = new("Pop Latest Stash", null, () => w.scm.Run(GitJob.Pop(w.scm.Stashes[0])))
         {
             Can = () => w.scm.Stashes.Count > 0,
             Palette = "Git: Pop Latest Stash",
+            Needs = AFolder(w),
         };
 
         public AppAction DiscardChange { get; } = new("Discard Change at Caret", Shortcuts.DiscardChange, () => w.scm.DiscardAtCaret())
         {
             Can = () => w.actions.Repository && (w.actions.Source || w.tabBar.Selected is SourceControl.DiffTab { CanEdit: true }),
             Palette = "Git: Discard Change at Caret",
+            Needs = AFolder(w),
         };
 
-        public AppAction NewBranch { get; } = new("New Branch…", null, () => w.scm.NewBranch()) { Can = () => w.actions.Repository, Palette = "Git: New Branch…" };
+        public AppAction NewBranch { get; } = new("New Branch…", null, () => w.scm.NewBranch()) { Can = () => w.actions.Repository, Palette = "Git: New Branch…", Needs = AFolder(w) };
 
-        public AppAction Branches { get; } = new("Branches…", null, () => w.scm.ShowBranches()) { Palette = "Git: Branches…" };
+        public AppAction Branches { get; } = new("Branches…", null, () => w.scm.ShowBranches()) { Palette = "Git: Branches…", Needs = AFolder(w) };
 
         // Editing, the editor's own keys.
         public AppAction Undo { get; } = new("Undo", Shortcuts.Undo, () => w.Active?.Editor.TryExecute(EditorActions.Undo))

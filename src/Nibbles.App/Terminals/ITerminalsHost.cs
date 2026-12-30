@@ -6,6 +6,9 @@ internal interface ITerminalsHost
     /// <summary>What a terminal takes from the settings: its size (its own, else the editor's), cursor and copy on selection.</summary>
     TerminalLook Look { get; }
 
+    /// <summary>Where a terminal stands in a window with no folder: the user's own folder.</summary>
+    string Standing { get; }
+
     /// <summary>The kept shell (an id of <see cref="Nibbles.Core.Scripts.TerminalShells"/>), which a new terminal starts.</summary>
     string Shell { get; }
 

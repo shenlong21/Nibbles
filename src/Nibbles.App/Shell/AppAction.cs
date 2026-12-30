@@ -11,6 +11,7 @@ internal sealed class AppAction(string name, string? keys, Action run)
     private readonly Func<bool> can = () => true;
     private KeyChord? chord;
     private KeyGesture? also;
+    private readonly string? why;
 
     /// <summary>Its name as the menu, the palette and the tips show it now: <see cref="Named"/>'s where it has one.</summary>
     public string Name => Named?.Invoke() ?? name;
@@ -37,12 +38,20 @@ internal sealed class AppAction(string name, string? keys, Action run)
     /// every other list leave it out while it cannot.</summary>
     public Func<bool> Can
     {
-        get => () => Offered && can();
+        get => () => Offered && Needs?.Invoke() is null && can();
         init => can = value;
     }
 
+    /// <summary>What it cannot do without (a folder): the reason while that is missing, else null. Asked before
+    /// <see cref="Can"/> and <see cref="Why"/>, and while it gives a reason nothing runs it.</summary>
+    public Func<string?>? Needs { get; init; }
+
     /// <summary>Why it cannot run, as a greyed button's tip says it ("nowhere to go back to"); none says nothing.</summary>
-    public string? Why { get; init; }
+    public string? Why
+    {
+        get => Needs?.Invoke() ?? why;
+        init => why = value;
+    }
 
     /// <summary>The palette's words for it, where they say more than the menu's ("Show Explorer", "Git: Fetch").</summary>
     public string? Palette { get; init; }
@@ -71,7 +80,7 @@ internal sealed class AppAction(string name, string? keys, Action run)
 
     public void Run()
     {
-        if (Offered)
+        if (Offered && Needs?.Invoke() is null)
         {
             run();
         }

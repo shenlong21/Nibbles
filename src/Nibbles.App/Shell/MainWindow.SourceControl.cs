@@ -16,7 +16,9 @@ internal sealed partial class MainWindow : ISourceControlHost
     /// <summary>Source control, which a test gives a Git and a clock of its own.</summary>
     internal SourceControlController SourceControl => scm;
 
-    string ISourceControlHost.Folder => Folder;
+    string? ISourceControlHost.Folder => Folder;
+
+    string ISourceControlHost.Standing => Standing;
 
     Window ISourceControlHost.Owner => this;
 

@@ -130,11 +130,13 @@ internal sealed class SourceControlController
         do
         {
             readAgain = false;
-            string at = host.Folder;
+            string? at = host.Folder;
             Git? repository = null;
             try
             {
-                repository = Repository is not null && folder == at ? Repository : await Git.OpenAsync(at, Limits);
+                // With no folder Git is not started, and what is shown is cleared.
+                repository = at is null ? null
+                    : Repository is not null && folder == at ? Repository : await Git.OpenAsync(at, Limits);
                 GitStatus? status = repository is null ? null : await repository.StatusAsync();
                 IReadOnlyList<GitStash> stashes = repository is null ? [] : await repository.StashesAsync();
                 if (at != host.Folder)
@@ -383,7 +385,12 @@ internal sealed class SourceControlController
         }
         if (Repository is null)
         {
-            host.Drop(branchButton, "Version Control", "Version control", [new Choice("Create Git Repository", host.Folder, CreateRepository)]);
+            if (host.Folder is not { } at)
+            {
+                host.Say(ShellWords.CannotRun("Branches", NoFolderWords.Why));
+                return;
+            }
+            host.Drop(branchButton, "Version Control", "Version control", [new Choice("Create Git Repository", at, CreateRepository)]);
             return;
         }
         IReadOnlyList<string> local, remote;
@@ -492,8 +499,9 @@ internal sealed class SourceControlController
     /// <summary>Asks for a repository's address and a folder, clones it there, and offers to open it.</summary>
     public async void Clone()
     {
-        string beside = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(host.Folder)) ?? host.Folder;
-        if (await Dialogs.ShowAsync<string>(new CloneDialog(beside) { OpenFolder = host.Folder }, host.Owner) is { } cloned)
+        string? open = host.Folder;
+        string beside = open is null ? host.Standing : Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(open)) ?? open;
+        if (await Dialogs.ShowAsync<string>(new CloneDialog(beside) { OpenFolder = open }, host.Owner) is { } cloned)
         {
             host.OpenFolder(cloned);
         }
@@ -501,9 +509,13 @@ internal sealed class SourceControlController
 
     private async void CreateRepository()
     {
+        if (host.Folder is not { } at)
+        {
+            return;
+        }
         try
         {
-            await Git.InitAsync(host.Folder, Limits);
+            await Git.InitAsync(at, Limits);
         }
         catch (GitException failed)
         {

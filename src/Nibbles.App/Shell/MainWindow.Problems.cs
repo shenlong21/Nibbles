@@ -7,7 +7,7 @@ namespace Nibbles.App.Shell;
 /// <summary>The window as Problems sees it (<see cref="IProblemsHost"/>).</summary>
 internal sealed partial class MainWindow : IProblemsHost
 {
-    string IProblemsHost.Folder => Folder;
+    string? IProblemsHost.Folder => Folder;
 
     IEnumerable<EditorTab> IProblemsHost.OpenEditors => LocalEditors;
 

@@ -67,7 +67,7 @@ internal sealed partial class MainWindow
         // The folder's bookmarks and recent files come back whether or not its tabs do.
         LoadBookmarks();
         LoadRecentFiles();
-        if (welcome)
+        if (Folder is null)
         {
             // Its untitled files come back as tabs, with the Welcome page still in front.
             restoring = true;
@@ -85,8 +85,12 @@ internal sealed partial class MainWindow
         }
     }
 
-    private void RestoreTabs()
+    /// <summary>Brings back the folder's tabs. With <paramref name="adding"/> (a window given its first folder) they are
+    /// added after those open: one open already is left as it is, and the tab in front stays there, or with none the
+    /// folder's comes forward.</summary>
+    private void RestoreTabs(bool adding = false)
     {
+        ITab? front = adding ? tabBar.Selected : null;
         if (Session.For(Folder) is not { } state)
         {
             tabBar.RestoreUntitled();
@@ -95,7 +99,7 @@ internal sealed partial class MainWindow
         restoring = true;
         foreach (OpenTab open in state.Tabs)
         {
-            if (File.Exists(open.Path))
+            if (File.Exists(open.Path) && !(adding && tabBar.All.OfType<EditorTab>().Any(tab => Paths.Same(tab.Path, open.Path))))
             {
                 OpenFile(open.Path);
                 if (Active is { } tab && string.Equals(tab.Path, open.Path, Paths.Comparison))
@@ -109,7 +113,7 @@ internal sealed partial class MainWindow
         }
         tabBar.RestoreUntitled();
         restoring = false;
-        if (tabBar.All.OfType<EditorTab>().FirstOrDefault(tab => tab.Path == state.Active) is { } active)
+        if ((front ?? tabBar.All.OfType<EditorTab>().FirstOrDefault(tab => tab.Path == state.Active)) is { } active)
         {
             tabBar.Selected = active;
         }

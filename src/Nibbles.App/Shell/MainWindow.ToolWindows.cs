@@ -27,8 +27,14 @@ internal sealed partial class MainWindow
     /// <summary>The window's tool windows, for the tests that look at where they stand and how they are laid.</summary>
     internal ToolHost Tools => tools;
 
+    /// <summary>The button a panel shows while no folder is open.</summary>
+    private void OpenFolderFromPanel() => OnOpenFolder(this, new Avalonia.Interactivity.RoutedEventArgs());
+
     private void StartToolWindows()
     {
+        explorerView.OpenFolderRequested += OpenFolderFromPanel;
+        gitPanel.OpenFolderRequested += OpenFolderFromPanel;
+        resultsView.OpenFolderRequested += OpenFolderFromPanel;
         tools = new ToolHost(Body, (Stripe, SidePanel, Splitter), (RightStripe, RightPanel, RightSplitter), BottomPanel, BottomSplitter, Work)
         {
             ResetLayout = () => actions.ResetLayout.Run(),

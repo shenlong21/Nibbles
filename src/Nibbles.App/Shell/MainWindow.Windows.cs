@@ -55,17 +55,16 @@ internal sealed partial class MainWindow : IAppWindow
     private StatusItem updateStatus = null!;
     private string? windowNotice;
 
-    /// <summary>The window has no folder of its own: it stands on the home folder, on the Welcome page.</summary>
-    private bool welcome;
-
     /// <summary>What a minimized window is put back to.</summary>
     private WindowState stateBefore = WindowState.Normal;
 
-    private string? OwnFolder => welcome ? null : Folder;
+    /// <summary>Where what must start somewhere starts: the open folder, else home (a terminal, Save As, Clone, a relative
+    /// path typed in Vim). Nothing is listed, searched or watched there, and programs are not looked for there.</summary>
+    private string Standing => Folder ?? owner.Home;
 
-    string? IAppWindow.OwnFolder => OwnFolder;
+    string? IAppWindow.OwnFolder => Folder;
 
-    bool IAppWindow.IsBlank => welcome && tabBar.Count == 0 && OwnedWindows.Count == 0;
+    bool IAppWindow.IsBlank => Folder is null && tabBar.Count == 0 && OwnedWindows.Count == 0;
 
     string? IAppWindow.SecretCopied => connections.SecretOnClipboard;
 

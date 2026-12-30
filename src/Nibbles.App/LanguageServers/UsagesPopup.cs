@@ -13,14 +13,14 @@ namespace Nibbles.App.LanguageServers;
 internal sealed class UsagesPopup : PopupBox
 {
     private readonly IReadOnlyList<SearchLine> lines;
-    private readonly string folder;
+    private readonly string? folder;
     private readonly TextBox narrow = SearchBox.InPopup("Usages", "A file's name or code");
     private readonly ListBox list = new() { MaxHeight = Sizes.ListMost, Background = Brushes.Transparent, Classes = { StyleClasses.Rows } };
 
     /// <param name="word">What the usages are of, in the title.</param>
-    /// <param name="folder">The open folder, from which each row's path is told.</param>
+    /// <param name="folder">The open folder, from which each row's path is told; null with none, when it is told whole.</param>
     /// <param name="lines">The usages, in the order they are shown.</param>
-    public UsagesPopup(string word, string folder, IReadOnlyList<SearchLine> lines) : base($"Usages of {word}", PopupFrame.Wide)
+    public UsagesPopup(string word, string? folder, IReadOnlyList<SearchLine> lines) : base($"Usages of {word}", PopupFrame.Wide)
     {
         this.folder = folder;
         this.lines = lines;

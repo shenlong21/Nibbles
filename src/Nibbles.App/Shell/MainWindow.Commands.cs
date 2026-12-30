@@ -57,7 +57,10 @@ internal sealed partial class MainWindow
         listing?.Cancel();
         listing = new CancellationTokenSource();
         CancellationToken cancel = listing.Token;
-        string folder = Folder;
+        if (Folder is not { } folder)
+        {
+            return;
+        }
         commandBox.Open(title, "Go to file", [], searchNote: true);
         try
         {

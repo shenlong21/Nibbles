@@ -52,6 +52,15 @@ internal sealed class BookmarksController
         }
     }
 
+    /// <summary>Takes up the first folder's bookmarks of a window that had none: the folder's come first, then those set
+    /// before it, a digit taken by the folder's staying the folder's.</summary>
+    public void Adopt(IReadOnlyList<KeptBookmark>? kept)
+    {
+        IReadOnlyList<KeptBookmark> before = list.Kept;
+        Load(kept);
+        list.Restore(before, File.Exists);
+    }
+
     /// <summary>Starts carrying an editor's bookmarks with its text, as it opens.</summary>
     public void Watch(EditorTab tab)
     {

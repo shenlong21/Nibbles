@@ -8,8 +8,8 @@ namespace Nibbles.App.PathBar;
 /// <summary>What the path bar asks of the window.</summary>
 internal interface IPathBarHost
 {
-    /// <summary>The folder that is open.</summary>
-    string Folder { get; }
+    /// <summary>The folder that is open; null with none, when a file is shown as one outside it.</summary>
+    string? Folder { get; }
 
     void OpenFile(string path);
 
@@ -29,12 +29,12 @@ internal sealed class PathBarController(PathCrumbs bar, IPathBarHost host)
 
     private List<Crumb> Steps(string path)
     {
-        string folder = host.Folder;
-        string relative = Path.GetRelativePath(folder, path);
-        bool inside = !relative.StartsWith("..") && !Path.IsPathRooted(relative);
-        string current = inside ? folder : Path.GetDirectoryName(path)!;
+        string? folder = host.Folder;
+        string? relative = folder is null ? null : Path.GetRelativePath(folder, path);
+        bool inside = relative is not null && !relative.StartsWith("..") && !Path.IsPathRooted(relative);
+        string current = inside ? folder! : Path.GetDirectoryName(path)!;
         List<Crumb> steps = [];
-        if (inside)
+        if (inside && folder is not null)
         {
             // The folder itself first: its menu is what it holds.
             string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));

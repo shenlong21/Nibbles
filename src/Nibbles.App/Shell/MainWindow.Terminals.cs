@@ -29,5 +29,7 @@ internal sealed partial class MainWindow : ITerminalsHost
 
     void ITerminalsHost.Say(string text) => StatusBar.Said = text;
 
+    string ITerminalsHost.Standing => Standing;
+
     void ITerminalsHost.Try(Action work) => Try(work);
 }

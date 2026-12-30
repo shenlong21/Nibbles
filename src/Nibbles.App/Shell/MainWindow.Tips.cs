@@ -4,11 +4,13 @@ namespace Nibbles.App.Shell;
 /// same, taken from <see cref="Shortcuts"/> so that they agree with the menu.</summary>
 internal sealed partial class MainWindow
 {
+    private const string BranchTip = "Switch or create a branch";
+
     private void StartTips()
     {
         ToolButtons.Give(MenuButton, IconKeys.Menu, "Menu");
         Tips.Set(ProjectButton, "Open a folder or file");
-        Tips.Set(BranchButton, "Switch or create a branch");
+        Tips.Set(BranchButton, BranchTip);
         ActionButtons.Give(BackButton, IconKeys.Back, actions.Back);
         ActionButtons.Give(ForwardButton, IconKeys.Forward, actions.Forward);
         GreyArrows();

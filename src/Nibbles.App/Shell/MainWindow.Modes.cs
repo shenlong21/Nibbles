@@ -27,7 +27,7 @@ internal sealed partial class MainWindow : IModesHost
 
     void IModesHost.Open(string path)
     {
-        string full = Path.GetFullPath(path, Folder);
+        string full = Path.GetFullPath(path, Standing);
         if (File.Exists(full))
         {
             OpenFile(full);

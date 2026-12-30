@@ -43,11 +43,15 @@ public sealed partial class EditorTab
         _ = language.StartAsync();
     }
 
-    /// <summary>Starts the language server again, for a server that has just been installed.</summary>
-    public void RestartLanguage(LspHub hub, string? folder)
+    /// <summary>Starts the language server again, for a server that has just been installed, or with
+    /// <paramref name="moved"/> whatever it is doing, for a window that has been given a folder.</summary>
+    public void RestartLanguage(LspHub hub, string? folder, bool moved = false)
     {
-        if (language is not null && language.State is LspState.Missing or LspState.Failed)
+        if (language is not null && (moved || language.State is LspState.Missing or LspState.Failed))
         {
+            // What the old one said goes with it; the new one says it again.
+            serverDiagnostics = [];
+            ShowMarks();
             Hover.Sources.RemoveAll(source => source is LspHover);
             language.Dispose();
             language = null;

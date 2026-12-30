@@ -9,7 +9,7 @@ internal sealed partial class MainWindow : ITabsHost
 {
     Window ITabsHost.Owner => this;
 
-    string? ITabsHost.UntitledPlace => OwnFolder;
+    string? ITabsHost.UntitledPlace => Folder;
 
     // Untitled files of a Nibbles that keeps nothing could be lost, or clash with the running one's.
     string? ITabsHost.NoUntitled => owner.KeptNothing;
@@ -43,8 +43,8 @@ internal sealed partial class MainWindow : ITabsHost
             return await answer(suggestedName);
         }
         // Typed, from the folder being worked in, rather than picked through the system's dialog.
-        return await Dialogs.SavePathAsync(this, "Save As", $"{Folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)}{Path.DirectorySeparatorChar}",
-            typed => SavePlace.Of(Folder, typed, $"{suggestedName}.txt"), typed => PathChoices.Of(Folder, typed));
+        return await Dialogs.SavePathAsync(this, "Save As", $"{Standing.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)}{Path.DirectorySeparatorChar}",
+            typed => SavePlace.Of(Standing, typed, $"{suggestedName}.txt"), typed => PathChoices.Of(Standing, typed));
     }
 
     void ITabsHost.Opened(EditorTab tab)

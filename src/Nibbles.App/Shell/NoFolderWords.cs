@@ -17,4 +17,7 @@ internal static class NoFolderWords
 
     /// <summary>The Connections window's words while its list, which no folder has, is empty.</summary>
     public const string NoConnections = "No connections are saved.";
+
+    /// <summary>What is said of an untitled file that could not go with the window into the folder it was given.</summary>
+    public static string NotMoved(string name, string why) => $"{name} stays where it was, as it could not be moved to the folder: {why}";
 }

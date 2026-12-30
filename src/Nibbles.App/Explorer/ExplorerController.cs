@@ -24,12 +24,14 @@ internal sealed class ExplorerController
     private readonly TreeView tree;
     private readonly TextBox filterBox;
     private readonly ListBox matches;
-    private ExplorerNode root = null!;
+    private readonly ExplorerView view;
+    private ExplorerNode? root;
     private CancellationTokenSource? filtering;
 
     public ExplorerController(IExplorerHost host, ExplorerView view)
     {
         this.host = host;
+        this.view = view;
         tree = view.Tree;
         filterBox = view.Filter;
         matches = view.Matches;
@@ -47,7 +49,7 @@ internal sealed class ExplorerController
         };
         matches.SelectionChanged += (_, _) =>
         {
-            if (matches.SelectedItem is string match)
+            if (matches.SelectedItem is string match && root is not null)
             {
                 host.OpenFile(Path.Combine(root.Path, match));
             }
@@ -92,18 +94,27 @@ internal sealed class ExplorerController
     /// <summary>What Cut or Copy took, until it is pasted: a path, and whether Paste moves it.</summary>
     private (string Path, bool Cut)? held;
 
-    /// <summary>The open folder.</summary>
-    public string Folder => root.Path;
+    /// <summary>The open folder; null with none.</summary>
+    public string? Folder => root?.Path;
 
-    /// <summary>Takes a folder as the open one, its files to be marked by what changed in them. Its tree is shown by
-    /// <see cref="ShowTree"/> and the filter emptied by <see cref="ClearFilter"/>, each where the window has always done it.</summary>
-    public void Open(string folder, Dictionary<string, char> decorations) =>
-        root = new ExplorerNode(folder, true, decorations);
+    /// <summary>Takes a folder as the open one, its files to be marked by what changed in them, or (null) none, which the
+    /// view says. Its tree is shown by <see cref="ShowTree"/> and the filter emptied by <see cref="ClearFilter"/>, each
+    /// where the window has always done it.</summary>
+    public void Open(string? folder, Dictionary<string, char> decorations)
+    {
+        root = folder is null ? null : new ExplorerNode(folder, true, decorations);
+        view.NoFolder = folder is null;
+    }
 
     /// <summary>Opens the folder's top level in the tree, with no row chosen: the tree would keep the last folder's, and a new
     /// file would go there.</summary>
     public void ShowTree()
     {
+        if (root is null)
+        {
+            tree.ItemsSource = null;
+            return;
+        }
         root.IsExpanded = true;
         tree.ItemsSource = root.Children;
         tree.SelectedItems.Clear();
@@ -116,6 +127,10 @@ internal sealed class ExplorerController
     /// chosen row whose folder went away, and what is made or pasted next would go into that folder.</summary>
     public void Refresh()
     {
+        if (root is null)
+        {
+            return;
+        }
         root.Refresh();
         foreach (ExplorerNode gone in tree.SelectedItems.OfType<ExplorerNode>().Where(node => !root.Holds(node)).ToList())
         {
@@ -124,7 +139,7 @@ internal sealed class ExplorerController
     }
 
     /// <summary>Marks the files again, after what changed in them did.</summary>
-    public void Redecorate() => root.Decorate();
+    public void Redecorate() => root?.Decorate();
 
     /// <summary>Closes every folder.</summary>
     private void CloseAll()
@@ -137,7 +152,7 @@ internal sealed class ExplorerController
             }
             node.IsExpanded = false;
         }
-        foreach (ExplorerNode node in root.Children)
+        foreach (ExplorerNode node in root?.Children ?? [])
         {
             Close(node);
         }
@@ -182,6 +197,10 @@ internal sealed class ExplorerController
         {
             filterBox.Text = string.Empty;
         }
+        if (root is null)
+        {
+            return;
+        }
         ExplorerNode node = root;
         while (node.Children.FirstOrDefault(child => child.Path.Length > 0
             && (Paths.Same(child.Path, path) || path.StartsWith(child.Path + Path.DirectorySeparatorChar, Paths.Comparison))) is { } next)
@@ -201,7 +220,10 @@ internal sealed class ExplorerController
     /// <summary>Makes a file or a folder in the one chosen (or the chosen file's, or the open folder), asking its name.</summary>
     public async void Create(bool folder)
     {
-        string parent = TargetFolder();
+        if (TargetFolder() is not { } parent)
+        {
+            return;
+        }
         string? name = await host.AskNameAsync(folder ? "New Folder" : "New File", string.Empty);
         if (string.IsNullOrEmpty(name))
         {
@@ -257,9 +279,12 @@ internal sealed class ExplorerController
     /// <summary>The tree's right-click menu, for the row chosen (a right-click chooses the row under it).</summary>
     private void Fill(ContextMenu menu)
     {
+        if (root is not { } open || TargetFolder() is not { } within)
+        {
+            return;
+        }
         ExplorerNode? node = tree.SelectedItem as ExplorerNode;
-        string path = node?.Path ?? root.Path;
-        string within = TargetFolder();
+        string path = node?.Path ?? open.Path;
         IReadOnlyList<string> chosen = tree.SelectedItems.Count == ChosenFiles.Count ? ChosenFiles : [];
         menu.Items.Clear();
         foreach (Control item in new Control[]
@@ -272,7 +297,7 @@ internal sealed class ExplorerController
             ListMenus.Item("Paste", Paste, Shortcuts.Paste, held is not null),
             new Separator(),
             ListMenus.Item("Copy Path", () => host.CopyText(path)),
-            ListMenus.Item("Copy Relative Path", () => host.CopyText(Path.GetRelativePath(root.Path, path)), enabled: node is not null),
+            ListMenus.Item("Copy Relative Path", () => host.CopyText(Path.GetRelativePath(open.Path, path)), enabled: node is not null),
             new Separator(),
             ListMenus.Item("Find in Folder…", () => host.FindIn(within)),
             ListMenus.Item("Open Terminal Here", () => host.TerminalHere(within)),
@@ -293,7 +318,7 @@ internal sealed class ExplorerController
     /// the drop goes into. Over a file's row or empty room the drop goes to a folder that is not that row, so no row is marked.</summary>
     private DropTake WhatDropDoes(DropPlace place, DragItems items)
     {
-        if (!host.CanTake(items))
+        if (root is null || !host.CanTake(items))
         {
             return DropTake.None;
         }
@@ -304,13 +329,16 @@ internal sealed class ExplorerController
     /// its folder and empty room the open folder.</summary>
     private void DroppedOnTree(DropPlace place, DragItems items)
     {
-        string folder = place.Item switch
+        string? folder = place.Item switch
         {
             ExplorerNode { IsFolder: true } node => node.Path,
             ExplorerNode node => Path.GetDirectoryName(node.Path)!,
-            _ => root.Path,
+            _ => root?.Path,
         };
-        host.Take(items, folder);
+        if (folder is not null)
+        {
+            host.Take(items, folder);
+        }
     }
 
     /// <summary>Cut and Copy, by their keys and the menu: the chosen file is kept here, not on the system's clipboard, until
@@ -326,11 +354,10 @@ internal sealed class ExplorerController
 
     private void Paste()
     {
-        if (held is not { } taken)
+        if (held is not { } taken || TargetFolder() is not { } folder)
         {
             return;
         }
-        string folder = TargetFolder();
         host.Try(() =>
         {
             ThrowIfGone(folder);
@@ -424,7 +451,10 @@ internal sealed class ExplorerController
             matches.ItemsSource = null;
             return;
         }
-        string folder = root.Path;
+        if (root?.Path is not { } folder)
+        {
+            return;
+        }
         try
         {
             List<string> found = await Task.Run(() => Workspace.Find(folder, filter, cancel)
@@ -448,9 +478,9 @@ internal sealed class ExplorerController
     }
 
     /// <summary>The folder new items go in: the selected one, the selected file's, or the open folder.</summary>
-    private string TargetFolder() => tree.SelectedItem is ExplorerNode node
+    private string? TargetFolder() => tree.SelectedItem is ExplorerNode node
         ? node.IsFolder ? node.Path : Path.GetDirectoryName(node.Path)!
-        : root.Path;
+        : root?.Path;
 
     private async void Rename()
     {
