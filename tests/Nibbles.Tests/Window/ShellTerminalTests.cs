@@ -92,7 +92,7 @@ public sealed class ShellTerminalTests
         await rig.Press(PhysicalKey.Backquote, RawInputModifiers.Control);
 
         TerminalPanel panel = Panel(rig);
-        await Headless.Until(() => panel.Current is { Session: { IsRunning: true, ProcessId: not null } }, "the system's shell to start", 30);
+        await Headless.Until(() => panel.Current is { Session: { IsRunning: true, ProcessId: not null } }, "the system's shell to start");
         Assert.Equal(system.Name, panel.Current!.Title);
         if (OperatingSystem.IsWindows())
         {
@@ -193,7 +193,7 @@ public sealed class ShellTerminalTests
         using Rig rig = await Rig.Open("a.txt", "a\n");
         rig.Window.TerminalWork.Launching = (_, _, _) => { };
         await rig.Press(PhysicalKey.Backquote, RawInputModifiers.Control);
-        await Headless.Until(() => InstalledShells.Searched, "the shells to be searched for", 30);
+        await Headless.Until(() => InstalledShells.Searched, "the shells to be searched for");
 
         MenuFlyout list = await Listed(rig);
         await Headless.Until(() => list.Items.OfType<MenuItem>().First() is { Bounds.Height: > 0 } first && first.IsEffectivelyVisible, "the list to be drawn");

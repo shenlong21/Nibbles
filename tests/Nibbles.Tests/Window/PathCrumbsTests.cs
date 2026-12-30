@@ -61,14 +61,13 @@ public sealed class PathCrumbsTests
         // In its middle: a pressed button draws in a little, and on a slow run a release at its rounded corner is outside it.
         Button crumb = host.Buttons[1];
         Point onCrumb = crumb.TranslatePoint(new Rect(crumb.Bounds.Size).Center, host.Window)!.Value;
-        host.Window.MouseDown(onCrumb, MouseButton.Left);
-        host.Window.MouseUp(onCrumb, MouseButton.Left);
+        await Headless.Until(() => host.Window.InputHitTest(onCrumb) is Visual hit && (hit == crumb || crumb.IsVisualAncestorOf(hit)), "the crumb to be drawn");
+        Rig.Press(host.Window, onCrumb);
         Assert.Equal(["me"], host.Opened);
         Assert.Null(host.Field);
 
         Point empty = new(host.Window.Width - 20, 10);
-        host.Window.MouseDown(empty, MouseButton.Left);
-        host.Window.MouseUp(empty, MouseButton.Left);
+        Rig.Press(host.Window, empty);
         await Headless.Until(() => host.Field is { IsFocused: true }, "the field to take the keys");
 
         Assert.Equal(Here, host.Field!.Text);

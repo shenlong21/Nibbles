@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -26,17 +27,26 @@ public sealed class EditorTests
         rig.Shot("hover-card");
         Assert.True(card.Top >= word.Y, "The card covers the word it is about.");
 
-        // Slowly down onto it, as a hand does, and resting there.
-        for (double y = word.Y; y < card.Center.Y; y += 3)
+        // Down onto it, off the word on the way, and resting there. The way is not waited on: the card goes a moment after the
+        // pointer leaves the word, which a slow machine's steps would outlast.
+        double across = Math.Max(word.X, card.Left + 4);
+        for (double y = word.Y; y < card.Top + 3; y += 3)
         {
-            await rig.PointAt(new Point(Math.Max(word.X, card.Left + 4), y));
+            rig.Window.MouseMove(new Point(across, y));
+        }
+        for (double y = card.Top + 3; y < card.Center.Y; y += 3)
+        {
+            await rig.PointAt(new Point(across, y));
         }
         await rig.PointAt(card.Center);
         await Headless.Pass(Timing.HoverLeave * 3);
         Assert.True(rig.Card is not null, "The card went while the pointer was on it.");
 
+        long left = Stopwatch.GetTimestamp();
         await rig.PointAt(new Point(rig.Window.Width - 40, rig.Window.Height / 2));
         await Headless.Until(() => rig.Card is null, "the card to go");
+        // Measured here, where a slow machine only makes it longer: the same time is given on the way from the word to the card.
+        Assert.True(Stopwatch.GetElapsedTime(left) >= TimeSpan.FromMilliseconds(200), "The card went before a hand could have reached it.");
     });
 
     [Fact]

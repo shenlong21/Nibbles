@@ -6,7 +6,6 @@ using Avalonia.VisualTree;
 using Nibbles.App.Connections;
 using Nibbles.App.ServerFiles;
 using Nibbles.App.Shell;
-using Nibbles.Core.Files;
 using Nibbles.Core.Remote;
 using Nibbles.Core.State;
 using Nibbles.Editor;
@@ -719,36 +718,8 @@ public sealed class ServerFilesTests
 
         // The settings folder, the test's own, and what the temp folder was given since the start (a file nobody here made is
         // not read past the marker, which only this test's file holds).
-        List<string> found = [];
-        EnumerationOptions all = new() { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
-        foreach (string root in new[] { DataFolder.Root, set.Rig.PathOf(string.Empty), Path.GetTempPath() }.Where(Directory.Exists))
-        {
-            bool temp = Paths.Same(root, Path.GetTempPath());
-            foreach (string file in Directory.EnumerateFiles(root, "*", all))
-            {
-                try
-                {
-                    FileInfo info = new(file);
-                    if (temp && (info.LastWriteTimeUtc < start || info.Length > 4_000_000))
-                    {
-                        continue;
-                    }
-                    string text = File.ReadAllText(file);
-                    if (text.Contains(Mark, StringComparison.Ordinal) || !temp && text.Contains("example.test", StringComparison.Ordinal) && text.Contains("sftp://", StringComparison.Ordinal))
-                    {
-                        found.Add(file);
-                    }
-                }
-                catch (IOException)
-                {
-                    // A file in use is not one of ours.
-                }
-                catch (UnauthorizedAccessException)
-                {
-                    // Nor is one that may not be read.
-                }
-            }
-        }
+        List<string> found = LeftFiles.With(set.Rig.PathOf(string.Empty), start, (text, temp) => text.Contains(Mark, StringComparison.Ordinal)
+            || !temp && text.Contains("example.test", StringComparison.Ordinal) && text.Contains("sftp://", StringComparison.Ordinal));
         Assert.True(found.Count == 0, "A remote file's contents or place reached the disk: " + string.Join(", ", found.Distinct()));
     });
 

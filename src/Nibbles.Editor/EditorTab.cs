@@ -480,7 +480,7 @@ public sealed partial class EditorTab : ITab
             catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException)
             {
                 // Back where the tab still looks for it.
-                File.Move(to, from);
+                AtomicFile.MoveOver(to, from);
                 return failed.Message;
             }
             UntitledNumber = moved;

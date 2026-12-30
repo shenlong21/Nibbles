@@ -205,7 +205,7 @@ public sealed class NoFolderTests
         ServerPage page = window.ServerWork.Pages.Single();
         window.TerminalWork.New(OperatingSystem.IsWindows() ? TerminalShells.PowerShell : TerminalShells.GitBash);
         TerminalPanel panel = window.GetVisualDescendants().OfType<TerminalPanel>().Single();
-        await Headless.Until(() => panel.Current is { Session: { IsRunning: true, ProcessId: not null } }, "the shell to start", 30);
+        await Headless.Until(() => panel.Current is { Session: { IsRunning: true, ProcessId: not null } }, "the shell to start");
         TerminalHandle shell = panel.Current!;
         int process = shell.Session.ProcessId!.Value;
         List<EditorTab> open = Tabs(window);
@@ -225,7 +225,7 @@ public sealed class NoFolderTests
         Assert.Single(now, tab => tab.Name == "kept.txt");
         Assert.Same(front, window.FrontTab);
         // The untitled text moved to the folder's place, under the next free number, and is in no other.
-        Assert.False(File.Exists(untitledBefore), "The untitled text is still in the place of no folder");
+        Assert.False(File.Exists(untitledBefore), $"The untitled text is still in the place of no folder ({SaidOfMoving(window)})");
         Assert.Equal(Scratch.FolderOf(folder), Path.GetDirectoryName(untitled.Path));
         Assert.Equal("mine", File.ReadAllText(untitled.Path));
         Assert.Equal("the folder's", now.Single(tab => tab.IsUntitled && tab != untitled).Editor.Text);
@@ -300,12 +300,14 @@ public sealed class NoFolderTests
         rig.Window.Held.OpenFolders = "Here";
 
         Task one = ((IAppWindow)window).TakeFolderAsync(first);
+        string said = SaidOfMoving(window);
         Task two = ((IAppWindow)window).TakeFolderAsync(second);
         await Headless.Until(() => one.IsCompleted && two.IsCompleted, "both folders to be taken");
         await Headless.Pass(TimeSpan.FromMilliseconds(200));
 
         Assert.True(Paths.Same(OwnFolder(window)!, second));
         // Left with the first folder, as an untitled file of any folder is.
+        Assert.True(Scratch.Existing(first).Count == 1, $"The untitled text is not in the first folder's place ({said})");
         string left = Assert.Single(Scratch.Existing(first)).Path;
         Assert.Equal("mine", File.ReadAllText(left));
         Assert.Empty(Scratch.Existing(null));
@@ -392,9 +394,9 @@ public sealed class NoFolderTests
             return OperatingSystem.IsWindows()
                 ? screen.EndsWith($"{folder}>", StringComparison.OrdinalIgnoreCase)
                 : screen.Length > 0 && "$#%>".Contains(screen[^1]);
-        }, "the shell's prompt", 30);
+        }, "the shell's prompt");
         session.TypeLine("echo here > stood.txt");
-        await Headless.Until(() => File.Exists(Path.Combine(folder, "stood.txt")), $"the shell to stand in {folder}", 30);
+        await Headless.Until(() => File.Exists(Path.Combine(folder, "stood.txt")), $"the shell to stand in {folder}");
     }
 
     private static async Task OpenBy(string way, MainWindow window, string folder)
@@ -479,6 +481,7 @@ public sealed class NoFolderTests
         await Headless.Until(() => window.FrontTab == tab && tab.Editor is { Bounds.Height: > 0 }, $"{tab.Name} to show");
         tab.Editor.Focus();
         await Type(window, words);
+        await Headless.Until(() => tab.Editor.Text.Contains(words, StringComparison.Ordinal), $"\"{words}\" to be typed in {tab.Name}");
     }
 
     private static Button? OfferedButton(MainWindow window) => window.GetVisualDescendants().OfType<Button>()
@@ -489,6 +492,10 @@ public sealed class NoFolderTests
 
     private static FileSystemWatcher? Watcher(MainWindow window) =>
         (FileSystemWatcher?)typeof(MainWindow).GetField("watcher", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window);
+
+    /// <summary>What the window says of untitled text it could not move, for a failure's message.</summary>
+    private static string SaidOfMoving(MainWindow window) =>
+        Shown(window).FirstOrDefault(text => text.Contains("could not be moved", StringComparison.Ordinal)) ?? "nothing is said of it";
 
     /// <summary>Every word the window shows: its title, its texts and its tips.</summary>
     private static List<string> Shown(MainWindow window)

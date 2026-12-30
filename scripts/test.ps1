@@ -7,8 +7,6 @@ Builds once, lists the tests of both test projects and deals whole classes into 
 classes of Nibbles.Tests go into nine more, the largest first into the part with the fewest tests. No more than four run
 at once, and the next starts as soon as one ends, so that a slow part does not decide the run: first the unit tests, then
 the parts with the most window tests, which are the slow ones.
-On Linux the tests that start servers (Window.Server*, RealServerTests, SudoServerTests) are a part of their own, run
-after the others, because together they have hung the test host (tests/FLAKES.md).
 
 Each part has artifacts/tests/<part> for its log, results and pictures; the pictures are gathered into
 artifacts/bin/Nibbles.Tests/<configuration>/shots at the end. A test silent for -HangLimit ends its part, and a part
@@ -34,9 +32,6 @@ No run: prints the parts for the tests in a listing (the output of dotnet test -
 .PARAMETER Check
 No run: judges the results already in a folder laid out as artifacts/tests is (list.txt, and a folder a part).
 
-.PARAMETER Linux
-Deals as on Linux. It is this computer's system unless said.
-
 .EXAMPLE
 ./scripts/test.ps1
 #>
@@ -46,8 +41,7 @@ param(
     [Parameter(ParameterSetName = 'Run')] [string] $HangLimit = '5m',
     [Parameter(ParameterSetName = 'Run')] [int] $PartMinutes = 20,
     [Parameter(ParameterSetName = 'Deal', Mandatory)] [string] $Deal,
-    [Parameter(ParameterSetName = 'Check', Mandatory)] [string] $Check,
-    [switch] $Linux = $IsLinux
+    [Parameter(ParameterSetName = 'Check', Mandatory)] [string] $Check
 )
 
 $ErrorActionPreference = 'Stop'
@@ -89,22 +83,20 @@ function Read-Listing([string] $path) {
 
 function Get-Class([string] $method) { $method.Substring(0, $method.LastIndexOf('.')) }
 
-# The parts, in the order they start: name, project, classes with their tests, and whether it runs after the others.
+# The parts, in the order they start: name, project and classes with their tests.
 function Get-Parts($methods) {
     $classes = [System.Collections.Generic.SortedDictionary[string, int]]::new([StringComparer]::Ordinal)
     foreach ($method in $methods.Keys) {
         $class = Get-Class $method
         $classes[$class] = $methods[$method] + ($classes.ContainsKey($class) ? $classes[$class] : 0)
     }
-    $unit = [pscustomobject]@{ Name = 'unit'; Project = $unitProject; Classes = [System.Collections.Generic.List[string]]::new(); Tests = 0; Last = $false }
+    $unit = [pscustomobject]@{ Name = 'unit'; Project = $unitProject; Classes = [System.Collections.Generic.List[string]]::new(); Tests = 0 }
     $window = @(1..$windowParts | ForEach-Object {
-        [pscustomobject]@{ Name = "window$_"; Project = $windowProject; Classes = [System.Collections.Generic.List[string]]::new(); Tests = 0; Last = $false }
+        [pscustomobject]@{ Name = "window$_"; Project = $windowProject; Classes = [System.Collections.Generic.List[string]]::new(); Tests = 0 }
     })
-    $servers = [pscustomobject]@{ Name = 'servers'; Project = $windowProject; Classes = [System.Collections.Generic.List[string]]::new(); Tests = 0; Last = $true }
     # Stable, so classes of one size stay in the order of their names and the deal is the same every time.
     foreach ($class in $classes.GetEnumerator() | Sort-Object -Property Value -Descending -Stable) {
         $part = if ($class.Key.StartsWith("$unitProject.", [StringComparison]::Ordinal)) { $unit }
-        elseif ($Linux -and $class.Key -cmatch '^Nibbles\.Tests\.(Window\.Server[^.]*|RealServerTests|SudoServerTests)$') { $servers }
         else { $window | Sort-Object -Property Tests -Stable | Select-Object -First 1 }
         $part.Classes.Add($class.Key)
         $part.Tests += $class.Value
@@ -113,7 +105,7 @@ function Get-Parts($methods) {
     $window = @($window | Sort-Object -Stable -Descending -Property {
         ($_.Classes | Where-Object { $_.StartsWith("$windowProject.Window.", [StringComparison]::Ordinal) } | ForEach-Object { $classes[$_] } | Measure-Object -Sum).Sum
     })
-    @($unit) + $window + @($servers) | Where-Object { $_.Classes.Count -gt 0 }
+    @($unit) + $window | Where-Object { $_.Classes.Count -gt 0 }
 }
 
 # The runner's filter for a part, in a settings file: on the command line it could pass what Windows takes. The dot after
@@ -221,7 +213,7 @@ function Test-Results([string] $folder) {
 
 if ($Deal) {
     foreach ($part in Get-Parts (Read-Listing $Deal)) {
-        Write-Host "$($part.Name): $($part.Tests) tests$($part.Last ? ', after the others' : '')"
+        Write-Host "$($part.Name): $($part.Tests) tests"
         $part.Classes | ForEach-Object { Write-Host "  $_" }
     }
     exit 0
@@ -264,60 +256,58 @@ try {
     }
     $parts = @(Get-Parts (Read-Listing $list))
 
-    foreach ($last in $false, $true) {
-        $running = [System.Collections.Generic.List[object]]::new()
-        $waiting = [System.Collections.Generic.Queue[object]]::new()
-        $parts | Where-Object Last -eq $last | ForEach-Object { $waiting.Enqueue($_) }
-        while ($waiting.Count -gt 0 -or $running.Count -gt 0) {
-            while ($waiting.Count -gt 0 -and $running.Count -lt $atOnce) {
-                $part = $waiting.Dequeue()
-                $folder = Join-Path $out $part.Name
-                New-Item -ItemType Directory -Force (Join-Path $folder 'pictures') | Out-Null
-                Write-Settings $part (Join-Path $folder 'part.runsettings')
-                $start = [System.Diagnostics.ProcessStartInfo]::new('dotnet')
-                # By the project, not its built library: given the library, the runner writes a dump of a hung test all the same.
-                foreach ($argument in @('test', (Join-Path $root 'tests' $part.Project "$($part.Project).csproj"), '-c', $Configuration, '--no-build',
-                        '--settings', (Join-Path $folder 'part.runsettings'), '--logger', 'trx;LogFileName=results.trx', '--results-directory', $folder,
-                        '--blame-hang', '--blame-hang-timeout', $HangLimit, '--blame-hang-dump-type', 'none')) {
-                    $start.ArgumentList.Add($argument)
-                }
-                $start.WorkingDirectory = $root
-                $start.UseShellExecute = $false
-                $start.RedirectStandardOutput = $true
-                $start.RedirectStandardError = $true
-                $start.Environment['NIBBLES_SHOTS'] = Join-Path $folder 'pictures'
-                $start.Environment['DOTNET_CLI_UI_LANGUAGE'] = 'en'
-                # A build node that stays on would hold the part's output open.
-                $start.Environment['MSBUILDDISABLENODEREUSE'] = '1'
-                $log = [System.IO.FileStream]::new((Join-Path $folder 'log.txt'), 'Create', 'Write', 'Read')
-                $errors = [System.IO.FileStream]::new((Join-Path $folder 'error.txt'), 'Create', 'Write', 'Read')
-                $process = [System.Diagnostics.Process]::Start($start)
-                $one = [pscustomobject]@{
-                    Part = $part; Folder = $folder; Process = $process; Watch = [System.Diagnostics.Stopwatch]::StartNew()
-                    Log = $log; Errors = $errors
-                    Copies = [System.Threading.Tasks.Task[]]@($process.StandardOutput.BaseStream.CopyToAsync($log), $process.StandardError.BaseStream.CopyToAsync($errors))
-                }
-                $started.Add($one)
-                $running.Add($one)
-                Write-Host "$($part.Name): $($part.Tests) tests in $($part.Classes.Count) classes"
+    $running = [System.Collections.Generic.List[object]]::new()
+    $waiting = [System.Collections.Generic.Queue[object]]::new()
+    $parts | ForEach-Object { $waiting.Enqueue($_) }
+    while ($waiting.Count -gt 0 -or $running.Count -gt 0) {
+        while ($waiting.Count -gt 0 -and $running.Count -lt $atOnce) {
+            $part = $waiting.Dequeue()
+            $folder = Join-Path $out $part.Name
+            New-Item -ItemType Directory -Force (Join-Path $folder 'pictures') | Out-Null
+            Write-Settings $part (Join-Path $folder 'part.runsettings')
+            $start = [System.Diagnostics.ProcessStartInfo]::new('dotnet')
+            # By the project, not its built library: given the library, the runner writes a dump of a hung test all the same.
+            foreach ($argument in @('test', (Join-Path $root 'tests' $part.Project "$($part.Project).csproj"), '-c', $Configuration, '--no-build',
+                    '--settings', (Join-Path $folder 'part.runsettings'), '--logger', 'trx;LogFileName=results.trx', '--results-directory', $folder,
+                    '--blame-hang', '--blame-hang-timeout', $HangLimit, '--blame-hang-dump-type', 'none')) {
+                $start.ArgumentList.Add($argument)
             }
-            foreach ($one in @($running)) {
-                $code = $null
-                if ($one.Process.WaitForExit(200)) { $code = "$($one.Process.ExitCode)" }
-                elseif ($one.Watch.Elapsed.TotalMinutes -ge $PartMinutes) {
-                    $one.Process.Kill($true)
-                    $one.Process.WaitForExit()
-                    $code = 'timeout'
-                }
-                if ($null -eq $code) { continue }
-                # A program a test left running holds the pipe open: its last words are not waited for.
-                [void][System.Threading.Tasks.Task]::WaitAll($one.Copies, 10000)
-                $one.Log.Dispose()
-                $one.Errors.Dispose()
-                Set-Content -LiteralPath (Join-Path $one.Folder 'exit.txt') $code
-                Write-Host ('{0}: ended after {1:n0} s' -f $one.Part.Name, $one.Watch.Elapsed.TotalSeconds)
-                [void]$running.Remove($one)
+            $start.WorkingDirectory = $root
+            $start.UseShellExecute = $false
+            $start.RedirectStandardOutput = $true
+            $start.RedirectStandardError = $true
+            $start.Environment['NIBBLES_SHOTS'] = Join-Path $folder 'pictures'
+            $start.Environment['DOTNET_CLI_UI_LANGUAGE'] = 'en'
+            # A build node that stays on would hold the part's output open.
+            $start.Environment['MSBUILDDISABLENODEREUSE'] = '1'
+            $log = [System.IO.FileStream]::new((Join-Path $folder 'log.txt'), 'Create', 'Write', 'Read')
+            $errors = [System.IO.FileStream]::new((Join-Path $folder 'error.txt'), 'Create', 'Write', 'Read')
+            $process = [System.Diagnostics.Process]::Start($start)
+            $one = [pscustomobject]@{
+                Part = $part; Folder = $folder; Process = $process; Watch = [System.Diagnostics.Stopwatch]::StartNew()
+                Log = $log; Errors = $errors
+                Copies = [System.Threading.Tasks.Task[]]@($process.StandardOutput.BaseStream.CopyToAsync($log), $process.StandardError.BaseStream.CopyToAsync($errors))
             }
+            $started.Add($one)
+            $running.Add($one)
+            Write-Host "$($part.Name): $($part.Tests) tests in $($part.Classes.Count) classes"
+        }
+        foreach ($one in @($running)) {
+            $code = $null
+            if ($one.Process.WaitForExit(200)) { $code = "$($one.Process.ExitCode)" }
+            elseif ($one.Watch.Elapsed.TotalMinutes -ge $PartMinutes) {
+                $one.Process.Kill($true)
+                $one.Process.WaitForExit()
+                $code = 'timeout'
+            }
+            if ($null -eq $code) { continue }
+            # A program a test left running holds the pipe open: its last words are not waited for.
+            [void][System.Threading.Tasks.Task]::WaitAll($one.Copies, 10000)
+            $one.Log.Dispose()
+            $one.Errors.Dispose()
+            Set-Content -LiteralPath (Join-Path $one.Folder 'exit.txt') $code
+            Write-Host ('{0}: ended after {1:n0} s' -f $one.Part.Name, $one.Watch.Elapsed.TotalSeconds)
+            [void]$running.Remove($one)
         }
     }
 

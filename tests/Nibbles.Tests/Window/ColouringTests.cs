@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Nibbles.Editor.Colouring;
 using Passenger.Editor;
 using Passenger.Text;
+using TextMateSharp.Grammars;
 using Xunit;
 
 namespace Nibbles.Tests.Window;
@@ -86,6 +88,75 @@ public sealed class ColouringTests
         return Task.CompletedTask;
     });
 
+    /// <summary>The limit on reading a line is by the clock. A line it cut short at a slow moment (the first after a start, a busy
+    /// computer) was kept as it was, without its colours and with a wrong state for the lines below.</summary>
+    [Fact]
+    public Task ALineCutShortAtASlowMomentIsReadAgain() => Headless.Run(async () =>
+    {
+        TextDocument document = new(Script);
+        Stalling grammar = new(Grammars.Of("powershell")!) { Stalls = 1 };
+        GrammarHighlighter highlighter = new(document, grammar, null);
+        bool told = false;
+        highlighter.Changed += (_, _) => told |= highlighter.ChangedWithin is { Start: 0 };
+
+        highlighter.GetSpans(document.Snapshot, 0, document.Snapshot.Length);
+        Assert.Equal(1, grammar.Stalled);
+
+        await Headless.Until(() => told, "the editor to be told of the line read again");
+        Assert.Equal(Spans(GrammarHighlighter.For(document, "a.ps1")!, document), Spans(highlighter, document));
+    });
+
+    /// <summary>A long line takes the whole limit each time, and the window waits for it before the editor draws: the second
+    /// reading is not made then, and a line that was slow twice is not tried a second time at every key.</summary>
+    [Fact]
+    public Task TypingInASlowLineReadsItOnceAKey() => Headless.Run(() =>
+    {
+        TextDocument document = new("$a = 1");
+        Stalling grammar = new(Grammars.Of("powershell")!) { Stalls = int.MaxValue };
+        GrammarHighlighter highlighter = new(document, grammar, null);
+
+        highlighter.GetSpans(document.Snapshot, 0, document.Snapshot.Length);
+        Assert.Equal(1, grammar.Stalled);
+        Spans(highlighter, document);
+        Assert.Equal(2, grammar.Stalled);
+
+        for (int key = 1; key <= 3; key++)
+        {
+            Edit(document, new TextEdit(0, 0, "x"));
+            Assert.Equal(2 + key, grammar.Stalled);
+            Spans(highlighter, document);
+            Assert.Equal(2 + key, grammar.Stalled);
+        }
+        return Task.CompletedTask;
+    });
+
+    /// <summary>Lines are cut short here and there while edits come, some before the line could be read again.</summary>
+    [Fact]
+    public Task LinesCutShortAmongEditsEndAsAFreshReading() => Headless.Run(() =>
+    {
+        string[] pieces = ["<#", "#>", "\n", "\"", "$x", "function f {", "}"];
+        Random random = new(11);
+        TextDocument document = new(Script + "\n" + Script);
+        Stalling grammar = new(Grammars.Of("powershell")!);
+        GrammarHighlighter highlighter = new(document, grammar, null);
+        Spans(highlighter, document);
+
+        for (int step = 0; step < 25; step++)
+        {
+            grammar.Stalls = 1;
+            for (int edit = 0; edit < 3; edit++)
+            {
+                int start = random.Next(document.Snapshot.Length + 1);
+                int removed = Math.Min(random.Next(20), document.Snapshot.Length - start);
+                Edit(document, new TextEdit(start, removed, pieces[random.Next(pieces.Length)]));
+            }
+            TextDocument fresh = new(document.Snapshot.ToString());
+            Assert.Equal(Spans(GrammarHighlighter.For(fresh, "a.ps1")!, fresh), Spans(highlighter, document));
+        }
+        Assert.Equal(25, grammar.Stalled);
+        return Task.CompletedTask;
+    });
+
     [Fact]
     public Task TheNewEditorShowsAScriptInTheTheme() => Headless.Run(async () =>
     {
@@ -130,6 +201,49 @@ public sealed class ColouringTests
     {
         int at = document.Snapshot.ToString().IndexOf(words, StringComparison.Ordinal);
         return Spans(highlighter, document).FirstOrDefault(span => span.Start <= at && at < span.End).Kind;
+    }
+
+    /// <summary>A grammar whose next lines take all the time they are given and come to nothing, as one cut short does.</summary>
+    private sealed class Stalling(IGrammar real) : IGrammar
+    {
+        /// <summary>How many of the next lines stall.</summary>
+        public int Stalls { get; set; }
+
+        /// <summary>How many have.</summary>
+        public int Stalled { get; private set; }
+
+        public bool IsCompiling => real.IsCompiling;
+
+        public string GetName() => real.GetName();
+
+        public string GetScopeName() => real.GetScopeName();
+
+        public ICollection<string> GetFileTypes() => real.GetFileTypes();
+
+        public ITokenizeLineResult TokenizeLine(LineText lineText) => real.TokenizeLine(lineText);
+
+        public ITokenizeLineResult TokenizeLine(LineText lineText, IStateStack? prevState, TimeSpan timeLimit)
+        {
+            if (Stalls == 0)
+            {
+                return real.TokenizeLine(lineText, prevState, timeLimit);
+            }
+            Stalls--;
+            Stalled++;
+            long began = Stopwatch.GetTimestamp();
+            SpinWait.SpinUntil(() => Stopwatch.GetElapsedTime(began) > timeLimit);
+            return new Nothing(real.TokenizeLine(string.Empty).RuleStack);
+        }
+
+        public ITokenizeLineResult2 TokenizeLine2(LineText lineText) => real.TokenizeLine2(lineText);
+
+        public ITokenizeLineResult2 TokenizeLine2(LineText lineText, IStateStack? prevState, TimeSpan timeLimit) =>
+            real.TokenizeLine2(lineText, prevState, timeLimit);
+
+        private sealed record Nothing(IStateStack RuleStack) : ITokenizeLineResult
+        {
+            public IToken[] Tokens => [];
+        }
     }
 
     private sealed class KeywordsAlike : IEqualityComparer<TokenKind>

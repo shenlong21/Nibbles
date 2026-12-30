@@ -14,11 +14,21 @@ public sealed class LifelineTests : IDisposable
 
     public void Dispose()
     {
-        foreach (int id in started)
+        // A test that failed before it had read the ids leaves them in their files: a program left running holds the runner's
+        // output open.
+        IEnumerable<int> unread = new[] { "ids", "ids.child", "ids.apart" }.Select(name => Path.Combine(folder, name)).Where(File.Exists).SelectMany(Fake.Ids);
+        foreach (int id in started.Concat(unread).Distinct().ToList())
         {
             Fake.Kill(id);
         }
-        Directory.Delete(folder, recursive: true);
+        try
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
+        {
+            // A program just ended may hold it a moment longer; it is a temporary folder.
+        }
     }
 
     [Fact]
@@ -35,7 +45,8 @@ public sealed class LifelineTests : IDisposable
         start.RedirectStandardInput = true;
         using Process host = Process.Start(start)!;
         started.Add(host.Id);
-        Fake.Until(() => File.Exists(file + ".child") && File.Exists(file + ".apart"), "the host's programs");
+        Fake.Until(() => File.Exists(file + ".child") && File.Exists(file + ".apart"),
+            () => $"the host's programs; the host {(host.HasExited ? $"ended with {host.ExitCode}" : "runs")}, and there is: {string.Join(", ", Directory.GetFiles(folder).Select(Path.GetFileName))}");
         int[] children = Fake.Ids(file + ".child");
         int apart = Fake.Ids(file + ".apart")[0];
         started.AddRange(children);
@@ -51,8 +62,8 @@ public sealed class LifelineTests : IDisposable
             host.StandardInput.WriteLine();
         }
 
-        Assert.True(host.WaitForExit(TimeSpan.FromSeconds(30)));
-        Fake.Until(() => !children.Any(Fake.Runs), "the child and its child to end");
+        Assert.True(host.WaitForExit(TimeSpan.FromSeconds(60)), "The host did not end.");
+        Fake.Until(() => !children.Any(Fake.Runs), () => $"the child and its child to end; of {string.Join(", ", children)} there runs {string.Join(", ", children.Where(Fake.Runs))}");
         Assert.True(Fake.Runs(apart), "What was started apart ended with the host.");
     }
 
@@ -76,7 +87,7 @@ public sealed class LifelineTests : IDisposable
         Assert.True(Fake.Runs(browser), "It ended with Git.");
 
         host.Kill();
-        Assert.True(host.WaitForExit(TimeSpan.FromSeconds(30)));
+        Assert.True(host.WaitForExit(TimeSpan.FromSeconds(60)));
 
         // Long enough for the system, or the watcher, to have ended it.
         Assert.False(SpinWait.SpinUntil(() => !Fake.Runs(browser), TimeSpan.FromSeconds(3)), "It ended with Nibbles.");

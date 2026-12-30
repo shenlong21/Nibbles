@@ -117,6 +117,30 @@ public sealed class ScratchTests : IDisposable
         Assert.Equal("MY NOTES", File.ReadAllText(from));
     }
 
+    /// <summary>A file is moved right after it was saved, when a virus scanner or an indexer may have it open. Only Windows
+    /// refuses a rename for that.</summary>
+    [Fact]
+    public void A_file_held_for_a_moment_is_moved_once_it_is_let_go()
+    {
+        string from = Loose(1, "MY NOTES");
+        using FileStream held = new(from, FileMode.Open, FileAccess.Read, FileShare.Read);
+        int refusals = 0;
+
+        // Let go at the second refusal, not after a time, which a busy computer would outlast.
+        (int number, string to) = Scratch.MoveTo(from, 1, home, null, null, () =>
+        {
+            if (++refusals == 2)
+            {
+                held.Dispose();
+            }
+        });
+
+        Assert.True(refusals >= 2 || !OperatingSystem.IsWindows(), "The held file was not refused.");
+        Assert.Equal(1, number);
+        Assert.Equal("MY NOTES", File.ReadAllText(to));
+        Assert.False(File.Exists(from));
+    }
+
     [Fact]
     public void A_move_that_fails_leaves_the_file_where_it_was_and_nothing_behind()
     {

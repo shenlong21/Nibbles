@@ -17,7 +17,9 @@ public sealed class GrammarHighlighter : IHighlighter
     /// <summary>The longest that reading holds the window at a time.</summary>
     private static readonly TimeSpan Slice = TimeSpan.FromMilliseconds(25);
 
-    /// <summary>A line that takes longer than this to read is left as far as it got.</summary>
+    /// <summary>A line that takes longer than this to read is left as far as it got. The limit is by the clock, so that may be no
+    /// fault of the line's: the first one after a start waits for the grammar's patterns to be built, any for a busy computer.
+    /// So it is read once more, after the window's other work, and is taken to be slow only if that is cut short too.</summary>
     private static readonly TimeSpan LineLimit = TimeSpan.FromMilliseconds(100);
 
     private readonly TextDocument document;
@@ -39,12 +41,15 @@ public sealed class GrammarHighlighter : IHighlighter
     /// <summary>The lines whose colours changed that the editor has not been told of.</summary>
     private int changedFrom = None, changedTo = -1;
 
+    /// <summary>No line above this one was cut short once and is still to be read again.</summary>
+    private int cutFrom = None;
+
     private bool queued;
 
     /// <summary>Another highlighter took this one's place: it no longer follows the document nor reads on.</summary>
     private bool detached;
 
-    private GrammarHighlighter(TextDocument document, IGrammar grammar, string? name)
+    internal GrammarHighlighter(TextDocument document, IGrammar grammar, string? name)
     {
         Name = name;
         this.document = document;
@@ -94,7 +99,7 @@ public sealed class GrammarHighlighter : IHighlighter
         {
             missed = Math.Min(missed, read);
         }
-        if (read <= last || changedTo >= 0)
+        if (read <= last || changedTo >= 0 || cutFrom < read)
         {
             Queue();
         }
@@ -126,20 +131,14 @@ public sealed class GrammarHighlighter : IHighlighter
         int oldLast = e.Before.GetLineFromOffset(e.Edits[^1].Start + e.Edits[^1].Length);
         int added = e.After.LineCount - e.Before.LineCount;
         int newLast = oldLast + added;
-
-        // Where a line below the edit is now.
-        int Moved(int line) => line > oldLast + 1 ? line + added : newLast + 1;
-
-        int readOnce = Math.Max(read, stillRead);
-        editedTo = Moved(Math.Max(editedTo, read < stillRead ? read : 0));
-        stillRead = readOnce > oldLast + 1 ? readOnce + added : 0;
+        Unread(first, oldLast, added);
 
         Line?[] fresh = new Line?[newLast - first + 1];
         // The first line keeps its colours until it is read, so typing does not flash.
         fresh[0] = lines[first];
         lines.RemoveRange(first, oldLast - first + 1);
         lines.InsertRange(first, fresh);
-        read = Math.Min(read, first);
+        cutFrom = cutFrom == None ? None : Math.Min(cutFrom, first);
         changedFrom = None;
         changedTo = -1;
         missed = missed == None ? None : Math.Min(missed, first);
@@ -151,6 +150,54 @@ public sealed class GrammarHighlighter : IHighlighter
             missed = Math.Min(missed, Math.Max(read, newLast + 1));
             Queue();
         }
+        else if (cutFrom < read)
+        {
+            Queue();
+        }
+    }
+
+    /// <summary>Lines <paramref name="first"/> to <paramref name="last"/> are to be read again, and are <paramref name="added"/>
+    /// lines more (or fewer) than they were; those below stand once one is come to in the state it started in.</summary>
+    private void Unread(int first, int last, int added)
+    {
+        // Where a line below them is now.
+        int Moved(int line) => line > last + 1 ? line + added : last + added + 1;
+
+        int readOnce = Math.Max(read, stillRead);
+        editedTo = Moved(Math.Max(editedTo, read < stillRead ? read : 0));
+        stillRead = readOnce > last + 1 ? readOnce + added : 0;
+        read = Math.Min(read, first);
+    }
+
+    /// <summary>Reads the first line that was cut short once a second time. False if there is none.</summary>
+    private bool ReadCutLine()
+    {
+        int i = cutFrom;
+        while (i < read && lines[i]!.Cuts != 1)
+        {
+            i++;
+        }
+        if (i >= read)
+        {
+            // Lines further down that still stand may hold one.
+            cutFrom = cutFrom < None && read < stillRead ? read : None;
+            return false;
+        }
+        Line before = lines[i]!;
+        Unread(i, i, 0);
+        ReadNext();
+        cutFrom = i + 1;
+        if (!before.Tokens.AsSpan().SequenceEqual(lines[i]!.Tokens))
+        {
+            changedFrom = Math.Min(changedFrom, i);
+            changedTo = Math.Max(changedTo, i);
+        }
+        if (read < editedTo)
+        {
+            // Lines read afresh without being compared with what they were.
+            missed = Math.Min(missed, read);
+        }
+        return true;
     }
 
     /// <summary>Reads on until line <paramref name="last"/> is right, or the slice is over.</summary>
@@ -175,7 +222,13 @@ public sealed class GrammarHighlighter : IHighlighter
         }
 
         string text = document.Snapshot.GetLineText(i);
+        long began = Stopwatch.GetTimestamp();
         ITokenizeLineResult result = grammar.TokenizeLine(text, from, LineLimit);
+        int cuts = Stopwatch.GetElapsedTime(began) < LineLimit ? 0 : Math.Min(2, (old?.Cuts ?? 0) + 1);
+        if (cuts == 1)
+        {
+            cutFrom = Math.Min(cutFrom, i);
+        }
         List<Token> tokens = [];
         foreach (IToken token in result.Tokens)
         {
@@ -187,7 +240,7 @@ public sealed class GrammarHighlighter : IHighlighter
                 tokens.Add(new Token(start, end - start, kind));
             }
         }
-        lines[i] = new Line([.. tokens], from, result.RuleStack);
+        lines[i] = new Line([.. tokens], from, result.RuleStack, cuts);
         read = i + 1;
         if (i >= editedTo && old is not null && !old.Tokens.AsSpan().SequenceEqual(lines[i]!.Tokens))
         {
@@ -213,7 +266,10 @@ public sealed class GrammarHighlighter : IHighlighter
             return;
         }
         int through = Math.Min(wanted, lines.Count - 1);
-        ReadThrough(through);
+        if (!ReadCutLine())
+        {
+            ReadThrough(through);
+        }
         if (missed < read)
         {
             changedFrom = Math.Min(changedFrom, missed);
@@ -231,7 +287,7 @@ public sealed class GrammarHighlighter : IHighlighter
             Changed?.Invoke(this, EventArgs.Empty);
             ChangedWithin = null;
         }
-        if (read <= through)
+        if (read <= through || cutFrom < read)
         {
             Queue();
         }
@@ -239,5 +295,9 @@ public sealed class GrammarHighlighter : IHighlighter
 
     private readonly record struct Token(int Start, int Length, TokenKind Kind);
 
-    private sealed record Line(Token[] Tokens, IStateStack? From, IStateStack End);
+    /// <param name="Tokens">Its colours.</param>
+    /// <param name="From">The state it started in, null for the first line.</param>
+    /// <param name="End">The state it ended in.</param>
+    /// <param name="Cuts">How often in a row its reading was cut short, no more than two being counted.</param>
+    private sealed record Line(Token[] Tokens, IStateStack? From, IStateStack End, int Cuts);
 }

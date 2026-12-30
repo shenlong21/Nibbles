@@ -305,12 +305,17 @@ internal sealed class WindowsController : IUpdatesHost
         try
         {
             Session.Save(SessionFile);
+            SaveRefused = null;
         }
         catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
         {
             // Another program may be writing it; the next time will do.
+            SaveRefused = failed.Message;
         }
     }
+
+    /// <summary>Why the disk did not take the session when it was last saved, null if it did.</summary>
+    internal string? SaveRefused { get; private set; }
 
     /// <summary>Whether a window is the one last in front, which alone takes up a theme's sizes and open tool windows.</summary>
     public bool IsFront(IAppWindow window) => window == Front;

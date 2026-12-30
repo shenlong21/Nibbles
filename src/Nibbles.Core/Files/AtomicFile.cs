@@ -68,6 +68,26 @@ public static class AtomicFile
         }
     }
 
+    /// <summary>Renames a file over another on the same disk, whole or not at all, trying again as a write does while another
+    /// program holds either for a moment.</summary>
+    /// <exception cref="IOException">The disk refused.</exception>
+    /// <exception cref="UnauthorizedAccessException">A file is read-only, or not this user's to write.</exception>
+    public static void MoveOver(string from, string to) => MoveOver(from, to, null);
+
+    /// <summary>The same, with a test's look at each refusal: <paramref name="refused"/> is run before the next attempt.</summary>
+    internal static void MoveOver(string from, string to, Action? refused) => Attempted(() =>
+    {
+        try
+        {
+            File.Move(from, to, overwrite: true);
+        }
+        catch (Exception held) when (refused is not null && held is (IOException or UnauthorizedAccessException))
+        {
+            refused();
+            throw;
+        }
+    });
+
     /// <summary>Where a file is to be written beside, and how it is to end up.</summary>
     private sealed record Beside(string Target, bool Replace, string Temporary, FileStreamOptions Options, UnixFileMode? Mode, bool InPlace);
 
