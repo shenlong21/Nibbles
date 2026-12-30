@@ -38,6 +38,7 @@
   copied or cut can still be pasted.
 - A line read at a slow moment, such as the first line of the first file opened, no longer stays partly coloured until it is
   edited.
+- Lines below blank ones take their new colours when lines added above them open or close a comment or a string.
 
 ### Known to be wrong
 

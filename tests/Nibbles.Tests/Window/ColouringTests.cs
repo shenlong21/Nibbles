@@ -60,6 +60,25 @@ public sealed class ColouringTests
         Assert.DoesNotContain(Spans(highlighter, document), span => span.Kind == TokenKind.Comment);
     });
 
+    /// <summary>The editor keeps the lines it drew and asks again only for those it is told of. It went on by a line or two each
+    /// time, which stopped at blank lines: their colours do not change, so it was told of nothing more.</summary>
+    [Theory]
+    [InlineData(0, 0, "<#\n\n\n\n")]
+    [InlineData(1, 0, "<#\n")]
+    [InlineData(0, 9, "<#\n\n\n\n\n\n")]
+    public Task EveryLineDrawnIsToldOfThoughAnEditMovedItDown(int line, int removed, string text) => Headless.Run(async () =>
+    {
+        TextDocument document = new("$a = 1\n$b = 2\n" + new string('\n', 6) + "$c = 3\n$d = 4");
+        GrammarHighlighter highlighter = GrammarHighlighter.For(document, "a.ps1")!;
+        Spans(highlighter, document);
+        int told = 0;
+        highlighter.Changed += (_, _) => told = Math.Max(told, highlighter.ChangedWithin!.Value.End);
+
+        Edit(document, new TextEdit(document.Snapshot.GetLineStart(line), removed, text));
+
+        await Headless.Until(() => told == document.Snapshot.Length, "the editor to be told of the last line");
+    });
+
     /// <summary>The highlighter keeps what it read and reads again only what an edit may have changed: whatever is typed, it
     /// must say what one reading the whole text afresh says.</summary>
     [Fact]

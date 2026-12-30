@@ -1,6 +1,6 @@
 # Lines that keep their old colours below an edit that adds lines
 
-status: building
+status: review
 path: small
 branch: fix/old-colours
 
@@ -15,7 +15,7 @@ The owner's words, as said, dated. Only ever added to.
 
 A fix: the owner's asking is the yes (`README.md`, The small path).
 
-- [ ] R1 Every line the editor has drawn gets its new colours after an edit that adds lines above it, whatever stands between (A1)
+- [x] R1 Every line the editor has drawn gets its new colours after an edit that adds lines above it, whatever stands between (A1) — evidence: ColouringTests.EveryLineDrawnIsToldOfThoughAnEditMovedItDown, which fails without the fix; the real editor's pixels, with the fix the same as a fresh reading's in the three cases that were tried, two of which differed before
 
 ## Questions
 
