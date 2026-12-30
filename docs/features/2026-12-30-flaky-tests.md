@@ -1,6 +1,6 @@
 # Tests that fail now and then, and a first line left half coloured
 
-status: building
+status: review
 path: small
 branch: fix/flaky-tests
 
@@ -23,7 +23,7 @@ A fix: the owner's asking is the yes (`README.md`, The small path).
 - [x] R5 A session file held by another program for a moment does not fail a test that opens the window again; one held on says why (A2) — evidence: HeadlessTests.A_session_file_held_as_the_window_closes_is_saved_once_it_is_let_go, which fails without the fix with the words of the row
 - [x] R6 `LifelineTests` says what was there when it fails, and leaves nothing running (A2) — evidence: LifelineTests: its messages and `Dispose`, by reading; why it failed once is still not known
 - [x] R7 The crumbs' test clicks only once the crumb can be clicked (A2) — evidence: PathCrumbsTests.A_click_on_the_empty_end_puts_a_field_with_the_current_path_in_the_crumbs_place
-- [ ] R8 The Linux server tests that hung are run in parts at once again, and what was seen is written down (A2)
+- [x] R8 The Linux server tests that hung are run in parts at once again, and what was seen is written down (A2) — evidence: the four parts twice on Linux at 69ef472, 1502 passed, none hung; before the fix 1 of 2 hung; HeadlessTests.Files_left_are_searched_past_a_pipe_no_one_writes_to
 - [x] R9 `tests/FLAKES.md` says of each open row what was found and what was mended (A2) — evidence: tests/FLAKES.md
 
 ## Questions
