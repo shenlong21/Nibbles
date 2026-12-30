@@ -65,6 +65,15 @@ public sealed class ProgramsTests : IDisposable
         }
     }
 
+    /// <summary>As Linux throws for a current folder deleted since: programs are looked for all the same.</summary>
+    [Fact]
+    public void A_current_folder_that_is_gone_is_none_to_skip()
+    {
+        Assert.Null(ProgramPaths.Current(() => throw new FileNotFoundException()));
+        Assert.Null(ProgramPaths.Current(() => throw new DirectoryNotFoundException()));
+        Assert.Equal(Directory.GetCurrentDirectory(), ProgramPaths.Current(Directory.GetCurrentDirectory));
+    }
+
     [Fact]
     public void A_batch_file_is_found_as_a_program_is()
     {

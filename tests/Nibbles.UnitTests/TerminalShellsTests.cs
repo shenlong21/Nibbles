@@ -58,6 +58,16 @@ public sealed class TerminalShellsTests
     }
 
     [Fact]
+    public void A_file_on_the_PATH_that_cannot_be_run_is_not_offered_and_gives_way_where_it_is_kept()
+    {
+        ShellFacts computer = Computer(ShellSystem.Linux, null, [Bash, Sh, "/usr/bin/zsh"]) with { CanRun = path => path is Bash or Sh };
+
+        Assert.Equal([TerminalShells.GitBash], computer.Found().Select(shell => shell.Id));
+        Assert.Null(computer.Find(TerminalShells.Zsh));
+        Assert.Equal(TerminalShells.GitBash, computer.Chosen(TerminalShells.Zsh).Id);
+    }
+
+    [Fact]
     public void MacOS_takes_its_zsh_before_bash_where_SHELL_says_nothing()
     {
         Assert.Equal("/bin/zsh", Computer(ShellSystem.MacOS, null, [Bash, Sh], "/bin/zsh").System().Program);

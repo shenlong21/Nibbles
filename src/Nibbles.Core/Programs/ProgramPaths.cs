@@ -19,11 +19,25 @@ public static class ProgramPaths
     /// current one.</summary>
     internal static IEnumerable<string> Folders(string? path, params IEnumerable<string?> folders)
     {
-        string[] skipped = [Plain(Directory.GetCurrentDirectory()), .. folders.Where(folder => !string.IsNullOrEmpty(folder)).Select(folder => Plain(folder!))];
+        string[] skipped = [.. folders.Append(Current(Directory.GetCurrentDirectory)).Where(folder => !string.IsNullOrEmpty(folder)).Select(folder => Plain(folder!))];
         return (path ?? Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
             .Select(entry => entry.Trim('"'))
             .Where(entry => Path.IsPathFullyQualified(entry) && !skipped.Contains(Plain(entry), Paths.Comparer));
+    }
+
+    /// <summary>The folder Nibbles runs in; null where it has been deleted since, which Linux allows and then throws for:
+    /// nothing can be found in a folder that is gone.</summary>
+    internal static string? Current(Func<string> ask)
+    {
+        try
+        {
+            return ask();
+        }
+        catch (Exception gone) when (gone is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return null;
+        }
     }
 
     private static string? Look(string file, string? folder, string? path) =>

@@ -166,7 +166,8 @@ internal sealed record ShellFacts(ShellSystem Os, string? Shell, Func<string, st
             TerminalShells.Fish => "fish",
             _ => ShPath,
         };
-        return Where(program) is { } found ? Made(id, found) : null;
+        // A file of that name that cannot be run (no executable bit) is no shell to offer.
+        return Where(program) is { } found && CanRun(found) ? Made(id, found) : null;
     }
 
     public TerminalShell Chosen(string? id) => (id is null ? null : Find(id)) ?? System();

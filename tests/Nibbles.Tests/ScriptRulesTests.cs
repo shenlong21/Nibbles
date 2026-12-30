@@ -6,9 +6,10 @@ namespace Nibbles.Tests;
 /// <summary>Where a script's arguments could get round their one home (script arguments ledger, R8 and R9).</summary>
 public sealed partial class ScriptRulesTests
 {
+    /// <summary>Called, or handed over by its name alone.</summary>
     [Fact]
     public void A_local_script_is_run_only_by_the_terminal_panel() =>
-        Assert.Equal(["TerminalPanel.cs"], RemoteRunRulesTests.Callers("Shells.Run("));
+        Assert.Equal(["TerminalPanel.cs"], RemoteRunRulesTests.Callers("Shells.Run"));
 
     [Fact]
     public void Arguments_are_kept_only_by_their_controller() =>
