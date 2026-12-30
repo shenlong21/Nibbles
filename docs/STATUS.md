@@ -11,6 +11,7 @@ The one page to read for what is being worked on, what comes next and what waits
 ## Now
 
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, after the faults.
+- [Tests that fail now and then](features/2026-12-30-flaky-tests.md), and a first line left half coloured: being fixed.
 
 ## Next, in order
 
