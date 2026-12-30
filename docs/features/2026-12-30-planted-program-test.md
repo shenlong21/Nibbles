@@ -1,6 +1,6 @@
 # The test of a planted program fails where the temp folder is on another drive
 
-status: review
+status: done
 path: small
 branch: fix/planted-program-test
 
@@ -69,4 +69,7 @@ taken from the ledger and agree with the code as read.
 
 ## Audit
 
-(commits, what was checked, what was not)
+- Commits: a8fac98 (the test), adfae0f (the review, and two rows in `tests/FLAKES.md`); merged as 689ff02 on 2026-12-30, on the owner's yes given
+  before the review ended (A2). `main` had gained only documents since the worktree was cut. Not pushed.
+- The main session made the change itself, as it is one test; the review was the reviewer's.
+- Not checked: CI on Windows, which the next push shows. Still not known: why the Ubuntu run was cancelled.
