@@ -72,4 +72,4 @@ taken from the ledger and agree with the code as read.
 - Commits: a8fac98 (the test), adfae0f (the review, and two rows in `tests/FLAKES.md`); merged as 689ff02 on 2026-12-30, on the owner's yes given
   before the review ended (A2). `main` had gained only documents since the worktree was cut. Not pushed.
 - The main session made the change itself, as it is one test; the review was the reviewer's.
-- Not checked: CI on Windows, which the next push shows. Still not known: why the Ubuntu run was cancelled.
+- Not checked: CI on Windows, which the next push shows. The Ubuntu run was cancelled by the owner, not by a fault (told after the merge).
