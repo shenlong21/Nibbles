@@ -483,6 +483,7 @@ internal sealed class WindowsController : IUpdatesHost
         {
             case nameof(Settings.Theme):
             case nameof(Settings.Appearance):
+            case nameof(Settings.Corners):
             case nameof(Settings.HighContrastWithSystem):
                 Settings.ApplyTheme(app);
                 break;

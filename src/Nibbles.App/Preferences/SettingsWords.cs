@@ -36,6 +36,7 @@ internal static class SettingsWords
     {
         public const string HighContrast = "while the system asks for high contrast and High Contrast is on";
         public const string DarkTheme = "this theme is dark only";
+        public const string NoPicture = "this theme has no picture";
         public const string NothingKeeps = "nothing on this computer keeps what is deleted";
         public const string AnimationsOff = "while Animations is off";
     }
@@ -71,6 +72,30 @@ internal static class SettingsWords
         public const string System = "System";
         public const string Dark = "Dark";
         public const string Light = "Light";
+    }
+
+    public static class BackgroundPicture
+    {
+        public const string Label = "Background picture";
+        public const string Note = "The picture some themes draw behind the window's areas.";
+        public const string Search = "image wallpaper backdrop theme";
+    }
+
+    public static class Corners
+    {
+        public const string Label = "Corners";
+        public const string Note = "\"Theme\" is as the theme has them. Tabs and headers change with the corners.";
+        public const string Search = "shape rounded round square tabs headers";
+        public const string Theme = "Theme";
+
+        private static readonly Dictionary<string, string> Shapes = new()
+        {
+            ["pill"] = "Default", ["card"] = "Card", ["soft"] = "Soft", ["flat"] = "Flat",
+            ["square"] = "Square", ["stark"] = "Stark", ["glass"] = "Glass",
+        };
+
+        /// <summary>The words of a shape (<c>ThemePalette.Shapes</c>); every one has its own, which a test holds.</summary>
+        public static string Of(string shape) => Shapes[shape];
     }
 
     public static class ThemesFolder

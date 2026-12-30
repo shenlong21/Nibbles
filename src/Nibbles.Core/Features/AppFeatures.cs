@@ -19,5 +19,9 @@ public static class AppFeatures
     /// <summary>A script, local or on a server, can be given arguments that its runs pass to it.</summary>
     public static readonly Feature ScriptArguments = new("ScriptArguments");
 
-    public static IReadOnlyList<Feature> All { get; } = [Animations, SidePanelAnimation, FolderAnimation, CodeFoldAnimation, ScriptArguments];
+    /// <summary>The picture some themes draw behind the window's areas.</summary>
+    public static readonly Feature BackgroundPicture = new("BackgroundPicture");
+
+    public static IReadOnlyList<Feature> All { get; } =
+        [Animations, SidePanelAnimation, FolderAnimation, CodeFoldAnimation, ScriptArguments, BackgroundPicture];
 }

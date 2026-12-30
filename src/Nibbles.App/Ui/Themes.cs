@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Styling;
+using Nibbles.Core.Features;
 using Nibbles.Core.Files;
 using Nibbles.Core.State;
 using Nibbles.Editor;
@@ -125,7 +126,8 @@ internal static class Themes
     /// cannot be read is said among the themes' problems, and the theme goes without it.</summary>
     private static BackdropPicture? Picture(ThemePalette theme, ThemeBackground? background)
     {
-        if (background is null || background.Opacity <= 0 || background.Places == BackdropPlaces.None)
+        // Off, its file is not so much as read.
+        if (!AppFeatures.BackgroundPicture.IsOn || background is not { IsDrawn: true })
         {
             return null;
         }
@@ -152,6 +154,21 @@ internal static class Themes
         return picture is null ? null : new BackdropPicture(picture, background);
     }
 
+    private static (BackdropPicture? Dark, BackdropPicture? Light) PicturesOf(ThemePalette theme) =>
+        (Picture(theme, theme.DarkBackground), Picture(theme, theme.Light is null ? theme.DarkBackground : theme.LightBackground));
+
+    /// <summary>The picture's switch was turned: only the pictures of the theme in place are put anew.</summary>
+    private static void PutPicturesAnew()
+    {
+        if (following is null)
+        {
+            return;
+        }
+        (BackdropPicture? night, BackdropPicture? day) = PicturesOf(current);
+        ((ResourceDictionary)following.Resources.ThemeDictionaries[ThemeVariant.Dark])[ResourceKeys.Backdrop] = night;
+        ((ResourceDictionary)following.Resources.ThemeDictionaries[ThemeVariant.Light])[ResourceKeys.Backdrop] = day;
+    }
+
     public static ThemePalette Find(string? name) => Named(name) ?? All.First(p => p.Name == Default);
 
     /// <summary>The name a kept theme goes by now: its own, unless it was renamed and no theme of the user's has the old name.</summary>
@@ -164,19 +181,25 @@ internal static class Themes
     }
 
     /// <summary>Puts a theme in place: its colours as the resources of the dark and light variants, and the variant as asked
-    /// ("System", "Dark" or "Light").</summary>
-    public static void Apply(Application app, string theme, string appearance)
+    /// ("System", "Dark" or "Light"). A <paramref name="shape"/> (one of <see cref="ThemePalette.Shapes"/>) stands in for the
+    /// theme's own.</summary>
+    public static void Apply(Application app, string theme, string appearance, string? shape = null)
     {
-        current = Find(theme);
+        ThemePalette found = Find(theme);
+        // In the palette itself, so that the colours which hang on the form of the tabs follow.
+        current = shape is null ? found : found with { Shape = shape };
         dark = ThemeBuilder.Build(current.Dark, current, dark: true);
         // A theme with no light variant is dark whatever is asked, as Passenger's of one variant are.
         light = current.Light is { } day ? ThemeBuilder.Build(day, current, dark: false) : dark;
         Syntaxes.Clear();
 
-        ThemeShape shape = ThemeShape.Of(current.Shape);
-        app.Resources.ThemeDictionaries[ThemeVariant.Dark] = Resources(dark, shape, current.ItalicComments, Picture(current, current.DarkBackground));
-        app.Resources.ThemeDictionaries[ThemeVariant.Light] = Resources(light, shape, current.ItalicComments,
-            Picture(current, current.Light is null ? current.DarkBackground : current.LightBackground));
+        ThemeShape form = ThemeShape.Of(current.Shape);
+        (BackdropPicture? night, BackdropPicture? lit) = PicturesOf(current);
+        app.Resources.ThemeDictionaries[ThemeVariant.Dark] = Resources(dark, form, current.ItalicComments, night);
+        app.Resources.ThemeDictionaries[ThemeVariant.Light] = Resources(light, form, current.ItalicComments, lit);
+        // Once, however many apps a test run makes.
+        AppFeatures.BackgroundPicture.Changed -= PutPicturesAnew;
+        AppFeatures.BackgroundPicture.Changed += PutPicturesAnew;
         UseFonts(app, current.Fonts, chosenCode, chosenTerminal);
         app.RequestedThemeVariant = current.Light is null ? ThemeVariant.Dark : appearance switch
         {

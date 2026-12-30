@@ -6,8 +6,10 @@ using Avalonia.VisualTree;
 using Nibbles.App;
 using Nibbles.App.Preferences;
 using Nibbles.App.SourceControl;
+using Nibbles.Core.Features;
 using Nibbles.Core.Preferences;
 using Nibbles.Core.State;
+using Nibbles.Core.Theming;
 using Nibbles.Ui;
 using Xunit;
 
@@ -38,7 +40,7 @@ public sealed class SettingsWindowTests
         SettingsWindow window = await Opened(new Settings());
 
         Assert.Equal(Pages.Tree.All.Select(page => page.Id), window.Body.Listed);
-        Assert.Equal(["Theme", "Light or dark", "Themes folder"], window.Body.Shown);
+        Assert.Equal(["Theme", "Light or dark", "Background picture", "Corners", "Themes folder"], window.Body.Shown);
         Assert.NotNull(window.Body.SearchField);
 
         window.Body.Show(Pages.Editor);
@@ -121,6 +123,9 @@ public sealed class SettingsWindowTests
             Assert.True(row.IsOff);
             Assert.Contains("high contrast", row.Why.Text);
             Assert.True(window.Body.RowOf(Declared.Appearance)!.IsOff);
+            Assert.True(window.Body.RowOf(Declared.BackgroundPicture)!.IsOff);
+            Assert.True(window.Body.RowOf(Declared.Corners)!.IsOff);
+            Assert.Contains("high contrast", window.Body.RowOf(Declared.Corners)!.Why.Text);
 
             Themes.SystemAsksContrast = _ => false;
             window.Body.Show(Pages.Accessibility);
@@ -133,6 +138,55 @@ public sealed class SettingsWindowTests
             Themes.SystemAsksContrast = before;
         }
     });
+
+    [Fact]
+    public Task The_picture_switch_is_greyed_with_its_reason_while_the_theme_has_no_picture_and_turns_it_off_at_once() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        SettingsWindow window = await OpenFromWindow(rig);
+        try
+        {
+            OptionRow row = window.Body.RowOf(Declared.BackgroundPicture)!;
+            CheckBox box = (CheckBox)row.Editor;
+            Assert.True(box.IsChecked);
+            Assert.True(row.IsOff);
+            Assert.Equal("this theme has no picture", row.Why.Text);
+            Rig.Shot(window, "settings-appearance-passenger");
+
+            ((ComboBox)window.Body.RowOf(Declared.Theme)!.Editor).SelectedIndex = Themes.Palettes.ToList().FindIndex(p => p.Name == "Moss");
+            await Headless.Until(() => !window.Body.RowOf(Declared.BackgroundPicture)!.IsOff, "the switch to be usable with Moss");
+            await Headless.Pass(TimeSpan.FromMilliseconds(100));
+            Rig.Shot(window, "settings-appearance-moss");
+
+            ((CheckBox)window.Body.RowOf(Declared.BackgroundPicture)!.Editor).IsChecked = false;
+            Assert.False(Settings.Load().BackgroundPicture);
+            Assert.False(AppFeatures.BackgroundPicture.IsOn);
+            Assert.True(Avalonia.Application.Current!.TryGetResource(ResourceKeys.Backdrop, ThemeVariant.Dark, out object? picture));
+            Assert.Null(picture);
+
+            ((ComboBox)window.Body.RowOf(Declared.Corners)!.Editor).SelectedIndex = Declared.Corners.Choices().ToList().FindIndex(c => c.Words == "Soft");
+            Assert.Equal("soft", Settings.Load().Corners);
+            Assert.True(Avalonia.Application.Current!.TryGetResource(ResourceKeys.TabStripHeight, ThemeVariant.Dark, out object? strip));
+            Assert.Equal(ThemeShape.Of("soft").TabStrip, strip);
+        }
+        finally
+        {
+            window.Close();
+            File.Delete(DataFolder.Of("settings.json"));
+            FeatureSwitches.PutInForce(new Settings());
+            new Settings().ApplyTheme(Avalonia.Application.Current!);
+        }
+    });
+
+    [Fact]
+    public void Corners_offers_the_themes_own_and_every_shape_there_is_each_by_its_own_word()
+    {
+        IReadOnlyList<SettingChoice> choices = Declared.Corners.Choices();
+        Assert.Equal(["Theme", .. ThemePalette.Shapes], choices.Select(c => c.Value));
+        Assert.Equal(["Theme", "Default", "Card", "Soft", "Flat", "Square", "Stark", "Glass"], choices.Select(c => c.Words));
+        // A shape added with no form of its own would be drawn as the default.
+        Assert.Equal(ThemePalette.Shapes.Length, ThemePalette.Shapes.Select(ThemeShape.Of).Distinct().Count());
+    }
 
     [Fact]
     public Task Delete_without_asking_is_greyed_with_its_reason_where_nothing_keeps_what_is_deleted() => Headless.Run(async () =>
