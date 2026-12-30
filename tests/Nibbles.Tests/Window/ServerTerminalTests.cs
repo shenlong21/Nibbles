@@ -84,7 +84,7 @@ public sealed class ServerTerminalTests
         using Setup set = new(rig);
         await set.Connections.ToServerTerminal(Web, "one");
         TerminalHandle server = set.Typed[0].Handle;
-        set.Terminals.New(ShellType.PowerShell);
+        set.Terminals.New(TerminalShells.PowerShell);
         Assert.NotSame(server, set.Panel.Current);
 
         await set.Connections.ToServerTerminal(Web, "two");
@@ -121,9 +121,9 @@ public sealed class ServerTerminalTests
     {
         using Rig rig = await Rig.Open("a.txt", "a\n");
         using Setup set = new(rig);
-        set.Terminals.New(ShellType.PowerShell);
+        set.Terminals.New(TerminalShells.PowerShell);
         await set.Connections.ToServerTerminal(Web, "one");
-        set.Terminals.New(ShellType.PowerShell);
+        set.Terminals.New(TerminalShells.PowerShell);
         TerminalHandle first = set.Typed[0].Handle;
         List<TerminalHandle> before = [.. set.Panel.Handles];
         int place = before.IndexOf(first);

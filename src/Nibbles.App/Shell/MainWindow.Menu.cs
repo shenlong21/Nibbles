@@ -69,9 +69,7 @@ internal sealed partial class MainWindow
             Entry(a.LineComment), Entry(a.BlockComment)));
         menu.Items.Add(Sub("Run", Entry(a.RunScript)));
         menu.Items.Add(Sub("Tools",
-            Entry(a.NewTerminal), Entry(a.NewPowerShell), Entry(a.NewGitBash),
-            null,
-            Entry(a.NewConnection)));
+            [Entry(a.NewTerminal), .. a.NewShells.Select(Entry), null, Entry(a.NewConnection)]));
         menu.Items.Add(Sub("Git",
             Entry(a.Commit), Entry(a.CommitAndPush), Entry(a.Fetch), Entry(a.Pull), Entry(a.Push), Entry(a.StopGit),
             null,

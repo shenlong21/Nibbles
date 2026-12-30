@@ -72,7 +72,7 @@ public sealed class TerminalPanelTests
     /// <summary>A real shell of the panel, running, and its process.</summary>
     private static async Task<Process> Shell(Rig rig)
     {
-        rig.Window.TerminalWork.New(OperatingSystem.IsWindows() ? ShellType.PowerShell : ShellType.GitBash);
+        rig.Window.TerminalWork.New(OperatingSystem.IsWindows() ? TerminalShells.PowerShell : TerminalShells.GitBash);
         await Headless.Until(() => PanelOf(rig).Current is { Session: { IsRunning: true, ProcessId: not null } }, "the shell to start");
         return Process.GetProcessById(PanelOf(rig).Current!.Session.ProcessId!.Value);
     }

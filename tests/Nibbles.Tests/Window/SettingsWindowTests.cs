@@ -6,8 +6,10 @@ using Avalonia.VisualTree;
 using Nibbles.App;
 using Nibbles.App.Preferences;
 using Nibbles.App.SourceControl;
+using Nibbles.App.Terminals;
 using Nibbles.Core.Features;
 using Nibbles.Core.Preferences;
+using Nibbles.Core.Scripts;
 using Nibbles.Core.State;
 using Nibbles.Core.Theming;
 using Nibbles.Ui;
@@ -350,7 +352,7 @@ public sealed class SettingsWindowTests
             // What it has not heard of is as it was before it: nothing changes for a person who has not asked.
             Settings fresh = new();
             Assert.Equal((null, 1.2, false, true, true), (loaded.EditorFont, loaded.LineSpacing, loaded.Ligatures, loaded.LineNumbers, loaded.WheelZoom));
-            Assert.Equal((true, false, true, "PowerShell", "Block", false), (loaded.ReopenLastFolder, loaded.ConfirmBeforeClosing, loaded.OpenOnOneClick, loaded.TerminalShell, loaded.TerminalCursor, loaded.TerminalCopyOnSelection));
+            Assert.Equal((true, false, true, "System", "Block", false), (loaded.ReopenLastFolder, loaded.ConfirmBeforeClosing, loaded.OpenOnOneClick, loaded.TerminalShell, loaded.TerminalCursor, loaded.TerminalCopyOnSelection));
             Assert.Null(loaded.TerminalFont);
             Assert.Null(loaded.TerminalFontSize);
             Assert.Equal(fresh.LineSpacing, loaded.LineSpacing);
@@ -400,7 +402,7 @@ public sealed class SettingsWindowTests
             Assert.Equal("System", loaded.Appearance);
             Assert.Equal("Ask", loaded.OpenFolders);
             Assert.Equal("Theme", loaded.EditorTabs);
-            Assert.Equal("PowerShell", loaded.TerminalShell);
+            Assert.Equal("Zsh", loaded.TerminalShell);
             Assert.Equal("Block", loaded.TerminalCursor);
             Assert.Equal(TextSizes.EditorLeast, loaded.TerminalFontSize);
             Assert.Null(loaded.EditorFont);
@@ -439,6 +441,115 @@ public sealed class SettingsWindowTests
         }
         await Task.CompletedTask;
     });
+
+    [Theory]
+    [InlineData("PowerShell")]
+    [InlineData("GitBash")]
+    [InlineData("Nushell")]
+    public Task A_kept_shell_loads_and_saves_unchanged_and_loading_searches_for_none(string kept) => Headless.Run(async () =>
+    {
+        Assert.Equal(TerminalShells.SystemId, new Settings().TerminalShell);
+        string file = DataFolder.Of("settings.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, $$"""{"TerminalShell":"{{kept}}"}""");
+        using IDisposable hook = InstalledShells.Searching(_ => Found());
+        try
+        {
+            Themes.Load();
+            Settings loaded = Settings.Load();
+            Assert.Null(InstalledShells.Looking);
+            Assert.Equal(kept, loaded.TerminalShell);
+
+            loaded.Change(Declared.TrimOnSave, !loaded.TrimOnSave);
+            Assert.Equal(kept, Settings.Load().TerminalShell);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+        await Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Opening_Settings_searches_for_shells_and_the_row_follows_without_writing_or_disturbing_the_rest() => Headless.Run(async () =>
+    {
+        using Rig rig = Rig.Empty();
+        using ManualResetEventSlim answer = new();
+        string opened = Path.GetTempPath();
+        List<string?> asked = [];
+        using IDisposable hook = InstalledShells.Searching(folder =>
+        {
+            asked.Add(folder);
+            answer.Wait(TimeSpan.FromSeconds(30));
+            return Found();
+        });
+        Settings settings = new() { TerminalShell = TerminalShells.Zsh };
+        int listening = InstalledShells.Listeners;
+        SettingsWindow window = new(settings, Pages.Terminal, folder: opened);
+        int changes = 0;
+        window.Body.Changed += _ => changes++;
+        window.Show();
+        await Headless.Pass(TimeSpan.FromMilliseconds(150));
+
+        // Not searched yet: the system's and the kept one, and nothing is said to be missing.
+        Assert.Equal(["System default", "Zsh"], Offered(window));
+        Assert.Equal(1, ShellBox(window).SelectedIndex);
+        ComboBox cursor = (ComboBox)window.Body.RowOf(Declared.TerminalCursor)!.Editor;
+        cursor.IsDropDownOpen = true;
+
+        answer.Set();
+        await Headless.Until(() => Offered(window).Count == 3, "the row to follow the search");
+
+        Assert.Equal([opened], asked);
+        Assert.Equal(["System default (Zsh)", "Bash", "Zsh"], Offered(window));
+        Assert.Equal(2, ShellBox(window).SelectedIndex);
+        Assert.Same(cursor, window.Body.RowOf(Declared.TerminalCursor)!.Editor);
+        Assert.True(cursor.IsDropDownOpen);
+        Assert.Equal(TerminalShells.Zsh, settings.TerminalShell);
+        Assert.Equal(0, changes);
+
+        cursor.IsDropDownOpen = false;
+        ShellBox(window).IsDropDownOpen = true;
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        Rig.Shot(window, "settings-shell");
+        window.Close();
+        Assert.Equal(listening, InstalledShells.Listeners);
+    });
+
+    [Fact]
+    public Task A_kept_shell_that_is_not_installed_is_shown_as_chosen_until_another_is() => Headless.Run(async () =>
+    {
+        using Rig rig = Rig.Empty();
+        using IDisposable hook = InstalledShells.Holding(Found(zsh: false));
+        Settings settings = new() { TerminalShell = TerminalShells.Zsh };
+        SettingsWindow window = await Opened(settings, Pages.Terminal);
+
+        Assert.Equal(["System default (Bash)", "Bash", "Zsh (not installed)"], Offered(window));
+        Assert.Equal(2, ShellBox(window).SelectedIndex);
+        ShellBox(window).IsDropDownOpen = true;
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        Rig.Shot(window, "settings-shell-missing");
+        ShellBox(window).IsDropDownOpen = false;
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        Rig.Shot(window, "settings-shell-note");
+
+        ShellBox(window).SelectedIndex = 0;
+        Assert.Equal(TerminalShells.SystemId, settings.TerminalShell);
+        window.Body.Show(Pages.Editor);
+        window.Body.Show(Pages.Terminal);
+        Assert.Equal(["System default (Bash)", "Bash"], Offered(window));
+        window.Close();
+    });
+
+    private static ShellsFound Found(bool zsh = true)
+    {
+        TerminalShell bash = new(TerminalShells.GitBash, "Bash", "bash", []);
+        return zsh ? new([bash, new(TerminalShells.Zsh, "Zsh", "zsh", [])], "Zsh") : new([bash], "Bash");
+    }
+
+    private static ComboBox ShellBox(SettingsWindow window) => (ComboBox)window.Body.RowOf(Declared.TerminalShell)!.Editor;
+
+    private static List<string> Offered(SettingsWindow window) => [.. ShellBox(window).Items.Cast<string>()];
 
     /// <summary>Settings as the window opens it, over the window's own settings, so what the window does is seen.</summary>
     private static async Task<SettingsWindow> OpenFromWindow(Rig rig)

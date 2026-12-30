@@ -5,6 +5,8 @@ Newest first.
 
 | Date | Test | Where | Cause |
 |---|---|---|---|
+| 2026-12-30 | `LifelineTests.A_child_and_its_child_end_with_the_host_and_one_started_apart_does_not` (`exit`) | Windows, the unit tests beside the window tests | Not found, its message cut from the log. Passed four times alone. A failure before the test has read the ids leaves the program started apart running, which holds the runner's output open: stop it by its id. |
+| 2026-12-30 | `EditorTests.TheCardStaysWhileThePointerGoesToItAndGoesWhenItLeaves` | Windows, the whole suite | Not found: "The card went while the pointer was on it". Passed alone. |
 | 2026-12-30 | `SourceControlTests.The_tabs_give_way_to_the_buttons_in_a_narrow_side` (280), `DropDownTests.A_branch_is_asked_about_before_anything_is_done_with_it` | Windows, the suite in parts at once, a Linux build beside it for part of the run | Likely load, not proven: "Waited 20 s for the stash and the change" and "for the branch to be read". Each passed once alone. |
 | 2026-12-29 | `KnownSecretsTests.A_long_text_with_many_secrets_of_different_lengths_is_masked_quickly` | Linux (WSL), the suite in five parts at once, the machine twice as slow as the run before | Load: 13 s against its limit of 10; alone 0.9 s, three times. |
 | 2026-12-29 | `WelcomeWindowTests.It_writes_nothing_of_itself_to_the_session`, `OptionPagesTests.Opening_at_a_row_chooses_its_page_and_clears_a_search_that_hides_it` | The same run | Not found: "a different thread owns it" as Avalonia's headless platform was set up, as in the row of 2026-12-27. Both classes passed twice alone. |

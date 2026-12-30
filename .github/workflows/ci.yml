@@ -35,9 +35,10 @@ jobs:
       - name: Restore
         run: dotnet restore Nibbles.slnx
       # RealServerTests start OpenSSH's own sshd as the runner's user; they are skipped, saying so, where it is not found.
-      - name: Install an SSH server for the remote tests
+      # ShellTerminalTests open every shell Nibbles knows in a real terminal; here a missing zsh or fish fails them.
+      - name: Install an SSH server and the shells the tests open
         if: runner.os == 'Linux'
-        run: sudo apt-get install -y --no-install-recommends openssh-server
+        run: sudo apt-get install -y --no-install-recommends openssh-server zsh fish
       # SudoServerTests save files with the machine's real sudo as three test users this makes (and root-owned files under
       # /srv/nibbles-sudo); they are skipped, saying so, where it has not been run. Read tests/RealServer/sudo-setup.sh first:
       # it never writes /etc/sudoers. The tests look into /etc/sudoers.d as plain users (that a save leaves nothing there),

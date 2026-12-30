@@ -40,14 +40,15 @@ public sealed class TerminalSettingsTests
         {
             await Terminal(rig);
             TerminalPanel panel = rig.Find<TerminalPanel>()!;
-            Assert.Equal(Shells.Name(ShellType.PowerShell), panel.Current!.Title);
+            string first = TerminalShells.System(folder: null).Name;
+            Assert.Equal(first, panel.Current!.Title);
 
             settings.Change(Declared.TerminalShell, nameof(ShellType.GitBash));
             await Terminal(rig, another: true);
 
             Assert.Equal(Shells.Name(ShellType.GitBash), panel.Current!.Title);
             Assert.Equal(2, panel.Handles.Count());
-            Assert.Contains(panel.Handles, handle => handle.Title == Shells.Name(ShellType.PowerShell));
+            Assert.Contains(panel.Handles, handle => handle.Title == first);
         }
         finally
         {
@@ -78,6 +79,29 @@ public sealed class TerminalSettingsTests
         finally
         {
             // The settings are kept between tests: the next one starts from the default shell.
+            settings.Reset(Declared.TerminalShell);
+        }
+    });
+
+    [Fact]
+    public Task A_kept_shell_that_is_gone_stays_in_the_settings_file_after_the_systems_opened() => Headless.Run(async () =>
+    {
+        // One that no system of this kind has.
+        string absent = OperatingSystem.IsWindows() ? TerminalShells.Zsh : TerminalShells.CommandPrompt;
+        using Rig rig = await Rig.Open("a.txt", "a\n");
+        rig.Window.TerminalWork.Launching = (_, _, _) => { };
+        Settings settings = SettingsOf(rig);
+        settings.Change(Declared.TerminalShell, absent);
+        try
+        {
+            await rig.Press(PhysicalKey.Backquote, RawInputModifiers.Control);
+            await Headless.Until(() => rig.Find<TerminalPanel>()?.Current is not null, "a terminal to open");
+
+            Assert.Equal(TerminalShells.System(folder: null).Name, rig.Find<TerminalPanel>()!.Current!.Title);
+            Assert.Equal(absent, Settings.Load().TerminalShell);
+        }
+        finally
+        {
             settings.Reset(Declared.TerminalShell);
         }
     });
@@ -175,9 +199,12 @@ public sealed class TerminalSettingsTests
     private static async Task Drag(Rig rig, TerminalView view)
     {
         TerminalScreen screen = view.Session!.Screen;
-        long line = screen.ScreenTop + Array.FindIndex(screen.Lines, row => row.Text().Contains("copy-me", StringComparison.Ordinal));
-        Point from = view.TranslatePoint(view.PointOf(line, 0), rig.Window)!.Value;
-        Point to = view.TranslatePoint(view.PointOf(line, 14), rig.Window)!.Value;
+        int row = Array.FindIndex(screen.Lines, row => row.Text().Contains("copy-me", StringComparison.Ordinal));
+        // A quick shell's prompt may stand before the words on their line.
+        int column = screen.Lines[row].Text().IndexOf("copy-me", StringComparison.Ordinal);
+        long line = screen.ScreenTop + row;
+        Point from = view.TranslatePoint(view.PointOf(line, column), rig.Window)!.Value;
+        Point to = view.TranslatePoint(view.PointOf(line, column + 14), rig.Window)!.Value;
         await rig.Drag(from, to);
     }
 }

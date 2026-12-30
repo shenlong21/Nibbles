@@ -1,3 +1,4 @@
+using Avalonia.Threading;
 using Nibbles.Editor;
 using Nibbles.Core.Remote;
 using Nibbles.Core.Scripts;
@@ -19,6 +20,8 @@ internal sealed class TerminalsController
         this.panel = panel;
         panel.DefaultShell = host.Shell;
         panel.Look = host.Look;
+        // Behind the window's first drawing: what is on this computer is for the menu and the lists, opened later.
+        Dispatcher.UIThread.Post(() => InstalledShells.Look(panel.Folder), DispatcherPriority.Background);
         panel.HideRequested += () =>
         {
             // Its last shell may end while it is away: a toggle would bring it back.
@@ -88,12 +91,17 @@ internal sealed class TerminalsController
     }
 
     /// <summary>A new terminal in the shell Settings chose.</summary>
-    public void NewChosen() => New(host.Shell);
-
-    public void New(ShellType type, string? folder = null)
+    public void NewChosen(string? folder = null)
     {
         host.ShowPanel();
-        panel.Open(type, folder);
+        panel.Open(host.Shell, folder);
+    }
+
+    /// <summary>A new terminal in a shell picked by name (<see cref="TerminalShells"/>'s id).</summary>
+    public void New(string id)
+    {
+        host.ShowPanel();
+        panel.OpenNamed(id);
     }
 
     /// <summary>Saves, then runs the file, or the selected text where there is some. The arguments go to the whole file only;
@@ -137,6 +145,20 @@ internal sealed class TerminalsController
     {
         get => panel.Launching;
         set => panel.Launching = value;
+    }
+
+    /// <summary>A test's hook: set over the variables of every shell the panel starts (<see cref="TerminalPanel.Variables"/>).</summary>
+    internal IReadOnlyDictionary<string, string>? Variables
+    {
+        get => panel.Variables;
+        set => panel.Variables = value;
+    }
+
+    /// <summary>A test's hook: how a script's command is made (<see cref="TerminalPanel.Running"/>).</summary>
+    internal Func<ShellType, string, string?, string?, LaunchCommand?> Running
+    {
+        get => panel.Running;
+        set => panel.Running = value;
     }
 
     /// <summary>A test's hook: the lines typed into a server's terminal are recorded, not written.</summary>

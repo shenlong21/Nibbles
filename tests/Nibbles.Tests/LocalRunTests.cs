@@ -1,4 +1,5 @@
 using Avalonia.VisualTree;
+using Nibbles.App.Terminals;
 using Nibbles.Editor;
 using Nibbles.Core.Remote;
 using Nibbles.Core.Scripts;
@@ -95,6 +96,47 @@ public sealed class LocalRunTests
 
         Assert.Equal(0, launched);
         Assert.Equal(RemoteRun.QuoteWhy, rig.Window.GetVisualDescendants().OfType<StatusBar>().First().Said);
+    });
+
+    [Fact]
+    public Task A_script_runs_in_the_shell_of_its_kind_whatever_the_default_is() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.ps1", "'a'\n");
+        File.WriteAllText(rig.PathOf("b.sh"), "echo b\n");
+        List<string> launched = [];
+        rig.Window.TerminalWork.Launching = (_, command, _) => launched.Add(Path.GetFileNameWithoutExtension(command.Program));
+        // Each shell is said to be there: which are installed is not what is asked.
+        rig.Window.TerminalWork.Running = (type, script, _, _) => new LaunchCommand(type.ToString(), [script]);
+        string kept = rig.Window.Held.TerminalShell;
+        rig.Window.Held.TerminalShell = TerminalShells.CommandPrompt;
+        try
+        {
+            rig.Window.TerminalWork.Run((EditorTab)rig.Window.FrontTab!, null);
+            rig.Window.OpenFile(rig.PathOf("b.sh"));
+            await Headless.Until(() => rig.Window.FrontTab is EditorTab { Path: var path } && path.EndsWith("b.sh", StringComparison.Ordinal), "the second script in front");
+            rig.Window.TerminalWork.Run((EditorTab)rig.Window.FrontTab!, null);
+        }
+        finally
+        {
+            rig.Window.Held.TerminalShell = kept;
+        }
+
+        Assert.Equal([nameof(ShellType.PowerShell), nameof(ShellType.GitBash)], launched);
+    });
+
+    [Theory]
+    [InlineData("a.ps1", ShellType.PowerShell)]
+    [InlineData("a.sh", ShellType.GitBash)]
+    public Task A_run_whose_shell_is_missing_names_the_shell_and_the_script(string file, ShellType shell) => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open(file, "echo a\n");
+        rig.Window.TerminalWork.Running = (_, _, _, _) => null;
+
+        rig.Window.TerminalWork.Run((EditorTab)rig.Window.FrontTab!, null);
+
+        string said = $"{Shells.Name(shell)} was not found on this computer, so {file} was not run.";
+        TerminalPanel panel = rig.Window.GetVisualDescendants().OfType<TerminalPanel>().Single();
+        await Headless.Until(() => panel.Current!.Session.Screen.ScreenText().Contains(said, StringComparison.Ordinal), said);
     });
 
     /// <summary>A terminal started with a command as the panel starts it.</summary>

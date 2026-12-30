@@ -1,6 +1,6 @@
 # The terminal opens the system's own shell
 
-status: building
+status: review
 path: full
 branch: feature/system-shell
 
@@ -33,13 +33,13 @@ A3 is read as "in Windows and Linux both": each system opens its own default she
 Settings offers the other shells found as the default (R3); on Windows those are Git Bash and the Command Prompt. The owner was told
 of this reading.
 
-- [ ] R1 On Linux a new terminal opens the person's own shell, the one the system has for them (`$SHELL`: bash, zsh, fish, ...); where that is not set or not there, bash, then sh (A1)
-- [ ] R2 On Windows a new terminal opens what it does today: PowerShell 7, else Windows PowerShell (A1)
-- [ ] R3 Settings, Terminal, Shell offers "System default" first, naming the shell it is, then each shell found on this computer; one that is not there is not offered (A1)
-- [ ] R4 "System default" is what a new install has. A kept shell that is not on this computer gives way to it, and the choice is kept (A1, Q1)
-- [ ] R5 The terminal's list of shells, the menu and the palette offer the same shells under their right names: "Git Bash" on Windows alone, "Bash" elsewhere (A1)
-- [ ] R6 A script still runs in the shell of its kind (`.ps1` in PowerShell, `.sh` in bash), whatever the default is; one that is not there is said, naming it (A1)
-- [ ] R7 A new terminal of every shell offered stands in the open folder, and one from "Open Terminal Here" in that file's folder; a test starts each in a real terminal, on Linux and Windows (A2)
+- [x] R1 On Linux a new terminal opens the person's own shell, the one the system has for them (`$SHELL`: bash, zsh, fish, ...); where that is not set or not there, bash, then sh (A1) — evidence: TerminalShellsTests (every row, run on Windows and in WSL); ShellTerminalTests.A_new_terminal_opens_the_systems_own_shell_named_as_it_is and A_login_sh_stands_in_the_folder_it_is_given in WSL, Ubuntu 24.04
+- [x] R2 On Windows a new terminal opens what it does today: PowerShell 7, else Windows PowerShell (A1) — evidence: TerminalShellsTests.Windows_opens_the_PowerShell_it_has_whatever_SHELL_says; ShellTerminalTests.A_new_terminal_opens_the_systems_own_shell_named_as_it_is (Windows)
+- [x] R3 Settings, Terminal, Shell offers "System default" first, naming the shell it is, then each shell found on this computer; one that is not there is not offered (A1) — evidence: SettingsWindowTests.Opening_Settings_searches_for_shells_and_the_row_follows_without_writing_or_disturbing_the_rest, A_kept_shell_that_is_not_installed_is_shown_as_chosen_until_another_is; pictures settings-shell, settings-shell-missing
+- [x] R4 "System default" is what a new install has. A kept shell that is not on this computer gives way to it, and the choice is kept (A1, Q1) — evidence: SettingsWindowTests.A_kept_shell_loads_and_saves_unchanged_and_loading_searches_for_none; TerminalSettingsTests.A_kept_shell_that_is_gone_stays_in_the_settings_file_after_the_systems_opened
+- [x] R5 The terminal's list of shells, the menu and the palette offer the same shells under their right names: "Git Bash" on Windows alone, "Bash" elsewhere (A1) — evidence: ShellTerminalTests.The_list_the_menu_and_the_palette_offer_the_shells_found; TerminalShellsTests.Each_system_offers_what_it_has_under_its_own_names; ProgramRulesTests.A_program_is_started_and_looked_for_only_in_Core_Programs ("Git Bash" only in TerminalShells)
+- [x] R6 A script still runs in the shell of its kind (`.ps1` in PowerShell, `.sh` in bash), whatever the default is; one that is not there is said, naming it (A1) — evidence: ShellsTests; LocalRunTests.A_script_runs_in_the_shell_of_its_kind_whatever_the_default_is, A_run_whose_shell_is_missing_names_the_shell_and_the_script
+- [x] R7 A new terminal of every shell offered stands in the open folder, and one from "Open Terminal Here" in that file's folder; a test starts each in a real terminal, on Linux and Windows (A2) — evidence: ShellTerminalTests, one a shell: PowerShell, Git Bash and Command Prompt on Windows; bash, PowerShell, zsh 5.9 and fish 3.7.0, installed, in WSL
 
 ## Questions
 
@@ -190,6 +190,7 @@ Files: tests/Nibbles.UnitTests/TerminalShellsTests.cs, tests/Nibbles.UnitTests/S
 
 2. **The terminals and the commands** (R1, R2, R5, R6, R7): `Shells.Open` gone, `InstalledShells`, the list, `NewShells` and `There`, a run's words.
 Files: src/Nibbles.Core/Scripts/Shells.cs, src/Nibbles.App/Terminals/InstalledShells.cs, src/Nibbles.App/Terminals/TerminalPanel.cs
+Files: src/Nibbles.App/Terminals/TerminalsWords.cs
 Files: src/Nibbles.App/Terminals/TerminalsController.cs, src/Nibbles.App/Terminals/ITerminalsHost.cs, src/Nibbles.App/Shell/AppAction.cs
 Files: src/Nibbles.App/Shell/MainWindow.Actions.cs, src/Nibbles.App/Shell/MainWindow.Menu.cs, src/Nibbles.App/Shell/MainWindow.Terminals.cs
 Files: src/Nibbles.App/Shell/MainWindow.ContextMenus.cs, tests/Nibbles.Tests/LocalRunTests.cs, tests/Nibbles.Tests/ProgramRulesTests.cs
@@ -208,14 +209,79 @@ Files: docs/passenger-decisions.md, docs/feature-list.md, docs/architecture.md, 
 
 (main session, before the review: the four lines, or instead of them `None: <why>`; see README.md)
 
-Killed while:
-Files and unsaved text:
-Settings:
-Left behind:
+Killed while: every shell found had a terminal with a long command running (Windows: PowerShell, Git Bash, Command Prompt; WSL: bash, PowerShell), a file just typed in, and the kept shell was being changed and saved again and again; twice on each.
+Files and unsaved text: the file held what was typed, saved within a second, and the next start opened it with that text.
+Settings: `settings.json` was whole each time; the next start opened the shell it named, and with `Zsh` kept on Windows, where there is none, opened PowerShell and kept `Zsh`.
+Left behind: no shell and no command outlived Nibbles. Once, killed in the middle of a save, a `settings.json.<random>.tmp` stayed in the home folder: `AtomicFile` has always done so, and nothing sweeps it.
+
+Not done as `README.md` says: Passenger runs only the folder it has open, which is the main one. The app's own windows and
+`WindowsController` were run headless in a process of their own on a scratch `NIBBLES_HOME`, killed by its id, and started again
+in a new process. `nibbles.exe` itself was not started. The test that did it is not kept.
 
 ## Review
 
-(reviewer: verdict, each R item checked, tests run, findings)
+Reviewed in `.claude/worktrees/system-shell` at `73840bf`, which holds `main` at `645dee7`. `main` has since gained `56aa891`, a document alone.
+
+**Verdict: fail**, for finding 1 alone: a rule test this branch breaks, on both systems. The behaviour asked for is there. Once 1 is
+mended and the rule tests pass, it is a pass with findings; 2 to 5 do not hold the merge.
+
+**Findings**
+
+1. **A rule test fails, every time.** `ScriptRulesTests.A_local_script_is_run_only_by_the_terminal_panel` looks for the text `Shells.Run(`
+   and now finds none: `TerminalPanel.cs:87` hands `Shells.Run` over as a method (`Running { get; set; } = Shells.Run`) instead of
+   calling it. The rule is also blind to any other file that does the same. Mend it so that it catches both forms, not by a new list alone.
+2. **A program on the PATH that cannot be run is offered as a shell** (R3). `TerminalShells.cs:61` takes what `ProgramPaths.Find` gives,
+   which asks only whether a file is there; `CanRun` is asked of `$SHELL` and full paths alone. Seen in WSL: a `zsh` with no executable
+   bit and a `fish` that was a broken link were both in `Found`, and a terminal of that `zsh` ended with code 13. A kept one opens the
+   same way and does not give way to the system's (R4). Rare. No test.
+3. **A search that throws is never said** (`InstalledShells.cs:55`). The next `Look` does search again, but until one succeeds the list says
+   "Looking for shells…", the menu and the palette offer no shell by name, and Settings has "System default" alone, or with the kept one.
+   Seen in WSL: `Found` throws where the folder Nibbles was started from has been deleted (`ProgramPaths.Folders` asks for the current
+   folder). Opening a terminal then throws too where it must look along the PATH; that part is as on `main`. No test.
+4. **`An_sh_terminal_stands_in_the_folder_asked_for` runs nowhere:** sh is offered only where there is no bash, and every machine used
+   has one. `A_login_sh_stands_in_the_folder_it_is_given` covers the session, not the panel or Open Terminal Here.
+5. Small: a kept `Sh` is called "sh (not installed)" once bash is there, though sh is installed (`Declared.cs:261`). A link of another
+   name to `nologin` is taken as a shell (`TerminalShells.cs`, `Own`).
+
+**The items, against A1 to A3**
+
+- R1, R2, R4, R5, R6 hold; their tests were read and passed. R3 holds but for finding 2. The pictures `settings-shell`,
+  `settings-shell-missing`, `settings-shell-note`, `terminal-shell-list` and `terminal-shell-menu` were looked at and show what is said.
+- Every ask has its items. A2 was not made to happen again here either: R7 proves the folder where one is open, and the no-folder ledger has the rest.
+- R7: PowerShell, Git Bash and Command Prompt passed on Windows; bash and PowerShell in WSL. zsh 5.9 (Ubuntu's `zsh-static`) and
+  fish 3.7.0, unpacked in a scratch folder and not installed, passed the same tests in WSL, and with `$SHELL` that zsh a new terminal opened it.
+  They are not the packages as installed, so **leaving R7 open is honest, and it can be merged so** if the owner is told before the yes. CI runs
+  on a push to `main`, so after the merge: the feature is not `done`, and nothing is released, until CI's Linux run has passed both.
+
+**Looked at and in order:** `searching` frees itself when a search ends or throws; one that never ends holds one pool thread, and what is
+shown stays as in 3. The static event is let go when the list closes, the panel leaves the window and Settings closes; showing the
+list anew does not loop. Two windows share one answer, which only offers. Loading the settings searches nothing; old and unknown values are kept.
+`$SHELL` relative, empty, a folder, a broken link or a link to a file that cannot run gives bash. The open folder is not looked in.
+Windows with no `pwsh` takes Windows PowerShell, and `System32\bash.exe` is not taken for Git Bash (both by reading). The changed
+documents say what the code does. No private names.
+
+**Crash check:** believable against what the feature keeps and starts, and open about not being done as `README.md` says. Not repeated.
+
+**Tests**
+
+- Windows, whole suite, Debug: 2266 passed, 2 failed, 64 skipped, of 2332. Finding 1, which failed again alone; and
+  `EditorTests.TheCardStaysWhileThePointerGoesToItAndGoesWhenItLeaves` ("The card went while the pointer was on it"), which passed alone: for `tests/FLAKES.md`.
+- Linux was needed (programs, paths, the terminal). WSL Ubuntu 24.04, whole suite: 2296 passed, 19 failed, 17 skipped, of 2332. One is
+  finding 1; the other 18 (`HookRulesTests` 13, `ProcessRulesTests` 5) read `.claude`, which the scratch copy leaves out, and none failed on Windows.
+
+**Not checked:** zsh and fish as Ubuntu installs them, a newer fish (4), macOS, a dead network folder on the PATH, a computer without
+bash, `nibbles.exe` itself on a screen.
+
+**Mended after the review** (main session)
+
+- 1: the rule looks for `Shells.Run`, called or handed over.
+- 2: a file that cannot be run is not offered, and gives way where it is kept (`TerminalShellsTests.A_file_on_the_PATH_that_cannot_be_run_...`).
+- 3: programs are looked for where the current folder has been deleted (`ProgramsTests.A_current_folder_that_is_gone_is_none_to_skip`); terminals gain
+  by it too. Any other throw of a search goes to the crash log (`UnawaitedWork.Observe`), and the next look tries again.
+- 4 and 5 stand as they are: sh only where there is no bash, and two rare wordings.
+- R7: the owner installed zsh and fish in WSL. Both passed, and with `$SHELL` naming each a new terminal opened it.
+- After it: Windows, 265 window and rule tests passed; of 1058 unit tests one failed under load (`LifelineTests`, `exit`) and passed four times
+  alone (`tests/FLAKES.md`). WSL: 1053 unit tests and the terminal's window tests passed.
 
 ## Audit
 

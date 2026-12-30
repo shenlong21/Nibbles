@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using Nibbles.App.Terminals;
 using Nibbles.Core.Features;
 using Nibbles.Core.Files;
 using Nibbles.Core.Preferences;
@@ -187,8 +188,11 @@ internal static class Declared
     // Terminal
 
     public static readonly ChoiceSetting<Settings> TerminalShell = new(nameof(Settings.TerminalShell), s => s.TerminalShell, (s, v) => s.TerminalShell = v,
-        () => [.. Enum.GetValues<ShellType>().Select(type => new SettingChoice(type.ToString(), Shells.Name(type)))],
-        Row(Pages.Terminal, SettingsWords.TerminalShell.Label, SettingsWords.TerminalShell.Note, SettingsWords.TerminalShell.Search));
+        ShellsOffered, Row(Pages.Terminal, SettingsWords.TerminalShell.Label, SettingsWords.TerminalShell.Note, SettingsWords.TerminalShell.Search),
+        keepsUnknown: true)
+    {
+        Missing = ShellMissing,
+    };
 
     public static readonly FontSetting<Settings> TerminalFont = new(nameof(Settings.TerminalFont), s => s.TerminalFont, (s, v) => s.TerminalFont = v, SettingsWords.TerminalFont.None,
         Row(Pages.Terminal, SettingsWords.TerminalFont.Label, null, SettingsWords.TerminalFont.Search));
@@ -242,6 +246,20 @@ internal static class Declared
         DiffSideBySide, GitByFolder, SignOff,
         FontSizeChosen, InstallingUpdate,
     ]);
+
+    /// <summary>The system's own shell, naming it once it is known, then each shell the last search found.</summary>
+    private static IReadOnlyList<SettingChoice> ShellsOffered() =>
+    [
+        new(TerminalShells.SystemId, InstalledShells.SystemName is { } name
+            ? SettingsWords.TerminalShell.SystemDefault(name)
+            : TerminalShells.Name(TerminalShells.SystemId)),
+        .. InstalledShells.Shells.Select(shell => new SettingChoice(shell.Id, shell.Name)),
+    ];
+
+    /// <summary>The words for a kept shell the list lacks: its name, and that it is not installed once a search has told.</summary>
+    private static string? ShellMissing(string id) => id == TerminalShells.SystemId ? null
+        : InstalledShells.Searched ? $"{TerminalShells.Name(id)} {OptionWords.NotInstalled}"
+        : TerminalShells.Name(id);
 
     private static SettingRow Row(string page, string label, string? note, string search, params string[] over) =>
         new(page, label, note, search) { Over = over.Length == 0 ? null : new EditorConfigOver(over) };

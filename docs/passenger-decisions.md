@@ -216,7 +216,10 @@ why, the `.editorconfig` shown). Where it differs, and why:
    the App's (`Preferences/Declared.cs`), since they name `Settings` and the design's tokens. Passenger keeps all in the App.
 3. **A declaration's member is written with `nameof`**, not found by serialising (Passenger's `SettingMembers`);
    `SettingsRulesTests` checks that every member kept has one declaration and every declaration one member.
-4. **The terminal's shell is a choice of the shells Nibbles knows** (`ShellType`), not a command line (`ProgramSetting`).
+4. **The terminal's shell is a choice, not a command line** (`ProgramSetting`). "System default" is what Passenger's empty setting is:
+   `$SHELL`, else bash, else sh; PowerShell on Windows. After it stand the shells Nibbles knows that are on this computer
+   (`TerminalShells`). A kept one that is not there gives way to the system's and stays kept. A `$SHELL` that is no shell to work in
+   (`nologin`, `false`) is passed over, and one Nibbles does not know is given no arguments, where Passenger gives every one `-l`.
 5. **Confirm before closing is on or off**, asked by each window as it closes; Exit closes the current window alone (the owner's
    answer, 2026-12-27), so Passenger's "when quitting" has no place. A log-off or shutdown is not held up by it.
 6. **The font list is every installed family**, not only monospaced ones; a name that is not installed is kept and shown as such.

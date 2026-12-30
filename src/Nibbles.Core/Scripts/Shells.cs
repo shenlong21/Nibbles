@@ -38,8 +38,7 @@ public static class Shells
         + $"code=$?; echo; echo \"{FinishedLine}$code]\"; exec bash -i";
 
     /// <summary>The shell's name as the user knows it: bash is Git's on Windows, the system's elsewhere.</summary>
-    public static string Name(ShellType type) =>
-        type == ShellType.PowerShell ? "PowerShell" : OperatingSystem.IsWindows() ? "Git Bash" : "Bash";
+    public static string Name(ShellType type) => TerminalShells.Name(type.ToString());
 
     /// <summary>The shell a script runs in, by its language; null for a file that is not run.</summary>
     public static ShellType? ForScript(string path) => Languages.Of(path)?.Runs;
@@ -68,11 +67,6 @@ public static class Shells
         installs.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Git"));
         return installs.Select(folder => Path.Combine(folder, "bin", "bash.exe")).FirstOrDefault(File.Exists);
     }
-
-    /// <summary>An interactive shell, found as <see cref="Find"/> does.</summary>
-    public static LaunchCommand? Open(ShellType type, string? folder) => Find(type, folder) is not { } program
-        ? null
-        : new LaunchCommand(program, type == ShellType.PowerShell ? ["-NoLogo"] : ["--login", "-i"]);
 
     /// <summary>Why a line of arguments cannot be passed to a script of this shell, or null: PowerShell's is split into
     /// words (<see cref="PowerShellArguments"/>), bash's is read by the shell, as on a server

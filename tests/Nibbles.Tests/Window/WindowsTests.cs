@@ -270,7 +270,7 @@ public sealed class WindowsTests
 
     private static async Task<Process> Shell(MainWindow window)
     {
-        window.TerminalWork.New(OperatingSystem.IsWindows() ? ShellType.PowerShell : ShellType.GitBash);
+        window.TerminalWork.New(OperatingSystem.IsWindows() ? TerminalShells.PowerShell : TerminalShells.GitBash);
         TerminalPanel panel() => window.GetVisualDescendants().OfType<TerminalPanel>().Single();
         await Headless.Until(() => panel().Current is { Session: { IsRunning: true, ProcessId: not null } }, "the shell to start");
         return Process.GetProcessById(panel().Current!.Session.ProcessId!.Value);

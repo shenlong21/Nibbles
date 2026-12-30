@@ -137,6 +137,19 @@ public sealed class ChoiceSetting<T>(string member, Func<T, string> get, Action<
 {
     public IReadOnlyList<SettingChoice> Choices() => choices();
 
+    /// <summary>The words for a kept value that is not in the list ("Zsh (not installed)"), so that it can be shown as the
+    /// chosen one; null, or giving null, where such a value is not shown.</summary>
+    public Func<string, string?>? Missing { get; init; }
+
+    /// <summary>The choices to show for <paramref name="settings"/>: the list, and after it the kept value where the list
+    /// lacks it and <see cref="Missing"/> has words for it.</summary>
+    public IReadOnlyList<SettingChoice> Choices(T settings)
+    {
+        IReadOnlyList<SettingChoice> listed = Choices();
+        string value = Value(settings);
+        return Listed(listed, value) || Missing?.Invoke(value) is not { } words ? listed : [.. listed, new(value, words)];
+    }
+
     public override void Clamp(T settings)
     {
         string? value = Value(settings);
@@ -144,11 +157,14 @@ public sealed class ChoiceSetting<T>(string member, Func<T, string> get, Action<
         {
             Set(settings, Default);
         }
-        else if (!keepsUnknown && !Choices().Any(c => string.Equals(c.Value, value, StringComparison.Ordinal)))
+        else if (!keepsUnknown && !Listed(Choices(), value))
         {
             Set(settings, Default);
         }
     }
+
+    private static bool Listed(IReadOnlyList<SettingChoice> list, string value) =>
+        list.Any(choice => string.Equals(choice.Value, value, StringComparison.Ordinal));
 }
 
 /// <summary>A line of text, a blank one kept as null.</summary>

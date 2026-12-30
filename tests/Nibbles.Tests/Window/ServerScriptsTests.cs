@@ -776,7 +776,7 @@ public sealed class ServerScriptsTests
         await run.Set.Rig.Click(TerminalButton(page));
         await Headless.Until(() => run.Typed.Count == 1, "the first cd");
         TerminalHandle server = run.Typed[0].Handle;
-        run.Terminals.New(ShellType.PowerShell);
+        run.Terminals.New(TerminalShells.PowerShell);
         TerminalPanel panel = run.Set.Rig.Find<TerminalPanel>()!;
         Assert.NotSame(server, panel.Current);
 

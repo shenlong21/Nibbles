@@ -27,7 +27,11 @@ internal sealed class AppAction(string name, string? keys, Action run)
     public Feature? Feature { get; init; }
 
     /// <summary>Whether it is there at all, which is not whether it can run now (<see cref="Can"/>).</summary>
-    public bool Offered => Feature is not { IsOn: false };
+    public bool Offered => Feature is not { IsOn: false } && (There?.Invoke() ?? true);
+
+    /// <summary>Whether what it is for is on this computer (a shell); null where it always is. Without it the command is as
+    /// one whose feature is off.</summary>
+    public Func<bool>? There { get; init; }
 
     /// <summary>Whether it can run now, which it never can while its feature is off: the menu greys it and the palette and
     /// every other list leave it out while it cannot.</summary>
