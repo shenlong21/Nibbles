@@ -1,6 +1,6 @@
 // Adapted from Passenger (https://github.com/Zaneris/passenger), MIT, Copyright (c) 2026 Ted L.
 // See THIRD_PARTY_NOTICES.md.
-namespace Nibbles.Terminal.Support;
+namespace Nibbles.Core.Scripts;
 
 /// <summary>A shell by its program (<see cref="ShellKinds.Of"/>): how it reads a quoted word, and which startup files it reads.</summary>
 public enum ShellKind

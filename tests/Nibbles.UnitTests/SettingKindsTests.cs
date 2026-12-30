@@ -136,6 +136,35 @@ public sealed class SettingKindsTests
     }
 
     [Fact]
+    public void A_kept_value_the_list_lacks_is_shown_with_its_own_words_only_while_it_is_kept()
+    {
+        ChoiceSetting<Store> gone = new(nameof(Store.Tabs), s => s.Tabs, (s, v) => s.Tabs = v,
+            () => [new("Top", "Top")], keepsUnknown: true)
+        {
+            Missing = value => value == "Left" ? "Left (not installed)" : null,
+        };
+        Store store = new() { Tabs = "Left" };
+
+        Assert.Equal([new("Top", "Top"), new("Left", "Left (not installed)")], gone.Choices(store));
+        store.Tabs = "Top";
+        Assert.Equal([new SettingChoice("Top", "Top")], gone.Choices(store));
+        store.Tabs = "Right";
+        Assert.Equal([new SettingChoice("Top", "Top")], gone.Choices(store));
+    }
+
+    [Fact]
+    public void Loading_a_choice_that_keeps_unknown_values_never_asks_for_its_list()
+    {
+        ChoiceSetting<Store> unasked = new(nameof(Store.Tabs), s => s.Tabs, (s, v) => s.Tabs = v,
+            () => throw new InvalidOperationException("The list was searched for while loading."), keepsUnknown: true);
+        Store store = new() { Tabs = "Nothing known" };
+
+        unasked.Clamp(store);
+
+        Assert.Equal("Nothing known", store.Tabs);
+    }
+
+    [Fact]
     public void Every_setting_is_declared_once_and_clamped_together()
     {
         DeclaredSettings<Store> declared = new([Wrap, Size, Tabs]);

@@ -6,12 +6,12 @@ using System.Diagnostics;
 using System.Text;
 using Avalonia.Threading;
 using Nibbles.Core.Programs;
-using Nibbles.Terminal.Support;
+using Nibbles.Core.Scripts;
 using Porta.Pty;
 
 namespace Nibbles.Terminal;
 
-/// <summary>A shell in a pseudo-terminal (<see cref="IPseudoTerminal"/>): the user's login shell in the folder, its
+/// <summary>A shell in a pseudo-terminal (<see cref="IPseudoTerminal"/>): the system's own shell in the folder, its
 /// output read off the window's thread and fed to the <see cref="TerminalScreen"/> on it a slice at a time, keys and
 /// pastes written to it off the window's thread, its size kept to the view's. Its reads and writes block, so each has a
 /// thread of its own: on the thread pool, a pool every thread of which a build or a debugger holds would hold the shell
@@ -103,7 +103,8 @@ public sealed partial class TerminalSession : IAsyncDisposable
     /// <summary>How the program run reads a quoted word, once it is started.</summary>
     public ShellKind Shell { get; private set; }
 
-    /// <summary>Starts a shell in a folder. <paramref name="shell"/> names a program other than the default;
+    /// <summary>Starts a shell in a folder. <paramref name="shell"/> names a program other than the system's own
+    /// (<see cref="TerminalShells.System"/>);
     /// <paramref name="variables"/> are set over the inherited environment, an empty value taking one away.</summary>
     public async Task StartAsync(string folder, string? shell = null, IReadOnlyList<string>? arguments = null, IReadOnlyDictionary<string, string>? variables = null)
     {
@@ -111,7 +112,13 @@ public sealed partial class TerminalSession : IAsyncDisposable
         {
             return;
         }
-        (string app, string[] args) = shell is null ? DefaultShell(folder) : (shell, [.. arguments ?? []]);
+        string app = shell ?? string.Empty;
+        IReadOnlyList<string> args = arguments ?? [];
+        if (shell is null)
+        {
+            TerminalShell own = TerminalShells.System(folder);
+            (app, args) = (own.Program, own.Arguments);
+        }
         Shell = ShellKinds.Of(app);
         Dictionary<string, string> environment = new(variables ?? new Dictionary<string, string>())
         {
@@ -359,12 +366,6 @@ public sealed partial class TerminalSession : IAsyncDisposable
         }
         connection.Dispose();
     }
-
-    /// <summary>On Windows PowerShell 7 when it is installed, else Windows PowerShell; elsewhere the user's own shell
-    /// ($SHELL), else bash.</summary>
-    public static (string App, string[] Arguments) DefaultShell(string? folder) => OperatingSystem.IsWindows()
-        ? (ProgramPaths.Find("pwsh", folder) ?? Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), ["-NoLogo"])
-        : (Environment.GetEnvironmentVariable("SHELL") is { Length: > 0 } own && Path.IsPathFullyQualified(own) && File.Exists(own) ? own : "/bin/bash", []);
 
     /// <summary>The shell has ended, as its pseudo-terminal tells or as its start found: told on the window's thread once.</summary>
     private void Ended(int exitCode)
