@@ -251,6 +251,21 @@ public partial class ThemeTests
         }
     }
 
+    [Theory]
+    [MemberData(nameof(Variants))]
+    public void Only_the_open_tab_and_its_mark_take_a_colour_from_the_shape(string name, bool dark)
+    {
+        ThemeColours own = Colours(name, dark);
+        foreach (string shape in ThemePalette.Shapes)
+        {
+            ThemeColours other = Colours(name, dark, shape);
+            string[] moved = [.. own.Brushes.Keys.Where(key => own.Brushes[key] != other.Brushes[key]).Except([BrushKeys.TabActive, BrushKeys.ChosenMark])];
+            Assert.True(moved.Length == 0, $"{name} {(dark ? "dark" : "light")}: choosing {shape} corners recolours {string.Join(", ", moved)}");
+            Assert.Equal(own.Syntax, other.Syntax);
+            Assert.Equal(own.Scopes, other.Scopes);
+        }
+    }
+
     [Fact]
     public void Every_built_in_theme_but_the_first_names_its_shape_and_is_told_of_in_the_docs()
     {

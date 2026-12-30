@@ -116,8 +116,12 @@ public sealed class ThemeWindowTests
         {
             Settings settings = rig.Owner.Settings;
             Assert.True(settings.BackgroundPicture);
-            settings.Change(Declared.Theme, "Moss");
             MainWindow second = rig.Another(other);
+            // Orbit's lies over the frame, the editor and, in the window with no file open, the welcome page.
+            settings.Change(Declared.Theme, "Orbit");
+            await Headless.Until(() => Drawing(rig.Window).Concat(Drawing(second)).Select(b => b.Place).Distinct().Order()
+                .SequenceEqual([BackdropPlaces.Editor, BackdropPlaces.Frame, BackdropPlaces.Welcome]), "Orbit's picture in its three places");
+            settings.Change(Declared.Theme, "Moss");
             await Headless.Until(() => Drawing(rig.Window).Length > 0 && Drawing(second).Length > 0, "Moss's picture in both windows");
             object? panel = Resource(BrushKeys.Panel, ThemeVariant.Dark)?.ToString();
             object? strip = Resource(ResourceKeys.TabStripHeight, ThemeVariant.Dark);
@@ -258,6 +262,19 @@ public sealed class ThemeWindowTests
                 settings.Change(Declared.Corners, shape);
                 await Headless.Until(() => TabStrip(rig.Window).Bounds.Height == ThemeShape.Of(shape).TabStrip, $"{shape}'s tabs");
                 rig.Shot("corners-moss-" + shape);
+            }
+
+            // In the dark: Passenger fixes the open tab's colour, Sorbet's hangs on the shape.
+            settings.Change(Declared.Appearance, "Dark");
+            foreach (string name in new[] { "Passenger", "Sorbet" })
+            {
+                settings.Change(Declared.Theme, name);
+                foreach (string shape in new[] { "square", "soft" })
+                {
+                    settings.Change(Declared.Corners, shape);
+                    await Headless.Until(() => TabStrip(rig.Window).Bounds.Height == ThemeShape.Of(shape).TabStrip, $"{shape}'s tabs in the dark");
+                    rig.Shot($"corners-{name}-{shape}-dark".ToLowerInvariant());
+                }
             }
 
             settings.Change(Declared.Theme, "Cubicle");

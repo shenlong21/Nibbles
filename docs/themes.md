@@ -40,7 +40,7 @@ is wrong is named, with why, in Settings.
 - `shape` is how round the window is and how its tabs stand: `pill` (the default), `card`, `soft` (round), `square`,
   `stark` (strong edges), `glass` (no corners) or `flat` (the default's corners with flat tabs). The older `"tabs": "flat"`
   still means `flat`. Settings, Appearance, Corners can put any of these over every theme's own (`Theme` there gives it
-  back); High Contrast keeps its own.
+  back), but not over High Contrast while the system asks for it.
 - `"contrast": "high"` holds words to 7:1 and marks to 4.5:1. While the system asks for high contrast, **High Contrast**
   takes the chosen theme's place; Settings can turn that off.
 - `scopes` gives a TextMate scope a hue of its own: `{ "markup.heading": "pink" }`.
