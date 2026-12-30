@@ -481,6 +481,7 @@ public sealed class NoFolderTests
         await Headless.Until(() => window.FrontTab == tab && tab.Editor is { Bounds.Height: > 0 }, $"{tab.Name} to show");
         tab.Editor.Focus();
         await Type(window, words);
+        await Headless.Until(() => tab.Editor.Text.Contains(words, StringComparison.Ordinal), $"\"{words}\" to be typed in {tab.Name}");
     }
 
     private static Button? OfferedButton(MainWindow window) => window.GetVisualDescendants().OfType<Button>()

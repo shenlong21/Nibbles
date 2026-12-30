@@ -72,7 +72,9 @@ Files: tests/Nibbles.UnitTests/KnownSecretsTests.cs, tests/Nibbles.UnitTests/Lif
 
 ## Crash check
 
-None: a fix; it keeps, writes and starts nothing.
+R1 to R9: none; they keep, write and start nothing. R10 moves a person's untitled text. Killed between two attempts, the text is where it was, with at
+most an empty file at the new place, as before (`ScratchTests.Killed_between_the_steps_the_text_is_where_it_was_and_only_there`); that empty
+file can now stand for about 450 ms while the move is refused.
 
 ## Review
 
@@ -158,5 +160,26 @@ code. Whether the real editor shows it was not looked at.
 Tests: `ColouringTests`, `EditorTests`, `HeadlessTests`, `TestPartsTests`, `BookmarkTests` and `RecentFilesTests` in the worktree's build, 68 passed,
 0 failed. The whole suite on Linux at eb1b523 is the main session's: 2379 passed, 0 failed, 15 skipped; its log was not seen. The whole suite on
 Windows at eb1b523 is still to be run.
+
+### Third look
+
+At 38b38b2, R10 alone (`git diff aadee5a..38b38b2`), by reading; nothing was built or run. **Verdict: pass with findings.**
+
+- The retry is right for its one caller, `Scratch.MoveTo`: a place that cannot be written fails at once, the text is in one place through every
+  attempt, and the test holds it without a clock (on Windows; elsewhere such a rename is not refused). A file refused for good holds the window
+  about 450 ms, and several untitled tabs add up, as saves do.
+- **1.** `EditorTab.cs:478-484`: the read after the move, and the move back if it is refused, are still tried once. If both are refused, the text is
+  at the folder's place while the tab looks for it at the old one. It was so before.
+- **2.** `tests/FLAKES.md`: for `A_second_folder_asked_for_at_once_is_a_switch_like_any_other` the assertion showed only what the first folder's
+  place held, not that the text stayed behind. Typing that never reached the editor could leave that place empty too: `Write` does not check it.
+- **3.** The change touches how a person's text is kept on disk, which `README.md` does not count as small, and the Crash check's "it keeps, writes
+  and starts nothing" no longer fits.
+- **4.** `AtomicFile.cs:78`: a file that is not there is waited for about 450 ms, where `ReadText` says so at once. **5.** `AtomicFile.cs:75`: the
+  overload with two arguments has no caller.
+- Another likely cause of the first failure: the save before the move reads the file once (`TextFile.cs:102`), and a refusal there leaves the text
+  behind too. The window's words, now in the test's message, tell them apart.
+
+Mended after it, by the main session: 1, the move back tries again too, which gives 5 its caller; 2, the row's words, and `Write` waits for what it
+types; 3, the Crash check. That R10 goes in on the small path is for the owner to accept. 4 is left: it only delays the message.
 
 ## Audit
