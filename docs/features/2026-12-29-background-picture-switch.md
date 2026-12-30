@@ -1,6 +1,7 @@
 # The background picture and the corners, in Settings
 
-status: refining
+status: building
+path: small
 branch: feature/background-picture-switch
 
 ## Asks
@@ -9,10 +10,11 @@ The owner's words, as said, dated. Only ever added to.
 
 - A1 (2026-12-29) "in the appearance section of the settings, we should also be have an option for disabling the background image,"
 - A2 (2026-12-29) "along with that the shape of the corners: soft, default, square, etc, what all of are there."
+- A3 (2026-12-30) "Approve as recommended. Build both: greyed switch when no picture, Corners sets the whole shape"
 
 ## Requirement
 
-Approved by the owner: not yet
+Approved by the owner: 2026-12-30 (A3)
 
 - [ ] R1 Settings, Appearance has a switch "Background picture", under "Light or dark", on by default: who changes nothing sees no change (A1)
 - [ ] R2 Off, no theme's picture is drawn in any of its places (editor, welcome page, tool windows, frame), dark or light, a built-in theme's or the user's own; the theme's colours, shape, fonts and layout stay (A1)
@@ -29,18 +31,45 @@ Approved by the owner: not yet
 ## Questions
 
 - Q1 What does the row do while the theme has no picture (Passenger, the default, has none)? — recommendation: greyed with
-  the reason beside it, as "Light or dark" is for a theme that is dark only; the choice is kept for the next theme — answer:
+  the reason beside it, as "Light or dark" is for a theme that is dark only; the choice is kept for the next theme — answer: as recommended (owner, 2026-12-30)
 
 - Q2 A shape today is more than corners: it also sets how tall tabs and headers are and how a tab stands. Does the choice
-  take the whole shape, or the corners alone? — recommendation: the whole shape, as each was drawn to go together — answer:
+  take the whole shape, or the corners alone? — recommendation: the whole shape, as each was drawn to go together — answer: the whole shape (owner, 2026-12-30)
 
 ## Design
 
-(architect)
+None: the small path. Both are plain settings, made from parts that exist (a feature switch, a `ChoiceSetting`).
 
 ## Plan
 
-(main session: file-level steps, one group a worker, no file in two groups)
+One group, one worker.
+
+1. **The picture's switch** (R1 to R5). `AppFeatures.BackgroundPicture`, on, with no parent; `Settings.BackgroundPicture` and its
+   `ToggleSetting` in `Declared` after `Appearance`, with its words. `When`: not while High Contrast stands in (as `Theme`), `And` the
+   theme has a picture (`ThemePalette.HasPicture`, new: either variant has one that is drawn; the test of "is drawn", opacity and
+   places, moves to `ThemeBackground` and `Themes.Picture` uses it). `Themes.Picture` gives null before reading while the feature is
+   off. `Themes` itself hears the feature's `Changed`, once however many apps a test run makes, and puts the two variants'
+   `ResourceKeys.Backdrop` anew; no case in `WindowsController`, and no window or controller listens.
+2. **Corners** (R6 to R11). `Settings.Corners`, "Theme" at first; a `ChoiceSetting` whose choices are "Theme" and then every one of
+   `ThemePalette.Shapes`, which is put in the order pill, card, soft, flat, square, stark, glass. Each shape's name is a word of
+   `SettingsWords`; a shape with none fails a test. `When` as `Theme`'s. `Settings.ApplyTheme` gives the shape to `Themes.Apply` (none for
+   "Theme" and while High Contrast stands in), which takes the palette `with { Shape = ... }`, so that the colours that hang on the
+   form of the tabs follow. `WindowsController.SettingChanged` applies the theme for `Corners` as for `Appearance`.
+3. **Tests and words.** Window tests of both, off as well as on, with pictures; the built-in themes' colour rules held for each shape;
+   `docs/feature-list.md`, `docs/feature-switches.md` if it needs it, `docs/themes.md`, `CHANGELOG.md`.
+
+Files: src/Nibbles.Core/Features/AppFeatures.cs, src/Nibbles.Core/Theming/ThemePalette.cs, src/Nibbles.Core/Theming/ThemeBackground.cs
+Files: src/Nibbles.App/Settings.cs, src/Nibbles.App/Ui/Themes.cs, src/Nibbles.App/Preferences/Declared.cs
+Files: src/Nibbles.App/Preferences/SettingsWords.cs, src/Nibbles.App/Windows/WindowsController.cs
+Files: tests/Nibbles.Tests/ThemeTests.cs, tests/Nibbles.Tests/Window/ThemeWindowTests.cs, tests/Nibbles.Tests/Window/SettingsWindowTests.cs
+Files: docs/feature-list.md, docs/feature-switches.md, docs/themes.md, CHANGELOG.md
+
+## Crash check
+
+Killed while:
+Files and unsaved text:
+Settings:
+Left behind:
 
 ## Review
 
