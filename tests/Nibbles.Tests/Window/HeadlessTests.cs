@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia.Threading;
 using Nibbles.App.Windows;
 using Passenger.Editor;
@@ -54,6 +55,25 @@ public sealed class HeadlessTests
         }));
 
         Assert.Equal(1, ran);
+    }
+
+    [Fact]
+    public async Task Files_left_are_searched_past_a_pipe_no_one_writes_to()
+    {
+        string own = Directory.CreateTempSubdirectory("nibbles-left-").FullName;
+        string file = Path.Combine(own, "left.txt");
+        File.WriteAllText(file, "a mark");
+        if (!OperatingSystem.IsWindows())
+        {
+            using Process made = Process.Start("mkfifo", [Path.Combine(own, "pipe")]);
+            made.WaitForExit();
+            Assert.Equal(0, made.ExitCode);
+        }
+
+        List<string> found = await Task.Run(() => LeftFiles.In(own, null, text => text == "a mark")).WaitAsync(TimeSpan.FromSeconds(60));
+
+        Assert.Equal([file], found);
+        Directory.Delete(own, true);
     }
 
     /// <summary>Only Windows refuses to replace a file that is held; elsewhere the window's own save goes through.</summary>

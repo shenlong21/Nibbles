@@ -36,6 +36,8 @@
   crash log from an earlier version should be looked through before it is sent.
 - Pasting into a folder that has just been deleted no longer makes it again. The status bar says it is gone, and what was
   copied or cut can still be pasted.
+- A line read at a slow moment, such as the first line of the first file opened, no longer stays partly coloured until it is
+  edited.
 
 ### Known to be wrong
 

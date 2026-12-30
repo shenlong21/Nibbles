@@ -339,35 +339,7 @@ public sealed class ServerSudoTests
         CrashLog.Write("Nibbles test", "after the sudo save", new InvalidOperationException("a fault after the sudo save"), endsProcess: false);
         Assert.Contains("a fault after the sudo save", File.ReadAllText(CrashLog.Path), StringComparison.Ordinal);
 
-        List<string> found = [];
-        EnumerationOptions all = new() { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
-        foreach (string root in new[] { DataFolder.Root, run.Set.Rig.PathOf(string.Empty), Path.GetTempPath() }.Where(Directory.Exists))
-        {
-            bool temp = Nibbles.Core.Files.Paths.Same(root, Path.GetTempPath());
-            foreach (string file in Directory.EnumerateFiles(root, "*", all))
-            {
-                try
-                {
-                    FileInfo info = new(file);
-                    if (temp && (info.LastWriteTimeUtc < start || info.Length > 4_000_000))
-                    {
-                        continue;
-                    }
-                    if (File.ReadAllText(file).Contains(Marker, StringComparison.Ordinal))
-                    {
-                        found.Add(file);
-                    }
-                }
-                catch (IOException)
-                {
-                    // A file in use is not one of ours.
-                }
-                catch (UnauthorizedAccessException)
-                {
-                    // Nor is one that may not be read.
-                }
-            }
-        }
+        List<string> found = LeftFiles.With(run.Set.Rig.PathOf(string.Empty), start, (text, _) => text.Contains(Marker, StringComparison.Ordinal));
         Assert.True(found.Count == 0, "The sudo password reached a file: " + string.Join(", ", found));
         Assert.DoesNotContain(run.Server.CommandLines, line => line.Contains(Marker, StringComparison.Ordinal));
         Assert.DoesNotContain(run.Server.Operations, line => line.Contains(Marker, StringComparison.Ordinal));
