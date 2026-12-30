@@ -34,6 +34,9 @@ internal static class WindowsWords
         ? $"{Path.GetFileName(kept.Path)} could not be read. The defaults are used."
         : null;
 
+    /// <summary>Said in the folder's window as a start brings back text typed with no folder open.</summary>
+    public const string TextBehind = "Text typed with no folder open is in another window.";
+
     /// <summary>Said of a path, named at a start, handed over or last left, that could not be opened.</summary>
     public static string NotOpened(string path, PathFound found) =>
         found == PathFound.NoAnswer ? $"{path} did not answer." : $"{path} is not there.";

@@ -134,7 +134,7 @@ A window may have no folder. `MainWindow.Folder` is then null and is the one tru
 feature's host answers `string?`. `Standing` (`Folder`, else home) is only for what must start somewhere: a terminal,
 Save As, Clone and Vim's `:e` with a relative path. A command that needs a folder gives its `AppAction` a `Needs`, the
 reason it cannot run now, which `Can` and `Why` ask first. A path named at a start or handed over, or the last folder,
-is looked for through Core's `PathLook`, so that a dead network drive holds Nibbles up no longer than the limit (2 s).
+is looked for through Core's `PathLook`, so that a dead network drive holds each such look up no longer than its limit (2 s, and 0.2 s for the recent folders).
 
 A start that cannot hand over (the running one does not answer, is another user's or an administrator's, is in another
 session, or the data folder cannot be written) runs **apart**: the owner is told to keep nothing. It reads the settings,

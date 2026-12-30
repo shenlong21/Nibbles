@@ -60,6 +60,27 @@ public sealed class NavigationPlaceTests
     }
 
     [Fact]
+    public void Places_in_a_file_that_moved_follow_it()
+    {
+        const string Old = "/none/Untitled-1.txt", New = "/folder/Untitled-2.txt";
+        PlaceHistory history = new();
+        Place early = new(Old, 3, 1), other = new("/work/b.txt", 10, 4), late = new(Old, 80, 1);
+        history.Edited(early);
+        history.Left(early);
+        history.Left(other);
+        // Back from the late place puts it ahead.
+        Assert.Equal(other, history.Back(late, _ => true));
+
+        history.Moved(Old, New);
+
+        // Behind, ahead and edited: another file may be at the old path by now.
+        Assert.Equal(late with { File = New }, history.Forward(other, _ => true));
+        Assert.Equal(other, history.Back(late with { File = New }, _ => true));
+        Assert.Equal(early with { File = New }, history.Back(other, _ => true));
+        Assert.Equal(early with { File = New }, history.LastEdit(null, _ => true));
+    }
+
+    [Fact]
     public void Edits_close_together_are_one_place_and_the_place_the_caret_is_at_is_passed_over()
     {
         PlaceHistory history = new();

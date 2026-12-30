@@ -143,6 +143,20 @@ public static class Scratch
         return found;
     }
 
+    /// <summary>Whether any untitled file this workspace was left with has something in it.</summary>
+    public static bool HasText(string? workspace)
+    {
+        try
+        {
+            return Existing(workspace).Any(file => new FileInfo(file.Path).Length > 0);
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
+        {
+            // It is looked at again, and what is wrong said, as they are opened.
+            return true;
+        }
+    }
+
     /// <summary>Lets an untitled file go.</summary>
     public static void Delete(string path)
     {

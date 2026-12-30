@@ -3,6 +3,7 @@ using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Nibbles.App.Shell;
 using Nibbles.App.Welcome;
+using Nibbles.App.Windows;
 using Nibbles.Core.Files;
 using Nibbles.Core.State;
 using Nibbles.Editor;
@@ -232,6 +233,55 @@ public sealed class NoFolderStartTests
         Front(rig).Close();
         window.Close();
         Delete(folder, outside);
+    });
+
+    [Theory]
+    [InlineData("last folder")]
+    [InlineData("folder named")]
+    [InlineData("nothing in it")]
+    [InlineData("keeps nothing")]
+    public Task Text_left_with_no_folder_comes_back_at_a_start_that_opens_one(string start) => Headless.Run(async () =>
+    {
+        ForgetWelcomeUntitled();
+        using Rig rig = Rig.Empty();
+        string folder = Folder("a.txt");
+        MainWindow left = rig.Another();
+        Run(left, "New Untitled File");
+        await Headless.Until(() => Tabs(left).Count == 1, "an untitled file");
+        if (start != "nothing in it")
+        {
+            Tabs(left)[0].Editor.PasteText("mine", false);
+        }
+        left.Close();
+        rig.Window.Close();
+        WindowsController owner = new(Avalonia.Application.Current!, session: new Session(),
+            apart: start == "keeps nothing" ? ApartReason.NoAnswer : null);
+        owner.Session.SetLastFolder(folder);
+
+        MainWindow window = owner.Start(start == "last folder" ? null : folder, rig.Home);
+        window.Show();
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+
+        // The folder's window is the one in front, and the last folder is still that.
+        Assert.Same(window, owner.Windows[0]);
+        Assert.True(Paths.Same(OwnFolder(window)!, folder));
+        Assert.True(Paths.Same(owner.Session.LastFolder!, folder));
+        if (start is "nothing in it" or "keeps nothing")
+        {
+            Assert.Single(owner.Windows);
+            Assert.DoesNotContain(WindowsWords.TextBehind, Shown(window));
+        }
+        else
+        {
+            MainWindow behind = (MainWindow)Assert.Single(owner.Windows.Skip(1));
+            Assert.Null(OwnFolder(behind));
+            Assert.Equal("mine", Tabs(behind).Single().Editor.Text);
+            Assert.Contains(WindowsWords.TextBehind, Shown(window));
+            behind.Close();
+        }
+        window.Close();
+        ForgetWelcomeUntitled();
+        Delete(folder);
     });
 
     private static MainWindow Started(Rig rig, string? given)

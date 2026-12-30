@@ -1,3 +1,5 @@
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.IO.Pipelines;
 using System.Reflection;
 using Avalonia;
@@ -16,6 +18,7 @@ using Nibbles.Core.Files;
 using Nibbles.Core.Lsp;
 using Nibbles.Core.Remote;
 using Nibbles.Core.Scripts;
+using Nibbles.Core.State;
 using Nibbles.Editor;
 using Nibbles.Editor.LanguageServers;
 using Nibbles.Terminal;
@@ -420,6 +423,57 @@ public sealed class NoFolderTests
     }
 
     /// <summary>Types into a tab's editor, as a person would, so that it can be undone.</summary>
+    [Fact]
+    public Task A_folder_that_may_not_be_listed_opens_and_keeps_its_tabs() => Headless.Run(async () =>
+    {
+        ForgetWelcomeUntitled();
+        using Rig rig = Rig.Empty();
+        string folder = Folder("kept.txt");
+        string kept = Path.Combine(folder, "kept.txt");
+        rig.Owner.Session.Remember(folder, new FolderState([new OpenTab(kept, 0)], kept));
+        MainWindow window = rig.Another();
+        Run(window, "New Untitled File");
+        await Headless.Until(() => Tabs(window).Count == 1, "an untitled file");
+        await Write(window, Tabs(window).Single(), "mine");
+        Listed(folder, false);
+        try
+        {
+            OpenFolder(window, folder);
+            await Headless.Until(() => Tabs(window).Count == 2, "the folder's tab");
+            Assert.True(Paths.Same(OwnFolder(window)!, folder));
+            Assert.Contains("kept.txt", Names(window));
+        }
+        finally
+        {
+            Listed(folder, true);
+        }
+        window.Close();
+        Assert.Contains(rig.Owner.Session.For(folder)!.Tabs, tab => Paths.Same(tab.Path, kept));
+        Delete(folder, Scratch.FolderOf(folder));
+    });
+
+    /// <summary>Lets the names in a folder be read, or not; what is in it can be opened by its path either way.</summary>
+    private static void Listed(string folder, bool may)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(folder, UnixFileMode.UserExecute | (may ? UnixFileMode.UserRead | UnixFileMode.UserWrite : UnixFileMode.None));
+            return;
+        }
+        DirectoryInfo info = new(folder);
+        DirectorySecurity security = info.GetAccessControl();
+        FileSystemAccessRule denied = new(new SecurityIdentifier(WellKnownSidType.WorldSid, null), FileSystemRights.ListDirectory, AccessControlType.Deny);
+        if (may)
+        {
+            security.RemoveAccessRule(denied);
+        }
+        else
+        {
+            security.AddAccessRule(denied);
+        }
+        info.SetAccessControl(security);
+    }
+
     private static async Task Write(MainWindow window, EditorTab tab, string words)
     {
         await Headless.Until(() => window.FrontTab == tab && tab.Editor is { Bounds.Height: > 0 }, $"{tab.Name} to show");

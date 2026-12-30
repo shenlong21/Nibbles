@@ -379,6 +379,6 @@ As Passenger: one class starts every program, and each is tied to the life of th
 As Passenger: no folder is null, a command that needs one says "No folder is open", the general tool windows stay, and a
 terminal opens in the home folder. Different:
 
-1. **The title is "Nibbles"** (the owner, A1); Passenger titles such a window as its Welcome screen.
+1. **The title is "Nibbles"** (the ledger's R2); Passenger titles such a window as its Welcome screen.
 2. **A folder cannot be closed.** It was not asked for; Passenger can.
 3. **A C# file opened alone opens no folder.** Passenger opens a file-based C# program's folder with it.

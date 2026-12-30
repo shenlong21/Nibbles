@@ -280,13 +280,24 @@ internal sealed partial class MainWindow : Window
 
     private void Watch(string folder)
     {
-        watcher = new FileSystemWatcher(folder) { IncludeSubdirectories = true, InternalBufferSize = 64 * 1024 };
-        FileSystemEventHandler changed = (_, _) => Dispatcher.UIThread.Post(DiskChanged);
-        watcher.Changed += changed;
-        watcher.Created += changed;
-        watcher.Deleted += changed;
-        watcher.Renamed += (_, _) => Dispatcher.UIThread.Post(DiskChanged);
-        watcher.EnableRaisingEvents = true;
+        try
+        {
+            watcher = new FileSystemWatcher(folder) { IncludeSubdirectories = true, InternalBufferSize = 64 * 1024 };
+            FileSystemEventHandler changed = (_, _) => Dispatcher.UIThread.Post(DiskChanged);
+            watcher.Changed += changed;
+            watcher.Created += changed;
+            watcher.Deleted += changed;
+            watcher.Renamed += (_, _) => Dispatcher.UIThread.Post(DiskChanged);
+            watcher.EnableRaisingEvents = true;
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            // Gone meanwhile, may not be listed, or the system has no more watches: the folder opens all the same, and is
+            // read again as the window comes to the front.
+            watcher?.Dispose();
+            watcher = null;
+            StatusBar.Said = $"Changes made elsewhere to {folder} are not followed: {failed.Message}";
+        }
     }
 
     /// <summary>Refreshes once the changes pause, without waiting for a busy folder to go quiet.</summary>
@@ -611,10 +622,12 @@ internal sealed partial class MainWindow : Window
         List<string> stayed = [];
         foreach (EditorTab tab in tabBar.All.OfType<EditorTab>().Where(tab => tab.IsUntitled).ToList())
         {
+            string from = tab.Path;
             if (tab.MoveUntitled(folder, taken => tabBar.All.OfType<EditorTab>().Any(other => other != tab && other.UntitledNumber == taken)) is { } why)
             {
                 stayed.Add(NoFolderWords.NotMoved(tab.Name, why));
             }
+            navigation.Moved(from, tab.Path);
         }
         return stayed;
     }

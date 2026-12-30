@@ -98,7 +98,8 @@ internal sealed class WindowsController : IUpdatesHost
     /// <summary>The window a start opens: "nibbles &lt;folder&gt;" opens the folder; "nibbles &lt;file&gt;" opens its folder and
     /// the file; "nibbles" alone opens the folder last left while "Reopen the last folder" holds, with its tabs, else a
     /// window with no folder, on the Welcome page. A path that cannot be opened gives that window too, which says so. The
-    /// path is waited for before the window is made, no longer than <see cref="PathLook.Named"/>.</summary>
+    /// path is waited for before the window is made, no longer than <see cref="PathLook.Named"/>. Text left in a window with
+    /// no folder comes back in one of its own, behind the folder's.</summary>
     public MainWindow Start(string? given, string home)
     {
         Home = home;
@@ -115,7 +116,25 @@ internal sealed class WindowsController : IUpdatesHost
         {
             window.OpenFile(file);
         }
+        if (start.Folder is not null && KeptNothing is null && Scratch.HasText(null))
+        {
+            ShowBehind(window);
+        }
         return window;
+    }
+
+    /// <summary>Shows a window with no folder, with the text it was left with, before the start's own is shown over it, and
+    /// says so there.</summary>
+    private void ShowBehind(MainWindow front)
+    {
+        MainWindow behind = Make(null);
+        behind.Restore();
+        behind.SitBeside(front);
+        behind.ShowActivated = false;
+        behind.Show();
+        windows.Remove(front);
+        windows.Insert(0, front);
+        ((IAppWindow)front).Say(WindowsWords.TextBehind);
     }
 
     /// <summary>A window on a folder, or with none of its own (the Welcome window), not yet shown: the one place a window is
