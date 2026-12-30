@@ -1,6 +1,6 @@
 # The background picture and the corners, in Settings
 
-status: building
+status: review
 path: small
 branch: feature/background-picture-switch
 
@@ -66,10 +66,14 @@ Files: docs/feature-list.md, docs/feature-switches.md, docs/themes.md, CHANGELOG
 
 ## Crash check
 
-Killed while:
-Files and unsaved text:
-Settings:
-Left behind:
+Killed while: the picture's switch and Corners were being changed again and again, Settings open, a file just typed in; three times.
+Files and unsaved text: the file held what was typed, and the next start opened it with that text.
+Settings: `settings.json` was whole each time, and the next start had the picture and the tabs' height it said.
+Left behind: nothing; the home folder held `history`, `session.json` and `settings.json` alone, before the next start and after it.
+
+Not done as `README.md` says: Passenger runs only the folder it has open, which is the main one. The app's own windows and
+`WindowsController` were run headless in a process of their own on a scratch `NIBBLES_HOME`, killed by its id, and started again
+in a new process. `nibbles.exe` itself was not started. The test that did it is not kept.
 
 ## Review
 
