@@ -1,6 +1,6 @@
 # The terminal opens the system's own shell
 
-status: review
+status: done
 path: full
 branch: feature/system-shell
 
@@ -285,4 +285,10 @@ bash, `nibbles.exe` itself on a screen.
 
 ## Audit
 
-(commits, what was checked, what was not)
+- Commits: 10d7bc6 (the words and CI), 95013be (one home for the shells), 419c3f7 (the terminals, the list, the menu and the palette), 52d197b
+  (Settings and the crash check), 1520548 (the review, its findings mended); merged as 2881493 on 2026-12-30, on the owner's yes ("Merge it").
+  Not pushed.
+- Checked: as the Review and what was mended after it say. The whole suite was run once on each system, on 73840bf.
+- Not checked: `nibbles.exe` itself on a screen; CI with zsh and fish; fish 4; macOS; a dead network folder on the PATH; a computer without
+  bash; the whole suite since 73840bf.
+- A2 was not made to happen again. The likely cause, a window standing on home, is [the no-folder ledger](2026-12-30-no-folder.md)'s.

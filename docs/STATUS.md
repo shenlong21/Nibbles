@@ -10,8 +10,7 @@ The one page to read for what is being worked on, what comes next and what waits
 
 ## Now
 
-- [The terminal opens the system's own shell](features/2026-12-30-system-shell.md), on Linux too: being built.
-- [A window with no folder](features/2026-12-30-no-folder.md), in place of the home folder: approved, being designed; built after the shell.
+- [A window with no folder](features/2026-12-30-no-folder.md), in place of the home folder: approved and designed, being built.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, after the faults.
 
 ## Next, in order
