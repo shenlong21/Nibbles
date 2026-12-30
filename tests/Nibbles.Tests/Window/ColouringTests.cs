@@ -246,7 +246,7 @@ public sealed class ColouringTests
         }
     }
 
-    private sealed class KeywordsAlike :IEqualityComparer<TokenKind>
+    private sealed class KeywordsAlike : IEqualityComparer<TokenKind>
     {
         public static readonly KeywordsAlike Instance = new();
 

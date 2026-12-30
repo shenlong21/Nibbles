@@ -130,4 +130,28 @@ Mended after it, by the main session:
 4. `scripts/test.ps1` has no part of its own for the server tests on Linux any more; its `-Linux` went with it.
 5. The five waits take the usual 60 s. 6. The space is back.
 
+### Second look
+
+At eb1b523, the mending alone (`git diff 2bc8b6b..eb1b523`). **Verdict: pass.** Findings 1 to 5 are mended; 6 is not quite.
+
+- **Finding 1, the time an edit takes.** Windows, the machine quiet, `main`'s highlighter and the new one in turn in one process, the middle one
+  of 7 edits, two rounds each. JavaScript of 5,000 characters: `main` 103 and 106 ms, new 102 and 106. Of 100,000: 266 and 302, new 273 and 326.
+  Of 500,000: 1,421 and 1,686, new 1,278 and 1,311. It is back to one reading a key, and nothing is read after the key.
+- **Finding 1, lines missed or not told of.** An editor that keeps the colours it was given and asks again only for what it is told of was run beside
+  the highlighter: 13,811 steps of one to three edits each at random places, with none, one or two readings cut short in a step, drawing
+  and single turns of the queue between the edits. No line's colours ended wrong, the editor missed no change, and the queue always came to rest.
+  Left out: 72 steps where one line was cut short twice, which is left as it is on purpose, and lines past the last one the editor had asked for.
+- **Finding 2.** With the window's save taken out, `RecentFilesTests.Kept_per_folder_across_a_restart` fails as it should.
+- **Finding 3.** With `Timing.HoverLeave` at 1 ms the hover test fails as it should; a slow machine only lengthens what it measures.
+- **Finding 4.** Nothing else names `-Linux` or the part, and CI does not use the script. Each class with a real server starts its own on a free port.
+- **Finding 6 is left:** `ColouringTests.cs:249` now reads `KeywordsAlike :IEqualityComparer`; `main` has a space on both sides of the colon.
+
+Seen beside it, not of this fix: `wanted`, the last line the editor asked for, does not move when an edit adds lines above it. The last line or
+two could then keep old colours in that model until asked for again, with no reading cut short too (24 of 3,574 steps). `main` has the same
+code. Whether the real editor shows it was not looked at.
+
+Tests: `ColouringTests`, `EditorTests`, `HeadlessTests`, `TestPartsTests`, `BookmarkTests` and `RecentFilesTests` in the worktree's build, 68 passed,
+0 failed. The whole suite on Linux at eb1b523 is the main session's: 2379 passed, 0 failed, 15 skipped; its log was not seen. The whole suite on
+Windows at eb1b523 is still to be run.
+
 ## Audit
