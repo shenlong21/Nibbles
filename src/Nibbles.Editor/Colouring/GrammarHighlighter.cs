@@ -17,7 +17,7 @@ public sealed class GrammarHighlighter : IHighlighter
     /// <summary>The longest that reading holds the window at a time.</summary>
     private static readonly TimeSpan Slice = TimeSpan.FromMilliseconds(25);
 
-    /// <summary>A line that takes longer than this to read is left as far as it got.</summary>
+    /// <summary>A line that takes longer than this to read, twice over, is left as far as it got.</summary>
     private static readonly TimeSpan LineLimit = TimeSpan.FromMilliseconds(100);
 
     private readonly TextDocument document;
@@ -44,7 +44,7 @@ public sealed class GrammarHighlighter : IHighlighter
     /// <summary>Another highlighter took this one's place: it no longer follows the document nor reads on.</summary>
     private bool detached;
 
-    private GrammarHighlighter(TextDocument document, IGrammar grammar, string? name)
+    internal GrammarHighlighter(TextDocument document, IGrammar grammar, string? name)
     {
         Name = name;
         this.document = document;
@@ -175,7 +175,14 @@ public sealed class GrammarHighlighter : IHighlighter
         }
 
         string text = document.Snapshot.GetLineText(i);
+        long began = Stopwatch.GetTimestamp();
         ITokenizeLineResult result = grammar.TokenizeLine(text, from, LineLimit);
+        if (Stopwatch.GetElapsedTime(began) >= LineLimit)
+        {
+            // The limit is by the clock, so the line may be cut short for no fault of its own: the first one after a start waits
+            // for the grammar's patterns to be built, any for a busy computer. Kept so, it would be wrong until it is edited.
+            result = grammar.TokenizeLine(text, from, LineLimit);
+        }
         List<Token> tokens = [];
         foreach (IToken token in result.Tokens)
         {

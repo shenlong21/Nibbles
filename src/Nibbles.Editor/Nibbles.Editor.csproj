@@ -10,5 +10,6 @@
     <ProjectReference Include="../../external/passenger/Passenger.Editor/Passenger.Editor.csproj" />
     <Using Include="Nibbles.Ui" />
     <Using Include="Nibbles.Core.Theming" />
+    <InternalsVisibleTo Include="Nibbles.Tests" />
   </ItemGroup>
 </Project>

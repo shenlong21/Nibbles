@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Nibbles.Editor.Colouring;
 using Passenger.Editor;
 using Passenger.Text;
+using TextMateSharp.Grammars;
 using Xunit;
 
 namespace Nibbles.Tests.Window;
@@ -86,6 +88,21 @@ public sealed class ColouringTests
         return Task.CompletedTask;
     });
 
+    /// <summary>The limit on reading a line is by the clock. A line it cut short at a slow moment (the first after a start, a busy
+    /// computer) was kept as it was, without its colours and with a wrong state for the lines below.</summary>
+    [Fact]
+    public Task ALineCutShortAtASlowMomentIsReadAgain() => Headless.Run(() =>
+    {
+        TextDocument document = new(Script);
+        StallsOnce grammar = new(Grammars.Of("powershell")!);
+
+        IReadOnlyList<SyntaxSpan> spans = Spans(new GrammarHighlighter(document, grammar, null), document);
+
+        Assert.True(grammar.Stalled);
+        Assert.Equal(Spans(GrammarHighlighter.For(document, "a.ps1")!, document), spans);
+        return Task.CompletedTask;
+    });
+
     [Fact]
     public Task TheNewEditorShowsAScriptInTheTheme() => Headless.Run(async () =>
     {
@@ -132,7 +149,45 @@ public sealed class ColouringTests
         return Spans(highlighter, document).FirstOrDefault(span => span.Start <= at && at < span.End).Kind;
     }
 
-    private sealed class KeywordsAlike : IEqualityComparer<TokenKind>
+    /// <summary>A grammar whose first line takes all the time it is given and comes to nothing, as one cut short does.</summary>
+    private sealed class StallsOnce(IGrammar real) : IGrammar
+    {
+        public bool Stalled { get; private set; }
+
+        public bool IsCompiling => real.IsCompiling;
+
+        public string GetName() => real.GetName();
+
+        public string GetScopeName() => real.GetScopeName();
+
+        public ICollection<string> GetFileTypes() => real.GetFileTypes();
+
+        public ITokenizeLineResult TokenizeLine(LineText lineText) => real.TokenizeLine(lineText);
+
+        public ITokenizeLineResult TokenizeLine(LineText lineText, IStateStack? prevState, TimeSpan timeLimit)
+        {
+            if (Stalled)
+            {
+                return real.TokenizeLine(lineText, prevState, timeLimit);
+            }
+            Stalled = true;
+            long began = Stopwatch.GetTimestamp();
+            SpinWait.SpinUntil(() => Stopwatch.GetElapsedTime(began) > timeLimit);
+            return new Nothing(real.TokenizeLine(string.Empty).RuleStack);
+        }
+
+        public ITokenizeLineResult2 TokenizeLine2(LineText lineText) => real.TokenizeLine2(lineText);
+
+        public ITokenizeLineResult2 TokenizeLine2(LineText lineText, IStateStack? prevState, TimeSpan timeLimit) =>
+            real.TokenizeLine2(lineText, prevState, timeLimit);
+
+        private sealed record Nothing(IStateStack RuleStack) : ITokenizeLineResult
+        {
+            public IToken[] Tokens => [];
+        }
+    }
+
+    private sealed class KeywordsAlike: IEqualityComparer<TokenKind>
     {
         public static readonly KeywordsAlike Instance = new();
 

@@ -26,10 +26,16 @@ public sealed class EditorTests
         rig.Shot("hover-card");
         Assert.True(card.Top >= word.Y, "The card covers the word it is about.");
 
-        // Slowly down onto it, as a hand does, and resting there.
-        for (double y = word.Y; y < card.Center.Y; y += 3)
+        // Down onto it, off the word on the way, and resting there. The way is not waited on: the card goes a moment after the
+        // pointer leaves the word, which a slow machine's steps would outlast.
+        double across = Math.Max(word.X, card.Left + 4);
+        for (double y = word.Y; y < card.Top + 3; y += 3)
         {
-            await rig.PointAt(new Point(Math.Max(word.X, card.Left + 4), y));
+            rig.Window.MouseMove(new Point(across, y));
+        }
+        for (double y = card.Top + 3; y < card.Center.Y; y += 3)
+        {
+            await rig.PointAt(new Point(across, y));
         }
         await rig.PointAt(card.Center);
         await Headless.Pass(Timing.HoverLeave * 3);

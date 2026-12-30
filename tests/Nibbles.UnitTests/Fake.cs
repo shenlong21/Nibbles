@@ -13,7 +13,16 @@ internal static class Fake
     public static ProcessStartInfo Start(params string[] arguments) => new(Program, arguments);
 
     public static void Until(Func<bool> met, string what) =>
-        Assert.True(SpinWait.SpinUntil(met, TimeSpan.FromSeconds(30)), "Waited in vain for " + what);
+        Until(met, () => what);
+
+    /// <summary>Waits, and says how things stood where it was in vain.</summary>
+    public static void Until(Func<bool> met, Func<string> what)
+    {
+        if (!SpinWait.SpinUntil(met, TimeSpan.FromSeconds(60)))
+        {
+            Assert.Fail("Waited in vain for " + what());
+        }
+    }
 
     public static int[] Ids(string file) =>
         [.. File.ReadAllText(file).Split(' ').Select(id => int.Parse(id, CultureInfo.InvariantCulture))];

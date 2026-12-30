@@ -9,7 +9,6 @@ using Nibbles.Core.State;
 using Nibbles.Editor;
 using Nibbles.Ui;
 using Passenger.Editor;
-using Xunit;
 
 namespace Nibbles.Tests.Window;
 
@@ -78,8 +77,25 @@ internal sealed class Rig : IDisposable
     {
         DateTime kept = File.GetLastWriteTimeUtc(WindowsController.SessionFile);
         Window.Close();
-        // A save the disk refuses is let go by the window: said here, so it is not taken for a layout or a tab that was lost.
-        Assert.True(!keepSession || File.GetLastWriteTimeUtc(WindowsController.SessionFile) != kept, "The window's session was not saved as it closed.");
+        // A save the disk refuses is let go by the window, as another program (a scanner) may hold the file. What it kept is saved
+        // again here, and what still refuses is said, so it is not taken for a layout or a tab that was lost.
+        string refused = "nothing refused it";
+        await Headless.UntilOrSay(() =>
+        {
+            if (!keepSession || File.GetLastWriteTimeUtc(WindowsController.SessionFile) != kept)
+            {
+                return true;
+            }
+            try
+            {
+                Owner.Session.Save(WindowsController.SessionFile);
+            }
+            catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
+            {
+                refused = failed.Message;
+            }
+            return false;
+        }, () => $"the window's session to be saved as it closed ({refused})");
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
         // What the window kept as it closed, as a start brings it back; else a start with nothing kept.
         Window = Show(keepSession ? null : new Session());

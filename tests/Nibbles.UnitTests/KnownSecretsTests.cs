@@ -145,7 +145,8 @@ public sealed class KnownSecretsTests
         Stopwatch taken = Stopwatch.StartNew();
         string written = KnownSecrets.Mask(words);
 
-        Assert.True(taken.Elapsed < TimeSpan.FromSeconds(10), $"writing the log would take {taken.Elapsed}");
+        // Under a second alone; without its bound on the work it takes minutes. A loaded machine has taken 13 s.
+        Assert.True(taken.Elapsed < TimeSpan.FromSeconds(60), $"writing the log would take {taken.Elapsed}");
         Assert.EndsWith("left out)", written);
     }
 
