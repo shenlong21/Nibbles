@@ -69,9 +69,9 @@ public static class Scratch
         MoveTo(path, number, workspace, inUse, null);
 
     /// <summary>The same, with a test's look between the two steps: <paramref name="reserved"/> is run with the new place's
-    /// path.</summary>
+    /// path, and <paramref name="refused"/> each time the disk refuses the move.</summary>
     internal static (int Number, string Path) MoveTo(string path, int number, string? workspace, Func<int, bool>? inUse,
-        Action<string>? reserved)
+        Action<string>? reserved, Action? refused = null)
     {
         if (Paths.Same(System.IO.Path.GetDirectoryName(path), FolderOf(workspace)))
         {
@@ -88,7 +88,7 @@ public static class Scratch
         {
             reserved?.Invoke(to);
             // A rename within the data folder: whole or not at all. The file was just saved, so a scanner may have it open.
-            AtomicFile.MoveOver(path, to);
+            AtomicFile.MoveOver(path, to, refused);
             moved = true;
             return (number, to);
         }

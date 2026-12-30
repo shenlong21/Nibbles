@@ -123,15 +123,19 @@ public sealed class ScratchTests : IDisposable
     public void A_file_held_for_a_moment_is_moved_once_it_is_let_go()
     {
         string from = Loose(1, "MY NOTES");
-        Timer? letGo = null;
+        using FileStream held = new(from, FileMode.Open, FileAccess.Read, FileShare.Read);
+        int refusals = 0;
 
-        (int number, string to) = Scratch.MoveTo(from, 1, home, null, _ =>
+        // Let go at the second refusal, not after a time, which a busy computer would outlast.
+        (int number, string to) = Scratch.MoveTo(from, 1, home, null, null, () =>
         {
-            FileStream held = new(from, FileMode.Open, FileAccess.Read, FileShare.Read);
-            letGo = new Timer(_ => held.Dispose(), null, 50, Timeout.Infinite);
+            if (++refusals == 2)
+            {
+                held.Dispose();
+            }
         });
 
-        letGo?.Dispose();
+        Assert.True(refusals >= 2 || !OperatingSystem.IsWindows(), "The held file was not refused.");
         Assert.Equal(1, number);
         Assert.Equal("MY NOTES", File.ReadAllText(to));
         Assert.False(File.Exists(from));
