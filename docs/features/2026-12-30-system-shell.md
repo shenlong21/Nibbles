@@ -1,6 +1,6 @@
 # The terminal opens the system's own shell
 
-status: building
+status: review
 path: full
 branch: feature/system-shell
 
@@ -35,8 +35,8 @@ of this reading.
 
 - [x] R1 On Linux a new terminal opens the person's own shell, the one the system has for them (`$SHELL`: bash, zsh, fish, ...); where that is not set or not there, bash, then sh (A1) — evidence: TerminalShellsTests (every row, run on Windows and in WSL); ShellTerminalTests.A_new_terminal_opens_the_systems_own_shell_named_as_it_is and A_login_sh_stands_in_the_folder_it_is_given in WSL, Ubuntu 24.04
 - [x] R2 On Windows a new terminal opens what it does today: PowerShell 7, else Windows PowerShell (A1) — evidence: TerminalShellsTests.Windows_opens_the_PowerShell_it_has_whatever_SHELL_says; ShellTerminalTests.A_new_terminal_opens_the_systems_own_shell_named_as_it_is (Windows)
-- [ ] R3 Settings, Terminal, Shell offers "System default" first, naming the shell it is, then each shell found on this computer; one that is not there is not offered (A1)
-- [ ] R4 "System default" is what a new install has. A kept shell that is not on this computer gives way to it, and the choice is kept (A1, Q1)
+- [x] R3 Settings, Terminal, Shell offers "System default" first, naming the shell it is, then each shell found on this computer; one that is not there is not offered (A1) — evidence: SettingsWindowTests.Opening_Settings_searches_for_shells_and_the_row_follows_without_writing_or_disturbing_the_rest, A_kept_shell_that_is_not_installed_is_shown_as_chosen_until_another_is; pictures settings-shell, settings-shell-missing
+- [x] R4 "System default" is what a new install has. A kept shell that is not on this computer gives way to it, and the choice is kept (A1, Q1) — evidence: SettingsWindowTests.A_kept_shell_loads_and_saves_unchanged_and_loading_searches_for_none; TerminalSettingsTests.A_kept_shell_that_is_gone_stays_in_the_settings_file_after_the_systems_opened
 - [x] R5 The terminal's list of shells, the menu and the palette offer the same shells under their right names: "Git Bash" on Windows alone, "Bash" elsewhere (A1) — evidence: ShellTerminalTests.The_list_the_menu_and_the_palette_offer_the_shells_found; TerminalShellsTests.Each_system_offers_what_it_has_under_its_own_names; ProgramRulesTests.A_program_is_started_and_looked_for_only_in_Core_Programs ("Git Bash" only in TerminalShells)
 - [x] R6 A script still runs in the shell of its kind (`.ps1` in PowerShell, `.sh` in bash), whatever the default is; one that is not there is said, naming it (A1) — evidence: ShellsTests; LocalRunTests.A_script_runs_in_the_shell_of_its_kind_whatever_the_default_is, A_run_whose_shell_is_missing_names_the_shell_and_the_script
 - [ ] R7 A new terminal of every shell offered stands in the open folder, and one from "Open Terminal Here" in that file's folder; a test starts each in a real terminal, on Linux and Windows (A2)
@@ -209,10 +209,14 @@ Files: docs/passenger-decisions.md, docs/feature-list.md, docs/architecture.md, 
 
 (main session, before the review: the four lines, or instead of them `None: <why>`; see README.md)
 
-Killed while:
-Files and unsaved text:
-Settings:
-Left behind:
+Killed while: every shell found had a terminal with a long command running (Windows: PowerShell, Git Bash, Command Prompt; WSL: bash, PowerShell), a file just typed in, and the kept shell was being changed and saved again and again; twice on each.
+Files and unsaved text: the file held what was typed, saved within a second, and the next start opened it with that text.
+Settings: `settings.json` was whole each time; the next start opened the shell it named, and with `Zsh` kept on Windows, where there is none, opened PowerShell and kept `Zsh`.
+Left behind: no shell and no command outlived Nibbles. Once, killed in the middle of a save, a `settings.json.<random>.tmp` stayed in the home folder: `AtomicFile` has always done so, and nothing sweeps it.
+
+Not done as `README.md` says: Passenger runs only the folder it has open, which is the main one. The app's own windows and
+`WindowsController` were run headless in a process of their own on a scratch `NIBBLES_HOME`, killed by its id, and started again
+in a new process. `nibbles.exe` itself was not started. The test that did it is not kept.
 
 ## Review
 

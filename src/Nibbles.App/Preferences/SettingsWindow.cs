@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Nibbles.App.Terminals;
 using Nibbles.Core.Preferences;
 using Nibbles.Editor;
 
@@ -27,6 +28,9 @@ internal sealed class SettingsWindow : DialogWindow
         {
             // A change made elsewhere (another window, a menu, Ctrl+wheel) is shown here while this one is open.
             settings.Changed += body.Follow;
+            // The shells on this computer may not be known yet, or have changed since: the Shell row follows the search.
+            InstalledShells.Changed += ShowShellsAgain;
+            InstalledShells.Look(folder);
             if (page is not null)
             {
                 body.Show(page, setting);
@@ -36,9 +40,12 @@ internal sealed class SettingsWindow : DialogWindow
         Closed += (_, _) =>
         {
             settings.Changed -= body.Follow;
+            InstalledShells.Changed -= ShowShellsAgain;
             walking.Cancel();
         };
     }
+
+    private void ShowShellsAgain() => body.Follow(Declared.TerminalShell);
 
     /// <summary>Reads what the open folder's .editorconfig files set, off the window's thread, and says it under the rows
     /// that name those keys. The window is already shown: a slow walk only delays the lines.</summary>

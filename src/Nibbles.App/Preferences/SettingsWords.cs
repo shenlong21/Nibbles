@@ -1,4 +1,5 @@
 using Nibbles.Core.History;
+using Nibbles.Core.Scripts;
 
 namespace Nibbles.App.Preferences;
 
@@ -319,8 +320,11 @@ internal static class SettingsWords
     public static class TerminalShell
     {
         public const string Label = "Shell";
-        public const string Note = "The shell a new terminal starts.";
-        public const string Search = "powershell bash program";
+        public const string Note = "The shell a new terminal starts. System default is the computer's own: on Windows PowerShell; on Linux the shell your account uses (bash, zsh, fish or another), and bash or sh where it names none.";
+        public const string Search = "powershell bash zsh fish command prompt system default program";
+
+        /// <summary>The system default, saying which shell it is.</summary>
+        public static string SystemDefault(string shell) => $"{TerminalShells.Name(TerminalShells.SystemId)} ({shell})";
     }
 
     public static class TerminalFont

@@ -126,8 +126,9 @@ internal sealed class Settings
     /// <summary>Whether the Explorer opens a file on one click; off, a click picks the row and a double click opens it.</summary>
     public bool OpenOnOneClick { get; set; } = true;
 
-    /// <summary>The shell a new terminal starts: a <see cref="Nibbles.Core.Scripts.ShellType"/>'s name.</summary>
-    public string TerminalShell { get; set; } = nameof(Nibbles.Core.Scripts.ShellType.PowerShell);
+    /// <summary>The shell a new terminal starts: one of <see cref="Nibbles.Core.Scripts.TerminalShells"/>' ids, the
+    /// system's own at first. One not on this computer is kept, and gives way where a terminal opens.</summary>
+    public string TerminalShell { get; set; } = Nibbles.Core.Scripts.TerminalShells.SystemId;
 
     /// <summary>The terminal's font family; null for the editor's.</summary>
     public string? TerminalFont { get; set; }

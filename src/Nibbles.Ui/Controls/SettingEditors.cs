@@ -100,7 +100,7 @@ public static class SettingEditors
 
     private static ComboBox Choice<T>(ChoiceSetting<T> setting, T settings, Action changed) where T : class, new()
     {
-        IReadOnlyList<SettingChoice> choices = setting.Choices();
+        IReadOnlyList<SettingChoice> choices = setting.Choices(settings);
         ComboBox box = new()
         {
             ItemsSource = choices.Select(c => c.Words).ToList(),
