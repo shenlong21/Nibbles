@@ -74,9 +74,13 @@ Files: tests/Nibbles.UnitTests/KnownSecretsTests.cs, tests/Nibbles.UnitTests/Lif
 
 ## Crash check
 
-R1 to R9: none; they keep, write and start nothing. R10 moves a person's untitled text. Killed between two attempts, the text is where it was, with at
-most an empty file at the new place, as before (`ScratchTests.Killed_between_the_steps_the_text_is_where_it_was_and_only_there`); that empty
-file can now stand for about 450 ms while the move is refused.
+R1 to R9 keep, write and start nothing. R10 moves a person's untitled text:
+
+- Killed while: a refused move waits to be tried again (at most about 450 ms), the text is where it was, and is there at the next start.
+- Files and unsaved text: the text is saved before the move, and is in one place at every moment
+  (`ScratchTests.Killed_between_the_steps_the_text_is_where_it_was_and_only_there`).
+- Settings: none are touched.
+- Left behind: at most an empty untitled file at the new place, as before.
 
 ## Review
 
