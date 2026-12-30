@@ -1,6 +1,6 @@
 # The test of a planted program fails where the temp folder is on another drive
 
-status: building
+status: review
 path: small
 branch: fix/planted-program-test
 
@@ -15,7 +15,9 @@ The owner's words, as said, dated. Only ever added to.
 
 A fix: the owner's asking is the yes (`README.md`, The small path).
 
-- [ ] R1 The test passes wherever the temp folder is, and still fails if a relative entry of the PATH is looked in (A1, A2)
+- [x] R1 The test passes wherever the temp folder is, and still fails if a relative entry of the PATH is looked in (A1, A2) — evidence: ProgramsTests.A_program_planted_in_the_open_folder_the_current_one_or_a_relative_entry_is_not_found, tried three ways
+  With the temp folder given another root (`\\?\C:\...`, as this computer has one drive) it failed before as in CI, and passes now; with the
+  ordinary one it passes; with the check for a full path taken out of `ProgramPaths` it fails
 
 Not in this: why the Ubuntu run was cancelled, which its log must say first.
 
