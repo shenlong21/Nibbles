@@ -43,6 +43,15 @@ internal sealed partial class LanguageServersController : IDisposable
     /// <summary>Starts, or joins, the language server for an editor's file.</summary>
     public void Attach(EditorTab tab) => tab.AttachLanguage(languageServers, host.Folder);
 
+    /// <summary>The window has been given a folder: each open file's server starts again with it as its root.</summary>
+    public void Reroot()
+    {
+        foreach (EditorTab tab in host.OpenTabs.OfType<EditorTab>())
+        {
+            tab.RestartLanguage(languageServers, host.Folder, moved: true);
+        }
+    }
+
     /// <summary>The notice for a missing language server: what it adds, with the choice to install it or not now.</summary>
     public bool ShowNotice(EditorTab? tab)
     {

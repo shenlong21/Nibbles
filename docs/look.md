@@ -34,6 +34,7 @@ says how it looks. A part that does not exist yet is made there first, after rea
 | Status bar | `StatusBar.Add`; an item shows words or marks (`StatusItem.Show(StatusMark(icon, brush, count))`: the changes' pencil and count, the problems' tick or severity icons, `PassedBrush`), its `Tip` set again as the fact changes, the words in the tip | `DesignRulesTests` |
 | Any button | `Buttons` (words; `Buttons.Split` and `PrimarySplit` for a main action with a drop-down of others, as Commit), `ToolButtons` and `ActionButtons` (an icon) | `DesignRulesTests`, `SplitButtonTests` |
 | Words, badges, tips, icons | the text classes, `Tags`, `Tips`, `Icons.axaml` with `IconKeys` | `DesignRulesTests`, `KeyRulesTests` |
+| Nothing to show in a view | `EmptyState`: `Say` for words, with a link under them if there is something to do; `Offer` for words with a button of `Buttons` in the link's place (No folder is open, Open Folder); `Working` while something is being done | `DesignRulesTests` |
 | A key or a two-key chord written out | `KeyWords.Chord("Ctrl+K Ctrl+Q")` reads one gesture or two; every key is named once in `Shortcuts` | `KeyWordsTests`, `EditorKeyTests` |
 | Sizes and colours | the tokens in `Design/`, a theme's brushes by name | `DesignRulesTests`, `ThemeTests` |
 

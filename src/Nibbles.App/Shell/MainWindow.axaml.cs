@@ -43,6 +43,9 @@ namespace Nibbles.App.Shell;
 internal sealed partial class MainWindow : Window
 {
 
+    /// <summary>The title of a window with no folder, and what follows the folder's name in one with a folder.</summary>
+    private const string AppTitle = "Nibbles";
+
     private readonly Settings settings;
     private readonly DispatcherTimer diskChanged = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private readonly TabsController tabBar;
@@ -58,8 +61,8 @@ internal sealed partial class MainWindow : Window
     /// <summary>The language servers' feature, which tests show usages through without a server.</summary>
     internal LanguageServersController LanguageServers => languageServers;
 
-    /// <summary>The open folder.</summary>
-    private string Folder => explorer.Folder;
+    /// <summary>The open folder; null in a window with none.</summary>
+    private string? Folder => explorer.Folder;
     private FileSystemWatcher? watcher;
 
     /// <summary>A window on a folder, or with none of its own (null); only its owner makes one
@@ -67,7 +70,6 @@ internal sealed partial class MainWindow : Window
     public MainWindow(WindowsController owner, string? folder)
     {
         this.owner = owner;
-        welcome = folder is null;
         settings = owner.Settings;
         InitializeComponent();
 
@@ -153,7 +155,7 @@ internal sealed partial class MainWindow : Window
             }
         };
 
-        OpenFolder(folder ?? owner.Home);
+        OpenFolder(folder);
         ShowActive();
     }
 
@@ -197,52 +199,105 @@ internal sealed partial class MainWindow : Window
 
     public void OpenFile(string path) => tabBar.Open(path);
 
-    /// <summary>The way from the folder to a file, or the folder itself where there is none.</summary>
+    /// <summary>The way from the folder to a file, or the folder itself where there is none. With no folder open a file's
+    /// whole path, and nothing where there is none.</summary>
     private string Crumbs(string? path)
     {
+        if (Folder is not { } folder)
+        {
+            return path ?? string.Empty;
+        }
         if (path is null)
         {
-            return Folder;
+            return folder;
         }
-        string relative = Path.GetRelativePath(Folder, path);
+        string relative = Path.GetRelativePath(folder, path);
         return relative.StartsWith("..") || Path.IsPathRooted(relative)
             ? path
             : relative.Replace(Path.DirectorySeparatorChar.ToString(), "  ›  ");
     }
 
-    internal void OpenFolder(string folder)
+    /// <summary>Puts the window on a folder, or (null) on none.</summary>
+    internal void OpenFolder(string? folder)
     {
+        // Leaving one folder for another drops what was found in it; a window given its first folder keeps it.
+        bool leaving = Folder is not null;
         explorer.Open(folder, scm.Decorations);
         terminal.Folder = folder;
         search.Folder = folder;
-        results.Clear();
+        if (leaving)
+        {
+            results.Clear();
+        }
+        connectionsPanel.NoFolder = folder is null;
         connections.Show();
         explorer.ShowTree();
-        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
-        ProjectName.Text = name.Length > 0 ? name : folder;
-        ProjectInitials.Text = ProjectNames.Initials(ProjectName.Text);
-        Title = $"{name} - Nibbles";
+        ShowProject(folder);
         explorer.ClearFilter();
 
         watcher?.Dispose();
         watcher = null;
-        // A window with no folder of its own stands on a busy one, which is read again as the window comes to the front.
-        if (!welcome)
+        if (folder is not null)
         {
             Watch(folder);
         }
         scm.Read();
     }
 
+    /// <summary>Says which folder is open in the title and on the project button, and has what needs one greyed, or saying
+    /// that none is open, where there is none.</summary>
+    private void ShowProject(string? folder)
+    {
+        bool none = folder is null;
+        if (folder is null)
+        {
+            ProjectName.Text = NoFolderWords.ProjectButton;
+            Title = AppTitle;
+        }
+        else
+        {
+            string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
+            ProjectName.Text = name.Length > 0 ? name : folder;
+            ProjectInitials.Text = ProjectNames.Initials(ProjectName.Text);
+            Title = $"{name} - {AppTitle}";
+        }
+        ProjectBadge.IsVisible = !none;
+        gitPanel.NoFolder = none;
+        resultsView.NoFolder = none;
+        Empty.NoFolder = none;
+        BranchButton.IsEnabled = !none;
+        ToolTip.SetShowOnDisabled(BranchButton, true);
+        if (none)
+        {
+            Tips.Greyed(BranchButton, BranchTip, null, NoFolderWords.Why);
+        }
+        else
+        {
+            Tips.Set(BranchButton, BranchTip);
+        }
+        ActionButtons.Grey(SearchButton, actions.FindInFiles);
+    }
+
     private void Watch(string folder)
     {
-        watcher = new FileSystemWatcher(folder) { IncludeSubdirectories = true, InternalBufferSize = 64 * 1024 };
-        FileSystemEventHandler changed = (_, _) => Dispatcher.UIThread.Post(DiskChanged);
-        watcher.Changed += changed;
-        watcher.Created += changed;
-        watcher.Deleted += changed;
-        watcher.Renamed += (_, _) => Dispatcher.UIThread.Post(DiskChanged);
-        watcher.EnableRaisingEvents = true;
+        try
+        {
+            watcher = new FileSystemWatcher(folder) { IncludeSubdirectories = true, InternalBufferSize = 64 * 1024 };
+            FileSystemEventHandler changed = (_, _) => Dispatcher.UIThread.Post(DiskChanged);
+            watcher.Changed += changed;
+            watcher.Created += changed;
+            watcher.Deleted += changed;
+            watcher.Renamed += (_, _) => Dispatcher.UIThread.Post(DiskChanged);
+            watcher.EnableRaisingEvents = true;
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            // Gone meanwhile, may not be listed, or the system has no more watches: the folder opens all the same, and is
+            // read again as the window comes to the front.
+            watcher?.Dispose();
+            watcher = null;
+            StatusBar.Said = $"Changes made elsewhere to {folder} are not followed: {failed.Message}";
+        }
     }
 
     /// <summary>Refreshes once the changes pause, without waiting for a busy folder to go quiet.</summary>
@@ -454,7 +509,8 @@ internal sealed partial class MainWindow : Window
             return;
         }
         string where = settings.OpenFolders;
-        if (!tabBar.All.Any())
+        // Nothing is being left in a window with no folder, so it takes one without asking, whatever is open in it.
+        if (Folder is null || !tabBar.All.Any())
         {
             where = "Here";
         }
@@ -484,16 +540,28 @@ internal sealed partial class MainWindow : Window
     }
 
     /// <summary>Whether this is the folder the window has, whichever way it is named.</summary>
-    private bool IsOwn(string path) => OwnFolder is { } own && Paths.Same(Paths.Real(own), Paths.Real(path));
+    private bool IsOwn(string path) => Folder is { } own && Paths.Same(Paths.Real(own), Paths.Real(path));
 
     private void OpenFolderAt(string path) => Passenger.Core.UnawaitedWork.Observe(OpenFolderAtAsync(path));
 
     private async Task OpenFolderAtAsync(string path)
     {
+        if (!Directory.Exists(path) || IsOwn(path))
+        {
+            return;
+        }
+        if (Folder is null)
+        {
+            // At once, with nothing awaited: a second folder asked for finds this window on the first.
+            if (!owner.BringForward(this, path))
+            {
+                TakeFirstFolder(path);
+            }
+            return;
+        }
         // A changed file on a server asks first; nothing changed asks nothing, and the folder is left at once.
         // Asked of the owner again after the questions: a start may have given another window the folder meanwhile.
-        if (!Directory.Exists(path) || IsOwn(path) || !await server.ConfirmLeaveAsync() || !tabBar.CanLeave()
-            || owner.BringForward(this, path))
+        if (!await server.ConfirmLeaveAsync() || !tabBar.CanLeave() || owner.BringForward(this, path))
         {
             return;
         }
@@ -505,7 +573,6 @@ internal sealed partial class MainWindow : Window
             MoveToPanel(terminal, show: false);
         }
         tabBar.Clear();
-        welcome = false;
         OpenFolder(path);
         LoadBookmarks();
         LoadRecentFiles();
@@ -513,6 +580,56 @@ internal sealed partial class MainWindow : Window
         RestoreTabs();
         restoring = false;
         ShowActive();
+    }
+
+    /// <summary>Gives a window with no folder its first one. Nothing is left, so nothing is asked and no tab is closed:
+    /// what is open or typed stays, and what needs a folder takes this one.</summary>
+    private void TakeFirstFolder(string path)
+    {
+        // Nothing is written as the folder's until its own state is read, or an empty one would go over it.
+        restoring = true;
+        List<string> stayed;
+        try
+        {
+            OpenFolder(path);
+            stayed = MoveUntitled(path);
+            bookmarks.Adopt(Session.For(path)?.Bookmarks);
+            LoadRecentFiles();
+            // The files open already count as lately used here, the one in front last; those outside are left out.
+            foreach (EditorTab tab in tabBar.Recent.Reverse().OfType<EditorTab>().Where(tab => !tab.IsUntitled && !tab.IsRemote))
+            {
+                recentFiles.Shown(tab.Path);
+            }
+            languageServers.Reroot();
+            RestoreTabs(adding: true);
+        }
+        finally
+        {
+            // Left on, nothing of the window would be kept again.
+            restoring = false;
+        }
+        ShowActive();
+        if (stayed.Count > 0)
+        {
+            ShowNotice(string.Join(' ', stayed));
+        }
+    }
+
+    /// <summary>Moves the window's untitled files to the folder's place, each saved first and never over another: a number
+    /// taken there gets the next free one. One that cannot be saved or moved stays where it was, still open, and is said.</summary>
+    private List<string> MoveUntitled(string folder)
+    {
+        List<string> stayed = [];
+        foreach (EditorTab tab in tabBar.All.OfType<EditorTab>().Where(tab => tab.IsUntitled).ToList())
+        {
+            string from = tab.Path;
+            if (tab.MoveUntitled(folder, taken => tabBar.All.OfType<EditorTab>().Any(other => other != tab && other.UntitledNumber == taken)) is { } why)
+            {
+                stayed.Add(NoFolderWords.NotMoved(tab.Name, why));
+            }
+            navigation.Moved(from, tab.Path);
+        }
+        return stayed;
     }
 
     private async void OnOpenFile(object? sender, RoutedEventArgs e)

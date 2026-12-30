@@ -51,6 +51,29 @@ public sealed class ConnectionTests : IDisposable
     }
 
     [Fact]
+    public void A_window_with_no_folder_has_a_list_of_its_own_and_a_change_goes_to_the_list_that_holds_it()
+    {
+        string file = Path.Combine(folder, "connections.json"), work = Rooted("work");
+        ConnectionStore store = new(file);
+        int heard = 0;
+        store.Changed += () => heard++;
+        Connection loose = Server(), kept = Server();
+        store.Save(work, kept);
+        store.Save(null, loose);
+
+        Assert.True(store.Update(loose with { RunsUnasked = true }));
+        Assert.False(store.Update(Server()));
+
+        ConnectionStore back = new(file);
+        Assert.Equal(loose with { RunsUnasked = true }, Assert.Single(back.For(null)));
+        Assert.Equal(kept, Assert.Single(back.For(work)));
+        Assert.Equal(3, heard);
+        back.Delete(null, loose.Id);
+        Assert.Empty(back.For(null));
+        Assert.Single(back.For(work));
+    }
+
+    [Fact]
     public void ADamagedStoreIsNeverWrittenOver()
     {
         string file = Path.Combine(folder, "connections.json");

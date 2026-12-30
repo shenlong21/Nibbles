@@ -197,11 +197,12 @@ public sealed class GeneralSettingsTests
             saved.Remember(folder.PathOf(string.Empty), new FolderState([new OpenTab(folder.PathOf("a.txt"), 0)], folder.PathOf("a.txt")));
             return saved;
         }
-        // Off: the home folder opens, whatever it had open is not brought back, and the Welcome page is in front.
+        // Off: no folder opens, the last one's tabs are not brought back, and the Welcome page is in front.
         Settings off = new() { ReopenLastFolder = false };
-        MainWindow window = folder.Adopt(new WindowsController(Application.Current!, off, Saved()).Start(null, folder.PathOf(string.Empty)));
+        MainWindow window = folder.Adopt(new WindowsController(Application.Current!, off, Saved()).Start(null, Path.GetTempPath()));
         window.Show();
         await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        Assert.Null(((IAppWindow)window).OwnFolder);
         Assert.Empty(((IExplorerHost)window).OpenTabs.OfType<EditorTab>());
         Assert.True(window.GetVisualDescendants().OfType<WelcomePage>().Single().IsVisible);
         window.Close();

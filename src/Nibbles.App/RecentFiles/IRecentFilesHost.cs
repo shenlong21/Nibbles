@@ -5,8 +5,8 @@ namespace Nibbles.App.RecentFiles;
 /// <summary>What Recent Files asks of the window around it.</summary>
 internal interface IRecentFilesHost
 {
-    /// <summary>The folder being worked in, whose files the list holds.</summary>
-    string Folder { get; }
+    /// <summary>The folder being worked in, whose files the list holds; null with none, when it holds none.</summary>
+    string? Folder { get; }
 
     /// <summary>The file in front, null where none is (the list leaves it out).</summary>
     string? FrontPath { get; }

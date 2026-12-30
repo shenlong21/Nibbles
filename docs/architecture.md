@@ -130,6 +130,12 @@ the session and nothing of another's; a setting is changed once and every window
 at most. A window's closing lets go of all that is its own (terminals, language servers, server sessions, transfers), as
 the process goes on; the process ends with the last window.
 
+A window may have no folder. `MainWindow.Folder` is then null and is the one truth: no path stands in for it, and a
+feature's host answers `string?`. `Standing` (`Folder`, else home) is only for what must start somewhere: a terminal,
+Save As, Clone and Vim's `:e` with a relative path. A command that needs a folder gives its `AppAction` a `Needs`, the
+reason it cannot run now, which `Can` and `Why` ask first. A path named at a start or handed over, or the last folder,
+is looked for through Core's `PathLook`, so that a dead network drive holds each such look up no longer than its limit (2 s, and 0.2 s for the recent folders).
+
 A start that cannot hand over (the running one does not answer, is another user's or an administrator's, is in another
 session, or the data folder cannot be written) runs **apart**: the owner is told to keep nothing. It reads the settings,
 session and connections and writes none of them, has no untitled files and looks for no updates; a notice and the status

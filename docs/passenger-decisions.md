@@ -101,7 +101,8 @@ from Passenger: sticky lines are ours (it has none), and the find bar and comple
 
 ### Dialogs (2026-12-08)
 
-- **Where a folder opens** is asked only when files are open: an empty window has nothing to keep.
+- **Where a folder opens** is asked only when a folder is open and files are open in it: a window with no folder takes the
+  folder and keeps them, since nothing is being left (2026-12-30).
 - **"Don't ask again"** sits under the question, not left of the buttons as in Passenger: our dialogs' footer holds only
   buttons.
 - **Git's questions** (login, passphrase, new host) are not asked in a window as Passenger does. Git fails and says to use
@@ -372,3 +373,12 @@ As Passenger: one class starts every program, and each is tied to the life of th
 3. **Git has limits:** a time for a look and for a change, and for a clone a time of silence, with Stop for a fetch, pull,
    push or commit.
 4. **The crash log is masked with keyed hashes** of the secrets, so that no list of them is held for masking.
+
+## A window with no folder (2026-12-30, `docs/features/2026-12-30-no-folder.md`)
+
+As Passenger: no folder is null, a command that needs one says "No folder is open", the general tool windows stay, and a
+terminal opens in the home folder. Different:
+
+1. **The title is "Nibbles"** (the ledger's R2); Passenger titles such a window as its Welcome screen.
+2. **A folder cannot be closed.** It was not asked for; Passenger can.
+3. **A C# file opened alone opens no folder.** Passenger opens a file-based C# program's folder with it.

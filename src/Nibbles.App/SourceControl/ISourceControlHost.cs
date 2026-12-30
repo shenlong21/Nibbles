@@ -9,8 +9,11 @@ namespace Nibbles.App.SourceControl;
 /// window answers; the controller never reaches into it otherwise.</summary>
 internal interface ISourceControlHost
 {
-    /// <summary>The open folder.</summary>
-    string Folder { get; }
+    /// <summary>The open folder; null with none.</summary>
+    string? Folder { get; }
+
+    /// <summary>Where a dialog starts looking: the open folder, or with none the user's own.</summary>
+    string Standing { get; }
 
     /// <summary>The window a dialog belongs to.</summary>
     Window Owner { get; }

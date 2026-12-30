@@ -86,8 +86,11 @@ internal sealed class TerminalPanel : BottomView
     /// <summary>A test's hook: how a script's command is made (<see cref="Shells.Run"/>), so a shell can be said to be missing.</summary>
     internal Func<ShellType, string, string?, string?, LaunchCommand?> Running { get; set; } = Shells.Run;
 
-    /// <summary>The folder new terminals start in.</summary>
-    public string Folder { get; set; } = string.Empty;
+    /// <summary>The open folder, which new terminals start in; null with none.</summary>
+    public string? Folder { get; set; }
+
+    /// <summary>Where a new terminal starts with no folder open.</summary>
+    public Func<string> Standing { get; set; } = () => string.Empty;
 
     public bool HasTabs => tabs.Count > 0;
 
@@ -307,7 +310,7 @@ internal sealed class TerminalPanel : BottomView
             // Keeps Git Bash in the folder it is started in.
             Dictionary<string, string> variables = new(given) { ["CHERE_INVOKING"] = "1" };
             IReadOnlyList<string> arguments = ShellMarks.Give(command.Program, command.Arguments, variables);
-            await handle.Session.StartAsync(folder ?? Folder, command.Program, arguments, variables);
+            await handle.Session.StartAsync(folder ?? Folder ?? Standing(), command.Program, arguments, variables);
         }
         catch (Exception failed)
         {

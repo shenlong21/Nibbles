@@ -23,7 +23,7 @@ internal sealed class RecentFilesController(IRecentFilesHost host)
     public void Load(FolderState? state)
     {
         recent.Clear();
-        if (state is null)
+        if (state is null || host.Folder is not { } folder)
         {
             return;
         }
@@ -33,16 +33,16 @@ internal sealed class RecentFilesController(IRecentFilesHost host)
                 { } active => [active, .. state.Tabs.Select(tab => tab.Path)],
                 null => [.. state.Tabs.Select(tab => tab.Path)],
             };
-        recent.Restore(kept.Where(path => Paths.Within(path, host.Folder) && !Paths.Same(path, host.Folder)), File.Exists);
+        recent.Restore(kept.Where(path => Paths.Within(path, folder) && !Paths.Same(path, folder)), File.Exists);
     }
 
     /// <summary>A file has come to the front.</summary>
     public void Shown(string path)
     {
         // The files a move reopens, one after another, keep the places they had.
-        if (carrying == 0)
+        if (carrying == 0 && host.Folder is { } folder)
         {
-            recent.Opened(path, host.Folder);
+            recent.Opened(path, folder);
         }
     }
 
@@ -75,15 +75,20 @@ internal sealed class RecentFilesController(IRecentFilesHost host)
     public void Removed(string path) => recent.Drop(path);
 
     /// <summary>The files to put first in Go to File, by their paths from the folder, the latest first.</summary>
-    public IEnumerable<string> Lately() =>
-        recent.Shown(host.FrontPath, File.Exists).Select(path => Path.GetRelativePath(host.Folder, path));
+    public IEnumerable<string> Lately() => host.Folder is { } folder
+        ? recent.Shown(host.FrontPath, File.Exists).Select(path => Path.GetRelativePath(folder, path))
+        : [];
 
     /// <summary>Drops the list: each file by its name with its folder beside it, narrowed by typing; Delete takes one off.</summary>
     public void Show()
     {
+        if (host.Folder is not { } folder)
+        {
+            return;
+        }
         List<Choice> choices = [.. recent.Shown(host.FrontPath, File.Exists).Select(path => new Choice(
             Path.GetFileName(path),
-            Path.GetDirectoryName(Path.GetRelativePath(host.Folder, path)) ?? string.Empty,
+            Path.GetDirectoryName(Path.GetRelativePath(folder, path)) ?? string.Empty,
             () => host.Open(path))
         {
             Remove = () => recent.Forget(path),

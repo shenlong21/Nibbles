@@ -50,6 +50,9 @@ internal sealed class NavigationController(INavigationHost host)
         Changed?.Invoke();
     }
 
+    /// <summary>A file's path changed while it was open: the places in it follow.</summary>
+    public void Moved(string from, string to) => history.Moved(from, to);
+
     public void Back() => Go(history.Back(Here, File.Exists));
 
     public void Forward() => Go(history.Forward(Here, File.Exists));

@@ -78,9 +78,16 @@ internal sealed partial class MainWindow
         }
     }
 
-    /// <summary>The folders lately open that are still there, the one open now left out.</summary>
-    private IEnumerable<string> RecentFolders() => Session.Recent.Where(folder => Directory.Exists(folder) && !Paths.Same(
-        Path.TrimEndingDirectorySeparator(folder), OwnFolder is { } own ? Path.TrimEndingDirectorySeparator(own) : null));
+    /// <summary>The folders lately open that are still there, the one open now left out. They are asked for side by side and
+    /// waited for briefly, so one on a drive that does not answer does not hold the window.</summary>
+    private IEnumerable<string> RecentFolders()
+    {
+        List<string> others = [.. Session.Recent.Where(folder => !Paths.Same(
+            Path.TrimEndingDirectorySeparator(folder), Folder is { } own ? Path.TrimEndingDirectorySeparator(own) : null))];
+        // Waiting here is safe: the question never comes back to this thread.
+        PathFound[] found = Task.WhenAll(others.Select(folder => PathLook.Shared.AskAsync(folder, PathLook.Listed))).GetAwaiter().GetResult();
+        return others.Where((_, i) => found[i] == PathFound.Folder);
+    }
 
     private void ShowWelcome() => Empty.Show([.. RecentFolders().Take(6)]);
 

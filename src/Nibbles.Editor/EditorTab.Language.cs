@@ -22,8 +22,9 @@ public sealed partial class EditorTab
 
     public LspDocument? Language => language;
 
-    /// <summary>Starts this file's language server, if there is one for its kind and the text is one to send.</summary>
-    public void AttachLanguage(LspHub hub, string folder)
+    /// <summary>Starts this file's language server, if there is one for its kind and the text is one to send. A null
+    /// folder is a window with none: the server is given no root.</summary>
+    public void AttachLanguage(LspHub hub, string? folder)
     {
         if (IsRemote || language is not null || large != LargeMode.None || Editor.Document.Snapshot.Length > Limits.HighlightedText
             || LspServers.For(file.Path) is not { } kind)
@@ -42,11 +43,15 @@ public sealed partial class EditorTab
         _ = language.StartAsync();
     }
 
-    /// <summary>Starts the language server again, for a server that has just been installed.</summary>
-    public void RestartLanguage(LspHub hub, string folder)
+    /// <summary>Starts the language server again, for a server that has just been installed, or with
+    /// <paramref name="moved"/> whatever it is doing, for a window that has been given a folder.</summary>
+    public void RestartLanguage(LspHub hub, string? folder, bool moved = false)
     {
-        if (language is not null && language.State is LspState.Missing or LspState.Failed)
+        if (language is not null && (moved || language.State is LspState.Missing or LspState.Failed))
         {
+            // What the old one said goes with it; the new one says it again.
+            serverDiagnostics = [];
+            ShowMarks();
             Hover.Sources.RemoveAll(source => source is LspHover);
             language.Dispose();
             language = null;

@@ -82,6 +82,10 @@ internal sealed class WindowsController : IUpdatesHost
     /// <summary>The folder a window with none of its own stands on; a test gives one of its own.</summary>
     public string Home { get; set; } = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
+    /// <summary>What a path is asked about through, so that a drive that does not answer holds nothing for long; a test
+    /// gives one over a disk of its own.</summary>
+    public PathLook Look { get; set; } = PathLook.Shared;
+
     /// <summary>The open windows, the one last in front first.</summary>
     public IReadOnlyList<IAppWindow> Windows => windows;
 
@@ -93,25 +97,44 @@ internal sealed class WindowsController : IUpdatesHost
 
     /// <summary>The window a start opens: "nibbles &lt;folder&gt;" opens the folder; "nibbles &lt;file&gt;" opens its folder and
     /// the file; "nibbles" alone opens the folder last left while "Reopen the last folder" holds, with its tabs, else a
-    /// window with no folder of its own, on the Welcome page.</summary>
+    /// window with no folder, on the Welcome page. A path that cannot be opened gives that window too, which says so. The
+    /// path is waited for before the window is made, no longer than <see cref="PathLook.Named"/>. Text left in a window with
+    /// no folder comes back in one of its own, behind the folder's.</summary>
     public MainWindow Start(string? given, string home)
     {
         Home = home;
-        if (given is null && !Settings.ReopenLastFolder)
+        Session.ForgetHomeOnce(home);
+        StartChoice start = StartFolder.Choose(given, Session.LastFolder, Settings.ReopenLastFolder, LookAt);
+        if (start.NotOpened is { } path)
         {
-            MainWindow welcome = Make(null);
-            welcome.Restore();
-            return welcome;
+            // The window's notice says it, after what else there is to tell.
+            untold = string.Join(' ', new[] { untold, WindowsWords.NotOpened(path, start.Found) }.OfType<string>());
         }
-        bool isFile = given is not null && File.Exists(given);
-        string folder = StartFolder.Choose(given, isFile, Session.LastFolder, Settings.ReopenLastFolder, home);
-        MainWindow window = Make(folder);
-        window.Restore(StartFolder.RestoresTabs(given, Settings.ReopenLastFolder));
-        if (isFile)
+        MainWindow window = Make(start.Folder);
+        window.Restore();
+        if (start.File is { } file)
         {
-            window.OpenFile(given!);
+            window.OpenFile(file);
+        }
+        if (start.Folder is not null && KeptNothing is null && Scratch.HasText(null))
+        {
+            ShowBehind(window);
         }
         return window;
+    }
+
+    /// <summary>Shows a window with no folder, with the text it was left with, before the start's own is shown over it, and
+    /// says so there.</summary>
+    private void ShowBehind(MainWindow front)
+    {
+        MainWindow behind = Make(null);
+        behind.Restore();
+        behind.SitBeside(front);
+        behind.ShowActivated = false;
+        behind.Show();
+        windows.Remove(front);
+        windows.Insert(0, front);
+        ((IAppWindow)front).Say(WindowsWords.TextBehind);
     }
 
     /// <summary>A window on a folder, or with none of its own (the Welcome window), not yet shown: the one place a window is
@@ -190,8 +213,8 @@ internal sealed class WindowsController : IUpdatesHost
     }
 
     /// <summary>What a start hands to the Nibbles that runs: nothing brings the window last in front; a folder, or a file,
-    /// goes to the window that holds it; a path that is not there brings the front window, which says so. False where no
-    /// window is left to take it.</summary>
+    /// goes to the window that holds it; a path that is not there, or does not answer, brings the front window, which says
+    /// so. False where no window is left to take it.</summary>
     public bool Open(string? path)
     {
         if (Front is not { } front)
@@ -201,27 +224,26 @@ internal sealed class WindowsController : IUpdatesHost
         if (path is null)
         {
             BringToFront(front);
+            return true;
         }
-        else if (Directory.Exists(path))
+        PathFound found = LookAt(path);
+        if (found == PathFound.Folder)
         {
             UnawaitedWork.Observe(ShowFolderAsync(path, null, null));
         }
-        else if (File.Exists(path))
+        else if (found != PathFound.File)
         {
-            if (HolderOf(path) is { } held)
-            {
-                BringToFront(held.Window);
-                held.Window.OpenFile(held.Path);
-            }
-            else
-            {
-                UnawaitedWork.Observe(ShowFolderAsync(Path.GetDirectoryName(Path.GetFullPath(path))!, null, path));
-            }
+            BringToFront(front);
+            front.Say(WindowsWords.NotOpened(path, found));
+        }
+        else if (HolderOf(path) is { } held)
+        {
+            BringToFront(held.Window);
+            held.Window.OpenFile(held.Path);
         }
         else
         {
-            BringToFront(front);
-            front.Say(WindowsWords.NotThere(path));
+            UnawaitedWork.Observe(ShowFolderAsync(Path.GetDirectoryName(Path.GetFullPath(path))!, null, path));
         }
         return true;
     }
@@ -378,9 +400,9 @@ internal sealed class WindowsController : IUpdatesHost
             window = has;
             BringToFront(window);
         }
-        else if (windows.FirstOrDefault(open => open.IsBlank) is { } blank)
+        else if (windows.FirstOrDefault(open => Takes(open, handedOver: from is null && file is null)) is { } free)
         {
-            window = blank;
+            window = free;
             BringToFront(window);
             await window.TakeFolderAsync(folder);
         }
@@ -394,6 +416,16 @@ internal sealed class WindowsController : IUpdatesHost
             window.OpenFile(HolderOf(file) is { } held && held.Window == window ? held.Path : file);
         }
     }
+
+    /// <summary>Whether a window with no folder takes one in. A folder handed over goes to one that is asking nothing,
+    /// whatever tabs it has open; a file, and Open Folder's "New Window", only to a blank one.</summary>
+    private static bool Takes(IAppWindow window, bool handedOver) => handedOver
+        ? window.OwnFolder is null && window is not MainWindow { OwnedWindows.Count: > 0 }
+        : window.IsBlank;
+
+    /// <summary>What is at a path, waited for on this thread, no longer than <see cref="PathLook.Named"/>: the question
+    /// never comes back to it.</summary>
+    private PathFound LookAt(string path) => Look.AskAsync(path, PathLook.Named).GetAwaiter().GetResult();
 
     /// <summary>The window whose own folder this is, whichever way it is named.</summary>
     private IAppWindow? Holding(string folder)

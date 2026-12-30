@@ -73,12 +73,13 @@ public sealed class LspSession : IDisposable
     /// <summary>Starts a server's process and speaks to it: over its standard streams, or over the named pipe it opens.
     /// Cancelling <paramref name="ends"/> ends the process there and then, whether or not it has begun to speak, so a
     /// server still starting does not outlive what started it.</summary>
-    public static async Task<LspSession> StartAsync(LspLaunch launch, string workingFolder, CancellationToken ends = default)
+    public static async Task<LspSession> StartAsync(LspLaunch launch, string? workingFolder, CancellationToken ends = default)
     {
         ProcessStartInfo start = launch.ToStart(workingFolder);
-        if (launch.Folder is { } own)
+        // A folder of Nibbles' own, which may not have been made yet.
+        if (launch.Folder is not null || workingFolder is null)
         {
-            Directory.CreateDirectory(own);
+            Directory.CreateDirectory(start.WorkingDirectory);
         }
         RunningChild process = ChildProcesses.Start(start, workingFolder);
         // One cancelled before now is ended at once.
@@ -166,15 +167,18 @@ public sealed class LspSession : IDisposable
         }
     }
 
-    /// <summary>Introduces the client and the folder; false if the server did not answer in time.</summary>
-    public async Task<bool> InitializeAsync(string root, TimeSpan limit)
+    /// <summary>Introduces the client and the folder; false if the server did not answer in time. With no folder (null) the
+    /// server is told of none, so that it reads none.</summary>
+    public async Task<bool> InitializeAsync(string? root, TimeSpan limit)
     {
         JsonObject parameters = new()
         {
             ["processId"] = Environment.ProcessId,
             ["clientInfo"] = new JsonObject { ["name"] = "Nibbles", ["version"] = LspServers.Version },
-            ["rootUri"] = LspText.ToUri(root),
-            ["workspaceFolders"] = new JsonArray(new JsonObject { ["uri"] = LspText.ToUri(root), ["name"] = Path.GetFileName(root) }),
+            ["rootUri"] = root is null ? null : LspText.ToUri(root),
+            ["workspaceFolders"] = root is null
+                ? null
+                : new JsonArray(new JsonObject { ["uri"] = LspText.ToUri(root), ["name"] = Path.GetFileName(root) }),
             ["capabilities"] = new JsonObject
             {
                 ["workspace"] = new JsonObject { ["configuration"] = true, ["workspaceFolders"] = true },

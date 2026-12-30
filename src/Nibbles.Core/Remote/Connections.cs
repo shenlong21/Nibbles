@@ -55,7 +55,8 @@ public sealed record Connection(
         value.Length > 0 && value[0] != '-' && !value.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c is '"' or '\'');
 }
 
-/// <summary>The saved connections, kept per folder in the user's own profile, never in the folder.</summary>
+/// <summary>The saved connections, kept per folder in the user's own profile, never in the folder. A window with no folder
+/// (a null one here) has a list of its own.</summary>
 /// <param name="path">The file.</param>
 /// <param name="readOnly">The file is only ever read: <see cref="Save"/> and <see cref="Delete"/> write nothing.</param>
 public sealed class ConnectionStore(string path, bool readOnly = false)
@@ -63,9 +64,9 @@ public sealed class ConnectionStore(string path, bool readOnly = false)
     /// <summary>Raised after a connection has been saved or deleted and the file written.</summary>
     public event Action? Changed;
 
-    public IReadOnlyList<Connection> For(string folder) => Read().GetValueOrDefault(Key(folder)) ?? [];
+    public IReadOnlyList<Connection> For(string? folder) => Read().GetValueOrDefault(Key(folder)) ?? [];
 
-    public void Save(string folder, Connection connection)
+    public void Save(string? folder, Connection connection)
     {
         Dictionary<string, List<Connection>> all = Read();
         List<Connection> list = all.GetValueOrDefault(Key(folder)) ?? [];
@@ -82,7 +83,7 @@ public sealed class ConnectionStore(string path, bool readOnly = false)
         Write(all);
     }
 
-    public void Delete(string folder, Guid id)
+    public void Delete(string? folder, Guid id)
     {
         Dictionary<string, List<Connection>> all = Read();
         if (all.TryGetValue(Key(folder), out List<Connection>? list))
@@ -90,6 +91,25 @@ public sealed class ConnectionStore(string path, bool readOnly = false)
             list.RemoveAll(saved => saved.Id == id);
             Write(all);
         }
+    }
+
+    /// <summary>Writes a change to a connection into whichever list holds one of its id: a page opened from it may be in a
+    /// window that has since been given a folder, whose list is another. False, with nothing written, where no list
+    /// does.</summary>
+    public bool Update(Connection connection)
+    {
+        Dictionary<string, List<Connection>> all = Read();
+        foreach (List<Connection> list in all.Values)
+        {
+            int at = list.FindIndex(saved => saved.Id == connection.Id);
+            if (at >= 0)
+            {
+                list[at] = connection;
+                Write(all);
+                return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>A file that is there but cannot be read is an error, so that it is never written over with nothing.</summary>
@@ -121,5 +141,6 @@ public sealed class ConnectionStore(string path, bool readOnly = false)
         Changed?.Invoke();
     }
 
-    private static string Key(string folder) => Paths.Key(folder);
+    // The empty key is the window with no folder's: a folder's is its full path, which is never empty.
+    private static string Key(string? folder) => folder is null ? string.Empty : Paths.Key(folder);
 }

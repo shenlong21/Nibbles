@@ -38,8 +38,8 @@ public static class FoundText
 
     /// <summary>A usage's row, Passenger's: the file's icon and <c>file:line</c> first, then the code with its match bold, and
     /// at the end the kind of use (Declaration, Read, Write) muted where the server said it, else nothing. The file's path from
-    /// <paramref name="folder"/> is its tip.</summary>
-    public static Control UsageRow(SearchLine line, string folder, string? kind = null)
+    /// <paramref name="folder"/>, or whole where that is null, is its tip.</summary>
+    public static Control UsageRow(SearchLine line, string? folder, string? kind = null)
     {
         (Geometry glyph, IBrush tint) = FileLook.File(line.File);
         PathIcon icon = new() { Data = glyph, Foreground = tint, Margin = new Thickness(0, 0, Gaps.Tight, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -56,7 +56,7 @@ public static class FoundText
             row.Children.Add(use);
         }
         row.Children.Add(Of(line));
-        Tips.Text(row, Path.GetRelativePath(folder, line.File));
+        Tips.Text(row, folder is null ? line.File : Path.GetRelativePath(folder, line.File));
         return row;
     }
 }

@@ -12,7 +12,7 @@ internal sealed partial class MainWindow : IRecentFilesHost
     /// <summary>The folder's recent files, which the tests read and Go to File puts first.</summary>
     internal RecentFilesController RecentWork => recentFiles;
 
-    string IRecentFilesHost.Folder => Folder;
+    string? IRecentFilesHost.Folder => Folder;
 
     string? IRecentFilesHost.FrontPath => ActiveLocal is { IsUntitled: false } tab ? tab.Path : null;
 
@@ -22,5 +22,5 @@ internal sealed partial class MainWindow : IRecentFilesHost
         commandBox.Open(title, placeholder, choices, searchNote: true, empty: empty);
 
     /// <summary>Takes up the open folder's recent files from the session, the last folder's left behind.</summary>
-    private void LoadRecentFiles() => recentFiles.Load(OwnFolder is { } folder ? Session.For(folder) : null);
+    private void LoadRecentFiles() => recentFiles.Load(Session.For(Folder));
 }

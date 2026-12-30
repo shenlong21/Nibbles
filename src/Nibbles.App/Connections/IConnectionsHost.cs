@@ -5,8 +5,8 @@ namespace Nibbles.App.Connections;
 /// <summary>What the connections ask of the window around them.</summary>
 internal interface IConnectionsHost
 {
-    /// <summary>The open folder, whose servers are shown.</summary>
-    string Folder { get; }
+    /// <summary>The open folder, whose servers are shown; null with none, which has a list of its own.</summary>
+    string? Folder { get; }
 
     /// <summary>The window a dialog belongs to.</summary>
     Window Owner { get; }

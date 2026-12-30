@@ -10,7 +10,7 @@ internal sealed partial class MainWindow : IConnectionsHost
     /// <summary>The window's connections, which the tests read.</summary>
     internal ConnectionsController ConnectionWork => connections;
 
-    string IConnectionsHost.Folder => Folder;
+    string? IConnectionsHost.Folder => Folder;
 
     Window IConnectionsHost.Owner => this;
 

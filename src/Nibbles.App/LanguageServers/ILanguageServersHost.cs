@@ -11,8 +11,8 @@ internal interface ILanguageServersHost
     /// <summary>The window a dialog belongs to.</summary>
     Window Owner { get; }
 
-    /// <summary>The open folder, which a server is started for.</summary>
-    string Folder { get; }
+    /// <summary>The open folder, which a server is started for; null with none, when it is given no root.</summary>
+    string? Folder { get; }
 
     /// <summary>The editor tab in front, if one is.</summary>
     EditorTab? ActiveEditor { get; }

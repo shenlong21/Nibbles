@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
+using Nibbles.App.Shell;
 using Nibbles.Core.Files;
 using Nibbles.Core.SourceControl;
 
@@ -84,6 +85,24 @@ internal sealed class GitPanel : PanelView
     /// <summary>Raised by Try Again, offered where the repository could not be read.</summary>
     public event Action? RetryRequested;
 
+    /// <summary>Raised by the button shown while no folder is open.</summary>
+    public event Action? OpenFolderRequested;
+
+    /// <summary>Whether no folder is open: then the panel says so, whatever it was last told of a repository.</summary>
+    public bool NoFolder
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                ShowTab();
+                Say();
+            }
+        }
+    }
+
     /// <summary>Set by the window: runs a Git operation, saving and refreshing around it.</summary>
     public Func<GitJob, Task<GitDone>> Operate { get; set; } = _ => Task.FromResult(new GitDone(false));
 
@@ -152,7 +171,7 @@ internal sealed class GitPanel : PanelView
 
     private void ShowTab()
     {
-        bool repository = Status is not null;
+        bool repository = Status is not null && !NoFolder;
         bool first = tabs.Choice == 0;
         top.IsVisible = repository;
         none.IsVisible = !repository;
@@ -276,7 +295,11 @@ internal sealed class GitPanel : PanelView
     /// <summary>The report bar, and the empty state while nothing has been read.</summary>
     private void Say()
     {
-        if (Status is not null || unread is null)
+        if (NoFolder)
+        {
+            none.Offer(NoFolderWords.Said, NoFolderWords.OpenFolder, () => OpenFolderRequested?.Invoke());
+        }
+        else if (Status is not null || unread is null)
         {
             none.Say("This folder is not in a Git repository.");
         }
@@ -302,7 +325,7 @@ internal sealed class GitPanel : PanelView
         {
             report.Show(told?.Words, told?.Brush ?? BrushKeys.Text);
         }
-        said.IsVisible = report.IsVisible;
+        said.IsVisible = report.IsVisible && !NoFolder;
     }
 
     private void Enable()
@@ -316,7 +339,7 @@ internal sealed class GitPanel : PanelView
     /// changes. None while there is no repository.</summary>
     public IReadOnlyList<Control?> OptionItems()
     {
-        if (Status is not { } status)
+        if (Status is not { } status || NoFolder)
         {
             return [];
         }

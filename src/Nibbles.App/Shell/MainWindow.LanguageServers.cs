@@ -10,7 +10,7 @@ internal sealed partial class MainWindow : ILanguageServersHost
 {
     Window ILanguageServersHost.Owner => this;
 
-    string ILanguageServersHost.Folder => Folder;
+    string? ILanguageServersHost.Folder => Folder;
 
     EditorTab? ILanguageServersHost.ActiveEditor => ActiveLocal;
 

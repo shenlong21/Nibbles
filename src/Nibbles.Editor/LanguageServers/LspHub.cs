@@ -5,8 +5,8 @@ using Passenger.Core;
 
 namespace Nibbles.Editor.LanguageServers;
 
-/// <summary>The language servers that are running, one for each kind of server and folder, shared by all the files of that
-/// kind that are open. A server starts when the first file of its kind opens, and ends with the window.</summary>
+/// <summary>The language servers that are running, one for each kind of server and folder (and one a kind for files with no
+/// folder), shared by all the files of that kind that are open. A server starts when the first file of its kind opens, and ends with the window.</summary>
 public sealed class LspHub : IDisposable
 {
     /// <summary>How long a server may take to answer its introduction: PowerShell's loads modules, and is the slow one.</summary>
@@ -24,9 +24,10 @@ public sealed class LspHub : IDisposable
     /// <summary>A test's stand-in for a server's process: the session it gives is introduced and ended as a real one is.</summary>
     public Func<LspServerKind, LspSession>? StandIn { get; set; }
 
-    public Task<LspSession?> SessionAsync(LspServerKind kind, string folder)
+    public Task<LspSession?> SessionAsync(LspServerKind kind, string? folder)
     {
-        string key = $"{kind.Id}|{folder}";
+        // Nothing after the bar is no folder's: a folder is a full path, which is never empty.
+        string key = $"{kind.Id}|{folder ?? string.Empty}";
         lock (gate)
         {
             if (!sessions.TryGetValue(key, out Task<LspSession?>? started))
@@ -50,7 +51,7 @@ public sealed class LspHub : IDisposable
         }
     }
 
-    private async Task<LspSession?> StartAsync(LspServerKind kind, string folder, string key)
+    private async Task<LspSession?> StartAsync(LspServerKind kind, string? folder, string key)
     {
         LspSession? session = null;
         try

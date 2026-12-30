@@ -17,8 +17,8 @@ public static class Scratch
     public static string NameOf(int number) => $"{Prefix}{number}";
 
     /// <summary>The folder that holds the untitled files of this workspace: named by a short hash of the workspace's path, which
-    /// is compared as paths are (<see cref="Paths.Key"/>). Null is the Welcome window, which has no folder of its own and a
-    /// place of its own here.</summary>
+    /// is compared as paths are (<see cref="Paths.Key"/>). Null is a window with no folder, which has a place of its own
+    /// here (named "welcome", as it has been from the start).</summary>
     public static string FolderOf(string? workspace)
     {
         string name = workspace is null
@@ -37,7 +37,7 @@ public static class Scratch
     }
 
     /// <summary>A new, empty untitled file with the lowest number that is not in use and has no file, whoever made it.</summary>
-    /// <param name="workspace">The folder, or null for the Welcome window.</param>
+    /// <param name="workspace">The folder, or null for a window with none.</param>
     /// <param name="inUse">Numbers to pass over besides those with a file.</param>
     public static (int Number, string Path) CreateNext(string? workspace, Func<int, bool>? inUse = null)
     {
@@ -51,6 +51,52 @@ public static class Scratch
             if (TryCreate(path))
             {
                 return (number, path);
+            }
+        }
+    }
+
+    /// <summary>Moves an untitled file to another workspace's place, in one step and never over another: it keeps its number
+    /// where that is free, else takes the lowest that is. The text is in exactly one place at every moment; a kill between
+    /// the steps leaves it where it was, with at most an empty file at the new place.</summary>
+    /// <param name="path">The untitled file, saved.</param>
+    /// <param name="number">The number it has.</param>
+    /// <param name="workspace">The folder it moves to, or null for the window with none.</param>
+    /// <param name="inUse">Numbers to pass over besides those with a file: those of the other tabs.</param>
+    /// <returns>Its number and file now.</returns>
+    /// <exception cref="IOException">It could not be moved, and is where it was.</exception>
+    /// <exception cref="UnauthorizedAccessException">It could not be moved, and is where it was.</exception>
+    public static (int Number, string Path) MoveTo(string path, int number, string? workspace, Func<int, bool>? inUse = null) =>
+        MoveTo(path, number, workspace, inUse, null);
+
+    /// <summary>The same, with a test's look between the two steps: <paramref name="reserved"/> is run with the new place's
+    /// path.</summary>
+    internal static (int Number, string Path) MoveTo(string path, int number, string? workspace, Func<int, bool>? inUse,
+        Action<string>? reserved)
+    {
+        if (Paths.Same(System.IO.Path.GetDirectoryName(path), FolderOf(workspace)))
+        {
+            return (number, path);
+        }
+        // The number is taken first, by an empty file that only this call made: the move then goes over nothing else.
+        string to = PathOf(workspace, number);
+        if (inUse?.Invoke(number) == true || !TryCreate(to))
+        {
+            (number, to) = CreateNext(workspace, inUse);
+        }
+        bool moved = false;
+        try
+        {
+            reserved?.Invoke(to);
+            // A rename within the data folder: whole or not at all.
+            File.Move(path, to, overwrite: true);
+            moved = true;
+            return (number, to);
+        }
+        finally
+        {
+            if (!moved)
+            {
+                Delete(to);
             }
         }
     }
@@ -95,6 +141,20 @@ public static class Scratch
         }
         found.Sort((a, b) => a.Item1.CompareTo(b.Item1));
         return found;
+    }
+
+    /// <summary>Whether any untitled file this workspace was left with has something in it.</summary>
+    public static bool HasText(string? workspace)
+    {
+        try
+        {
+            return Existing(workspace).Any(file => new FileInfo(file.Path).Length > 0);
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
+        {
+            // It is looked at again, and what is wrong said, as they are opened.
+            return true;
+        }
     }
 
     /// <summary>Lets an untitled file go.</summary>

@@ -20,6 +20,7 @@ internal sealed class TerminalsController
         this.panel = panel;
         panel.DefaultShell = host.Shell;
         panel.Look = host.Look;
+        panel.Standing = () => host.Standing;
         // Behind the window's first drawing: what is on this computer is for the menu and the lists, opened later.
         Dispatcher.UIThread.Post(() => InstalledShells.Look(panel.Folder), DispatcherPriority.Background);
         panel.HideRequested += () =>
@@ -39,8 +40,8 @@ internal sealed class TerminalsController
         remove => panel.CopyRequested -= value;
     }
 
-    /// <summary>The folder a new terminal starts in.</summary>
-    public string Folder
+    /// <summary>The open folder, which a new terminal starts in; null with none.</summary>
+    public string? Folder
     {
         set => panel.Folder = value;
     }

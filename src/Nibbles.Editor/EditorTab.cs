@@ -252,7 +252,7 @@ public sealed partial class EditorTab : ITab
 
     /// <summary>The number of an untitled file, which has no file of the person's yet (its text is kept in a scratch file
     /// until they choose where); null for a file.</summary>
-    public int? UntitledNumber { get; private init; }
+    public int? UntitledNumber { get; private set; }
 
     public bool IsUntitled => UntitledNumber is not null;
 
@@ -451,6 +451,50 @@ public sealed partial class EditorTab : ITab
     {
         (TextFile file, string text) = TextFile.Load(scratch);
         return new EditorTab(file, null, text, fontSize) { UntitledNumber = number };
+    }
+
+    /// <summary>Moves an untitled file to another workspace's place (<see cref="Scratch.MoveTo"/>), its text saved first.
+    /// The tab stays, with its undo; its path, and its number where the old one was taken, are then another.</summary>
+    /// <param name="workspace">The folder it moves to, or null for the window with none.</param>
+    /// <param name="inUse">The numbers of the other untitled tabs.</param>
+    /// <returns>Why it could not, and it stays where it was; null where it moved (or is not untitled).</returns>
+    public string? MoveUntitled(string? workspace, Func<int, bool>? inUse = null)
+    {
+        if (UntitledNumber is not { } number)
+        {
+            return null;
+        }
+        Save();
+        if (Dirty)
+        {
+            return Problem;
+        }
+        string from = file.Path;
+        try
+        {
+            (int moved, string to) = Scratch.MoveTo(from, number, workspace, inUse);
+            try
+            {
+                (onDisk, _) = TextFile.Load(to, file.Encoding);
+            }
+            catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                // Back where the tab still looks for it.
+                File.Move(to, from);
+                return failed.Message;
+            }
+            UntitledNumber = moved;
+        }
+        catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
+        {
+            return failed.Message;
+        }
+        ReadConventions();
+        foreach (string property in new[] { nameof(Path), nameof(Name), nameof(Title) })
+        {
+            PropertyChanged?.Invoke(this, new(property));
+        }
+        return null;
     }
 
     public void Save() => Save(VersionKind.Saved);

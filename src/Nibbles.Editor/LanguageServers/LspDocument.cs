@@ -32,7 +32,7 @@ public sealed class LspDocument : IDisposable
 
     private readonly CodeEditor editor;
     private readonly string path;
-    private readonly string folder;
+    private readonly string? folder;
     private readonly LspHub hub;
     private readonly DispatcherTimer flushing = new() { Interval = Settle };
     private readonly List<LspChange> pending = [];
@@ -40,7 +40,7 @@ public sealed class LspDocument : IDisposable
     private int version;
     private bool disposed;
 
-    public LspDocument(CodeEditor editor, string path, LspServerKind kind, string folder, LspHub hub)
+    public LspDocument(CodeEditor editor, string path, LspServerKind kind, string? folder, LspHub hub)
     {
         this.editor = editor;
         this.path = path;

@@ -38,6 +38,24 @@ public sealed class PlaceHistory
         ahead.Clear();
     }
 
+    /// <summary>A file is at another path now: its places go with it, so that none names what may next be at the old one.</summary>
+    public void Moved(string from, string to)
+    {
+        Place Follow(Place place) => Paths.Same(place.File, from) ? place with { File = to } : place;
+        for (int i = 0; i < behind.Count; i++)
+        {
+            behind[i] = (Follow(behind[i].Place), behind[i].Switched);
+        }
+        for (int i = 0; i < ahead.Count; i++)
+        {
+            ahead[i] = Follow(ahead[i]);
+        }
+        for (int i = 0; i < edits.Count; i++)
+        {
+            edits[i] = Follow(edits[i]);
+        }
+    }
+
     /// <summary>Where Back goes from the caret's place, which goes ahead; null with nothing behind. A place whose file is
     /// gone is passed over, as is one where the caret already is.</summary>
     public Place? Back(Place? here, Func<string, bool> exists)

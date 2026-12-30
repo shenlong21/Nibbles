@@ -80,7 +80,7 @@ place, so the look stays alike from one window to the next.
 - Fixed VS Code-like keybindings.
 
 ### Terminal and Run
-- Multiple tabs, opening in the project folder.
+- Multiple tabs, opening in the project folder, or in the home folder while none is open.
 - The system's own shell unless Settings names another: on Windows PowerShell 7 (falling back to Windows PowerShell 5.1),
   with Git Bash and Command Prompt offered; on Linux your own (`$SHELL`, else bash, else sh), with Bash, zsh, fish and
   PowerShell offered. Only shells found on the computer are offered.
@@ -104,18 +104,19 @@ place, so the look stays alike from one window to the next.
   Shift+click picks several files; Space ticks them.
 
 ### Session
-- One folder per window; multiple windows allowed.
+- One folder per window, or none; multiple windows allowed.
 - Opening single files. (`nibbles .` from any terminal is postponed.)
 - Autosave after a short typing pause and on focus loss.
-- Reopens the last folder, tabs, cursor positions and window layout.
+- Reopens the last folder, tabs, cursor positions and window layout. With none to reopen, it starts with no folder and the
+  Welcome page; opening one then keeps what is open.
 
 ### Connections (SSH)
 - Saved servers: name, host, port, username, and a password or a key file with its
   passphrase. No jump hosts or one-time codes.
 - Kept per folder in the user's Windows profile, never inside the project folder, and not
-  shared between folders or exported. Secrets are protected with Windows' own encryption; on Linux the
-  system's keyring (Secret Service) keeps them, and where none runs, a file only the user can read, once
-  the user has agreed to that.
+  shared between folders or exported (a window with no folder has a list of its own). Secrets are protected
+  with Windows' own encryption; on Linux the system's keyring (Secret Service) keeps them, and where none
+  runs, a file only the user can read, once the user has agreed to that.
 - One click opens a terminal logged in with Windows' `ssh`; the password or passphrase is
   supplied automatically and never put on a command line.
 - A Copy password button at the top right of that terminal. The clipboard is cleared after

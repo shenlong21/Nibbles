@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Nibbles.App.Shell;
 using Nibbles.Core.Files;
 
 namespace Nibbles.App.Results;
@@ -16,7 +17,7 @@ internal sealed class ResultsView : BottomView
     private readonly ListBox list = new() { Classes = { StyleClasses.Rows }, Background = Brushes.Transparent };
     private readonly EmptyState empty = new();
     private readonly Button again;
-    private string folder = string.Empty;
+    private Found? shown;
 
     public ResultsView()
     {
@@ -40,10 +41,31 @@ internal sealed class ResultsView : BottomView
     /// <summary>Raised to run the shown search again.</summary>
     public event Action? AgainRequested;
 
+    /// <summary>Raised by the button shown while no folder is open.</summary>
+    public event Action? OpenFolderRequested;
+
+    /// <summary>Whether no folder is open: then the window says so until there is something found to show.</summary>
+    public bool NoFolder
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                // What is shown stays as it is: only the words in its place change.
+                if (shown is null)
+                {
+                    Show(null);
+                }
+            }
+        }
+    }
+
     /// <summary>Shows what a search found, or that there is none.</summary>
     public void Show(Found? found)
     {
-        folder = found?.Folder ?? string.Empty;
+        shown = found;
         List<FoundRow> rows = [];
         foreach (IGrouping<string, SearchLine> file in (found?.Lines ?? []).GroupBy(line => line.File, Paths.Comparer))
         {
@@ -52,7 +74,14 @@ internal sealed class ResultsView : BottomView
         }
         list.ItemsSource = rows;
         again.IsVisible = found?.Again is not null;
-        empty.Say(found is null ? "What Find in Files and Find Usages find is kept here." : "Nothing found");
+        if (found is null && NoFolder)
+        {
+            empty.Offer(NoFolderWords.Said, NoFolderWords.OpenFolder, () => OpenFolderRequested?.Invoke());
+        }
+        else
+        {
+            empty.Say(found is null ? "What Find in Files and Find Usages find is kept here." : "Nothing found");
+        }
         empty.IsVisible = rows.Count == 0;
     }
 
@@ -91,7 +120,9 @@ internal sealed class ResultsView : BottomView
         (Geometry glyph, IBrush tint) = FileLook.File(row.File);
         PathIcon icon = new() { Data = glyph, Foreground = tint, Width = Sizes.IconSmall, Height = Sizes.IconSmall, Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
         TextBlock name = new() { Text = Path.GetFileName(row.File), Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        string within = Path.GetDirectoryName(Path.GetRelativePath(folder, row.File)) ?? string.Empty;
+        // With no folder to say it from, a file says its whole folder.
+        string? folder = shown?.Folder;
+        string within = Path.GetDirectoryName(string.IsNullOrEmpty(folder) ? row.File : Path.GetRelativePath(folder, row.File)) ?? string.Empty;
         TextBlock where = new() { Text = within, Classes = { StyleClasses.Muted, StyleClasses.Caption }, Margin = ListRow.Detail, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         Border count = Tags.Count(row.Count);
         count.Margin = ListRow.Detail;

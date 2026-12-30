@@ -5,29 +5,33 @@
              x:Class="Nibbles.App.Explorer.ExplorerView">
   <!-- The filter's bar is put over this by the code behind. -->
   <Panel>
-      <TreeView x:Name="Tree" Background="Transparent" SelectionMode="Multiple">
-        <TreeView.Styles>
-          <Style Selector="TreeViewItem" x:DataType="explorer:ExplorerNode">
-            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-          </Style>
-        </TreeView.Styles>
-        <TreeView.ItemTemplate>
-          <TreeDataTemplate x:DataType="explorer:ExplorerNode" ItemsSource="{Binding Children}">
-            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Tight}" Background="Transparent">
-              <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" Margin="{StaticResource Inset.TreeIcon}" VerticalAlignment="Center" />
-              <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Classes.changed="{Binding IsChanged}">
-                <TextBlock.Styles>
-                  <Style Selector="TextBlock.changed" x:DataType="explorer:ExplorerNode">
-                    <Setter Property="Foreground" Value="{Binding NameBrush}" />
-                  </Style>
-                </TextBlock.Styles>
-              </TextBlock>
-              <TextBlock Text="{Binding Letter}" Foreground="{Binding NameBrush}" Classes="caption strong"
-                         VerticalAlignment="Center" />
-            </StackPanel>
-          </TreeDataTemplate>
-        </TreeView.ItemTemplate>
-      </TreeView>
-      <ListBox x:Name="Matches" Classes="rows" Background="Transparent" IsVisible="False" />
+      <!-- The tree and the matches, hidden together while no folder is open. -->
+      <Panel x:Name="Listing">
+        <TreeView x:Name="Tree" Background="Transparent" SelectionMode="Multiple">
+          <TreeView.Styles>
+            <Style Selector="TreeViewItem" x:DataType="explorer:ExplorerNode">
+              <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+            </Style>
+          </TreeView.Styles>
+          <TreeView.ItemTemplate>
+            <TreeDataTemplate x:DataType="explorer:ExplorerNode" ItemsSource="{Binding Children}">
+              <StackPanel Orientation="Horizontal" Spacing="{StaticResource Gap.Tight}" Background="Transparent">
+                <PathIcon Data="{Binding Glyph}" Foreground="{Binding Tint}" Margin="{StaticResource Inset.TreeIcon}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Classes.changed="{Binding IsChanged}">
+                  <TextBlock.Styles>
+                    <Style Selector="TextBlock.changed" x:DataType="explorer:ExplorerNode">
+                      <Setter Property="Foreground" Value="{Binding NameBrush}" />
+                    </Style>
+                  </TextBlock.Styles>
+                </TextBlock>
+                <TextBlock Text="{Binding Letter}" Foreground="{Binding NameBrush}" Classes="caption strong"
+                           VerticalAlignment="Center" />
+              </StackPanel>
+            </TreeDataTemplate>
+          </TreeView.ItemTemplate>
+        </TreeView>
+        <ListBox x:Name="Matches" Classes="rows" Background="Transparent" IsVisible="False" />
+      </Panel>
+      <ui:EmptyState x:Name="Unopened" IsVisible="False" />
   </Panel>
 </ui:PanelView>

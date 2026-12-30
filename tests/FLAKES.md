@@ -5,6 +5,7 @@ Newest first.
 
 | Date | Test | Where | Cause |
 |---|---|---|---|
+| 2026-12-30 | `ColouringTests.AfterAnyEditsTheColoursAreThoseOfAFreshReading` | Linux (WSL), the suite in parts, three at once | Again (its row of 2026-12-26 is below): several colours were missing after an edit. Passed alone. |
 | 2026-12-30 | `LifelineTests.A_child_and_its_child_end_with_the_host_and_one_started_apart_does_not` (`exit`) | Windows, the unit tests beside the window tests | Not found, its message cut from the log. Passed four times alone. A failure before the test has read the ids leaves the program started apart running, which holds the runner's output open: stop it by its id. |
 | 2026-12-30 | `EditorTests.TheCardStaysWhileThePointerGoesToItAndGoesWhenItLeaves` | Windows, the whole suite | Not found: "The card went while the pointer was on it". Passed alone. |
 | 2026-12-30 | `SourceControlTests.The_tabs_give_way_to_the_buttons_in_a_narrow_side` (280), `DropDownTests.A_branch_is_asked_about_before_anything_is_done_with_it` | Windows, the suite in parts at once, a Linux build beside it for part of the run | Likely load, not proven: "Waited 20 s for the stash and the change" and "for the branch to be read". Each passed once alone. |

@@ -2,10 +2,25 @@ using System.IO.Pipelines;
 using System.Text;
 using System.Text.Json.Nodes;
 using Nibbles.Core.Lsp;
+using Nibbles.Core.State;
 using Xunit;
 using Nibbles.Core.Text;
 
 namespace Nibbles.UnitTests;
+
+/// <summary>Apart from the tests that name another data folder while they run.</summary>
+[Collection(ServersCollection.Name)]
+public class LspWithNoFolderTests
+{
+    [Fact]
+    public void With_no_folder_a_server_runs_in_Nibbles_data_folder()
+    {
+        string program = Environment.ProcessPath!;
+
+        Assert.Equal(DataFolder.Root, new LspLaunch(program, []).ToStart(null).WorkingDirectory);
+        Assert.Equal("own", new LspLaunch(program, [], Folder: "own").ToStart(null).WorkingDirectory);
+    }
+}
 
 public class LspTests
 {
@@ -291,6 +306,25 @@ public class LspTests
 
         string version = request["params"]!["clientInfo"]!["version"]!.GetValue<string>();
         Assert.Contains($"<Version>{version}</Version>", File.ReadAllText(Path.Combine(Repository(), "Directory.Build.props")));
+    }
+
+    [Fact]
+    public async Task With_no_folder_a_server_is_told_of_none()
+    {
+        Pipe toServer = new();
+        Pipe fromServer = new();
+        Stream requests = toServer.Reader.AsStream();
+        using LspSession session = new(new LspConnection(fromServer.Reader.AsStream(), toServer.Writer.AsStream()));
+
+        Task<bool> introduced = session.InitializeAsync(null, TimeSpan.FromSeconds(10));
+        JsonNode request = await ReadRequest(requests);
+        await Respond(fromServer.Writer.AsStream(), 1, """{"jsonrpc":"2.0","id":1,"result":{}}""");
+        Assert.True(await introduced);
+
+        JsonObject parameters = request["params"]!.AsObject();
+        Assert.True(parameters.ContainsKey("rootUri"));
+        Assert.Null(parameters["rootUri"]);
+        Assert.Null(parameters["workspaceFolders"]);
     }
 
     private static string Repository()
