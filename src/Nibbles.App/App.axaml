@@ -71,6 +71,11 @@
     <Style Selector="Button.welcomeAction:pressed /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource WelcomeTileBrush}" />
     </Style>
+    <!-- Greyed by its words alone: Fluent's own fill would make it stand out from the tiles beside it. -->
+    <Style Selector="Button.welcomeAction:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource WelcomeTileBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource WelcomeTileBorderBrush}" />
+    </Style>
     <Style Selector="Border.welcomeActionChip">
       <Setter Property="Width" Value="{StaticResource Size.TileChip}" />
       <Setter Property="Height" Value="{StaticResource Size.TileChip}" />

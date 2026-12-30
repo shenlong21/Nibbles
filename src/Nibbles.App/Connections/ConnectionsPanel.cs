@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Media;
 using Nibbles.App.ServerFiles;
+using Nibbles.App.Shell;
 using Nibbles.Core.Remote;
 
 namespace Nibbles.App.Connections;
@@ -41,6 +42,20 @@ internal sealed class ConnectionsPanel : PanelView
             Items = { ListMenus.Item(ServerFilesWords.ExploreFiles, ExploreChosen), editItem, deleteItem },
         };
         Show([]);
+    }
+
+    /// <summary>Whether no folder is open: the list is then that window's own, and its words name no folder.</summary>
+    public bool NoFolder
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                List();
+            }
+        }
     }
 
     /// <summary>Greys what adds, changes or deletes a connection, each saying why.</summary>
@@ -130,7 +145,7 @@ internal sealed class ConnectionsPanel : PanelView
         note.IsVisible = list.Items.Count == 0;
         if (all.Count == 0)
         {
-            note.Say("No connections are saved for this folder.", unchangeable is null ? Add : null, () => EditRequested?.Invoke(null));
+            note.Say(NoFolder ? NoFolderWords.NoConnections : "No connections are saved for this folder.", unchangeable is null ? Add : null, () => EditRequested?.Invoke(null));
         }
         else
         {

@@ -1,10 +1,12 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Nibbles.App.Shell;
 
 namespace Nibbles.App.Welcome;
 
@@ -15,6 +17,9 @@ internal sealed class WelcomePage : ScrollViewer
     private readonly StackPanel recent = new() { Spacing = Gaps.Hair };
     private readonly TextBlock recentTitle = new() { Text = "Recent", Classes = { StyleClasses.WelcomeSection }, Margin = new Thickness(0, 0, 0, Gaps.Wide) };
 
+    private const string GoToFile = "Go to File";
+
+    private readonly Button goToFile;
     private IReadOnlyList<string>? shown;
 
     public WelcomePage()
@@ -31,7 +36,8 @@ internal sealed class WelcomePage : ScrollViewer
 
         WrapPanel actions = new() { Classes = { StyleClasses.WelcomeActions } };
         actions.Children.Add(Action(IconKeys.FolderOpen, "Open Folder", Shortcuts.OpenFolder, "folder"));
-        actions.Children.Add(Action(IconKeys.Search, "Go to File", Shortcuts.GoToFile, "file"));
+        goToFile = Action(IconKeys.Search, GoToFile, Shortcuts.GoToFile, "file");
+        actions.Children.Add(goToFile);
         actions.Children.Add(Action(IconKeys.Menu, "Command Palette", Shortcuts.Commands, "commands"));
         actions.Children.Add(Action(IconKeys.Terminal, "Open Terminal", Shortcuts.Terminal, "terminal"));
         actions.Children.Add(Action(IconKeys.Server, "New Connection", "A saved SSH login", "connection"));
@@ -54,6 +60,26 @@ internal sealed class WelcomePage : ScrollViewer
 
     /// <summary>Raised with what was chosen: an action's name, or "recent:" and a folder's path.</summary>
     public event Action<string>? Chosen;
+
+    /// <summary>Whether no folder is open: Go to File, which lists a folder's files, is then greyed and says why.</summary>
+    public bool NoFolder
+    {
+        get => !goToFile.IsEnabled;
+        set
+        {
+            goToFile.IsEnabled = !value;
+            ToolTip.SetShowOnDisabled(goToFile, value);
+            if (value)
+            {
+                Tips.Greyed(goToFile, GoToFile, Shortcuts.GoToFile, NoFolderWords.Why);
+            }
+            else
+            {
+                Tips.Text(goToFile, null);
+                goToFile.ClearValue(AutomationProperties.NameProperty);
+            }
+        }
+    }
 
     public void Show(IReadOnlyList<string> folders)
     {

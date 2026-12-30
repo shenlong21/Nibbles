@@ -63,8 +63,8 @@ internal sealed class ProblemsView : BottomView
         Children.Add(new Panel { Children = { empty, list } });
     }
 
-    /// <summary>The open folder, which a file's folder is said from.</summary>
-    public string Folder { get; set; } = string.Empty;
+    /// <summary>The open folder, which a file's folder is said from; null with none, when it is said whole.</summary>
+    public string? Folder { get; set; }
 
     /// <summary>Raised when a person chooses a list.</summary>
     public event Action<ProblemScope>? ScopeChosen;
@@ -142,7 +142,7 @@ internal sealed class ProblemsView : BottomView
     /// <summary>A file's row (its icon, its name, its folder and its count), or a problem's (its severity's icon, its
     /// message's first line, where it is and what said it), set in from its file's. What follows the words stands right
     /// after them, and gives way before they do.</summary>
-    private static Control Row(ProblemRow row, ContextMenu? menu, string folder)
+    private static Control Row(ProblemRow row, ContextMenu? menu, string? folder)
     {
         TextBlock detail = new()
         {
@@ -171,7 +171,7 @@ internal sealed class ProblemsView : BottomView
             words.Text = Path.GetFileName(row.Path);
             words.Classes.Add(StyleClasses.Strong);
             string where = Path.GetDirectoryName(row.Path) ?? string.Empty;
-            string inFolder = folder.Length > 0 ? Path.GetRelativePath(folder, where) : where;
+            string inFolder = !string.IsNullOrEmpty(folder) ? Path.GetRelativePath(folder, where) : where;
             // A file in the folder itself says no folder; one outside it its whole path.
             detail.Text = inFolder == "." ? null : inFolder.StartsWith("..", StringComparison.Ordinal) ? where : inFolder;
             Border count = Tags.Count(row.Count);
