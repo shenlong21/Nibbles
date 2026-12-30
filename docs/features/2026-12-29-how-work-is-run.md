@@ -449,5 +449,7 @@ than `main`'s and lacked its last ask. It should read `main`'s copy once the bra
 - **Learned:** an item's ask and evidence stand on its first line, which is all the hook and the rule test read; the template does not say
   so. Windows kept the emptied worktree folder a while after Git had let it go, held by some process.
 
+Both faults, the hook's and the template's, are mended: [the message hook names the right copy](2026-12-30-live-ledger-copy.md), 2026-12-30.
+
 Still open, and why this is not `done`: R9 (`main` had gained nothing, so there was nothing to bring in), R12 (nothing small has turned out
 larger) and R17 (no run of CI or a release since).
