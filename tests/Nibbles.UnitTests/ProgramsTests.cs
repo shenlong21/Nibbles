@@ -33,13 +33,16 @@ public sealed class ProgramsTests : IDisposable
         string file = OperatingSystem.IsWindows() ? name + ".exe" : name;
         string open = Make("open");
         string tools = Make("tools");
-        string relative = Path.GetRelativePath(Directory.GetCurrentDirectory(), Make("relative"));
-        File.WriteAllText(Path.Combine(open, file), string.Empty);
-        File.WriteAllText(Path.Combine(folder, "relative", file), string.Empty);
+        // Made in the current folder: the temp folder may be on another drive, which no relative path leads to.
+        string relative = $"{name}-relative";
+        string beside = Path.Combine(Directory.GetCurrentDirectory(), relative);
         string current = Path.Combine(Directory.GetCurrentDirectory(), file);
-        File.WriteAllText(current, string.Empty);
+        File.WriteAllText(Path.Combine(open, file), string.Empty);
         try
         {
+            Directory.CreateDirectory(beside);
+            File.WriteAllText(Path.Combine(beside, file), string.Empty);
+            File.WriteAllText(current, string.Empty);
             string path = string.Join(Path.PathSeparator, ".", relative, open + Path.DirectorySeparatorChar, Directory.GetCurrentDirectory(), tools);
 
             Assert.Null(ProgramPaths.Find(name, open, path));
@@ -55,6 +58,10 @@ public sealed class ProgramsTests : IDisposable
         finally
         {
             File.Delete(current);
+            if (Directory.Exists(beside))
+            {
+                Directory.Delete(beside, recursive: true);
+            }
         }
     }
 
