@@ -5,6 +5,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 using Avalonia.Threading;
+using Nibbles.Core.Programs;
 using Nibbles.Terminal.Support;
 using Porta.Pty;
 
@@ -110,7 +111,7 @@ public sealed partial class TerminalSession : IAsyncDisposable
         {
             return;
         }
-        (string app, string[] args) = shell is null ? DefaultShell() : (shell, [.. arguments ?? []]);
+        (string app, string[] args) = shell is null ? DefaultShell(folder) : (shell, [.. arguments ?? []]);
         Shell = ShellKinds.Of(app);
         Dictionary<string, string> environment = new(variables ?? new Dictionary<string, string>())
         {
@@ -361,15 +362,9 @@ public sealed partial class TerminalSession : IAsyncDisposable
 
     /// <summary>On Windows PowerShell 7 when it is installed, else Windows PowerShell; elsewhere the user's own shell
     /// ($SHELL), else bash.</summary>
-    public static (string App, string[] Arguments) DefaultShell() => OperatingSystem.IsWindows()
-        ? (FindOnPath("pwsh.exe") ?? Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), ["-NoLogo"])
-        : (Environment.GetEnvironmentVariable("SHELL") is { Length: > 0 } own && File.Exists(own) ? own : "/bin/bash", []);
-
-    private static string? FindOnPath(string file) =>
-        (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
-            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-            .Select(folder => Path.Combine(folder, file))
-            .FirstOrDefault(File.Exists);
+    public static (string App, string[] Arguments) DefaultShell(string? folder) => OperatingSystem.IsWindows()
+        ? (ProgramPaths.Find("pwsh", folder) ?? Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), ["-NoLogo"])
+        : (Environment.GetEnvironmentVariable("SHELL") is { Length: > 0 } own && Path.IsPathFullyQualified(own) && File.Exists(own) ? own : "/bin/bash", []);
 
     /// <summary>The shell has ended, as its pseudo-terminal tells or as its start found: told on the window's thread once.</summary>
     private void Ended(int exitCode)

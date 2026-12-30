@@ -4,6 +4,7 @@ using System.Globalization;
 using Nibbles.Core.History;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Nibbles.Core.Programs;
 using Nibbles.App.Shell;
 using Nibbles.Core.Files;
 using Nibbles.Editor;
@@ -31,6 +32,16 @@ internal sealed class SourceControlController
     private bool reading;
     private bool readAgain;
 
+    /// <summary>The one operation under way, and what stops it; null while there is none.</summary>
+    private GitJob? running;
+    private CancellationTokenSource? stopping;
+
+    /// <summary>Why the repository could not be read, while what is shown is older than what is asked for.</summary>
+    private string? unread;
+
+    /// <summary>Set once the window has closed: what ends after that has nothing to show and nobody to ask.</summary>
+    private bool closed;
+
     public SourceControlController(ISourceControlHost host, GitPanel panel, Button branchButton, TextBlock branchName,
         StatusItem branchStatus, StatusItem changesStatus, Settings settings)
     {
@@ -52,6 +63,9 @@ internal sealed class SourceControlController
         panel.DiffRequested += (change, staged) => OpenDiff(change, staged);
         panel.StashDiffRequested += OpenStashDiff;
         panel.Operate = OperateAsync;
+        panel.StopRequested += Stop;
+        panel.RetryRequested += Retry;
+        host.Owner.Closed += (_, _) => closed = true;
         panel.Confirm = (message, button, files) => Dialogs.ConfirmAsync(host.Owner, "Git", message, button, files);
         panel.OpenRequested += change => host.OpenFile(FullPath(change));
         panel.CopyPathRequested += change => host.CopyText(FullPath(change));
@@ -75,15 +89,38 @@ internal sealed class SourceControlController
 
     public IReadOnlyList<GitStash> Stashes { get; private set; } = [];
 
+    /// <summary>How long Git may take, and where it is looked for; a test gives its own, and the repository is then opened
+    /// again by the next read.</summary>
+    internal GitLimits Limits
+    {
+        get;
+        set
+        {
+            field = value;
+            folder = null;
+        }
+    } = GitLimits.Default;
+
+    /// <summary>Why the repository could not be read in time, or null: with it, no repository does not mean there is none.</summary>
+    public string? Unread => unread;
+
+    /// <summary>Whether <see cref="Stop"/> would end something.</summary>
+    public bool CanStop => running is { CanStop: true } && stopping is { IsCancellationRequested: false };
+
     /// <summary>Whether a read of the repository (its status, then the open diffs and marks) is under way.</summary>
     public bool Reading => reading;
 
     /// <summary>Each changed file's status letter by its full path, which the explorer marks its files by.</summary>
     public Dictionary<string, char> Decorations { get; } = new(Paths.Comparer);
 
-    /// <summary>Reads the repository again; a request made meanwhile is honoured once this one ends.</summary>
+    /// <summary>Reads the repository again; a request made meanwhile is honoured once this one ends. One that Git is too
+    /// slow for leaves what was last read, and says so.</summary>
     public async void Read()
     {
+        if (closed)
+        {
+            return;
+        }
         if (reading)
         {
             readAgain = true;
@@ -94,9 +131,10 @@ internal sealed class SourceControlController
         {
             readAgain = false;
             string at = host.Folder;
+            Git? repository = null;
             try
             {
-                Git? repository = Repository is not null && folder == at ? Repository : await Git.OpenAsync(at);
+                repository = Repository is not null && folder == at ? Repository : await Git.OpenAsync(at, Limits);
                 GitStatus? status = repository is null ? null : await repository.StatusAsync();
                 IReadOnlyList<GitStash> stashes = repository is null ? [] : await repository.StashesAsync();
                 if (at != host.Folder)
@@ -104,18 +142,54 @@ internal sealed class SourceControlController
                     readAgain = true;
                     continue;
                 }
-                (Repository, folder, Status, Stashes) = (repository, at, status, stashes);
+                (Repository, folder, Status, Stashes, unread) = (repository, at, status, stashes, null);
+            }
+            catch (GitEndedException ended)
+            {
+                if (closed)
+                {
+                    break;
+                }
+                if (at != host.Folder)
+                {
+                    readAgain = true;
+                    continue;
+                }
+                // Another folder's repository is not left on show under this one.
+                if (folder != at)
+                {
+                    (Repository, folder, Status, Stashes) = (repository, at, null, []);
+                }
+                else
+                {
+                    Repository ??= repository;
+                }
+                unread = ended.Message;
+                // The diffs and the marks stay as they were: each would only be waited for in turn.
+                Show();
+                continue;
             }
             catch (GitException failed)
             {
-                (Repository, Status, Stashes) = (null, null, []);
+                (Repository, Status, Stashes, unread) = (null, null, [], null);
                 host.Say($"Git: {failed.Message}");
+            }
+            if (closed)
+            {
+                break;
             }
             Show();
             await ReadDiffsAndMarksAsync();
         }
-        while (readAgain);
+        while (readAgain && !closed);
         reading = false;
+    }
+
+    /// <summary>Reads again after a read that was ended, saying that it is reading until that ends.</summary>
+    public void Retry()
+    {
+        panel.Unread(GitWords.Reading, offerRetry: false);
+        host.Refresh();
     }
 
     /// <summary>Shows what can be done with the change on a line (from zero) of an editor's file.</summary>
@@ -155,6 +229,11 @@ internal sealed class SourceControlController
         {
             return ChangeHunk.At(await Repository.HunksAsync(tab.Path), line + 1);
         }
+        catch (GitEndedException ended)
+        {
+            host.Say($"Git: {ended.Message}");
+            return null;
+        }
         catch (GitException)
         {
             return null;
@@ -177,6 +256,10 @@ internal sealed class SourceControlController
         {
             tab.Mark(Repository is null ? [] : await Repository.MarksAsync(tab.Path));
         }
+        catch (GitEndedException)
+        {
+            // The marks stay as they were.
+        }
         catch (GitException)
         {
             // A file outside the repository.
@@ -184,38 +267,120 @@ internal sealed class SourceControlController
         }
     }
 
-    /// <summary>Runs a Git operation with the editors saved, and returns why it failed, or null.</summary>
-    public async Task<string?> OperateAsync(Func<Git, Task> operation, bool changesFiles)
+    /// <summary>Runs a Git operation with the editors saved. Only one runs at a time: a second is refused, saying which is
+    /// running. A stop of the person's own is told here; any other failure is left to the caller to say.</summary>
+    public async Task<GitDone> OperateAsync(GitJob job)
     {
-        if (Repository is null)
+        if (closed)
         {
-            return "There is no repository.";
+            return new GitDone(false);
+        }
+        if (running is not null)
+        {
+            host.Say(GitWords.Busy(running.Words, CanStop));
+            return new GitDone(false);
+        }
+        if ((job.For ?? Repository) is not { } repository)
+        {
+            return new GitDone(false, Failed: "There is no repository.");
         }
         host.SaveAll();
-        if (changesFiles && host.HasUnsavedEdits)
+        if (job.ChangesFiles && host.HasUnsavedEdits)
         {
-            return "Save or discard the edits Nibbles could not save first.";
+            return new GitDone(false, Failed: "Save or discard the edits Nibbles could not save first.");
         }
-        string? failed = null;
+        using CancellationTokenSource stop = new();
+        (running, stopping) = (job, stop);
+        panel.Told(null);
+        ShowWork();
+        GitException? problem = null;
         try
         {
-            await operation(Repository);
+            await job.Run(repository, stop.Token);
         }
-        catch (GitException problem)
+        catch (GitException failed)
         {
-            failed = problem.Message;
+            problem = failed;
+        }
+        finally
+        {
+            (running, stopping) = (null, null);
+            ShowWork();
+        }
+        bool stopped = stop.IsCancellationRequested;
+        if (closed)
+        {
+            return new GitDone(problem is null, stopped);
         }
         host.Refresh();
-        return failed;
+        if (problem is null)
+        {
+            return new GitDone(true, stopped);
+        }
+        if (problem is not GitEndedException ended)
+        {
+            return new GitDone(false, stopped, problem.Message);
+        }
+        if (ended.Committed)
+        {
+            // It did its work: only what comes after a commit was cut short.
+            panel.Told(ended.Message);
+            host.Say(ended.Message.Split('\n')[0]);
+            if (ended.Why != ChildEnd.Cancelled || ended.Locks.Count > 0)
+            {
+                Report(ended.Message);
+            }
+            return new GitDone(true, Stopped: true);
+        }
+        string words = job.Sends ? $"{ended.Message}\n\n{GitWords.MayHaveReached}" : ended.Message;
+        if (ended.Why != ChildEnd.Cancelled)
+        {
+            return new GitDone(false, stopped, words);
+        }
+        // Their own stop is no fault to be told in a dialog, unless it has left something for them to see to.
+        panel.Told(words);
+        string first = ended.Message.Split('\n')[0];
+        host.Say(job.Sends ? $"{first} {GitWords.MayHaveReached}" : first);
+        if (ended.Locks.Count > 0)
+        {
+            Report(words);
+        }
+        return new GitDone(false, Stopped: true);
+    }
+
+    /// <summary>Ends the fetch, pull, push or commit under way.</summary>
+    public void Stop()
+    {
+        if (CanStop)
+        {
+            stopping!.Cancel();
+            ShowWork();
+        }
+    }
+
+    private void ShowWork()
+    {
+        if (closed)
+        {
+            return;
+        }
+        string? words = running is null ? null : stopping!.IsCancellationRequested ? GitWords.Stopping : running.Words;
+        panel.Working(words, running is { Quiet: true }, CanStop);
+        host.ShowGitWork(running is { CanStop: true } ? words : null, CanStop);
     }
 
     /// <summary>Runs a Git operation and says in a dialog why it failed, if it did.</summary>
-    public async void Run(Func<Git, Task> operation, bool changesFiles) => Report(await OperateAsync(operation, changesFiles));
+    public async void Run(GitJob job) => Report((await OperateAsync(job)).Failed);
 
     /// <summary>The branch button's drop-down: the repository's commands, then its branches, narrowed by typing; where there
     /// is no repository, the offer to make one.</summary>
     public async void ShowBranches()
     {
+        if (Repository is null && unread is not null)
+        {
+            host.Drop(branchButton, "Version Control", "Version control", [new Choice(unread, GitWords.TryAgain, Retry)]);
+            return;
+        }
         if (Repository is null)
         {
             host.Drop(branchButton, "Version Control", "Version control", [new Choice("Create Git Repository", host.Folder, CreateRepository)]);
@@ -225,6 +390,13 @@ internal sealed class SourceControlController
         try
         {
             (local, remote) = await Repository.BranchesAsync();
+        }
+        catch (GitEndedException ended)
+        {
+            // Said in the list itself, under the commands that need no branch.
+            host.Drop(branchButton, "Branches", "Search branches and commands",
+                [.. host.GitCommands, new Choice(ended.Message, GitWords.TryAgain, Later(ShowBranches)) { Apart = true }]);
+            return;
         }
         catch (GitException failed)
         {
@@ -276,8 +448,8 @@ internal sealed class SourceControlController
         if (branch != current)
         {
             acts.Add(new Choice("Switch to it", string.Empty,
-                () => Run(repository => remote ? repository.TrackAsync(branch) : repository.SwitchAsync(branch), true)));
-            acts.Add(new Choice($"Merge into {current}", string.Empty, () => Run(repository => repository.MergeAsync(branch), true)));
+                () => Run(GitJob.Of("Switching…", repository => remote ? repository.TrackAsync(branch) : repository.SwitchAsync(branch), changesFiles: true))));
+            acts.Add(new Choice($"Merge into {current}", string.Empty, () => Run(GitJob.Of("Merging…", repository => repository.MergeAsync(branch), changesFiles: true))));
         }
         acts.Add(new Choice("New branch from it…", string.Empty, () => NewBranch(branch)));
         if (!remote && branch != current)
@@ -292,7 +464,7 @@ internal sealed class SourceControlController
         string? name = await Dialogs.AskAsync(host.Owner, from is null ? "New Branch" : $"New Branch from {from}", string.Empty);
         if (!string.IsNullOrEmpty(name))
         {
-            Run(repository => repository.CreateBranchAsync(name, from), from is not null);
+            Run(GitJob.Of("Creating the branch…", repository => repository.CreateBranchAsync(name, from), from is not null));
         }
     }
 
@@ -313,7 +485,7 @@ internal sealed class SourceControlController
             : $"Delete the branch {branch}?";
         if (await Dialogs.ConfirmAsync(host.Owner, "Delete Branch", asked, "Delete"))
         {
-            Run(repository => repository.DeleteBranchAsync(branch, lose), false);
+            Run(GitJob.Of("Deleting the branch…", repository => repository.DeleteBranchAsync(branch, lose)));
         }
     }
 
@@ -321,7 +493,7 @@ internal sealed class SourceControlController
     public async void Clone()
     {
         string beside = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(host.Folder)) ?? host.Folder;
-        if (await Dialogs.ShowAsync<string>(new CloneDialog(beside), host.Owner) is { } cloned)
+        if (await Dialogs.ShowAsync<string>(new CloneDialog(beside) { OpenFolder = host.Folder }, host.Owner) is { } cloned)
         {
             host.OpenFolder(cloned);
         }
@@ -331,7 +503,7 @@ internal sealed class SourceControlController
     {
         try
         {
-            await Git.InitAsync(host.Folder);
+            await Git.InitAsync(host.Folder, Limits);
         }
         catch (GitException failed)
         {
@@ -356,6 +528,7 @@ internal sealed class SourceControlController
     private void Show()
     {
         panel.Update(Repository, Status, Stashes);
+        panel.Unread(unread, offerRetry: true);
         branchName.Text = Status?.Branch ?? "Version control";
         branchStatus.Text = Status is null ? string.Empty
             : Status.Branch + (Status.Upstream is null ? string.Empty : $"  ↓{Status.Behind} ↑{Status.Ahead}");
@@ -397,7 +570,7 @@ internal sealed class SourceControlController
         {
             string relative = Path.GetRelativePath(Repository!.Root, path).Replace(Path.DirectorySeparatorChar, '/');
             string rule = Directory.Exists(path) ? relative + "/" : relative;
-            Run(repository => repository.IgnoreAsync([new GitChange(rule, 'U')]), true);
+            Run(GitJob.Ignore([new GitChange(rule, 'U')], changesFiles: true));
         }
     }
 
@@ -474,6 +647,10 @@ internal sealed class SourceControlController
     /// (no message, nothing ticked) the Git view is shown with the keys in the message instead.</summary>
     public void CommitAndPush()
     {
+        if (running is not null)
+        {
+            host.Say(GitWords.Busy(running.Words, CanStop));
+        }
         host.ShowGitView();
         panel.CommitAndPush();
     }
@@ -514,6 +691,10 @@ internal sealed class SourceControlController
             {
                 tab.Show(await Repository.CommitDiffAsync(commit), "No text to compare: a binary or empty file, or a change of name alone.");
             }
+            catch (GitEndedException ended)
+            {
+                tab.Fail(ended.Message);
+            }
             catch (Exception failed) when (failed is GitException or IOException)
             {
                 tab.Show([], failed.Message);
@@ -526,6 +707,10 @@ internal sealed class SourceControlController
             try
             {
                 tab.Show(await Repository.StashDiffAsync(stash, tab.Change), "No text to compare: a binary or empty file.");
+            }
+            catch (GitEndedException ended)
+            {
+                tab.Fail(ended.Message);
             }
             catch (Exception failed) when (failed is GitException or IOException)
             {
@@ -543,6 +728,10 @@ internal sealed class SourceControlController
         {
             tab.Show(now is null ? [] : await Repository.DiffAsync(now, tab.Staged),
                 now is null ? "No changes left here." : "No text to compare: a binary or empty file, or a change of name or mode alone.");
+        }
+        catch (GitEndedException ended)
+        {
+            tab.Fail(ended.Message);
         }
         catch (Exception failed) when (failed is GitException or IOException or UnauthorizedAccessException)
         {

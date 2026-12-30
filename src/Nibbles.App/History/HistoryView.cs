@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Media;
+using Nibbles.App.SourceControl;
 using Nibbles.Core.History;
 using Nibbles.Core.SourceControl;
 
@@ -18,6 +19,8 @@ internal sealed class HistoryView : PanelView
     private readonly EmptyState empty = new();
     private readonly EmptyState noCommits = new() { IsVisible = false };
     private readonly PanelTabs tabs = new();
+    private readonly PanelNotice notice = new();
+    private readonly Border said;
 
     public HistoryView()
     {
@@ -34,6 +37,8 @@ internal sealed class HistoryView : PanelView
             TabChosen?.Invoke();
         };
         AddBar(tabs);
+        said = AddBar(notice);
+        said.IsVisible = false;
         Children.Add(new Panel { Children = { empty, list, noCommits, commits } });
     }
 
@@ -66,11 +71,23 @@ internal sealed class HistoryView : PanelView
         ShowTab();
     }
 
-    /// <summary>Lists commits; <paramref name="emptyText"/> is said where there are none.</summary>
-    public void ShowCommits(IReadOnlyList<GitCommit> found, string emptyText)
+    /// <summary>Whether commits are listed.</summary>
+    public bool HasCommits => commits.ItemCount > 0;
+
+    /// <summary>Lists commits; <paramref name="emptyText"/> is said where there are none, with <paramref name="linkText"/>
+    /// under it to run <paramref name="action"/>, if given.</summary>
+    public void ShowCommits(IReadOnlyList<GitCommit> found, string emptyText, string? linkText = null, Action? action = null)
     {
         Fill(commits, found, (was, now) => was.Hash == now.Hash);
-        noCommits.Say(emptyText);
+        noCommits.Say(emptyText, linkText, action);
+        ShowTab();
+    }
+
+    /// <summary>Says over the commits listed why they could not be read again, with Try Again where
+    /// <paramref name="again"/> is given; null takes it away.</summary>
+    public void Unread(string? why, Action? again = null)
+    {
+        notice.Show(why, BrushKeys.Text, again is null ? null : Buttons.Link(GitWords.TryAgain, again));
         ShowTab();
     }
 
@@ -106,9 +123,11 @@ internal sealed class HistoryView : PanelView
     private void ShowTab()
     {
         bool git = ShowsCommits;
-        list.IsVisible = !git;
+        // A list with no rows does not lie over the words that stand for them: their link could not be clicked.
+        list.IsVisible = !git && list.ItemCount > 0;
         empty.IsVisible = !git && list.ItemCount == 0;
-        commits.IsVisible = git;
+        commits.IsVisible = git && commits.ItemCount > 0;
+        said.IsVisible = git && notice.IsVisible;
         noCommits.IsVisible = git && commits.ItemCount == 0;
     }
 

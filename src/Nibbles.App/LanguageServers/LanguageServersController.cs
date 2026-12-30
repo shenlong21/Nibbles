@@ -17,6 +17,9 @@ internal sealed partial class LanguageServersController : IDisposable
     private readonly ILanguageServersHost host;
     private readonly Banner notice;
 
+    /// <summary>Cancelled with the window: an install under way is ended, and what it made so far removed.</summary>
+    private readonly CancellationTokenSource closing = new();
+
     public LanguageServersController(ILanguageServersHost host, Banner notice)
     {
         this.host = host;
@@ -31,7 +34,11 @@ internal sealed partial class LanguageServersController : IDisposable
     /// <summary>The window's running servers, which a test stands its own in.</summary>
     internal LspHub Hub => languageServers;
 
-    public void Dispose() => languageServers.Dispose();
+    public void Dispose()
+    {
+        closing.Cancel();
+        languageServers.Dispose();
+    }
 
     /// <summary>Starts, or joins, the language server for an editor's file.</summary>
     public void Attach(EditorTab tab) => tab.AttachLanguage(languageServers, host.Folder);
@@ -84,11 +91,15 @@ internal sealed partial class LanguageServersController : IDisposable
         Progress<string> progress = new(host.Say);
         try
         {
-            await kind.InstallAsync(progress, CancellationToken.None);
+            await kind.InstallAsync(progress, host.Folder, closing.Token);
         }
-        catch (Exception failed) when (failed is IOException or HttpRequestException or InvalidDataException or UnauthorizedAccessException)
+        catch (OperationCanceledException) when (closing.IsCancellationRequested)
         {
-            host.Say($"Could not install {kind.Name}: {failed.Message}");
+            return;
+        }
+        catch (Exception failed) when (failed is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            host.Say($"Could not install {kind.Name}.");
             await Dialogs.TellAsync(host.Owner, $"Could not install {kind.Name}", failed.Message);
             return;
         }

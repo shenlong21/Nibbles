@@ -1,6 +1,6 @@
 # The Explorer loses its chosen row when files come and go
 
-status: review
+status: done
 branch: fix/explorer-refresh-keeps-choice
 
 ## Asks
@@ -102,6 +102,35 @@ Tests (Release, Windows): build with 0 warnings; the Explorer's, `BookmarkTests`
 Not checked: the whole suite again; Linux; links in the tree (by reading only: rows are compared by the path they were reached by); the
 running app by hand; the tests with `main` merged in.
 
+### Third review
+
+2026-12-29, `reviewer`, in `.claude/worktrees/unruffled-lichterman-167b00`, which holds `main` at fb00f22. On c1d128a alone, against A3 and
+R5 to R7, with the code as it is now. **Verdict: pass with findings.** A3 is covered, R5 to R7 hold, and nothing below is brought in by the commit.
+
+1. **A copied folder pasted just after the chosen row's folder went makes that folder again** (minor, older than this branch;
+   `src/Nibbles.App/Explorer/ExplorerController.cs:333`, `Paste`, and `src/Nibbles.Core/Files/FileCopies.cs:48`). `Paste` does not look whether
+   its folder is there, as `NewPath` now does, and `FileCopies.Copy` makes every folder on the way. It needs the paste to come before
+   the tree is read again, which is 300 ms after the watcher hears of the change. Tried: copy `src`, choose `dir/in.txt`, delete `dir`, Ctrl+V at
+   once: `dir` is there again and the status bar still says "Copied src.". Nothing is lost or written over. By reading, a copied file, and
+   anything cut, fails with the system's message instead. The same check in `Paste`, with a test, would mend it.
+2. **Rename of a row whose folder went has no test** (note; `ExplorerController.cs:471`). It does not matter much: tried in a scratch test, it says
+   "The folder dir is no longer there.", makes nothing and puts nothing in the open folder. With the check taken out it still makes nothing; only the
+   words are worse ("Could not find file …"). R6's test holds the check itself, which New File, New Folder and Rename share.
+3. **Two rows of `tests/FLAKES.md` are out of order** (note; `tests/FLAKES.md:29`): those of 2026-12-27 are under older ones, and the file says
+   newest first.
+
+Where a new item goes, by reading: `ShowTree` has one caller, `MainWindow.OpenFolder`, which runs from `Open` to `ShowTree` without a wait, so
+no command comes between the two. Create and Rename keep the folder or row they were asked on, and check it after the name is given.
+
+Evidence, in a copy outside the repository: without `Clear` in `ShowTree`, R5's test fails ("The new file went into the folder that was left");
+without the check in `NewPath`, both rows of R6's fail; without the letting go in `Refresh`, both rows of R7's fail.
+
+Tests (Release, Windows): build with 0 warnings. `ExplorerFollowTests` and `FolderSwitchTests` 23 passed, the rule tests 181 passed; 0 failed,
+0 skipped.
+
+Not checked: the whole suite (a review of mending); Linux (nothing in the commit is of one system); the running app by hand; a drop from a
+server's page onto a row whose folder went; R1 to R4 again.
+
 ## Audit
 
 - Commits: c816742 (the fix and its test), and the one that adds this ledger.
@@ -124,3 +153,6 @@ running app by hand; the tests with `main` merged in.
   a picture two parts save at once, written in `tests/FLAKES.md`; alone 5 of 5 passed. The Explorer's follow and folder switch tests again: 23 passed.
 - Not checked after that: the running app by hand; Linux; the suite with `main` merged in; Rename of a row whose folder went, which has the
   check but no test. The `reviewer` has not looked at R5 to R7.
+- Closed 2026-12-29, after the third review, as the owner said ("do as recommended"): merged (01f564b) and in 0.1.7. That review's one fault,
+  a copied folder pasted as its target goes, is older than this fix and is in `docs/STATUS.md`, Known to be wrong. Still not checked: the
+  running app by hand; Linux since the first review.

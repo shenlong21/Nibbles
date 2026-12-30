@@ -39,7 +39,7 @@ public sealed class ShellsTests : IDisposable
     public void A_bash_run_ends_with_the_finished_line()
     {
         Assert.Equal("[finished with exit code ", Shells.FinishedLine);
-        if (Shells.Run(ShellType.GitBash, "/x/a.sh") is { } command)
+        if (Shells.Run(ShellType.GitBash, "/x/a.sh", arguments: null, folder: null) is { } command)
         {
             Assert.Contains($"echo \"{Shells.FinishedLine}$code]\"", command.Arguments[2], StringComparison.Ordinal);
         }
@@ -54,7 +54,7 @@ public sealed class ShellsTests : IDisposable
     {
         string script = Script("it's $x & (y) ;z", "a b" + extension, content);
 
-        string output = await Ran(Shells.Run(type, script, arguments)!);
+        string output = await Ran(Shells.Run(type, script, arguments, folder: null)!);
 
         Assert.Contains("ran-ok", output);
         Assert.Contains("[it's]", output);
@@ -64,7 +64,7 @@ public sealed class ShellsTests : IDisposable
     [PowerShellFact]
     public async Task PowerShell_gets_each_word()
     {
-        string program = Shells.Find(ShellType.PowerShell)!;
+        string program = Shells.Find(ShellType.PowerShell, folder: null)!;
 
         await GetsEachWord(program);
 
@@ -100,7 +100,7 @@ public sealed class ShellsTests : IDisposable
         string script = Script("words", "words.ps1",
             "[CmdletBinding(PositionalBinding=$false)]param([string]$Name, [switch]$Force, [int]$Offset, [Parameter(ValueFromRemainingArguments)]$Rest)\n"
             + "\"ran-ok [$Name][$Force][$Offset]\" + (($Rest | ForEach-Object { \"[$_]\" }) -join '')\n");
-        return await Ran(Shells.Run(ShellType.PowerShell, script, arguments)! with { Program = program });
+        return await Ran(Shells.Run(ShellType.PowerShell, script, arguments, folder: null)! with { Program = program });
     }
 
     /// <summary>The line is the shell's to read: what expands, what parts words, and lines that end oddly. The finished line
@@ -150,7 +150,7 @@ public sealed class ShellsTests : IDisposable
     public void Refused_arguments_are_not_run(ShellType type, string arguments)
     {
         Assert.NotNull(Shells.CheckArguments(type, arguments));
-        Assert.Throws<ArgumentException>(() => Shells.Run(type, "a", arguments));
+        Assert.Throws<ArgumentException>(() => Shells.Run(type, "a", arguments, folder: null));
     }
 
     [Fact]
@@ -168,7 +168,7 @@ public sealed class ShellsTests : IDisposable
     }
 
     private async Task<string> RanBash(string content, string? arguments) =>
-        await Ran(Shells.Run(ShellType.GitBash, Script("it's{a,b}[c]", "a.sh", content), arguments)!);
+        await Ran(Shells.Run(ShellType.GitBash, Script("it's{a,b}[c]", "a.sh", content), arguments, folder: null)!);
 
     /// <summary>What a run writes, its shell's input closed so that the one left open ends, started in a folder that holds
     /// the files "one" and "two".</summary>
@@ -208,7 +208,7 @@ public sealed class PowerShellFactAttribute : FactAttribute
 {
     public PowerShellFactAttribute()
     {
-        if (Shells.Find(ShellType.PowerShell) is null)
+        if (Shells.Find(ShellType.PowerShell, folder: null) is null)
         {
             Skip = "PowerShell was not found on this computer.";
         }

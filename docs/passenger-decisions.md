@@ -26,7 +26,7 @@ Two causes sit under it:
 | 3 | The editor | Its own `CodeEditor` and rope (`Passenger.Editor`, `Passenger.Text`) | AvaloniaEdit | Wrapped lines lose their indent; a huge one-line file takes 560 MB; every feature is worked around a control we do not own | **Decide after a trial** (below) |
 | 4 | Faults | Unhandled and unobserved exceptions are caught, a crash is kept in `logs/crash.log` and said at the next start | No handler at all | A fault closes the window with nothing to report | **Take** |
 | 5 | Async work | Analyzers fail `async void`, blocking waits and unawaited tasks; background work is counted so tests can wait for it | 31 `async void`, 27 discarded tasks, no rule | Lost errors, work racing a closing tab | **Take** the rules (needed by 1) |
-| 6 | Programs started | All through `ChildProcesses`, with a watchdog, so none outlives the IDE | Four places start them; ended on dispose only | After a crash, language servers can be left running | **Take** a smaller form: one starter, ended with us |
+| 6 | Programs started | All through `ChildProcesses`, with a watchdog, so none outlives the IDE | One starter (`ChildProcesses`), each child ended with Nibbles however it ends (2026-12-28) | Nothing left of the fault | **Taken**, a smaller form (see Programs started below) |
 | 7 | An untrusted folder | Nothing of its code runs until the person trusts it | No trust. Git's `fsmonitor` is off; filters and other programs a repository's own settings name can still run | Opening a downloaded folder could run its program | **Take**, small form. What a language server runs from a folder is not yet checked |
 | 8 | State files | One store: versioned, clamped, debounced, locked across processes, a bad file set aside as `.bad` | Written atomically; one Nibbles writes them for all its windows; a bad file is set aside as `.bad`, a held one is not written over (2026-12-27) | Nothing left of the two faults | **Taken**: the `.bad` copy, and one owner in place of a merge on write |
 | 9 | Autosave's safety net | Local History keeps what each save replaced | None, with autosave on | A saved mistake is gone once the tab closes | **Later**: a feature, not a foundation |
@@ -358,3 +358,14 @@ folder open elsewhere brought to the front, one store of the state. Different:
 5. **Not done:** bringing back every window at the next start (the last folder comes, as before); a list of windows in the
    menu; several paths in one start; Paste from History shared by the windows; a clean end on Linux's SIGTERM; reaching a
    Nibbles 0.1.6 that still runs, which can write over the files until it is closed.
+
+## Programs started (2026-12-28, `docs/features/2026-12-28-programs-and-secrets.md`)
+
+As Passenger: one class starts every program, and each is tied to the life of the one that started it. Different:
+
+1. **No runtime files are followed.** A program is looked for on the PATH alone, in its absolute folders.
+2. **On .NET 10, not 11,** a child cannot be started inside a job: it is put in just after its start on Windows, and on Linux
+   it starts through `setsid`, with a `/bin/sh` watching a pipe only Nibbles holds.
+3. **Git has limits:** a time for a look and for a change, and for a clone a time of silence, with Stop for a fetch, pull,
+   push or commit.
+4. **The crash log is masked with keyed hashes** of the secrets, so that no list of them is held for masking.

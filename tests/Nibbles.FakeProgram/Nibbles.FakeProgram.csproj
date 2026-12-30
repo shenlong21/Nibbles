@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A small program the tests start, copied under the name one needs (git, node, npm). It ships with nothing: only the
+       App's project is published. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Nibbles.Core/Nibbles.Core.csproj" />
+  </ItemGroup>
+</Project>

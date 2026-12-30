@@ -1,6 +1,6 @@
 # Three layout faults in small windows
 
-status: review
+status: done
 branch: claude/beautiful-dhawan-32d470
 
 ## Asks
@@ -92,3 +92,5 @@ tests failed before the fix, Linux, display scaling other than 100%, and the run
   known one under load (`tests/FLAKES.md`), which passed alone.
 - Not checked: Linux, display scaling other than 100%, the running app by hand. The site's Phosphor and Bonbon pictures are not taken
   again.
+- Closed 2026-12-29 by the owner ("do as recommended"): merged (f049ce5) and in 0.1.7. The fixes of the review's findings are held by
+  their tests; no reviewer has seen them.

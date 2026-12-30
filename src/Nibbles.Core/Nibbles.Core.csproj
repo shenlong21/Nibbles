@@ -6,4 +6,18 @@
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
     <PackageReference Include="Tmds.DBus.Protocol" />
   </ItemGroup>
+  <!-- What npm installs a language server from (Lsp/ServerVersions.cs), under names that do not follow the folders. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Lsp/Npm/bash/package.json" LogicalName="npm.bash.package.json" />
+    <EmbeddedResource Include="Lsp/Npm/bash/package-lock.json" LogicalName="npm.bash.package-lock.json" />
+    <EmbeddedResource Include="Lsp/Npm/yaml/package.json" LogicalName="npm.yaml.package.json" />
+    <EmbeddedResource Include="Lsp/Npm/yaml/package-lock.json" LogicalName="npm.yaml.package-lock.json" />
+    <EmbeddedResource Include="Lsp/Npm/json/package.json" LogicalName="npm.json.package.json" />
+    <EmbeddedResource Include="Lsp/Npm/json/package-lock.json" LogicalName="npm.json.package-lock.json" />
+  </ItemGroup>
+  <!-- For the tests of installing: a scratch folder of servers, and their own web and PATH. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nibbles.UnitTests" />
+    <InternalsVisibleTo Include="Nibbles.Tests" />
+  </ItemGroup>
 </Project>

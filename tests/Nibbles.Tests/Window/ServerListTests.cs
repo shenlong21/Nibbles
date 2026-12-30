@@ -18,7 +18,7 @@ public sealed class ServerListTests
     [InlineData("a.ps1", "function Get-Hello {\n  'hi'\n}\n\nGet-Hello\nGet-Hello\n", 9)]
     public Task A_server_names_the_symbols_and_where_one_is_used(string name, string text, int column) => Headless.Run(async () =>
     {
-        if (LspServers.For(name)?.Find() is null)
+        if (LspServers.For(name)?.Find(openFolder: null) is null)
         {
             return;
         }

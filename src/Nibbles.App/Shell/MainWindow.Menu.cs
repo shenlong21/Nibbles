@@ -73,7 +73,7 @@ internal sealed partial class MainWindow
             null,
             Entry(a.NewConnection)));
         menu.Items.Add(Sub("Git",
-            Entry(a.Commit), Entry(a.CommitAndPush), Entry(a.Fetch), Entry(a.Pull), Entry(a.Push),
+            Entry(a.Commit), Entry(a.CommitAndPush), Entry(a.Fetch), Entry(a.Pull), Entry(a.Push), Entry(a.StopGit),
             null,
             Entry(a.StashAll), Entry(a.PopStash),
             Entry(a.DiscardChange), Entry(a.FileHistory),

@@ -13,6 +13,9 @@ internal sealed partial class MainWindow : ISourceControlHost
     /// <summary>Whether the repository is being read: a test waits on it rather than on time.</summary>
     internal bool ReadingRepository => scm.Reading;
 
+    /// <summary>Source control, which a test gives a Git and a clock of its own.</summary>
+    internal SourceControlController SourceControl => scm;
+
     string ISourceControlHost.Folder => Folder;
 
     Window ISourceControlHost.Owner => this;
@@ -38,6 +41,14 @@ internal sealed partial class MainWindow : ISourceControlHost
     void ISourceControlHost.ShowInFileManager(string path) => ShowInFileManager(path);
 
     void ISourceControlHost.Say(string text) => StatusBar.Said = text;
+
+    void ISourceControlHost.ShowGitWork(string? words, bool canStop)
+    {
+        gitStatus.Working = words is not null;
+        gitStatus.Text = words;
+        gitStatus.Tip = canStop ? GitWords.StopTip : GitWords.StoppingTip;
+        gitStatus.Changes = canStop;
+    }
 
     void ISourceControlHost.Refresh() => Refresh();
 
@@ -66,7 +77,7 @@ internal sealed partial class MainWindow : ISourceControlHost
         get
         {
             Actions a = actions;
-            return new[] { a.Pull, a.Fetch, a.NewBranch, a.Commit, a.Push, a.StashAll, a.PopStash }
+            return new[] { a.StopGit, a.Pull, a.Fetch, a.NewBranch, a.Commit, a.Push, a.StashAll, a.PopStash }
                 .Where(action => action.Can())
                 .Select(action => new Choice(action.Name, action.Keys ?? string.Empty, action.Run));
         }

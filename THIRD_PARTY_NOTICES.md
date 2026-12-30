@@ -10,6 +10,9 @@ The colours in `src/Nibbles.App/Themes` and the editor are Passenger's too.
 
 `external/passenger` holds its editor, text engine and part of its core, copied from it (see the README there).
 
+The code in `src/Nibbles.Core/Programs` that makes a Windows command line, and that ends what was started with Nibbles, is
+adapted from it too.
+
 ```
 MIT License
 

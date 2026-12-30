@@ -33,6 +33,7 @@ internal sealed class ConnectionsController
         this.panel = panel;
         this.terminals = terminals;
         connectionStore = store;
+        FindSsh = () => Ssh.Find(host.Folder);
         // Whoever changes it: no Connections view edits from an old list.
         store.Changed += Show;
         panel.ConnectRequested += Connect;
@@ -194,7 +195,7 @@ internal sealed class ConnectionsController
     }
 
     /// <summary>A test's hook: where ssh is found.</summary>
-    internal Func<string?> FindSsh { get; set; } = Ssh.Find;
+    internal Func<string?> FindSsh { get; set; }
 
     /// <summary>Types a line into the server's terminal of the Server Explorer: a running one is brought forward and given it;
     /// else a login opens one (in an ended one's place), and the line is typed once it is ready. True where it was typed;

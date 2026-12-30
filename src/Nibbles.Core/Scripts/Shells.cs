@@ -1,5 +1,6 @@
 using System.Text;
 using Nibbles.Core.Files;
+using Nibbles.Core.Programs;
 using Nibbles.Core.Remote;
 
 namespace Nibbles.Core.Scripts;
@@ -43,22 +44,23 @@ public static class Shells
     /// <summary>The shell a script runs in, by its language; null for a file that is not run.</summary>
     public static ShellType? ForScript(string path) => Languages.Of(path)?.Runs;
 
-    /// <summary>The shell's program, or null where it is not installed.</summary>
-    public static string? Find(ShellType type)
+    /// <summary>The shell's program, or null where it is not installed. <paramref name="folder"/> is the open one, which is
+    /// never looked in (<see cref="ProgramPaths.Find"/>); <paramref name="path"/> stands for the PATH.</summary>
+    public static string? Find(ShellType type, string? folder, string? path = null)
     {
         if (!OperatingSystem.IsWindows())
         {
-            return Program(type == ShellType.PowerShell ? "pwsh" : "bash");
+            return ProgramPaths.Find(type == ShellType.PowerShell ? "pwsh" : "bash", folder, path);
         }
         if (type == ShellType.PowerShell)
         {
             string system = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
-            return OnPath("pwsh.exe") ?? (File.Exists(system) ? system : null);
+            return ProgramPaths.Find("pwsh", folder, path) ?? (File.Exists(system) ? system : null);
         }
 
         // Git's bash, not the bash.exe of System32, which is WSL's.
         List<string> installs = [];
-        if (OnPath("git.exe") is { } git && Path.GetDirectoryName(Path.GetDirectoryName(git)) is { } root)
+        if (ProgramPaths.Find("git", folder, path) is { } git && Path.GetDirectoryName(Path.GetDirectoryName(git)) is { } root)
         {
             installs.Add(root);
         }
@@ -67,8 +69,8 @@ public static class Shells
         return installs.Select(folder => Path.Combine(folder, "bin", "bash.exe")).FirstOrDefault(File.Exists);
     }
 
-    /// <summary>An interactive shell.</summary>
-    public static LaunchCommand? Open(ShellType type) => Find(type) is not { } program
+    /// <summary>An interactive shell, found as <see cref="Find"/> does.</summary>
+    public static LaunchCommand? Open(ShellType type, string? folder) => Find(type, folder) is not { } program
         ? null
         : new LaunchCommand(program, type == ShellType.PowerShell ? ["-NoLogo"] : ["--login", "-i"]);
 
@@ -81,16 +83,16 @@ public static class Shells
     /// <summary>A shell that runs the script and then stays, so its output can be read and worked with. The script's path
     /// is an argument of its own, never part of a command's text, so no character in it is read as code. A line of
     /// <paramref name="arguments"/> is passed to the script: split into words after <c>-File</c> for PowerShell, read by the
-    /// shell for bash.</summary>
+    /// shell for bash. The shell is found as <see cref="Find"/> does, <paramref name="folder"/> being the open one.</summary>
     /// <exception cref="ArgumentException">The arguments are ones <see cref="CheckArguments"/> refuses.</exception>
-    public static LaunchCommand? Run(ShellType type, string script, string? arguments = null)
+    public static LaunchCommand? Run(ShellType type, string script, string? arguments, string? folder)
     {
         string line = arguments ?? string.Empty;
         if (CheckArguments(type, line) is { } why)
         {
             throw new ArgumentException(why);
         }
-        if (Find(type) is not { } program)
+        if (Find(type, folder) is not { } program)
         {
             return null;
         }
@@ -114,14 +116,4 @@ public static class Shells
         AtomicFile.Write(path, powershell ? text : text.ReplaceLineEndings("\n") + "\n", new UTF8Encoding(powershell));
         return path;
     }
-
-    /// <summary>A program on the PATH by its name, with Windows' ".exe" where it takes one.</summary>
-    public static string? Program(string name) => OnPath(OperatingSystem.IsWindows() ? name + ".exe" : name);
-
-    internal static string? OnPath(string file) =>
-        (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
-            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-            .Where(Path.IsPathFullyQualified)
-            .Select(folder => Path.Combine(folder, file))
-            .FirstOrDefault(File.Exists);
 }

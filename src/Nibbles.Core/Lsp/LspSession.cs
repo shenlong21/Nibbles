@@ -1,3 +1,4 @@
+using Nibbles.Core.Programs;
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Text.Json.Nodes;
@@ -12,10 +13,10 @@ public sealed record LspChange(LspRange? Range, string Text);
 public sealed class LspSession : IDisposable
 {
     private readonly LspConnection connection;
-    private readonly Process? process;
+    private readonly RunningChild? process;
     private JsonNode? capabilities;
 
-    public LspSession(LspConnection connection, Process? process = null)
+    public LspSession(LspConnection connection, RunningChild? process = null)
     {
         this.connection = connection;
         this.process = process;
@@ -64,7 +65,7 @@ public sealed class LspSession : IDisposable
     {
         if (process is not null && connection.Failure is not null)
         {
-            Kill(process);
+            process.End();
         }
         Ended?.Invoke();
     }
@@ -75,13 +76,13 @@ public sealed class LspSession : IDisposable
     public static async Task<LspSession> StartAsync(LspLaunch launch, string workingFolder, CancellationToken ends = default)
     {
         ProcessStartInfo start = launch.ToStart(workingFolder);
-        start.RedirectStandardInput = true;
-        start.RedirectStandardOutput = true;
-        start.RedirectStandardError = true;
-        start.UseShellExecute = false;
-        start.CreateNoWindow = true;
-        Process process = Process.Start(start) ?? throw new IOException("The language server did not start.");
-        ends.Register(() => Kill(process));
+        if (launch.Folder is { } own)
+        {
+            Directory.CreateDirectory(own);
+        }
+        RunningChild process = ChildProcesses.Start(start, workingFolder);
+        // One cancelled before now is ended at once.
+        ends.Register(process.End);
         // Anything the server writes to its error stream is read and dropped, or it would fill and stop the server.
         _ = Task.Run(async () =>
         {
@@ -89,7 +90,7 @@ public sealed class LspSession : IDisposable
             {
                 await process.StandardError.BaseStream.CopyToAsync(Stream.Null);
             }
-            catch (IOException)
+            catch (Exception failed) when (failed is IOException or ObjectDisposedException)
             {
                 // The process has ended.
             }
@@ -104,7 +105,7 @@ public sealed class LspSession : IDisposable
             {
                 await process.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
             }
-            catch (IOException)
+            catch (Exception failed) when (failed is IOException or ObjectDisposedException)
             {
                 // The process has ended.
             }
@@ -118,14 +119,13 @@ public sealed class LspSession : IDisposable
         }
         catch
         {
-            Kill(process);
             process.Dispose();
             throw;
         }
     }
 
     /// <summary>The name of the pipe a server wrote into its session file, once it has.</summary>
-    private static async Task<string> ReadPipeNameAsync(string sessionFile, Process process, TimeSpan limit)
+    private static async Task<string> ReadPipeNameAsync(string sessionFile, RunningChild process, TimeSpan limit)
     {
         using CancellationTokenSource timeout = new(limit);
         while (!timeout.IsCancellationRequested)
@@ -172,7 +172,7 @@ public sealed class LspSession : IDisposable
         JsonObject parameters = new()
         {
             ["processId"] = Environment.ProcessId,
-            ["clientInfo"] = new JsonObject { ["name"] = "Nibbles", ["version"] = "0.1.0" },
+            ["clientInfo"] = new JsonObject { ["name"] = "Nibbles", ["version"] = LspServers.Version },
             ["rootUri"] = LspText.ToUri(root),
             ["workspaceFolders"] = new JsonArray(new JsonObject { ["uri"] = LspText.ToUri(root), ["name"] = Path.GetFileName(root) }),
             ["capabilities"] = new JsonObject
@@ -387,25 +387,6 @@ public sealed class LspSession : IDisposable
             // The server did not answer; it is ended below.
         }
         connection.Dispose();
-        if (process is not null)
-        {
-            Kill(process);
-            process.Dispose();
-        }
-    }
-
-    private static void Kill(Process process)
-    {
-        try
-        {
-            if (!process.HasExited)
-            {
-                process.Kill(entireProcessTree: true);
-            }
-        }
-        catch (Exception failed) when (failed is InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            // Already gone.
-        }
+        process?.Dispose();
     }
 }

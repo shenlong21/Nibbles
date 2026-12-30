@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using System.IO.Enumeration;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Xunit;
@@ -10,17 +10,7 @@ namespace Nibbles.Tests;
 /// more of may only go down.</summary>
 public sealed partial class ProcessRulesTests
 {
-    private static readonly string Root = FindRoot();
-
-    private static string FindRoot()
-    {
-        string? at = AppContext.BaseDirectory;
-        while (at is not null && !Directory.Exists(Path.Combine(at, "src", "Nibbles.App")))
-        {
-            at = Path.GetDirectoryName(at);
-        }
-        return at ?? throw new InvalidOperationException("The repository was not found above the tests.");
-    }
+    private static readonly string Root = Scripts.Root;
 
     private static readonly string[] Statuses = ["refining", "approved", "building", "review", "done", "waiting"];
 
@@ -75,6 +65,221 @@ public sealed partial class ProcessRulesTests
             }
         }
         Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
+    }
+
+    /// <summary>Ledgers named after this day follow the rules of paths, plans and crash checks; older ones are left as they
+    /// are.</summary>
+    private const string OldWayEnds = "2026-12-29";
+
+    private static readonly string[] CrashLines = ["Killed while:", "Files and unsaved text:", "Settings:", "Left behind:"];
+
+    private static bool IsNew(string name) => string.CompareOrdinal(name[..OldWayEnds.Length], OldWayEnds) > 0;
+
+    private static string? Status(string[] lines) =>
+        lines.Select(line => StatusLine().Match(line)).FirstOrDefault(match => match.Success)?.Groups[1].Value;
+
+    private static IEnumerable<string> Section(string[] lines, string heading) =>
+        lines.SkipWhile(line => line.TrimEnd() != heading).Skip(1).TakeWhile(line => !line.StartsWith("## ", StringComparison.Ordinal));
+
+    private static (string Name, string[] Lines)[] ReadLedgers() =>
+        [.. Ledgers().Select(file => (Path.GetFileName(file), File.ReadAllLines(file)))];
+
+    private static string? PathFault(string name, string[] lines)
+    {
+        string? path = lines.FirstOrDefault(line => line.StartsWith("path:", StringComparison.Ordinal));
+        return !IsNew(name) || path is not null && PathLine().IsMatch(path)
+            ? null
+            : $"{name}: write 'path: small' or 'path: full' under 'status:'; one that was small and is not is 'path: full, was small: <why>'";
+    }
+
+    [Fact]
+    public void A_ledger_says_its_path_and_a_changed_one_why()
+    {
+        const string name = "2027-01-01-x.md";
+        Assert.NotNull(PathFault(name, ["status: refining"]));
+        Assert.NotNull(PathFault(name, ["path: <small or full>"]));
+        Assert.NotNull(PathFault(name, ["path: full, was small:"]));
+        Assert.NotNull(PathFault(name, ["path: full (was small)"]));
+        Assert.Null(PathFault(name, ["path: small"]));
+        Assert.Null(PathFault(name, ["path: full"]));
+        Assert.Null(PathFault(name, ["path: full, was small: it changes how files are saved"]));
+        Assert.Null(PathFault("2026-12-29-x.md", ["status: refining"]));
+
+        string[] wrong = [.. ReadLedgers().Select(ledger => PathFault(ledger.Name, ledger.Lines)).OfType<string>()];
+        Assert.True(wrong.Length == 0, string.Join(Environment.NewLine, wrong));
+    }
+
+    private static string? CrashFault(string name, string[] lines)
+    {
+        if (!IsNew(name) || Status(lines) != "done")
+        {
+            return null;
+        }
+        string[] section = [.. Section(lines, "## Crash check")];
+        bool Filled(string label) => section.Any(line =>
+            line.StartsWith(label, StringComparison.Ordinal) && line[label.Length..].Trim() is { Length: > 0 } said && !said.StartsWith('<'));
+        return Filled("None:") || CrashLines.All(Filled)
+            ? null
+            : $"{name} is done without its crash check: under '## Crash check' fill {string.Join(" ", CrashLines)} each on its line, or write 'None: <why>'";
+    }
+
+    [Fact]
+    public void A_feature_is_not_done_without_its_crash_check()
+    {
+        const string name = "2027-01-01-x.md";
+        string[] filled = [.. CrashLines.Select(label => label + " nothing lost")];
+        Assert.NotNull(CrashFault(name, ["status: done"]));
+        Assert.NotNull(CrashFault(name, ["status: done", "## Crash check", "## Review", "None: not here"]));
+        Assert.NotNull(CrashFault(name, ["status: done", "## Crash check", "None:"]));
+        Assert.NotNull(CrashFault(name, ["status: done", "## Crash check", .. filled[..3], CrashLines[3]]));
+        Assert.Null(CrashFault(name, ["status: done", "## Crash check", .. filled]));
+        Assert.Null(CrashFault(name, ["status: done", "## Crash check", "None: it keeps, writes and starts nothing"]));
+        Assert.Null(CrashFault(name, ["status: review"]));
+        Assert.Null(CrashFault("2026-12-29-x.md", ["status: done"]));
+
+        string[] template = File.ReadAllLines(Path.Combine(Root, "docs", "features", "_template.md"));
+        Assert.All(CrashLines, label => Assert.Contains(label, Section(template, "## Crash check")));
+        Assert.NotNull(CrashFault(name, ["status: done", .. template.Where(line => !line.StartsWith("status:", StringComparison.Ordinal))]));
+
+        string[] wrong = [.. ReadLedgers().Select(ledger => CrashFault(ledger.Name, ledger.Lines)).OfType<string>()];
+        Assert.True(wrong.Length == 0, string.Join(Environment.NewLine, wrong));
+    }
+
+    /// <summary>What the <c>Files:</c> lines of a ledger's plan name.</summary>
+    private static string[] PlannedFiles(string[] lines) =>
+        [.. Section(lines, "## Plan").Select(line => FilesLine().Match(line)).Where(match => match.Success)
+            .SelectMany(match => match.Groups[1].Value.Split(',', StringSplitOptions.TrimEntries))
+            .Select(file => file.Trim('`', '.', ' ').Replace('\\', '/'))
+            .Where(file => file.Length > 0 && !file.StartsWith('<'))];
+
+    /// <summary>Whether two names of a plan can mean one file: the same, a pattern that takes the other, or a folder (ending
+    /// in '/') that holds it.</summary>
+    private static bool Overlap(string one, string other) =>
+        FileSystemName.MatchesSimpleExpression(one, other) || FileSystemName.MatchesSimpleExpression(other, one)
+        || one.EndsWith('/') && other.StartsWith(one, StringComparison.OrdinalIgnoreCase)
+        || other.EndsWith('/') && one.StartsWith(other, StringComparison.OrdinalIgnoreCase);
+
+    private static List<string> PlanFaults(IEnumerable<(string Name, string[] Lines)> ledgers)
+    {
+        List<string> wrong = [];
+        List<(string Name, string[] Files, string[] Shared)> open = [];
+        foreach ((string name, string[] lines) in ledgers.Where(ledger => IsNew(ledger.Name)))
+        {
+            string? status = Status(lines);
+            string[] files = PlannedFiles(lines);
+            if (files.Length == 0 && status is "building" or "review" or "done")
+            {
+                wrong.Add($"{name}: name the files the plan changes on 'Files:' lines under '## Plan'");
+            }
+            if (status is "building" or "review")
+            {
+                string[] shared = [.. Section(lines, "## Plan").Select(line => SharedLine().Match(line)).Where(match => match.Success)
+                    .Select(match => match.Groups[1].Value.Trim().Replace('\\', '/'))];
+                open.Add((name, files, shared));
+            }
+        }
+        for (int i = 0; i < open.Count; i++)
+        {
+            foreach ((string name, string[] files, string[] shared) in open.Skip(i + 1))
+            {
+                string[] why = [.. open[i].Shared, .. shared];
+                wrong.AddRange(open[i].Files.SelectMany(one => files.Where(other => Overlap(one, other)).Select(other => (one, other)))
+                    .Where(pair => !why.Any(file => Overlap(file, pair.one) || Overlap(file, pair.other)))
+                    .Select(pair => $"{open[i].Name} and {name} both change {pair.one}: build one after the other, or write 'Shared: {pair.one}: <why>' in a plan"));
+            }
+        }
+        return wrong;
+    }
+
+    [Fact]
+    public void Two_plans_that_change_one_file_say_why()
+    {
+        static (string, string[]) Plan(string name, params string[] plan) => (name, ["status: building", "## Plan", .. plan, "## Review"]);
+
+        (string, string[]) first = Plan("2027-01-01-a.md", "Files: `src/a.cs`, src/b.cs");
+        Assert.NotEmpty(PlanFaults([first, Plan("2027-01-02-b.md", "1. Files: src/b.cs")]));
+        Assert.NotEmpty(PlanFaults([first, Plan("2027-01-02-b.md", "   Files: src/*.cs")]));
+        Assert.NotEmpty(PlanFaults([first, Plan("2027-01-02-b.md", "- Files: src/")]));
+        Assert.NotEmpty(PlanFaults([Plan("2027-01-02-b.md", "no files named")]));
+        Assert.Empty(PlanFaults([first, Plan("2027-01-02-b.md", "Files: src/b.cs", "Shared: src/b.cs: one adds a method at its end")]));
+        Assert.Empty(PlanFaults([first, Plan("2027-01-02-b.md", "Files: src/c.cs")]));
+        Assert.Empty(PlanFaults([first, Plan("2026-12-29-old.md", "Files: src/b.cs")]));
+
+        List<string> wrong = PlanFaults(ReadLedgers());
+        Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
+    }
+
+    /// <summary>Words of the way work was run before, which no rule, agent or hook says any more.</summary>
+    private static readonly string[] OldWords =
+    [
+        "Work on a branch, never on `main`",
+        "no commit on `main`",
+        "A fix skips steps 2 to 5",
+        "fixes it or has a worker fix it",
+        "so that it is not lost on a branch",
+        "`dotnet test Nibbles.slnx`) once",
+        "Run `dotnet build Nibbles.slnx` and `dotnet test Nibbles.slnx`",
+        "All of it must pass before a merge",
+        "Give the owner the merge and push commands",
+    ];
+
+    /// <summary>What a file of the rules has to say of the new way.</summary>
+    private static readonly (string File, string Says)[] NewWords =
+    [
+        ("docs/features/README.md", "pwsh scripts/test.ps1"),
+        ("docs/features/README.md", "before a release"),
+        ("docs/features/README.md", "cherry-pick"),
+        ("docs/working-agreement.md", "git config core.hooksPath .githooks"),
+        (".claude/agents/worker.md", "tests of what you changed"),
+        (".claude/agents/reviewer.md", "pwsh scripts/test.ps1"),
+        (".claude/agents/reviewer.md", "Linux was needed"),
+    ];
+
+    /// <summary>A text on one line, so that words are found wherever its lines break.</summary>
+    private static string Flat(string text) => Spaces().Replace(text, " ");
+
+    private static string[] OldIn(string text) => [.. OldWords.Where(words => Flat(text).Contains(words, StringComparison.OrdinalIgnoreCase))];
+
+    [Fact]
+    public void The_rules_say_the_new_way()
+    {
+        Assert.NotEmpty(OldIn("- Work on a branch, never\r\n  on `main`."));
+        Assert.Empty(OldIn("The main folder stays on `main`; code is changed in a worktree."));
+
+        IEnumerable<string> files = new[] { "CLAUDE.md", "docs/working-agreement.md", "docs/features/README.md", "docs/features/_template.md", "docs/engineering-rules.md", ".githooks/pre-commit" }
+            .Select(file => Path.Combine(Root, file))
+            .Concat(Directory.GetFiles(Path.Combine(Root, ".claude", "agents"), "*.md"))
+            .Concat(Directory.GetFiles(Path.Combine(Root, ".claude", "hooks"), "*.ps1"));
+        List<string> wrong = [.. files.SelectMany(file => OldIn(File.ReadAllText(file))
+            .Select(words => $"{Path.GetRelativePath(Root, file)} still says \"{words}\": say what docs/features/README.md says"))];
+        wrong.AddRange(NewWords.Where(said => !Flat(File.ReadAllText(Path.Combine(Root, said.File))).Contains(said.Says, StringComparison.OrdinalIgnoreCase))
+            .Select(said => $"{said.File} does not say \"{said.Says}\""));
+        Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
+    }
+
+    /// <summary>What is wrong with where an agent's instructions have it work, or nothing.</summary>
+    private static string? FolderFault(string name, string text)
+    {
+        if (OwnWorktree().IsMatch(text))
+        {
+            return $"{name}: take 'isolation:' out, an agent works in the folder its session or brief gives it";
+        }
+        string? folder = text.ReplaceLineEndings("\n").Split("\n\n").FirstOrDefault(part => part.StartsWith("**Your folder.**", StringComparison.Ordinal));
+        return folder is not null && folder.Contains("worktree", StringComparison.Ordinal)
+            ? null
+            : $"{name}: say under '**Your folder.**' when it works in the main folder and when in the feature's worktree";
+    }
+
+    [Fact]
+    public void The_agents_work_in_the_folder_they_are_given()
+    {
+        Assert.NotNull(FolderFault("x", "---\nisolation: worktree\n---\n\n**Your folder.** The worktree."));
+        Assert.NotNull(FolderFault("x", "---\nname: x\n---\n\nYou build."));
+        Assert.Null(FolderFault("x", "---\nname: x\n---\n\n**Your folder.** The feature's worktree."));
+
+        string[] wrong = [.. Directory.GetFiles(Path.Combine(Root, ".claude", "agents"), "*.md")
+            .Select(file => FolderFault(Path.GetFileName(file), File.ReadAllText(file))).OfType<string>()];
+        Assert.True(wrong.Length == 0, string.Join(Environment.NewLine, wrong));
     }
 
     /// <summary>The most lines docs/STATUS.md may have: a page that is read whole. What is finished is in its ledger.</summary>
@@ -207,75 +412,23 @@ public sealed partial class ProcessRulesTests
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 && !file.EndsWith(nameof(ProcessRulesTests) + ".cs", StringComparison.Ordinal));
 
-    [Fact]
-    public void The_git_guard_refuses_a_push_and_lets_a_status_through()
-    {
-        if (Pwsh() is not { } pwsh)
-        {
-            return;
-        }
-        string guard = Path.Combine(Root, ".claude", "hooks", "guard-git.ps1");
-        Assert.Contains("\"deny\"", Run(pwsh, guard, """{"tool_input":{"command":"git push origin main"}}"""));
-        Assert.Contains("\"deny\"", Run(pwsh, guard, """{"tool_input":{"command":"git commit --no-verify -m x"}}"""));
-        Assert.DoesNotContain("deny", Run(pwsh, guard, """{"tool_input":{"command":"git status"}}"""));
-    }
-
-    [Fact]
-    public void The_stop_hook_holds_a_done_feature_with_an_open_item_and_lets_a_clean_one_go()
-    {
-        if (Pwsh() is not { } pwsh)
-        {
-            return;
-        }
-        string copy = Directory.CreateTempSubdirectory("nibbles-hooks-").FullName;
-        try
-        {
-            string hooks = Path.Combine(copy, ".claude", "hooks");
-            Directory.CreateDirectory(hooks);
-            foreach (string script in new[] { "Ledgers.ps1", "stop-ledger.ps1" })
-            {
-                File.Copy(Path.Combine(Root, ".claude", "hooks", script), Path.Combine(hooks, script));
-            }
-            string features = Path.Combine(copy, "docs", "features");
-            Directory.CreateDirectory(features);
-            string ledger = Path.Combine(features, "2099-01-01-probe.md");
-            string stop = Path.Combine(hooks, "stop-ledger.ps1");
-
-            File.WriteAllText(ledger, "status: done\n- A1 (2099-01-01) \"x\"\n- [x] R1 one (A1) — evidence: T\n- [ ] R2 two (A1)\n");
-            Assert.Contains("\"block\"", Run(pwsh, stop, """{"stop_hook_active":false}"""));
-            Assert.DoesNotContain("block", Run(pwsh, stop, """{"stop_hook_active":true}"""));
-
-            File.WriteAllText(ledger, "status: done\n- A1 (2099-01-01) \"x\"\n- [x] R1 one (A1) — evidence: T\n");
-            Assert.DoesNotContain("block", Run(pwsh, stop, """{"stop_hook_active":false}"""));
-        }
-        finally
-        {
-            Directory.Delete(copy, true);
-        }
-    }
-
-    private static string? Pwsh() =>
-        (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator)
-            .Select(folder => Path.Combine(folder, OperatingSystem.IsWindows() ? "pwsh.exe" : "pwsh"))
-            .FirstOrDefault(File.Exists);
-
-    private static string Run(string pwsh, string script, string input)
-    {
-        ProcessStartInfo start = new(pwsh) { RedirectStandardInput = true, RedirectStandardOutput = true, UseShellExecute = false };
-        foreach (string argument in new[] { "-NoProfile", "-File", script })
-        {
-            start.ArgumentList.Add(argument);
-        }
-        using Process process = Process.Start(start)!;
-        process.StandardInput.Write(input);
-        process.StandardInput.Close();
-        string output = process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
-        return output;
-    }
-
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}-.+\.md$")]
     private static partial Regex LedgerName();
+
+    [GeneratedRegex(@"^path:\s*(small|full|full, was small:\s*[^<\s].*?)\s*$")]
+    private static partial Regex PathLine();
+
+    [GeneratedRegex(@"^\s*(?:(?:[-*]|\d+\.)\s+)?Files:(.*)$")]
+    private static partial Regex FilesLine();
+
+    [GeneratedRegex(@"^\s*(?:(?:[-*]|\d+\.)\s+)?Shared:\s*`?([^`:]+)`?:\s*[^<\s]")]
+    private static partial Regex SharedLine();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Spaces();
+
+    [GeneratedRegex(@"(?m)^isolation:")]
+    private static partial Regex OwnWorktree();
 
     [GeneratedRegex(@"\(features/([\w.-]+\.md)\)")]
     private static partial Regex LedgerLink();

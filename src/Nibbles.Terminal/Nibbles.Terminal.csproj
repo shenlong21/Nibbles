@@ -5,6 +5,7 @@
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Porta.Pty" />
+    <ProjectReference Include="../Nibbles.Core/Nibbles.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Nibbles.Tests" />

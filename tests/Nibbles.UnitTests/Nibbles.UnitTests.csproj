@@ -11,5 +11,9 @@
     <Using Include="Nibbles.Core" />
     <!-- The server in memory, shared with Nibbles.Tests. -->
     <Compile Include="../Shared/FakeServer.cs" Link="Shared/FakeServer.cs" />
+    <!-- A held clock with timers, and the program that tests start in place of Git, node or npm. -->
+    <Compile Include="../Shared/HeldTime.cs" Link="Shared/HeldTime.cs" />
+    <Compile Include="../Shared/FakeGit.cs" Link="Shared/FakeGit.cs" />
+    <ProjectReference Include="../Nibbles.FakeProgram/Nibbles.FakeProgram.csproj" />
   </ItemGroup>
 </Project>

@@ -135,42 +135,49 @@ internal sealed class Rig : IDisposable
         field.Text = with;
         Control found = Window.GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, button) && b.IsEffectivelyVisible);
         Shot("find-and-replace");
-        Point at = Of(found).Center;
-        Window.MouseMove(at);
-        Window.MouseDown(at, MouseButton.Left);
-        Window.MouseUp(at, MouseButton.Left);
+        Press(Window, Of(found).Center);
         await Headless.Pass(TimeSpan.FromMilliseconds(50));
+    }
+
+    /// <summary>Moves the mouse to a point and presses there, with no tip opening meanwhile. A slow machine takes longer over the
+    /// move than a tip waits, and with no screen a tip lies in the window itself, where it takes the press; on a screen it is a
+    /// window of its own.</summary>
+    public static void Press(Avalonia.Controls.Window window, Point at, MouseButton button = MouseButton.Left, int times = 1)
+    {
+        ToolTip.SetServiceEnabled(window, false);
+        try
+        {
+            window.MouseMove(at);
+            for (int i = 0; i < times; i++)
+            {
+                window.MouseDown(at, button);
+                window.MouseUp(at, button);
+            }
+        }
+        finally
+        {
+            window.ClearValue(ToolTip.ServiceEnabledProperty);
+        }
     }
 
     /// <summary>A left click in a control's middle.</summary>
     public async Task Click(Control control)
     {
-        Point at = Of(control).Center;
-        Window.MouseMove(at);
-        Window.MouseDown(at, MouseButton.Left);
-        Window.MouseUp(at, MouseButton.Left);
+        Press(Window, Of(control).Center);
         await Headless.Pass(TimeSpan.FromMilliseconds(50));
     }
 
     /// <summary>A double click in a control's middle, or at a point of it.</summary>
     public async Task DoubleClick(Control control, Point? at = null)
     {
-        Point point = at ?? Of(control).Center;
-        Window.MouseMove(point);
-        Window.MouseDown(point, MouseButton.Left);
-        Window.MouseUp(point, MouseButton.Left);
-        Window.MouseDown(point, MouseButton.Left);
-        Window.MouseUp(point, MouseButton.Left);
+        Press(Window, at ?? Of(control).Center, times: 2);
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
     }
 
     /// <summary>A right click in a control's middle.</summary>
     public async Task RightClick(Control control)
     {
-        Point at = Of(control).Center;
-        Window.MouseMove(at);
-        Window.MouseDown(at, MouseButton.Right);
-        Window.MouseUp(at, MouseButton.Right);
+        Press(Window, Of(control).Center, MouseButton.Right);
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
     }
 
@@ -221,12 +228,15 @@ internal sealed class Rig : IDisposable
         await Headless.Pass(TimeSpan.FromMilliseconds(20));
     }
 
-    /// <summary>The window as it is drawn, kept under artifacts/shots to be looked at.</summary>
+    /// <summary>The window as it is drawn, kept to be looked at in <c>shots</c> beside the tests, or where
+    /// <c>NIBBLES_SHOTS</c> says: <c>scripts/test.ps1</c> gives each of its parts a folder of its own.</summary>
     public void Shot(string name) => Shot(Window, name);
 
     public static void Shot(TopLevel window, string name)
     {
-        string shots = Path.Combine(AppContext.BaseDirectory, "shots");
+        string shots = Environment.GetEnvironmentVariable("NIBBLES_SHOTS") is { Length: > 0 } said
+            ? said
+            : Path.Combine(AppContext.BaseDirectory, "shots");
         Directory.CreateDirectory(shots);
         using Avalonia.Media.Imaging.Bitmap? frame = window.CaptureRenderedFrame();
         frame?.Save(Path.Combine(shots, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());

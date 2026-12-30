@@ -69,6 +69,9 @@ internal sealed class DiffTab : ITab
 
     private string whenEmpty = string.Empty;
 
+    /// <summary>Set while the banner says why the diff could not be read again.</summary>
+    private bool stale;
+
     private (string, Action) Layout => (SideBySide ? "Inline" : "Side by side", () =>
     {
         SideBySide = !SideBySide;
@@ -257,9 +260,27 @@ internal sealed class DiffTab : ITab
         }
     }
 
+    /// <summary>Says why the diff could not be read: in place of it where there is none yet, else over the one shown, which
+    /// stays.</summary>
+    public void Fail(string why)
+    {
+        if (lines.Count == 0)
+        {
+            Show([], why);
+            return;
+        }
+        stale = true;
+        banner.Show(why, BannerKind.Warning);
+    }
+
     public void Show(IReadOnlyList<DiffLine> diff, string whenEmpty)
     {
         this.whenEmpty = whenEmpty;
+        if (stale)
+        {
+            stale = false;
+            ShowBanner();
+        }
         // What was typed since the last save is the newer text: the next save brings a fresh diff.
         if (dirty || (diff.Count > 0 && diff.SequenceEqual(lines)))
         {

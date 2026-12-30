@@ -1,6 +1,6 @@
 # The site scrolls sideways on a phone
 
-status: review
+status: done
 branch: fix/site-phone-scroll
 
 ## Asks
@@ -21,7 +21,7 @@ A fix: no approval needed (`README.md`, A fix). The rest of the phone's layout s
 
 ## Review
 
-(reviewer: not yet)
+None was made; the owner closed it without one (Audit).
 
 ## Audit
 
@@ -30,3 +30,5 @@ A fix: no approval needed (`README.md`, A fix). The rest of the phone's layout s
 - Up to 640 px the links stand under the name, and the windows take their width and the size of their words from the page's.
 - Checked 2026-12-27, Windows, Release, the whole suite in four parts at once: all passed (1,943 passed, 59 skipped).
 - Not checked: a real phone, Safari, Firefox. The test reads the stylesheet's rules; it does not lay the page out.
+- Closed 2026-12-29 by the owner ("do as recommended"): merged (125bbe0) and pushed. No reviewer has seen it. The later work on the site
+  measured again: no sideways scroll at eleven widths, 320 to 1440 ([the site, unslopped](2026-12-28-site-unslop.md), R9).

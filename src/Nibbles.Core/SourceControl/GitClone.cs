@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Text;
-using Nibbles.Core.Scripts;
+using Nibbles.Core.Programs;
+using Nibbles.Core.State;
 
 namespace Nibbles.Core.SourceControl;
 
@@ -20,13 +20,25 @@ public static class GitClone
         return name is "." or ".." || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ? string.Empty : name;
     }
 
+    /// <summary>Names a host takes in an address in front of a token, which are no one's secret: masking "git" would hide
+    /// that word all through the crash log.</summary>
+    private static readonly string[] Everyones = ["git", "oauth2", "x-access-token", "x-token-auth"];
+
     /// <summary>Clones <paramref name="address"/> into <paramref name="target"/>, which must not hold anything. Stopped or
-    /// failed, what it made there is taken away again.</summary>
+    /// failed, what it made there is taken away again. It may take as long as it keeps saying something
+    /// (<see cref="GitLimits.Silence"/>). Git is never looked for in <paramref name="openFolder"/>, nor beside the target.</summary>
     /// <exception cref="GitException">Git was not found, the folder is not empty, or Git would not clone.</exception>
+    /// <exception cref="GitEndedException">It said nothing for too long.</exception>
     /// <exception cref="OperationCanceledException">It was stopped.</exception>
-    public static async Task CloneAsync(string address, string target, IProgress<string> progress, CancellationToken cancel)
+    public static async Task CloneAsync(string address, string target, IProgress<string> progress, CancellationToken cancel,
+        string? openFolder, GitLimits? limits = null)
     {
-        if (Shells.Program("git") is not { } program)
+        limits ??= GitLimits.Default;
+        Remember(address);
+        string full = Path.GetFullPath(target);
+        string? parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(full));
+        string path = string.Join(Path.PathSeparator, ProgramPaths.Folders(limits.SearchPath, openFolder));
+        if (ProgramPaths.Find("git", parent, path) is not { } program)
         {
             throw new GitException("Git was not found. Install it, then open Nibbles again.");
         }
@@ -35,59 +47,39 @@ public static class GitClone
         {
             throw new GitException($"{target} already exists and is not empty.");
         }
-        ProcessStartInfo start = new(program)
+        // Git runs in the nearest folder that is there: it makes the rest of the target's path itself.
+        while (parent is not null && !Directory.Exists(parent))
         {
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardErrorEncoding = new UTF8Encoding(false),
-            CreateNoWindow = true,
-        };
+            parent = Path.GetDirectoryName(parent);
+        }
+        ProcessStartInfo start = new(program) { WorkingDirectory = parent ?? full };
         // After "--", an address that starts with a dash is not read as an option.
-        foreach (string argument in new[] { "clone", "--progress", "--", address, target })
+        foreach (string argument in (string[])[.. Git.Careful, "clone", "--progress", "--", address, full])
         {
             start.ArgumentList.Add(argument);
         }
         GitPrompts.Refuse(start);
-        StringBuilder said = new();
         bool done = false;
         try
         {
-            using Process process = Process.Start(start)!;
-            process.StandardInput.Close();
-            using CancellationTokenRegistration stop = cancel.Register(() => Kill(process));
-            Task<string> output = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
             // Progress is written over and over on one line, ended by a carriage return.
-            StringBuilder line = new();
-            char[] read = new char[256];
-            for (int count; (count = await process.StandardError.ReadAsync(read, CancellationToken.None)) > 0;)
-            {
-                foreach (char c in read.AsSpan(0, count))
-                {
-                    if (c is not ('\r' or '\n'))
-                    {
-                        line.Append(c);
-                        continue;
-                    }
-                    if (line.Length > 0)
-                    {
-                        progress.Report(line.ToString());
-                        if (c == '\n')
-                        {
-                            said.AppendLine(line.ToString());
-                        }
-                        line.Clear();
-                    }
-                }
-            }
-            await output;
-            await process.WaitForExitAsync(CancellationToken.None);
+            ChildResult ran = await ChildProcesses.RunAsync(start, openFolder, ChildLimit.Silent(limits.Silence, limits.Clock),
+                said: progress.Report, letGo: true, cancel: cancel);
             cancel.ThrowIfCancellationRequested();
-            done = process.ExitCode == 0;
+            done = ran.ExitCode == 0;
             if (!done)
             {
-                throw new GitException(GitPrompts.Explain(said.ToString().Trim()));
+                throw new GitException(GitPrompts.Explain(Lasting(ran.Errors)));
             }
+        }
+        catch (ChildEndedException ended) when (ended.Why == ChildEnd.Cancelled)
+        {
+            throw new OperationCanceledException(cancel);
+        }
+        catch (ChildEndedException ended)
+        {
+            // Nothing is left to hold a lock: what the clone made goes with it.
+            throw new GitEndedException(ended.Why, limits.Silence, looking: false, []);
         }
         catch (Exception failed) when (failed is Win32Exception or IOException)
         {
@@ -97,20 +89,51 @@ public static class GitClone
         {
             if (!done)
             {
-                Remove(target, keep: there);
+                Remove(full, keep: there);
             }
         }
     }
 
-    private static void Kill(Process process)
+    /// <summary>What Git said, without the progress it wrote over: of each line that was ended, what stood on it last.</summary>
+    private static string Lasting(string errors) => string.Join('\n', errors.Split('\n')[..^1]
+        .Select(line => line[(line.TrimEnd('\r').LastIndexOf('\r') + 1)..].TrimEnd('\r'))
+        .Where(line => line.Length > 0)).Trim();
+
+    /// <summary>The user and password written in an address are secrets from now on, as typed and percent-decoded: a token is
+    /// often given as the user alone.</summary>
+    private static void Remember(string address)
     {
-        try
+        string text = address.Trim();
+        int scheme = text.IndexOf("://", StringComparison.Ordinal);
+        string rest = scheme < 0 ? text : text[(scheme + 3)..];
+        int slash = rest.IndexOf('/');
+        string authority = slash < 0 ? rest : rest[..slash];
+        // Without a scheme, "user@host:path" is an address too; anything else with an "@" is a folder's name.
+        int at = authority.LastIndexOf('@');
+        if (scheme >= 0 && at < 0 && authority.IndexOf(':') is var begun && begun > 0 && authority[0] != '[')
         {
-            process.Kill(entireProcessTree: true);
+            // A password with a slash in it. What stands before the colon may be a host and its port, so it is not kept.
+            for (int end = rest.IndexOf('@'); end >= 0; end = rest.IndexOf('@', end + 1))
+            {
+                string password = rest.Substring(begun + 1, end - begun - 1);
+                KnownSecrets.Add(password);
+                KnownSecrets.Add(Uri.UnescapeDataString(password));
+            }
+            return;
         }
-        catch (Exception gone) when (gone is InvalidOperationException or Win32Exception)
+        if (at <= 0 || (scheme < 0 && (authority.IndexOf(':') is var colon && colon >= 0 && colon < at || rest.IndexOf(':', at) < 0)))
         {
-            // It ended by itself.
+            return;
+        }
+        string[] parts = authority[..at].Split(':', 2);
+        for (int i = 0; i < parts.Length; i++)
+        {
+            if (i == 0 && Everyones.Contains(parts[i], StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            KnownSecrets.Add(parts[i]);
+            KnownSecrets.Add(Uri.UnescapeDataString(parts[i]));
         }
     }
 

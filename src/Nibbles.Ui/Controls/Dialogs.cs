@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Nibbles.Core.Files;
+using Nibbles.Core.State;
 
 namespace Nibbles.Ui;
 
@@ -198,7 +199,11 @@ public static class Dialogs
     {
         TextBox box = new() { PasswordChar = '●' };
         DialogWindow dialog = Make(title);
-        Button ok = Buttons.Default(run: () => dialog.Close(box.Text ?? string.Empty));
+        Button ok = Buttons.Default(run: () =>
+        {
+            KnownSecrets.Add(box.Text);
+            dialog.Close(box.Text ?? string.Empty);
+        });
         StackPanel body = new() { Spacing = Gaps.Normal, Children = { new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap }, box } };
         dialog.Content = Layout(dialog, body, ok);
         dialog.Opened += (_, _) => box.Focus();

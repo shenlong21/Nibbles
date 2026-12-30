@@ -58,7 +58,9 @@ public sealed class PathCrumbsTests
         Rig.Shot(host.Window, "path-crumbs");
 
         // A click on a crumb lists that folder, and does not type.
-        Point onCrumb = host.Buttons[1].TranslatePoint(new Point(2, 2), host.Window)!.Value;
+        // In its middle: a pressed button draws in a little, and on a slow run a release at its rounded corner is outside it.
+        Button crumb = host.Buttons[1];
+        Point onCrumb = crumb.TranslatePoint(new Rect(crumb.Bounds.Size).Center, host.Window)!.Value;
         host.Window.MouseDown(onCrumb, MouseButton.Left);
         host.Window.MouseUp(onCrumb, MouseButton.Left);
         Assert.Equal(["me"], host.Opened);

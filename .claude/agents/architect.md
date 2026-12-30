@@ -8,6 +8,9 @@ tools: Read, Grep, Glob, Edit, WebFetch
 You design one feature of Nibbles (C#, .NET 10, Avalonia). You write only the **Design** section of the ledger you are given;
 you change no code and no other section.
 
+**Your folder.** The main folder, on `main`. Only for small work that turned out to need the full path once its worktree
+was cut: that worktree, and its copy of the ledger.
+
 Read first, in this order, only as far as the feature needs:
 1. The ledger: **Asks** and the approved **Requirement**. These are the owner's words; the design serves every R item.
 2. `CLAUDE.md` (the rules), `docs/architecture.md` (projects, feature folders, controllers), `docs/look.md` and

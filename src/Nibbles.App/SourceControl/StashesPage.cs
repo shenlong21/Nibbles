@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Nibbles.Core.SourceControl;
+using Passenger.Core;
 
 namespace Nibbles.App.SourceControl;
 
@@ -154,7 +155,7 @@ internal sealed class StashesPage : DockPanel
         if (opened)
         {
             open.Add(saved.Commit);
-            _ = ReadFilesAsync(saved);
+            UnawaitedWork.Observe(ReadFilesAsync(saved));
         }
         else
         {
@@ -182,9 +183,19 @@ internal sealed class StashesPage : DockPanel
         {
             return;
         }
+        // What an earlier try came to is not left over this one's answer.
+        panel.Told(null);
         try
         {
             held[saved.Commit] = await repository.StashFilesAsync(saved);
+        }
+        catch (GitEndedException ended)
+        {
+            // Not kept as holding nothing: it closes again, and opening it reads it again.
+            open.Remove(saved.Commit);
+            panel.Fail(ended.Message);
+            Show();
+            return;
         }
         catch (GitException failed)
         {
@@ -201,7 +212,7 @@ internal sealed class StashesPage : DockPanel
     {
         if (saved is not null)
         {
-            panel.Do("Popping…", repository => repository.PopAsync(saved), changesFiles: true);
+            panel.Do(GitJob.Pop(saved));
         }
     }
 
@@ -209,7 +220,7 @@ internal sealed class StashesPage : DockPanel
     {
         if (saved is not null)
         {
-            panel.Do("Applying…", repository => repository.ApplyAsync(saved), changesFiles: true);
+            panel.Do(GitJob.Of("Applying…", repository => repository.ApplyAsync(saved), changesFiles: true));
         }
     }
 
@@ -218,7 +229,7 @@ internal sealed class StashesPage : DockPanel
         if (saved is not null && !panel.Busy && await panel.Confirm($"Delete the stash \"{saved.Title}\"? Its changes will be lost.", "Delete", null))
         {
             open.Remove(saved.Commit);
-            panel.Do(null, repository => repository.DropAsync(saved));
+            panel.Do(GitJob.Of("Dropping…", repository => repository.DropAsync(saved)));
         }
     }
 

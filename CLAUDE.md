@@ -11,8 +11,8 @@ hard way, and how to look at the running app, in `docs/lessons.md`. Read them wh
 
 The visual reference is `reference/passenger-look.png` (local only, ignored by Git).
 
-How a request is run (a ledger a feature, the owner's asks kept in their words, refinement and approval before design, the
-`architect`, `worker` and `reviewer` agents, the hooks) is in `docs/features/README.md`: follow it for every feature and fix.
+How a request is run (ledgers, approval, agents, worktrees, hooks) is in `docs/features/README.md`: follow it for every
+feature and fix. The main folder stays on `main`, for documents; code is changed in the feature's worktree.
 
 ## Working efficiently
 
@@ -22,8 +22,8 @@ How a request is run (a ledger a feature, the owner's asks kept in their words, 
   `debug_evaluate` to debug; `tests_run` for a few tests. Text search is `Grep`; edits are the Edit and Write tools.
   Avalonia's API and behaviour: ask the `avalonia-docs` MCP before guessing.
 - **Edit with the Edit and Write tools, never with a script.** A script's `\n` and backslashes, and CRLF files, are mangled.
-- **Run the tests you touched while working** (`dotnet test tests/Nibbles.Tests --filter "FullyQualifiedName~UntitledTests"`),
-  and the whole suite (`dotnet test Nibbles.slnx`) once, before a commit that ends the work, and at review.
+- **Run the tests you touched while working** (`dotnet test tests/Nibbles.Tests --filter "FullyQualifiedName~UntitledTests"`);
+  the whole suite is the review's (`docs/features/README.md`, Tests).
 - **Brief an agent with paths, not a search:** the ledger, the files it owns, the tests to run, the rule files to read. It
   starts with nothing; what it must find again costs its whole context.
 - Commit messages are written through a here-document or file (`git commit -F -`), never with backticks in `-m`.
@@ -97,7 +97,7 @@ How a request is run (a ledger a feature, the owner's asks kept in their words, 
   `CompletionList` for a list under the caret, `EditorLayer` to place a card over the text.
 - `Nibbles.Ui` never takes the App, the Terminal or the editor (`LayeringTests`); something shared that needs them
   belongs elsewhere.
-- `dotnet test Nibbles.slnx` runs them all: `tests/Nibbles.UnitTests` (Core's logic, no window) and `tests/Nibbles.Tests`
+- `scripts/test.ps1` (or `dotnet test Nibbles.slnx`) runs them all: `tests/Nibbles.UnitTests` (Core's logic, no window) and `tests/Nibbles.Tests`
   (the design, theme and layering rules, and what needs the built app). Use `-c Release` when a copy of the app is running,
   which locks the Debug build.
 

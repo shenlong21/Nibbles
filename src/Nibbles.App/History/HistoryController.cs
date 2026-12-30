@@ -141,20 +141,59 @@ internal sealed class HistoryController
         string? path = listed;
         if (host.Repository is not { } repository || path is null)
         {
-            view.ShowCommits([], path is null ? "Open a file to see its commits." : "This folder is not in a Git repository.");
+            view.Unread(null);
+            if (path is not null && host.GitUnread is { } why)
+            {
+                view.ShowCommits([], why, GitWords.TryAgain, host.RetryGit);
+            }
+            else
+            {
+                view.ShowCommits([], path is null ? "Open a file to see its commits." : "This folder is not in a Git repository.");
+            }
             return;
         }
         // Another file's commits are not left under this one's name while Git reads.
         if (committed is null || !Paths.Same(committed, path))
         {
-            view.ShowCommits([], "Reading…");
+            view.Unread(null);
+            view.ShowCommits([], GitWords.Reading);
         }
-        IReadOnlyList<GitCommit> commits = FileCopies.Inside(path, repository.Root) ? await repository.FileHistoryAsync(path, MostCommits) : [];
+        IReadOnlyList<GitCommit> commits;
+        try
+        {
+            commits = FileCopies.Inside(path, repository.Root) ? await repository.FileHistoryAsync(path, MostCommits) : [];
+        }
+        catch (GitException failed)
+        {
+            if (mine != reading)
+            {
+                return;
+            }
+            // This file's commits, where they are already listed, stay under the words.
+            if (committed is not null && Paths.Same(committed, path) && view.HasCommits)
+            {
+                view.Unread(failed.Message, RetryCommits);
+            }
+            else
+            {
+                committed = null;
+                view.Unread(null);
+                view.ShowCommits([], failed.Message, GitWords.TryAgain, RetryCommits);
+            }
+            return;
+        }
         if (mine == reading)
         {
             committed = path;
+            view.Unread(null);
             view.ShowCommits(commits, "No commits of this file yet.");
         }
+    }
+
+    private void RetryCommits()
+    {
+        view.Unread(committed is null ? null : GitWords.Reading);
+        Refresh();
     }
 
     /// <summary>Reads the listed file as a commit left it, in the line endings it has now.</summary>

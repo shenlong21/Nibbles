@@ -88,7 +88,7 @@ public sealed class TerminalCommandTests
     [Fact]
     public Task Bash_says_which_command_failed() => Headless.Run(async () =>
     {
-        if (Shells.Find(ShellType.GitBash) is null)
+        if (Shells.Find(ShellType.GitBash, folder: null) is null)
         {
             return;
         }

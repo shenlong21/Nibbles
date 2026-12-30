@@ -56,7 +56,7 @@ public sealed class LspHub : IDisposable
         try
         {
             LspLaunch? launch = null;
-            if (closing.IsCancellationRequested || (StandIn is null && (launch = kind.Find()) is null))
+            if (closing.IsCancellationRequested || (StandIn is null && (launch = kind.Find(folder)) is null))
             {
                 Remove(key);
                 return null;
