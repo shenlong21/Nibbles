@@ -87,8 +87,8 @@ public static class Scratch
         try
         {
             reserved?.Invoke(to);
-            // A rename within the data folder: whole or not at all.
-            File.Move(path, to, overwrite: true);
+            // A rename within the data folder: whole or not at all. The file was just saved, so a scanner may have it open.
+            AtomicFile.MoveOver(path, to);
             moved = true;
             return (number, to);
         }

@@ -25,6 +25,7 @@ A fix: the owner's asking is the yes (`README.md`, The small path).
 - [x] R7 The crumbs' test clicks only once the crumb can be clicked (A2) — evidence: PathCrumbsTests.A_click_on_the_empty_end_puts_a_field_with_the_current_path_in_the_crumbs_place
 - [x] R8 The Linux server tests that hung are run in parts at once again, and what was seen is written down (A2) — evidence: the four parts twice on Linux at 69ef472, 1502 passed, none hung; before the fix 1 of 2 hung; HeadlessTests.Files_left_are_searched_past_a_pipe_no_one_writes_to
 - [x] R9 `tests/FLAKES.md` says of each open row what was found and what was mended (A2) — evidence: tests/FLAKES.md
+- [x] R10 Untitled text goes with its window to a first folder though another program holds its file for a moment, and a test it stays behind in says why (A2) — evidence: ScratchTests.A_file_held_for_a_moment_is_moved_once_it_is_let_go, which fails without the fix; that this is what failed `NoFolderTests` twice is likely, not seen
 
 ## Questions
 
@@ -46,6 +47,9 @@ None: the small path. What was found on 2026-12-30, in a copy outside the reposi
   waits for ever. One is new enough only where another .NET process has just started, as parts run at once do.
 - **The others** were not made to fail, with four test processes at once: the two of Git 3 times each, the server's 3, `BookmarkTests` 5,
   `PathCrumbsTests` 5, `KnownSecretsTests` and `LifelineTests` 11. What is done for them follows from their messages and from reading.
+- **`NoFolderTests`, twice** (found while reviewing): untitled text stayed behind as its window took a folder. The file is renamed right after it is
+  saved, and only the save tried again when Windows refused. Not made to happen: 60 of 60 passed in four processes, and none of 535 such
+  moves in a script was refused.
 
 ## Plan
 
@@ -61,6 +65,7 @@ Files: src/Nibbles.Editor/Colouring/GrammarHighlighter.cs, src/Nibbles.Editor/Ni
 Files: tests/Nibbles.Tests/Window/ColouringTests.cs, tests/Nibbles.Tests/Window/Headless.cs, tests/Nibbles.Tests/Window/HeadlessTests.cs
 Files: tests/Nibbles.Tests/Window/EditorTests.cs, tests/Nibbles.Tests/Window/PathCrumbsTests.cs, tests/Nibbles.Tests/Window/Rig.cs
 Files: tests/Nibbles.Tests/Window/ServerSudoTests.cs, tests/Nibbles.Tests/Window/ServerFilesTests.cs, tests/Nibbles.Tests/Window/LeftFiles.cs
+Files: src/Nibbles.Core/Files/AtomicFile.cs, src/Nibbles.Core/Files/Scratch.cs, tests/Nibbles.UnitTests/ScratchTests.cs
 Files: src/Nibbles.App/Windows/WindowsController.cs, scripts/test.ps1, tests/Nibbles.Tests/TestPartsTests.cs
 Files: tests/Nibbles.Tests/Window/NoFolderTests.cs, tests/Nibbles.Tests/Window/ShellTerminalTests.cs
 Files: tests/Nibbles.UnitTests/KnownSecretsTests.cs, tests/Nibbles.UnitTests/LifelineTests.cs, tests/Nibbles.UnitTests/Fake.cs
