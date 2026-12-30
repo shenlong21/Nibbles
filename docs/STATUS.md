@@ -10,7 +10,6 @@ The one page to read for what is being worked on, what comes next and what waits
 
 ## Now
 
-- [The background picture and the corners, in Settings](features/2026-12-29-background-picture-switch.md): being built.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, after the faults.
 
 ## Next, in order

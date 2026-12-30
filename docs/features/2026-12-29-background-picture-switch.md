@@ -1,6 +1,6 @@
 # The background picture and the corners, in Settings
 
-status: review
+status: done
 path: small
 branch: feature/background-picture-switch
 
@@ -123,4 +123,10 @@ owner, 6 for the close. Run again: the theme, theme window and rule tests, 392 p
 
 ## Audit
 
-(commits, what was checked, what was not)
+- Commits: 17a8585 (both settings and their tests), a3756f4 (the crash check), 61a4415 (the review, its findings mended); merged as
+  9de84c1 on 2026-12-30, on the owner's yes ("Merge it"), given with the crash check as it was done (the review's 3). `main` had
+  gained nothing since the review. Not pushed.
+- Checked: as the Review and what was mended after it say. The whole suite was run once, on a3756f4.
+- Not checked: `nibbles.exe` itself, by hand or in the crash check; a dialog or popup open while Corners changes; Linux; the whole
+  suite since 61a4415, which changed tests and documents alone.
+- Left open: how a crash check is run from a worktree, as Passenger runs only the folder it has open.
