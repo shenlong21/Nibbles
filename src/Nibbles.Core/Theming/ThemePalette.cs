@@ -67,7 +67,10 @@ public sealed record ThemePalette(
     string Shape, bool HighContrast, IReadOnlyDictionary<string, string> Scopes, ThemeFonts Fonts,
     ThemeBackground? DarkBackground, ThemeBackground? LightBackground, ThemeLayout Layout)
 {
-    public static readonly string[] Shapes = ["pill", "flat", "square", "stark", "glass", "card", "soft"];
+    public static readonly string[] Shapes = ["pill", "card", "soft", "flat", "square", "stark", "glass"];
+
+    /// <summary>Whether either variant draws a picture (a variant with no light part is drawn as the dark one).</summary>
+    public bool HasPicture => DarkBackground is { IsDrawn: true } || (Light is not null && LightBackground is { IsDrawn: true });
 
     /// <summary>Whether the shape's tabs lie flat on their strip, so the open one joins the editor.</summary>
     public bool FlatTabs => Shape is "flat" or "square" or "stark" or "glass";

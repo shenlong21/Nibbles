@@ -29,6 +29,9 @@ public sealed record ThemeBackground(string Image, double Opacity, BackdropPlace
     /// <summary>The most a picture shows: every glyph keeps at least 70% of its contrast whatever the picture holds.</summary>
     public const double MostOpacity = 0.3;
 
+    /// <summary>Whether it shows anywhere: a picture with no opacity or no place is none.</summary>
+    public bool IsDrawn => Opacity > 0 && Places != BackdropPlaces.None;
+
     /// <summary>The picture of each variant a palette's <c>"background"</c> gives; its <c>"dark"</c> and <c>"light"</c> say what
     /// differs under one, or <c>"none"</c> for no picture there.</summary>
     /// <exception cref="PaletteException">The part is not a background; the message says why.</exception>

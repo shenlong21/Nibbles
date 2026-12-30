@@ -4,6 +4,8 @@
 
 ### New since 0.1.7
 
+- **Background picture and Corners**, in Settings, Appearance. A theme's picture can be turned off, and the shape of the
+  corners, tabs and headers can be chosen over the theme's own.
 - **Language servers at named versions.** Installing one fetches the version Nibbles names, checked before it is used:
   PowerShell Editor Services 4.7.0, and the Bash (5.8.1), YAML (2.0.0) and JSON (4.10.0) servers with everything they
   depend on. The question before installing says the version and the Node it needs. Servers already installed go on working.

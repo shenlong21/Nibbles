@@ -39,7 +39,8 @@ is wrong is named, with why, in Settings.
   `member`, `event`, `tag`, `attribute`, `heading`); `"text"` is the plain text colour.
 - `shape` is how round the window is and how its tabs stand: `pill` (the default), `card`, `soft` (round), `square`,
   `stark` (strong edges), `glass` (no corners) or `flat` (the default's corners with flat tabs). The older `"tabs": "flat"`
-  still means `flat`.
+  still means `flat`. Settings, Appearance, Corners can put any of these over every theme's own (`Theme` there gives it
+  back), but not over High Contrast while the system asks for it.
 - `"contrast": "high"` holds words to 7:1 and marks to 4.5:1. While the system asks for high contrast, **High Contrast**
   takes the chosen theme's place; Settings can turn that off.
 - `scopes` gives a TextMate scope a hue of its own: `{ "markup.heading": "pink" }`.
@@ -66,7 +67,8 @@ is wrong is named, with why, in Settings.
   you have chosen wins over the theme's; Ctrl+0 goes back to the theme's.
 - **The picture** is a PNG, JPEG or WebP beside the theme's file, at most 8 MB, drawn over its places (`editor`,
   `toolWindows`, `frame`, `welcome`) at an opacity of at most 0.3. `fit` is `cover`, `contain`, `tile` or `centre`.
-  `dark` and `light` say what differs in one variant, or `"none"`.
+  `dark` and `light` say what differs in one variant, or `"none"`. Settings, Appearance, Background picture turns every
+  theme's picture off.
 - **The layout** names where tool windows stand (`leftTop`, `leftBottom`, `rightTop`, `rightBottom`, `bottomLeft`,
   `bottomRight`; the windows are `explorer`, `git`, `connections`, `structure`, `history`, `find`, `problems`,
   `terminal`). `places`, `editorTabs` and `toolWindows` hold while the theme does; `open` and `sizes` are taken once, when

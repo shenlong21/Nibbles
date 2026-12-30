@@ -37,6 +37,22 @@ internal static class Declared
         },
     };
 
+    public static readonly ToggleSetting<Settings> BackgroundPicture = new(nameof(Settings.BackgroundPicture), s => s.BackgroundPicture, (s, v) => s.BackgroundPicture = v,
+        Row(Pages.Appearance, SettingsWords.BackgroundPicture.Label, SettingsWords.BackgroundPicture.Note, SettingsWords.BackgroundPicture.Search))
+    {
+        When = new(s => !AsksContrast(s), SettingsWords.Whys.HighContrast)
+        {
+            And = new(s => Themes.Find(s.Theme).HasPicture, SettingsWords.Whys.NoPicture),
+        },
+    };
+
+    public static readonly ChoiceSetting<Settings> Corners = new(nameof(Settings.Corners), s => s.Corners, (s, v) => s.Corners = v,
+        () => [new(Settings.CornersOfTheme, SettingsWords.Corners.Theme), .. ThemePalette.Shapes.Select(shape => new SettingChoice(shape, SettingsWords.Corners.Of(shape)))],
+        Row(Pages.Appearance, SettingsWords.Corners.Label, SettingsWords.Corners.Note, SettingsWords.Corners.Search))
+    {
+        When = new(s => !AsksContrast(s), SettingsWords.Whys.HighContrast),
+    };
+
     public static readonly ActionSetting<Settings> ThemesFolder = new("ThemesFolder", SettingsWords.ThemesFolder.Button, OpenThemesFolderAsync,
         Row(Pages.Appearance, SettingsWords.ThemesFolder.Label, ThemesNote(), SettingsWords.ThemesFolder.Search));
 
@@ -216,7 +232,7 @@ internal static class Declared
     /// <summary>All of them, in the order Settings shows them: what the window, the search and the load's clamp read.</summary>
     public static DeclaredSettings<Settings> All { get; } = new(
     [
-        Theme, Appearance, ThemesFolder, EditorTabs, ToolWindowButtons,
+        Theme, Appearance, BackgroundPicture, Corners, ThemesFolder, EditorTabs, ToolWindowButtons,
         Animations, SidePanelAnimation, FolderAnimation, CodeFoldAnimation, HighContrastWithSystem,
         ReopenLastFolder, ConfirmBeforeClosing, OpenFolders, KeepHistory, CheckForUpdates, PlainSecrets,
         EditorFont, FontSize, LineSpacing, Ligatures, LineNumbers, WheelZoom, ShowWhitespace, WordWrap,

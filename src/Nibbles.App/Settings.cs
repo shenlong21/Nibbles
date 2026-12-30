@@ -20,6 +20,15 @@ internal sealed class Settings
     /// <summary>Whether the High Contrast theme takes the chosen one's place while the system asks for high contrast.</summary>
     public bool HighContrastWithSystem { get; set; } = true;
 
+    /// <summary>Whether a theme's background picture is drawn.</summary>
+    public bool BackgroundPicture { get; set; } = true;
+
+    /// <summary><see cref="Corners"/> as the theme has them.</summary>
+    public const string CornersOfTheme = "Theme";
+
+    /// <summary>The shape of the window's corners, tabs and headers: the theme's own, or one of <c>ThemePalette.Shapes</c>.</summary>
+    public string Corners { get; set; } = CornersOfTheme;
+
     /// <summary>Where the editor's tabs stand: "Theme" (as the theme says), "Top", "Left" or "Right".</summary>
     public string EditorTabs { get; set; } = "Theme";
 
@@ -217,6 +226,7 @@ internal sealed class Settings
     {
         bool high = HighContrastWithSystem && Themes.SystemAsksContrast(app);
         Themes.ChooseFonts(EditorFont, TerminalFont);
-        Themes.Apply(app, high ? Themes.HighContrast : Theme, high ? "System" : Appearance);
+        string? shape = high || Corners == CornersOfTheme ? null : Corners;
+        Themes.Apply(app, high ? Themes.HighContrast : Theme, high ? "System" : Appearance, shape);
     }
 }

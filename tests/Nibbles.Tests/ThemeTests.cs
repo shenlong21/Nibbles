@@ -23,11 +23,14 @@ public partial class ThemeTests
     public static IEnumerable<object[]> Variants() =>
         BuiltIn().SelectMany(p => (p.ThemePalette.Light is null ? new[] { true } : [true, false]).Select(dark => new object[] { p.ThemePalette.Name, dark }));
 
-    private static ThemeColours Colours(string name, bool dark)
+    private static ThemeColours Colours(string name, bool dark, string? shape = null)
     {
         ThemePalette palette = BuiltIn().Single(p => p.ThemePalette.Name == name).ThemePalette;
-        return ThemeBuilder.Build((dark ? palette.Dark : palette.Light)!, palette, dark);
+        return ThemeBuilder.Build((dark ? palette.Dark : palette.Light)!, shape is null ? palette : palette with { Shape = shape }, dark);
     }
+
+    /// <summary>A theme's colours with its tabs rounded and with them flat: Settings' Corners can give it either.</summary>
+    private static IEnumerable<ThemeColours> BothForms(string name, bool dark) => new[] { "pill", "flat" }.Select(shape => Colours(name, dark, shape));
 
     [Fact]
     public void Colours_are_read_and_written_as_hex()
@@ -89,28 +92,32 @@ public partial class ThemeTests
     [MemberData(nameof(Variants))]
     public void Words_read_on_every_ground_they_sit_on(string name, bool dark)
     {
-        ThemeColours t = Colours(name, dark);
-        string[] grounds = ["PanelBrush", "FrameBrush", "EditorBrush", "FieldBrush", "PopupBrush", "ButtonBrush", "NoticeBrush"];
-        foreach (string ground in grounds)
+        foreach (ThemeColours t in BothForms(name, dark))
         {
-            Assert.True(t.Solid("TextBrush").Contrast(t.Solid(ground)) >= 4.5, $"{name} {(dark ? "dark" : "light")}: text on {ground}");
-            Assert.True(t.Solid("MutedBrush").Contrast(t.Solid(ground)) >= 4.5, $"{name} {(dark ? "dark" : "light")}: muted on {ground}");
+            string[] grounds = ["PanelBrush", "FrameBrush", "EditorBrush", "FieldBrush", "PopupBrush", "ButtonBrush", "NoticeBrush"];
+            foreach (string ground in grounds)
+            {
+                Assert.True(t.Solid("TextBrush").Contrast(t.Solid(ground)) >= 4.5, $"{name} {(dark ? "dark" : "light")}: text on {ground}");
+                Assert.True(t.Solid("MutedBrush").Contrast(t.Solid(ground)) >= 4.5, $"{name} {(dark ? "dark" : "light")}: muted on {ground}");
+            }
+            Colour accent = t.Solid("AccentBrush");
+            Assert.True(t.Solid("AccentTextBrush").Contrast(accent) >= 4.5, $"{name}: words on the accent");
+            Assert.True(accent.Contrast(t.Solid("PanelBrush")) >= 3, $"{name}: the accent on the panel");
+            Colour bar = t.Brushes["TitleBrush"].First;
+            Assert.True(t.Solid("TitleTextBrush").Contrast(bar) >= 4.5, $"{name}: the title");
         }
-        Colour accent = t.Solid("AccentBrush");
-        Assert.True(t.Solid("AccentTextBrush").Contrast(accent) >= 4.5, $"{name}: words on the accent");
-        Assert.True(accent.Contrast(t.Solid("PanelBrush")) >= 3, $"{name}: the accent on the panel");
-        Colour bar = t.Brushes["TitleBrush"].First;
-        Assert.True(t.Solid("TitleTextBrush").Contrast(bar) >= 4.5, $"{name}: the title");
     }
 
     [Theory]
     [MemberData(nameof(Variants))]
     public void The_stripes_rule_shows_against_the_stripe(string name, bool dark)
     {
-        ThemeColours t = Colours(name, dark);
-        // The stripe stands on the frame; the rule is the frame a little of the way to the text.
-        double seen = t.Solid(BrushKeys.StripeRule).Contrast(t.Solid(BrushKeys.Frame));
-        Assert.True(seen >= 1.3, $"{name} {(dark ? "dark" : "light")}: the rule against the stripe is {seen:0.00}:1");
+        foreach (ThemeColours t in BothForms(name, dark))
+        {
+            // The stripe stands on the frame; the rule is the frame a little of the way to the text.
+            double seen = t.Solid(BrushKeys.StripeRule).Contrast(t.Solid(BrushKeys.Frame));
+            Assert.True(seen >= 1.3, $"{name} {(dark ? "dark" : "light")}: the rule against the stripe is {seen:0.00}:1");
+        }
     }
 
     [Theory]
@@ -139,20 +146,22 @@ public partial class ThemeTests
     [MemberData(nameof(Variants))]
     public void Code_reads_on_the_editor(string name, bool dark)
     {
-        ThemeColours t = Colours(name, dark);
-        Colour editor = t.Solid("EditorBrush");
-        foreach ((string kind, Colour colour) in t.Syntax)
+        foreach (ThemeColours t in BothForms(name, dark))
         {
-            Assert.True(colour.Contrast(editor) >= 4.5, $"{name} {(dark ? "dark" : "light")}: {kind} on the editor is {colour.Contrast(editor):0.0}:1");
+            Colour editor = t.Solid("EditorBrush");
+            foreach ((string kind, Colour colour) in t.Syntax)
+            {
+                Assert.True(colour.Contrast(editor) >= 4.5, $"{name} {(dark ? "dark" : "light")}: {kind} on the editor is {colour.Contrast(editor):0.0}:1");
+            }
+            foreach (string key in new[] { "LineNumberBrush", "LineNumberCurrentBrush", "DiagnosticErrorBrush", "DiagnosticWarningBrush", "Syntax.Link" })
+            {
+                Assert.True(t.Solid(key).Contrast(editor) >= 4.5, $"{name}: {key} on the editor");
+            }
+            // A bookmark's ribbon is a mark, not words: the marks' ratio on the gutter.
+            Assert.True(t.Solid(BrushKeys.Bookmark).Contrast(editor) >= (name == "High Contrast" ? 4.5 : 3), $"{name} {(dark ? "dark" : "light")}: a bookmark on the gutter");
+            Assert.True(t.Solid("EditorTextBrush").Contrast(t.Solid("EditorSelectionBrush")) >= 4.5, $"{name}: text on a selection");
+            Assert.True(t.Solid("EditorTextBrush").Contrast(t.Solid("LineBrush")) >= 4.5, $"{name}: text on the current line");
         }
-        foreach (string key in new[] { "LineNumberBrush", "LineNumberCurrentBrush", "DiagnosticErrorBrush", "DiagnosticWarningBrush", "Syntax.Link" })
-        {
-            Assert.True(t.Solid(key).Contrast(editor) >= 4.5, $"{name}: {key} on the editor");
-        }
-        // A bookmark's ribbon is a mark, not words: the marks' ratio on the gutter.
-        Assert.True(t.Solid(BrushKeys.Bookmark).Contrast(editor) >= (name == "High Contrast" ? 4.5 : 3), $"{name} {(dark ? "dark" : "light")}: a bookmark on the gutter");
-        Assert.True(t.Solid("EditorTextBrush").Contrast(t.Solid("EditorSelectionBrush")) >= 4.5, $"{name}: text on a selection");
-        Assert.True(t.Solid("EditorTextBrush").Contrast(t.Solid("LineBrush")) >= 4.5, $"{name}: text on the current line");
     }
 
     /// <summary>The colours of Dracula's specification, which contrast may move by no more than the eye lets pass.</summary>
@@ -200,42 +209,61 @@ public partial class ThemeTests
     [MemberData(nameof(Variants))]
     public void Hints_and_what_is_marked_can_be_read(string name, bool dark)
     {
-        ThemeColours t = Colours(name, dark);
-        void Reads(string words, string ground, double least)
+        foreach (ThemeColours t in BothForms(name, dark))
         {
-            double seen = t.Solid(words).Contrast(t.Solid(ground));
-            Assert.True(seen >= least, $"{name} {(dark ? "dark" : "light")}: {words} on {ground} is {seen:0.0}:1");
+            void Reads(string words, string ground, double least)
+            {
+                double seen = t.Solid(words).Contrast(t.Solid(ground));
+                Assert.True(seen >= least, $"{name} {(dark ? "dark" : "light")}: {words} on {ground} is {seen:0.0}:1");
+            }
+            foreach (string state in new[] { string.Empty, "PointerOver", "Focused" })
+            {
+                Reads("TextControlPlaceholderForeground" + state, BrushKeys.Field, 4.5);
+            }
+            foreach (string mark in new[]
+            {
+                BrushKeys.Line, BrushKeys.EditorSelection, BrushKeys.EditorSearchMatch, BrushKeys.EditorSearchCurrent, BrushKeys.EditorBrace,
+                BrushKeys.EditorUsageRead, BrushKeys.EditorUsageWrite, BrushKeys.DiffAdded, BrushKeys.DiffRemoved,
+            })
+            {
+                Reads(BrushKeys.EditorText, mark, 4.5);
+            }
+            Reads(BrushKeys.Text, BrushKeys.TabActive, 4.5);
+            Reads(BrushKeys.Text, BrushKeys.Selection, 4.5);
+            Reads(BrushKeys.FileFolder, BrushKeys.Panel, 3);
+            Reads(BrushKeys.GitModified, BrushKeys.Panel, 3);
+            Reads(BrushKeys.StripeSelectedIcon, BrushKeys.StripeSelected, 3);
+            Reads(BrushKeys.ChosenMark, BrushKeys.TabActive, 3);
         }
-        foreach (string state in new[] { string.Empty, "PointerOver", "Focused" })
-        {
-            Reads("TextControlPlaceholderForeground" + state, BrushKeys.Field, 4.5);
-        }
-        foreach (string mark in new[]
-        {
-            BrushKeys.Line, BrushKeys.EditorSelection, BrushKeys.EditorSearchMatch, BrushKeys.EditorSearchCurrent, BrushKeys.EditorBrace,
-            BrushKeys.EditorUsageRead, BrushKeys.EditorUsageWrite, BrushKeys.DiffAdded, BrushKeys.DiffRemoved,
-        })
-        {
-            Reads(BrushKeys.EditorText, mark, 4.5);
-        }
-        Reads(BrushKeys.Text, BrushKeys.TabActive, 4.5);
-        Reads(BrushKeys.Text, BrushKeys.Selection, 4.5);
-        Reads(BrushKeys.FileFolder, BrushKeys.Panel, 3);
-        Reads(BrushKeys.GitModified, BrushKeys.Panel, 3);
-        Reads(BrushKeys.StripeSelectedIcon, BrushKeys.StripeSelected, 3);
-        Reads(BrushKeys.ChosenMark, BrushKeys.TabActive, 3);
     }
 
     [Theory]
     [MemberData(nameof(Variants))]
     public void The_areas_of_the_window_are_told_apart(string name, bool dark)
     {
-        ThemeColours t = Colours(name, dark);
-        Colour editor = t.Solid("EditorBrush"), panel = t.Solid("PanelBrush"), title = t.Brushes["TitleBrush"].First;
-        // The title bar is not the side panel's colour, and the side panel is not the editor's.
-        Assert.True(Math.Abs(title.Cielab - panel.Cielab) >= 2.5 || title != panel, $"{name}: title bar and side panel");
-        Assert.True(Math.Abs(panel.Cielab - editor.Cielab) >= 2.5, $"{name}: side panel and editor");
-        Assert.NotEqual(title, panel);
+        foreach (ThemeColours t in BothForms(name, dark))
+        {
+            Colour editor = t.Solid("EditorBrush"), panel = t.Solid("PanelBrush"), title = t.Brushes["TitleBrush"].First;
+            // The title bar is not the side panel's colour, and the side panel is not the editor's.
+            Assert.True(Math.Abs(title.Cielab - panel.Cielab) >= 2.5 || title != panel, $"{name}: title bar and side panel");
+            Assert.True(Math.Abs(panel.Cielab - editor.Cielab) >= 2.5, $"{name}: side panel and editor");
+            Assert.NotEqual(title, panel);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Variants))]
+    public void Only_the_open_tab_and_its_mark_take_a_colour_from_the_shape(string name, bool dark)
+    {
+        ThemeColours own = Colours(name, dark);
+        foreach (string shape in ThemePalette.Shapes)
+        {
+            ThemeColours other = Colours(name, dark, shape);
+            string[] moved = [.. own.Brushes.Keys.Where(key => own.Brushes[key] != other.Brushes[key]).Except([BrushKeys.TabActive, BrushKeys.ChosenMark])];
+            Assert.True(moved.Length == 0, $"{name} {(dark ? "dark" : "light")}: choosing {shape} corners recolours {string.Join(", ", moved)}");
+            Assert.Equal(own.Syntax, other.Syntax);
+            Assert.Equal(own.Scopes, other.Scopes);
+        }
     }
 
     [Fact]
