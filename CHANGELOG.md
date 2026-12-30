@@ -4,6 +4,9 @@
 
 ### New since 0.1.7
 
+- **Your system's own shell.** A new terminal opens the shell the system has for you: on Linux your own, zsh and fish
+  included, and on Windows PowerShell. Settings, Terminal, Shell offers the others found on the computer. Command Prompt is
+  new on Windows, and what was called Git Bash is called Bash on Linux.
 - **Background picture and Corners**, in Settings, Appearance. A theme's picture can be turned off, and the shape of the
   corners, tabs and headers can be chosen over the theme's own.
 - **Language servers at named versions.** Installing one fetches the version Nibbles names, checked before it is used:
@@ -23,6 +26,12 @@
   crash log from an earlier version should be looked through before it is sent.
 - Pasting into a folder that has just been deleted no longer makes it again. The status bar says it is gone, and what was
   copied or cut can still be pasted.
+
+### Known to be wrong
+
+- zsh, fish, sh and Command Prompt terminals have no command marks, so Ctrl+Up, Ctrl+Down and the red mark of a failed
+  command do nothing in them.
+- Command Prompt cannot stand in a network folder (`\\server\share`). It says so and opens in the Windows folder.
 
 ## 0.1.7 (2026-12-27)
 

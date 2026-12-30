@@ -34,7 +34,7 @@ its switch. "Leans on" is what it uses of the others, to be settled when one of 
 |---|---|---|---|---|
 | Explorer | `Explorer` | The folder's tree and its filter; new, rename, delete, drag | Ctrl+Shift+E | |
 | Source Control | `SourceControl` | Commit, amend, push, fetch, pull, branches, stashes, clone, diffs, discard a change; Stop for a fetch, pull, push or commit | Ctrl+Shift+G | |
-| Terminals | `Terminals` | PowerShell, Git Bash or your own shell, in the panel or a tab; runs a script or the selected lines | Ctrl+`, F5 | |
+| Terminals | `Terminals` | The system's own shell or another found (PowerShell, Bash, Command Prompt, zsh, fish), in the panel or a tab; runs a script or the selected lines | Ctrl+`, F5 | |
 | Connections | `Connections` | Saved SSH servers, and logging in to one | | Terminals, Server Explorer |
 | Server Explorer | `ServerFiles` | A server's folders and files over SSH: edit, save, rename, delete, upload, download, modes | F5, Ctrl+L | Connections, which opens it |
 | Server scripts | `ServerScripts` | Runs a script on its server, with its arguments | F5 | Server Explorer, Connections, Terminals |

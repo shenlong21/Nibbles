@@ -81,7 +81,9 @@ place, so the look stays alike from one window to the next.
 
 ### Terminal and Run
 - Multiple tabs, opening in the project folder.
-- PowerShell 7 (falling back to Windows PowerShell 5.1) and Git Bash.
+- The system's own shell unless Settings names another: on Windows PowerShell 7 (falling back to Windows PowerShell 5.1),
+  with Git Bash and Command Prompt offered; on Linux your own (`$SHELL`, else bash, else sh), with Bash, zsh, fish and
+  PowerShell offered. Only shells found on the computer are offered.
 - Run for Bash and PowerShell, from the gutter: the whole file (first line) or the
   selection (first selected line). Saves first, runs in a terminal tab.
 
