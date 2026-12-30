@@ -117,7 +117,7 @@ internal sealed class Settings
     /// <summary>Whether connections' passwords may be kept unencrypted where no keyring runs; asked the first time one would be.</summary>
     public bool PlainSecrets { get; set; }
 
-    /// <summary>Whether a start with no folder given opens the last one; off, the home folder with the Welcome page.</summary>
+    /// <summary>Whether a start with no folder given opens the last one; off, no folder, with the Welcome page.</summary>
     public bool ReopenLastFolder { get; set; } = true;
 
     /// <summary>Whether closing the window asks first.</summary>

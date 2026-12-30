@@ -43,7 +43,7 @@ internal sealed class App : Application
             };
 
             // "nibbles <folder>" opens the folder; "nibbles <file>" opens its folder and the file; "nibbles" alone
-            // opens the folder last left while "Reopen the last folder" holds, else the home folder, with the Welcome page.
+            // opens the folder last left while "Reopen the last folder" holds, else a window with no folder.
             string? given = desktop.Args is [{ Length: > 0 } first, ..] ? Path.GetFullPath(first) : null;
             MainWindow window = windows.Start(given, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
             windows.StartUpdates();

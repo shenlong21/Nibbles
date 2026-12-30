@@ -1,3 +1,4 @@
+using Nibbles.Core.Files;
 using Nibbles.Core.State;
 
 namespace Nibbles.App.Windows;
@@ -33,8 +34,9 @@ internal static class WindowsWords
         ? $"{Path.GetFileName(kept.Path)} could not be read. The defaults are used."
         : null;
 
-    /// <summary>Said in the front window of a path handed over that is not there.</summary>
-    public static string NotThere(string path) => $"{path} is not there.";
+    /// <summary>Said of a path, named at a start, handed over or last left, that could not be opened.</summary>
+    public static string NotOpened(string path, PathFound found) =>
+        found == PathFound.NoAnswer ? $"{path} did not answer." : $"{path} is not there.";
 
     /// <summary>What to tell of a kept file that was not read: set aside, or not written from now on. Null where there is
     /// nothing to tell.</summary>

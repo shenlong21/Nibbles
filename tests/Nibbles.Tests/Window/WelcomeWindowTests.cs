@@ -56,7 +56,7 @@ public sealed class WelcomeWindowTests
     });
 
     [Fact]
-    public Task It_has_no_folder_of_its_own_so_home_opens_beside_it_or_in_it() => Headless.Run(async () =>
+    public Task Home_opens_beside_it_from_New_Window_and_in_it_when_handed_over() => Headless.Run(async () =>
     {
         ForgetWelcomeUntitled();
         using Rig rig = await Rig.Open("a.txt", "a");
@@ -65,21 +65,24 @@ public sealed class WelcomeWindowTests
         Assert.Null(OwnFolder(welcome));
         await NewUntitled(welcome, "used");
 
-        rig.Owner.Open(rig.Home);
-
+        // Open Folder's "New Window" leaves a Welcome window with something open alone.
+        OpenFolder(rig.Window, rig.Home);
+        await Answer(rig.Window, "New Window");
         await Headless.Until(() => rig.Owner.Windows.Count == 3, "home to open beside it");
         Assert.Equal(rig.Home, OwnFolder(Front(rig)));
         Assert.Null(OwnFolder(welcome));
         Front(rig).Close();
 
-        // Asked of the Welcome window itself, home is taken in it, though it stands on it already.
-        OpenFolder(welcome, rig.Home);
-        await Answer(welcome, "This Window");
+        // Handed over by a later start, it goes to the window with no folder, and the untitled text goes with it.
+        rig.Owner.Open(rig.Home);
+
         await Headless.Until(() => OwnFolder(welcome) == rig.Home, "the folder to be its own");
-        // Its untitled text stays in the Welcome window's place, not home's.
-        Assert.Empty(Scratch.Existing(rig.Home));
-        Assert.Single(Scratch.Existing(null));
-        ForgetWelcomeUntitled();
+        Assert.Equal(2, rig.Owner.Windows.Count);
+        Assert.Equal("used", Tabs(welcome).Single(tab => tab.IsUntitled).Editor.Text);
+        Assert.Single(Scratch.Existing(rig.Home));
+        Assert.Empty(Scratch.Existing(null));
+        welcome.Close();
+        Delete(Scratch.FolderOf(rig.Home));
     });
 
     [Fact]
@@ -94,6 +97,8 @@ public sealed class WelcomeWindowTests
 
         welcome.OpenFile(file);
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        // A bookmark and a lately used file, which a folder's state would keep.
+        welcome.BookmarkWork.Toggle();
         rig.Owner.Open(null);
         welcome.Close();
 
@@ -102,8 +107,10 @@ public sealed class WelcomeWindowTests
         Assert.DoesNotContain(rig.Home, rig.Owner.Session.Recent);
     });
 
-    [Fact]
-    public Task Its_untitled_files_come_back_in_the_next_one_with_the_Welcome_page_in_front() => Headless.Run(async () =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Its_untitled_files_come_back_in_the_next_one_with_the_Welcome_page_in_front(bool logOff) => Headless.Run(async () =>
     {
         ForgetWelcomeUntitled();
         using Rig rig = await Rig.Open("a.txt", "a");
@@ -116,8 +123,16 @@ public sealed class WelcomeWindowTests
         Assert.Empty(Tabs(second));
         await NewUntitled(second, "second words");
         Assert.Equal("Untitled-2", Tabs(second).Single().Name);
-        first.Close();
-        second.Close();
+        if (logOff)
+        {
+            EndSystem(first);
+            EndSystem(second);
+        }
+        else
+        {
+            first.Close();
+            second.Close();
+        }
 
         // As a start with "Reopen the last folder" off does.
         rig.Owner.Settings.ReopenLastFolder = false;

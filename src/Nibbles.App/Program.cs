@@ -41,9 +41,10 @@ internal static class Program
         return Build(start).StartWithClassicDesktopLifetime(args);
     }
 
-    /// <summary>Started from its own shortcut, Nibbles stands in the folder it is installed in: it would open that folder as
-    /// the first project, and hold it against the next update. Started as administrator it stands in Windows' system folder,
-    /// which no program would then be found in: the current folder is never looked in (<see cref="Core.Programs.ProgramPaths"/>).</summary>
+    /// <summary>Started from its own shortcut, Nibbles stands in the folder it is installed in, and would hold it against the
+    /// next update. Started as administrator it stands in Windows' system folder, which no program would then be found in:
+    /// the current folder is never looked in (<see cref="Core.Programs.ProgramPaths"/>). Which folder a start opens does not
+    /// depend on it (<see cref="StartFolder"/>).</summary>
     private static void LeaveOwnFolder(string[] args)
     {
         string current = Path.TrimEndingDirectorySeparator(Environment.CurrentDirectory);

@@ -170,7 +170,7 @@ internal static class SettingsWords
     public static class ReopenLastFolder
     {
         public const string Label = "Reopen the last folder at start";
-        public const string Note = "Off: Nibbles starts on the Welcome page, with your home folder behind it.";
+        public const string Note = "Off: Nibbles starts on the Welcome page, with no folder open.";
         public const string Search = "startup welcome recent project";
     }
 
