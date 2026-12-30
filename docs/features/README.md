@@ -29,7 +29,8 @@ A feature the owner sets aside is `waiting`, with their words as an ask, set on 
 - A new ask in the middle of a feature is added under **Asks** (never edited in place), refined into new R items, and
   approved by the owner before it is built. Asks are only ever added.
 - An item is ticked only with evidence: `- [x] R3 ... — evidence: UntitledTests.Closing_the_window_asks_nothing`. A
-  picture, a commit or "checked by the owner" counts; "should work" does not.
+  picture, a commit or "checked by the owner" counts; "should work" does not. The ask and the evidence stand on the
+  item's first line, which is all the hook and the rule test read; more words go on the lines below.
 - An item that is let go is struck, with the owner's word for it: `- [x] ~~R4 ...~~ — dropped: owner, 2026-12-09`.
 - The reviewer checks against **Asks** and **Requirement**, not against the design: a design that missed an ask is
   the reviewer's finding.

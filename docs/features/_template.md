@@ -14,6 +14,9 @@ The owner's words, as said, dated. Only ever added to.
 
 Approved by the owner: <date, or "not yet">
 
+An item's ask and its evidence stand on its first line, which is all the hook and the rule test read; more words go on
+the lines below.
+
 - [ ] R1 <one thing that can be shown to work> (A1)
 
 ## Questions

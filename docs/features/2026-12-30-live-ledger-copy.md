@@ -1,6 +1,6 @@
 # The message hook names the right copy of a ledger, and evidence has its place
 
-status: building
+status: review
 path: small
 branch: fix/live-ledger-copy
 
@@ -16,9 +16,9 @@ The owner's words, as said, dated. Only ever added to.
 
 A fix: the owner's asking is the yes (`README.md`, The small path).
 
-- [ ] R1 Once a branch is merged, the message hook reads `main`'s copy of its ledger and does not call the worktree's live; a test holds it (A1).
+- [x] R1 Once a branch is merged, the message hook reads `main`'s copy of its ledger and does not call the worktree's live; a test holds it (A1). — evidence: HookRulesTests.The_copy_of_a_merged_branch_is_not_called_live, HookRulesTests.The_copy_in_a_worktree_just_cut_is_the_live_one
   Until then it goes on naming the worktree's copy, also in a worktree just cut, with nothing committed yet
-- [ ] R2 The template and `docs/features/README.md` say that an item's ask and its evidence stand on its first line (A1)
+- [x] R2 The template and `docs/features/README.md` say that an item's ask and its evidence stand on its first line (A1) — evidence: the sentence in each; ProcessRulesTests passes with the template's
 
 ## Design
 
@@ -44,7 +44,30 @@ None: no part of Nibbles itself is changed.
 
 ## Review
 
-(reviewer: verdict, each R item checked, tests run, findings)
+Folder: `.claude/worktrees/live-ledger-copy` at 8876741, holding `main` at ecd9dc5 (all of it).
+
+**Verdict: pass with findings; nothing need be mended before the merge.** A1 is covered whole by R1 and R2, and both hold.
+
+- R1: read and tried. In a scratch clone the merged test fails with the old script, and the just-cut one when the
+  `--first-parent` part is taken out (the merged one then passes). Tried in a scratch repository: a branch merged with `--no-ff` is read
+  from `main`; still live are one just cut, one just cut with `main` moved on, one moved on to `main`'s newest commit, and one with
+  commits of its own that brought `main` in. An empty, zero or unknown tip, and Git failing, count as not merged, as before the fix.
+  `$LASTEXITCODE` is Git's after `@(...)`. With nothing open the hook prints nothing and ends with 0.
+- R2: the sentence is in both files, and true: `Ledgers.ps1` and `ProcessRulesTests` match line by line (the ask is read by the
+  rule test alone, the evidence by both). A new ledger made from the template, its path filled in and linked in Now, passes `ProcessRulesTests`.
+
+Findings:
+
+1. Minor, `.claude/hooks/prompt-ledger.ps1:25` (`Test-Merged`): a worktree cut from another merged branch's last commit, with no
+   commit of its own, is taken for merged, and `main`'s copy is named. The rules cut from `main`, and its first commit ends it. May stay.
+
+Tests: the whole suite once, Release, Windows: 2181 passed, 0 failed, 60 skipped, of 2241 listed (380 s); no flake. The skipped ones
+are those of real servers, sudo, the network and the README's pictures. The crash check's "None" is right: only a hook, its tests and documents changed.
+
+Time: the two Git calls take about 60 ms for a merged or just-cut branch, 30 ms for one with commits of its own, on `main`'s 288
+commits; the whole hook took about 0.72 s against 0.68 s before, with two ledgers open.
+
+Not checked: Linux, which was not needed (Git's answers are compared as text; no path or program is new).
 
 ## Audit
 
