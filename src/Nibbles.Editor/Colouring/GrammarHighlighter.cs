@@ -142,10 +142,11 @@ public sealed class GrammarHighlighter : IHighlighter
         changedFrom = None;
         changedTo = -1;
         missed = missed == None ? None : Math.Min(missed, first);
-        if (wanted >= first)
+        if (wanted > oldLast)
         {
             // The editor keeps the lines below as it drew them, where they are now, and asks for none of them again by itself.
-            wanted = Math.Max(wanted + added, newLast);
+            // Those of the edit it does ask for, so where it reaches past what was drawn nothing more is read for it.
+            wanted += added;
         }
 
         // Read before the editor draws; what changes below the lines typed is told afterwards.

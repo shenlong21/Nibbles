@@ -79,6 +79,23 @@ public sealed class ColouringTests
         await Headless.Until(() => told == document.Snapshot.Length, "the editor to be told of the last line");
     });
 
+    /// <summary>A replace-all is edits from the top of a file to its end. One slice of it is read at once; nobody looks at the rest.</summary>
+    [Fact]
+    public Task EditsPastWhatWasDrawnDoNotHaveTheRestRead() => Headless.Run(() =>
+    {
+        TextDocument document = new(string.Join("\n", Enumerable.Repeat("$a = 1", 20_000)));
+        Stalling grammar = new(Grammars.Of("powershell")!);
+        GrammarHighlighter highlighter = new(document, grammar, null);
+        Spans(highlighter, document, 10);
+
+        document.Edit([new TextEdit(0, 0, "<#\n"), new TextEdit(document.Snapshot.Length, 0, "\n#>")], SelectionSet.Single(0), SelectionSet.Single(0));
+        int atOnce = grammar.Read;
+        Spans(highlighter, document, 10);
+
+        Assert.InRange(grammar.Read - atOnce, 0, 100);
+        return Task.CompletedTask;
+    });
+
     /// <summary>The highlighter keeps what it read and reads again only what an edit may have changed: whatever is typed, it
     /// must say what one reading the whole text afresh says.</summary>
     [Fact]
@@ -231,6 +248,9 @@ public sealed class ColouringTests
         /// <summary>How many have.</summary>
         public int Stalled { get; private set; }
 
+        /// <summary>How many lines were read, stalled or not.</summary>
+        public int Read { get; private set; }
+
         public bool IsCompiling => real.IsCompiling;
 
         public string GetName() => real.GetName();
@@ -243,6 +263,7 @@ public sealed class ColouringTests
 
         public ITokenizeLineResult TokenizeLine(LineText lineText, IStateStack? prevState, TimeSpan timeLimit)
         {
+            Read++;
             if (Stalls == 0)
             {
                 return real.TokenizeLine(lineText, prevState, timeLimit);
