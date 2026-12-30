@@ -1,5 +1,6 @@
 using Nibbles.Core.Files;
 using Nibbles.Core.Programs;
+using Nibbles.Core.State;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO.Compression;
@@ -15,11 +16,12 @@ namespace Nibbles.Core.Lsp;
 /// and the shims before it look up by the current folder is then not the project's.</summary>
 public sealed record LspLaunch(string File, IReadOnlyList<string> Arguments, string? SessionFile = null, string? Folder = null)
 {
-    /// <summary>How it is started for a folder that is open. A batch file goes through cmd.exe.</summary>
-    public ProcessStartInfo ToStart(string openFolder)
+    /// <summary>How it is started for a folder that is open, or (null) with none: then it runs in Nibbles' data folder, not
+    /// wherever Nibbles happens to. A batch file goes through cmd.exe.</summary>
+    public ProcessStartInfo ToStart(string? openFolder)
     {
         ProcessStartInfo start = Command(File, Arguments);
-        start.WorkingDirectory = Folder ?? openFolder;
+        start.WorkingDirectory = Folder ?? openFolder ?? DataFolder.Root;
         if (Folder is not null)
         {
             start.Environment["PATH"] = string.Join(Path.PathSeparator, ProgramPaths.Folders(LspServers.SearchPath, openFolder));

@@ -22,8 +22,9 @@ public sealed partial class EditorTab
 
     public LspDocument? Language => language;
 
-    /// <summary>Starts this file's language server, if there is one for its kind and the text is one to send.</summary>
-    public void AttachLanguage(LspHub hub, string folder)
+    /// <summary>Starts this file's language server, if there is one for its kind and the text is one to send. A null
+    /// folder is a window with none: the server is given no root.</summary>
+    public void AttachLanguage(LspHub hub, string? folder)
     {
         if (IsRemote || language is not null || large != LargeMode.None || Editor.Document.Snapshot.Length > Limits.HighlightedText
             || LspServers.For(file.Path) is not { } kind)
@@ -43,7 +44,7 @@ public sealed partial class EditorTab
     }
 
     /// <summary>Starts the language server again, for a server that has just been installed.</summary>
-    public void RestartLanguage(LspHub hub, string folder)
+    public void RestartLanguage(LspHub hub, string? folder)
     {
         if (language is not null && language.State is LspState.Missing or LspState.Failed)
         {

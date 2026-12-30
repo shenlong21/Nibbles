@@ -34,6 +34,17 @@ public sealed class NamesApartTests
     }
 
     [Fact]
+    public void With_no_folder_files_are_told_by_the_ends_of_their_whole_paths()
+    {
+        string root = Path.GetPathRoot(Path.GetTempPath())!;
+        IReadOnlyDictionary<string, string> told = NamesApart.Of([P("a/x.cs"), P("x.cs"), Path.Combine(root, "x.cs")], null);
+
+        Assert.Equal("a", told[P("a/x.cs")]);
+        Assert.Equal("w", told[P("x.cs")]);
+        Assert.NotEmpty(told[Path.Combine(root, "x.cs")]);
+    }
+
+    [Fact]
     public void The_same_path_twice_is_one_file() =>
         Assert.Empty(NamesApart.Of([P("a/x.cs"), P("a/x.cs")], Folder));
 }

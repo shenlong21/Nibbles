@@ -214,6 +214,59 @@ public sealed class SessionTests : IDisposable
     }
 
     [Fact]
+    public void A_window_with_no_folder_keeps_nothing_of_a_folders()
+    {
+        Session session = new();
+        string work = Rooted("work");
+        session.SetLastFolder(work);
+
+        session.Remember(null, new FolderState([new OpenTab(Path.Combine(work, "a.md"), 0)], null));
+        session.SetLastFolder(null);
+
+        Assert.Null(session.For(null));
+        Assert.Empty(session.Folders);
+        Assert.Equal(work, session.LastFolder);
+        Assert.Equal([work], session.Recent);
+    }
+
+    [Fact]
+    public void A_last_folder_that_is_home_is_forgotten_once()
+    {
+        string home = Rooted("home", "me");
+        // As kept by a version that knew no window with no folder.
+        Session old = new() { LastFolder = home };
+        old.SetLastFolder(home);
+        old.Remember(home, new FolderState([], null));
+        old.Save(File_);
+        File.WriteAllText(File_, File.ReadAllText(File_).Replace(",\"HomeForgotten\":false", string.Empty, StringComparison.Ordinal));
+        Assert.DoesNotContain("HomeForgotten", File.ReadAllText(File_));
+        Session session = Session.Load(File_);
+
+        session.ForgetHomeOnce(home + Path.DirectorySeparatorChar);
+
+        Assert.Null(session.LastFolder);
+        Assert.Equal([home], session.Recent);
+        Assert.NotNull(session.For(home));
+
+        // Opened again by the person, it stays.
+        session.SetLastFolder(home);
+        session.Save(File_);
+        Session back = Session.Load(File_);
+        back.ForgetHomeOnce(home);
+        Assert.Equal(home, back.LastFolder);
+    }
+
+    [Fact]
+    public void A_last_folder_that_is_not_home_is_kept()
+    {
+        Session session = new() { LastFolder = Rooted("home", "me", "work") };
+
+        session.ForgetHomeOnce(Rooted("home", "me"));
+
+        Assert.Equal(Rooted("home", "me", "work"), session.LastFolder);
+    }
+
+    [Fact]
     public void The_last_folder_is_set_apart_from_what_a_folder_is_left_with()
     {
         Session session = new();

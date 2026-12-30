@@ -49,4 +49,93 @@ public sealed class ScratchTests : IDisposable
         Assert.Equal([(1, path)], Scratch.Existing(null));
         Assert.Empty(Scratch.Existing(home));
     }
+
+    /// <summary>A file of the window with no folder, holding these words.</summary>
+    private static string Loose(int number, string words)
+    {
+        string path = Scratch.Create(null, number);
+        File.WriteAllText(path, words);
+        return path;
+    }
+
+    [Fact]
+    public void An_untitled_file_moves_to_a_folders_place_keeping_its_number()
+    {
+        string from = Loose(2, "MY NOTES");
+
+        (int number, string to) = Scratch.MoveTo(from, 2, home);
+
+        Assert.Equal((2, Path.Combine(Scratch.FolderOf(home), "Untitled-2.txt")), (number, to));
+        Assert.Equal("MY NOTES", File.ReadAllText(to));
+        Assert.False(File.Exists(from));
+        Assert.Equal((2, to), Scratch.MoveTo(to, 2, home));
+        Assert.Equal("MY NOTES", File.ReadAllText(to));
+    }
+
+    [Fact]
+    public void A_number_that_is_taken_is_never_moved_over()
+    {
+        File.WriteAllText(Scratch.Create(home, 1), "THE FOLDER'S");
+        string from = Loose(1, "MY NOTES");
+
+        // 2 is another tab's, with no file.
+        (int number, string to) = Scratch.MoveTo(from, 1, home, taken => taken == 2);
+
+        Assert.Equal(3, number);
+        Assert.Equal("MY NOTES", File.ReadAllText(to));
+        Assert.Equal("THE FOLDER'S", File.ReadAllText(Scratch.Create(home, 1)));
+        Assert.False(File.Exists(from));
+    }
+
+    [Fact]
+    public void Killed_between_the_steps_the_text_is_where_it_was_and_only_there()
+    {
+        string from = Loose(1, "MY NOTES");
+        bool looked = false;
+
+        Scratch.MoveTo(from, 1, home, null, to =>
+        {
+            // What the disk holds if Nibbles dies here.
+            Assert.Equal("MY NOTES", File.ReadAllText(from));
+            Assert.Equal(string.Empty, File.ReadAllText(to));
+            looked = true;
+        });
+
+        Assert.True(looked);
+    }
+
+    [Fact]
+    public void A_folder_that_cannot_be_written_leaves_the_file_where_it_was()
+    {
+        string from = Loose(1, "MY NOTES");
+        // A file where the folder's place would be made.
+        File.WriteAllText(Scratch.FolderOf(home), "in the way");
+
+        Exception failed = Record.Exception(() => Scratch.MoveTo(from, 1, home))!;
+
+        Assert.True(failed is IOException or UnauthorizedAccessException, $"not said: {failed}");
+        Assert.Equal("MY NOTES", File.ReadAllText(from));
+    }
+
+    [Fact]
+    public void A_move_that_fails_leaves_the_file_where_it_was_and_nothing_behind()
+    {
+        string from = Loose(1, "MY NOTES");
+        FileStream? held = null;
+
+        // Held by another program, which on Windows stops the rename; elsewhere a held file moves, so the step itself fails.
+        Exception failed = Record.Exception(() => Scratch.MoveTo(from, 1, home, null, _ =>
+        {
+            if (!OperatingSystem.IsWindows())
+            {
+                throw new IOException("held");
+            }
+            held = new FileStream(from, FileMode.Open, FileAccess.Read, FileShare.Read);
+        }))!;
+        held?.Dispose();
+
+        Assert.True(failed is IOException or UnauthorizedAccessException, $"not said: {failed}");
+        Assert.Equal("MY NOTES", File.ReadAllText(from));
+        Assert.Empty(Scratch.Existing(home));
+    }
 }
