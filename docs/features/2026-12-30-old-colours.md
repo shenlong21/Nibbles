@@ -1,6 +1,6 @@
 # Lines that keep their old colours below an edit that adds lines
 
-status: review
+status: done
 path: small
 branch: fix/old-colours
 
@@ -10,6 +10,7 @@ The owner's words, as said, dated. Only ever added to.
 
 - A1 (2026-12-30) "Check and fix it", with "Test the real editor; if it shows old colours, fix it in its own ledger and worktree", in answer to
   whether to look at what a review saw in a stand-in for the editor ([its ledger](2026-12-30-flaky-tests.md), Second look)
+- A2 (2026-12-31) "Merge it", with "Merges into local main, removes worktree and branch, closes the ledger. No push"
 
 ## Requirement
 
@@ -85,3 +86,11 @@ Mended after it, by the main session: 1, with the condition named there; `Colour
 with the first condition. 2 is left.
 
 ## Audit
+
+- Commits: 0c9c2ed (built), 200f895 (the review's finding mended); merged as 1a15c89 on 2026-12-31, on the owner's yes (A2). `main` had gained nothing
+  since the worktree was cut. Not pushed.
+- Checked: the whole suite at 0c9c2ed, on Windows: 2334 passed, 0 failed, 64 skipped. At 200f895, the merged code: the colouring and process rule tests
+  (24 passed); with the same highlighter, the editor and the other rule tests, and the real editor's pixels in the three cases tried.
+- Not checked: the whole suite at 200f895; the mending, by the reviewer, who tried its condition in a copy; Linux; the running app by hand; soft wrap,
+  folded lines, lines over 2,048 characters, and the pixels of grammars other than PowerShell's.
+- Left: many lines put in above a line that was drawn are all read, in the background (the review's finding 2).
