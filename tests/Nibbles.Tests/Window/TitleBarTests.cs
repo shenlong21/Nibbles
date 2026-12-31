@@ -36,7 +36,8 @@ public sealed class TitleBarTests
 
         File.WriteAllText(rig.PathOf("b.txt"), "b\n");
         rig.Window.OpenFile(rig.PathOf("b.txt"));
-        await Headless.Until(() => rig.Text == "b\n", "the other file");
+        // The branch button gets its words once the repository is read, and they move the arrows beside it.
+        await Headless.Until(() => rig.Text == "b\n" && !string.IsNullOrEmpty(rig.Window.FindControl<TextBlock>("BranchName")!.Text), "the other file and the branch button's words");
         Assert.True(back.IsEnabled);
         Assert.False(forward.IsEnabled);
         rig.Shot("titlebar-arrows-back");
