@@ -11,6 +11,7 @@ The one page to read for what is being worked on, what comes next and what waits
 ## Now
 
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, after the faults.
+- [The marks of added and removed lines](features/2026-12-31-live-change-marks.md) follow the typing: being built.
 
 ## Next, in order
 
