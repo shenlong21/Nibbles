@@ -12,10 +12,12 @@ The owner's words, as said, dated. Only ever added to.
   ([the group before it](2026-12-28-programs-and-secrets.md), A3).
 - A2 (2026-12-31) "write the trust ledger", to: "Me look how Passenger does trust, then write ledger for your OK, no code yet?"
 - A3 (2026-12-31) "Approve all six": the six questions as recommended, and with them the requirement; the design is next, no code yet.
+- A4 (2026-12-31) "Approve the home rule", to: no answer ever covers all of the home folder or a whole disk (the design's O1). Then the
+  build plan, no code yet.
 
 ## Requirement
 
-Approved by the owner: 2026-12-31 ("Approve all six"), with the recommendations as the answers
+Approved by the owner: 2026-12-31 ("Approve all six"), with the recommendations as the answers; R8 as changed the same day ("Approve the home rule", A4)
 
 The recommendations below are the answers. What is behind each item is
 in the local audit (`reference/`), as the working agreement asks.
@@ -32,7 +34,11 @@ in the local audit (`reference/`), as the working agreement asks.
 - [ ] R5 A folder not yet answered for asks once, in a dialog that names it and says what trusting lets run: Trust, Trust Parent Folder, Open Without Trusting (A1) (Q3)
 - [ ] R6 It is asked when it first matters: as a folder in a Git repository opens, or as a language server would first start. A folder of plain text files asks nothing (A1)
 - [ ] R7 Enter answers nothing. Escape, or closing the dialog, leaves the folder untrusted, and it is asked again at its next open (A1)
-- [ ] R8 Trust takes in every folder below. Where the folder is inside a Git repository it is the whole repository that is trusted, and the dialog says so (A1)
+- [ ] R8 Trust takes in every folder below. Where the folder is inside a Git repository it is the whole repository that is trusted, and the dialog says so (A1, A4)
+  - No answer covers all of the home folder, a folder that holds it, or a whole disk. Opened itself, such a folder is trusted alone, without
+    what is below it.
+  - Where the repository is such a folder (a home folder kept in Git), a folder inside it is trusted with what is below *it*. Git then works on
+    that repository, and the dialog says so.
 - [ ] R9 Trust Parent Folder is not offered where the parent is a whole disk, the home folder or a folder that holds it (A1)
 
 **After the answer**
@@ -81,8 +87,7 @@ choices go in `docs/passenger-decisions.md` once answered.
 
 ## Design
 
-**For the owner first.** One item cannot be met as written (O1, at the end): R8's "whole repository", and "every folder below",
-where that is the home folder or a whole disk. Three items are read as follows, and the owner may say otherwise:
+**Read as follows.** The owner may say otherwise:
 
 - **R1, a clone:** Git runs in Nibbles' own folder and is given the target's full path, so it runs in no folder of the person's and asks nothing.
   The clone is asked about when it is opened (Q5). Cloning *from* a folder on this computer is Git at work there: that one asks first.
@@ -127,7 +132,9 @@ list, keeps nothing, and its answers hold for that run.
   trusted too. No top found means no repository: Git is not started to find out, in a trusted folder either.
 - **Paths:** `Paths.Real` first, then `Paths.Within` and `Same`. The real path is what is kept, shown and compared; if the folder was opened by
   another name, the dialog shows both. So a link inside a trusted folder is judged by where it leads. The disk is read off the window's thread.
-- **The nearest answer holds.** A folder is trusted when the nearest answer over it *and* the nearest over its top are yes. A yes given to a folder
+- **The home folder, a folder that holds it, and a disk** are never covered whole (R8). An answer for one is kept as for that folder alone. As
+  a repository's top such a folder is not asked for: the folder opened is, and its grant lets Git work at that top.
+- **The nearest answer holds.** A folder is trusted when the nearest answer over it *and* the nearest over its top are yes (a top of the kind above aside). A yes given to a folder
   that later comes to be inside a repository therefore asks again. A folder that is not there is not trusted.
 - **Trust Parent Folder** adds a yes for the parent and removes a no on the folder asked about. Noes given to its neighbours stand.
 
@@ -192,7 +199,7 @@ Unit tests in `tests/Nibbles.UnitTests`; window tests in `Window/FolderTrustTest
 | R5 | Window: the three answers and their words; pictures of the dialog, plain and in a repository, light and dark |
 | R6 | Window: text files ask nothing; restored tabs give one question; a server not installed gives none |
 | R7 | Window: Enter on each button, Escape, the close button, the window closed; then opened again |
-| R8 | `TrustPlaceTests`: top, subfolder, worktree, submodule, nested clone, no repository; Git held to the top |
+| R8 | `TrustPlaceTests`: top, subfolder, worktree, submodule, nested clone, no repository; Git held to the top; home and a disk trusted alone; a folder in a home that is a repository |
 | R9 | `TrustPlaceTests`: disk, home, a folder over home; window: the button is absent |
 | R10 | Window: two windows, one question; the stand-in server and fake git start in both |
 | R11 | Window: panel, banner, branch button; a picture of each of the first two |
@@ -206,10 +213,7 @@ Unit tests in `tests/Nibbles.UnitTests`; window tests in `Window/FolderTrustTest
 
 ### Risks and open points
 
-- **O1, needs the owner: the home folder and whole disks.** Some people keep their home folder itself in Git. By R8, trusting any folder in it would trust everything in the
-  home folder, Downloads included, and so would opening the home folder and pressing Trust. Recommendation: an answer never covers all of the home folder, a folder over it
-  or a disk. Opened itself, such a folder is trusted alone, without what is below. A folder inside a home that is a repository is trusted with what is below *it*;
-  Git then works on the home repository, and the dialog says so.
+- **O1, settled:** the home folder and whole disks. The owner took the recommendation (A4); R8 has it.
 - **O2, for the build to check:** a server working on a trusted folder may read files a trusted folder links to. Trust is about starting programs, not each file they read.
 - **O3, for the build to check:** a relative address typed in Clone is made full against the target's parent, now that Git runs elsewhere.
 - **Accepted:** trust goes by path, so another folder put at a trusted path is trusted. A no inside a trusted repository holds when that folder is opened, not for what Git
@@ -217,6 +221,107 @@ Unit tests in `tests/Nibbles.UnitTests`; window tests in `Window/FolderTrustTest
   A Nibbles running apart does not hear trust taken back in the other.
 
 ## Plan
+
+One worker a group, in the feature's worktree; the main session reads each diff, runs the group's tests and commits. After every step
+the solution builds and its tests pass. Two workers side by side each have their own build output (`-p:ArtifactsPath=...`).
+
+| Step | Groups | Begins when | What stands after it |
+|---|---|---|---|
+| 1 | A and B, side by side | the owner says build | The answers, their file and the switch; the settings row for a list. Nothing asks yet |
+| 2 | C and D, side by side | A is in | The gate: without trust no Git and no language server. No question yet, so this step is never merged alone |
+| 3 | E | B, C and D are in | The question, in every window |
+| 4 | F | E is in | Every place that offers it, the list in Settings, trust taken back |
+| 5 | G, the main session | F is in | The documents, the crash check, `main` brought in, the review |
+
+**A. The answers (Core)**
+
+1. `TrustPlace`, `TrustAnswers`, `TrustedFolders`, `TrustGrant` as the Design has them, the home folder and disks by R8. The home folder is
+   given to them, so that a test has its own.
+2. `AppFeatures.FolderTrust`, its setting and its switch on the Version Control page, with the words of R15.
+3. `WindowsController` makes the one `TrustedFolders` (a test gives its own) and tells of a damaged or held list in its start notice.
+4. The tests' helper that gives the ordinary Trust answer; `Rig` uses it, with `trusted: false` to leave it out.
+
+Proves: R9 and R14 in Core, R12; R8 but for the dialog's words.
+
+Files: src/Nibbles.Core/Trust/*.cs, src/Nibbles.Core/Features/AppFeatures.cs, src/Nibbles.App/Settings.cs
+Files: src/Nibbles.App/Preferences/Declared.cs, src/Nibbles.App/Preferences/SettingsWords.cs
+Files: src/Nibbles.App/Windows/WindowsController.cs, src/Nibbles.App/Windows/WindowsWords.cs
+Files: tests/Shared/Trusting.cs, tests/Nibbles.Tests/Window/Rig.cs, tests/Nibbles.UnitTests/TrustPlaceTests.cs, tests/Nibbles.UnitTests/TrustedFoldersTests.cs
+
+**B. A settings row that lists things (shared)**
+
+1. `ListSetting<T>` in Core beside `ActionSetting<T>`: its entries (name, detail, the button's words, what it does), its words for none, and
+   what tells it that the entries changed. It knows nothing of trust.
+2. Its editor in `SettingEditors`, of `ListRow.Marked` rows; the settings search finds the row. Tested with a list of the test's own.
+
+Files: src/Nibbles.Core/Preferences/Setting.cs, src/Nibbles.Ui/Controls/SettingEditors.cs, src/Nibbles.Ui/Controls/OptionPages.cs
+Files: tests/Nibbles.Tests/Window/ListSettingTests.cs, tests/Nibbles.Tests/SettingsRulesTests.cs
+
+**C. Git's gate**
+
+1. `Git.OpenAsync` and `InitAsync` take a grant; `RunAsync` looks at it each time and ends with its `Ended`; Git is held to the top found.
+2. `GitClone` runs in Nibbles' own folder with full paths, and wants a grant for an address that is a folder here (O3 is checked here).
+3. `SourceControlController` and `CloneDialog` get their grants from the window's `TrustedFolders`. Without one there is no repository, as in a
+   folder that has none; the words for it are F's.
+4. The existing Git tests take their grant from A's helper, the fake program's Git included.
+
+Proves: R1 but for the window's commands, which F shows.
+
+Files: src/Nibbles.Core/SourceControl/Git.cs, src/Nibbles.Core/SourceControl/GitClone.cs
+Files: src/Nibbles.App/SourceControl/SourceControlController.cs, src/Nibbles.App/SourceControl/ISourceControlHost.cs, src/Nibbles.App/SourceControl/CloneDialog.cs, src/Nibbles.App/Shell/MainWindow.SourceControl.cs
+Files: tests/Nibbles.UnitTests/GitTests.cs, tests/Nibbles.UnitTests/GitCloneTests.cs, tests/Nibbles.UnitTests/GitLimitTests.cs, tests/Nibbles.UnitTests/StagedTextTests.cs, tests/Nibbles.UnitTests/LifelineTests.cs, tests/Nibbles.UnitTests/GitTrustTests.cs
+Files: tests/Nibbles.FakeProgram/*, tests/Shared/FakeGit.cs, tests/Nibbles.Tests/Window/LiveMarksTests.cs, tests/Nibbles.Tests/Window/GitStopTests.cs
+
+**D. The language servers' gate**
+
+1. `LspSession.StartAsync` takes a grant. `LspHub` asks for the window's folder and the file's, ahead of its test stand-in, and ends the session
+   when either grant ends.
+2. `LspState.Untrusted`, which only a server that is installed can come to; `EditorTab` starts it again once trusted. No notice yet.
+3. O2 is looked at: what each of the four servers reads and starts in a trusted folder is written down in the local audit, not here.
+
+Proves: R2.
+
+Files: src/Nibbles.Core/Lsp/LspSession.cs, src/Nibbles.Editor/LanguageServers/LspHub.cs, src/Nibbles.Editor/LanguageServers/LspDocument.cs, src/Nibbles.Editor/EditorTab.Language.cs
+Files: src/Nibbles.App/LanguageServers/LanguageServersController.cs, src/Nibbles.App/LanguageServers/ILanguageServersHost.cs, src/Nibbles.App/Shell/MainWindow.LanguageServers.cs
+Files: tests/Nibbles.UnitTests/LspStopTests.cs, tests/Nibbles.UnitTests/ServerNetworkTests.cs, tests/Nibbles.Tests/Window/ServerTrustTests.cs
+
+**E. The question**
+
+1. `FolderTrustController` (one for the process), `IFolderTrustHost`, `TrustDialog`, `FolderTrustWords`. When it asks, in which window, one question for
+   windows on the same top, and "not now", as the Design has them.
+2. An answer reaches every window: Source Control reads again, waiting servers start.
+3. `TrustRulesTests`, now that C and D are both in, with samples it must catch and let through.
+4. Pictures of the dialog: a plain folder, a repository, a folder in a home kept in Git; light and dark.
+
+Proves: R4 to R7, R10; the rest of R8, R9 and R14.
+
+Files: src/Nibbles.App/FolderTrust/*.cs, src/Nibbles.App/Windows/WindowsController.cs, src/Nibbles.App/Shell/MainWindow.FolderTrust.cs, src/Nibbles.App/Shell/MainWindow.axaml.cs
+Files: src/Nibbles.App/SourceControl/SourceControlController.cs, src/Nibbles.App/LanguageServers/LanguageServersController.cs
+Files: tests/Nibbles.Tests/TrustRulesTests.cs, tests/Nibbles.Tests/Window/FolderTrustTests.cs
+
+**F. Where it is offered, and taking it back**
+
+1. The Source Control panel, the branch button and Branches…, the History window, the notice over a file, and the Trust Folder… command. Create Git
+   Repository asks first. Git's commands say why they are off.
+2. The list on the Version Control page, with B's row; Forget.
+3. Trust taken back while Git works: the confirmation, the stop and its words. The switch off and on again with folders open.
+4. R3's tests in an untrusted folder. Pictures: the panel, the notice, the list in Settings.
+
+Proves: R3, R11, R13, R15; the rest of R1.
+
+Files: src/Nibbles.App/FolderTrust/*.cs, src/Nibbles.App/SourceControl/*.cs, src/Nibbles.App/LanguageServers/LanguageServersController.cs, src/Nibbles.Editor/EditorTab.Language.cs
+Files: src/Nibbles.App/History/*.cs, src/Nibbles.App/Shell/MainWindow.Actions.cs, src/Nibbles.App/Shell/MainWindow.Menu.cs, src/Nibbles.App/Shell/MainWindow.FolderTrust.cs, src/Nibbles.App/Shell/MainWindow.History.cs, src/Nibbles.App/Shell/MainWindow.SourceControl.cs
+Files: src/Nibbles.App/Preferences/Declared.cs, src/Nibbles.App/Preferences/SettingsWords.cs, src/Nibbles.App/Windows/WindowsController.cs
+Files: tests/Nibbles.Tests/Window/FolderTrustPlacesTests.cs, tests/Nibbles.Tests/Window/FolderTrustSettingsTests.cs
+
+**G. To close (main session)**
+
+1. The documents, and the crash check: Nibbles killed with the question open, and just after an answer.
+2. The whole suite on Windows, and in WSL as this touches programs and paths (R16). Each item's test is seen to fail with its part taken out.
+
+Files: CHANGELOG.md, docs/feature-list.md, docs/feature-switches.md, docs/architecture.md, docs/engineering-rules.md, docs/passenger-decisions.md, docs/passenger-features.md
+
+A file an existing test needs changed that is on no list is told to the main session before it is touched.
 
 ## Crash check
 
