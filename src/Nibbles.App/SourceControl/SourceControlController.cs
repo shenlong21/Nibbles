@@ -229,7 +229,10 @@ internal sealed class SourceControlController
         }
         try
         {
-            return ChangeHunk.At(await Repository.HunksAsync(tab.Path), line + 1);
+            string text = tab.Editor.Text;
+            FileDiff diff = await Repository.FileDiffAsync(tab.Path);
+            // Found among the changes that are marked: Git may tell a line put in among others like it by another of them.
+            return ChangeHunk.At(StagedText.From(text, diff) is { } staged && tab.FollowsStaged ? EditorTab.Hunks(staged, text) : diff.Hunks, line + 1);
         }
         catch (GitEndedException ended)
         {
@@ -251,12 +254,33 @@ internal sealed class SourceControlController
         }
     }
 
-    /// <summary>Marks an editor's gutter with what changed in its file.</summary>
+    /// <summary>Marks an editor's gutter with what changed in its file, from here on at each edit: Git is asked what is
+    /// staged, which the editor then compares its text with.</summary>
     public async Task ReadMarksAsync(EditorTab tab)
     {
+        if (Repository is null)
+        {
+            tab.Mark([]);
+            return;
+        }
+        string? saved = tab.SavedText;
+        if (saved is null && tab.FollowsStaged)
+        {
+            // Edits still to be saved are marked as they are made, and their save has this read again.
+            return;
+        }
         try
         {
-            tab.Mark(Repository is null ? [] : await Repository.MarksAsync(tab.Path));
+            FileDiff diff = await Repository.FileDiffAsync(tab.Path);
+            if (saved is not null && StagedText.From(saved, diff) is { } staged)
+            {
+                tab.MarkAgainst(staged);
+            }
+            else if (!tab.FollowsStaged || tab.SavedText == saved)
+            {
+                // Not so where the text was edited or saved meanwhile: that save has this read again.
+                tab.Mark(diff.Hunks);
+            }
         }
         catch (GitEndedException)
         {

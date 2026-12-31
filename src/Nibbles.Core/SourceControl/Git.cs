@@ -583,11 +583,15 @@ public sealed class Git
         return ParseDiff(await LookAsync([.. arguments, "--", .. Paths(change)]));
     }
 
-    public async Task<IReadOnlyList<ChangeMark>> MarksAsync(string file) => [.. (await HunksAsync(file)).Select(hunk => hunk.Mark)];
-
     /// <summary>Where a file differs from what is staged of it.</summary>
-    public async Task<IReadOnlyList<ChangeHunk>> HunksAsync(string file) => ParseHunks(await LookAsync(
-        "diff", "--no-ext-diff", "--no-textconv", "--no-color", "--unified=0", "--", Relative(file)));
+    public async Task<FileDiff> FileDiffAsync(string file)
+    {
+        string path = Relative(file);
+        string output = await LookAsync(
+            "diff", "--no-ext-diff", "--no-textconv", "--no-color", "--unified=0", "--inter-hunk-context=0", "--", path);
+        // Git says nothing of a file it does not keep, as of one that is as it was.
+        return new FileDiff(output, output.Length > 0 || (await LookAsync("ls-files", "--", path)).Length > 0);
+    }
 
     public string Relative(string file) => System.IO.Path.GetRelativePath(Root, file).Replace('\\', '/');
 
@@ -694,8 +698,6 @@ public sealed class Git
         return lines;
     }
 
-    public static IReadOnlyList<ChangeMark> ParseMarks(string output) => [.. ParseHunks(output).Select(hunk => hunk.Mark)];
-
     /// <summary>The changes of a diff with no context, each with the lines it took the place of.</summary>
     public static IReadOnlyList<ChangeHunk> ParseHunks(string output)
     {
@@ -743,7 +745,7 @@ public sealed class Git
     }
 
     /// <summary>The numbers of "@@ -a,b +c,d @@", a count left out being one.</summary>
-    private static (int Before, int Removed, int After, int Added) Hunk(string header)
+    internal static (int Before, int Removed, int After, int Added) Hunk(string header)
     {
         string[] parts = header.Split(' ');
         (int before, int removed) = Range(parts[1]);
@@ -773,7 +775,7 @@ public sealed class Git
     /// <summary>Whether a command only looks, and so runs under <see cref="GitLimits.Look"/>. Every other one changes something.</summary>
     public static bool Looks(params IReadOnlyList<string> arguments) => arguments.Count > 0 && arguments[0] switch
     {
-        "rev-parse" or "status" or "log" or "diff" or "show" or "ls-tree" or "for-each-ref" => true,
+        "rev-parse" or "status" or "log" or "diff" or "show" or "ls-tree" or "ls-files" or "for-each-ref" => true,
         "stash" => arguments.Count > 1 && arguments[1] == "list",
         _ => false,
     };

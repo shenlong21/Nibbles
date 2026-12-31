@@ -382,3 +382,11 @@ terminal opens in the home folder. Different:
 1. **The title is "Nibbles"** (the ledger's R2); Passenger titles such a window as its Welcome screen.
 2. **A folder cannot be closed.** It was not asked for; Passenger can.
 3. **A C# file opened alone opens no folder.** Passenger opens a file-based C# program's folder with it.
+
+## The marks beside changed lines (2026-12-31, `docs/features/2026-12-31-live-change-marks.md`)
+
+| Subject | Passenger | Nibbles | Why |
+|---|---|---|---|
+| When they are worked out | At each edit, in memory, off the window's thread | The same | **Taken** |
+| Against what | The last commit's text | What is staged | As the diff and the discard are |
+| Where that text is from | Read from Git and freed of its line endings | Worked out from Git's own diff and the saved text | A file kept with other line endings or by a filter is not marked all over |

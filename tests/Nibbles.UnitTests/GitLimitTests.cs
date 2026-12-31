@@ -161,7 +161,7 @@ public sealed class GitLimitTests : IAsyncLifetime
         Assert.False((await Ended(running)).Committed, "A commit that was not made was told as made.");
     }
 
-    public static TheoryData<string> Looking => ["rev-parse", "status", "log messages", "log history", "stash", "ls-tree", "for-each-ref", "diff", "show"];
+    public static TheoryData<string> Looking => ["rev-parse", "status", "log messages", "log history", "stash", "ls-tree", "for-each-ref", "diff", "ls-files", "show"];
 
     [Theory]
     [MemberData(nameof(Looking))]
@@ -180,7 +180,7 @@ public sealed class GitLimitTests : IAsyncLifetime
             "stash" => git.StashesAsync(),
             "ls-tree" => git.StashFilesAsync(stash),
             "for-each-ref" => git.BranchesAsync(),
-            "diff" => git.MarksAsync(Changed),
+            "diff" or "ls-files" => git.FileDiffAsync(Changed),
             _ => git.TextAtAsync(commit),
         };
         await fake.Reached(command.Split(' ')[0]);
