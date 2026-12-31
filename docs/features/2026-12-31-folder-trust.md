@@ -1,6 +1,6 @@
 # Trusting a folder
 
-status: refining
+status: approved
 path: full
 branch: feature/folder-trust
 
@@ -11,12 +11,13 @@ The owner's words, as said, dated. Only ever added to.
 - A1 (2026-12-28) "I write group 1's ledger for your approval, leaving folder trust for last": of the known faults, this one is last
   ([the group before it](2026-12-28-programs-and-secrets.md), A3).
 - A2 (2026-12-31) "write the trust ledger", to: "Me look how Passenger does trust, then write ledger for your OK, no code yet?"
+- A3 (2026-12-31) "Approve all six": the six questions as recommended, and with them the requirement; the design is next, no code yet.
 
 ## Requirement
 
-Approved by the owner: not yet
+Approved by the owner: 2026-12-31 ("Approve all six"), with the recommendations as the answers
 
-Written with the recommendations below as the answers; an answer that differs changes the items it names. What is behind each item is
+The recommendations below are the answers. What is behind each item is
 in the local audit (`reference/`), as the working agreement asks.
 
 **What waits for trust**
@@ -52,18 +53,18 @@ run (Q4). Trust is about what Nibbles starts unasked.
 - Q1 Git in an untrusted folder: none at all, or a guarded one as Passenger has (status and diffs shown, with the repository's own
   programs held back)? — recommendation: none at all. Passenger's guard is a list of every Git setting that can name a program, over 300
   lines, and must be kept up with each Git version; one missed is a hole. Without it: no changes, branch or marks beside lines
-  until the folder is trusted. — answer:
+  until the folder is trusted. — answer: as recommended (owner, 2026-12-31)
 - Q2 Language servers in an untrusted folder: none, or as today? — recommendation: none. What each of the four takes from a folder has not
-  been tested, and a later server (C#, Java) does run a project's code. Colours stay; completion, hover and problems wait. — answer:
+  been tested, and a later server (C#, Java) does run a project's code. Colours stay; completion, hover and problems wait. — answer: as recommended (owner, 2026-12-31)
 - Q3 The question as a dialog, or as a banner that can be left? — recommendation: a dialog, as Passenger's. The answer decides what the window
-  shows, and a banner sits over a file, which a folder just opened may not have. — answer:
+  shows, and a banner sits over a file, which a folder just opened may not have. — answer: as recommended (owner, 2026-12-31)
 - Q4 Running a script from an untrusted folder: let it run, or ask for trust first? — recommendation: let it run. The person chose that
-  file and pressed Run; asking there too teaches them to click Trust. — answer:
+  file and pressed Run; asking there too teaches them to click Trust. — answer: as recommended (owner, 2026-12-31)
 - Q5 Folders already used, and clones made with Nibbles: trusted, or asked once like any other? — recommendation: asked once. Having opened a
   folder before is not having trusted it, and a fresh clone is the very case this is for. After the update that is one question for
-  each repository; Trust Parent Folder answers for all of them kept in one place. — answer:
+  each repository; Trust Parent Folder answers for all of them kept in one place. — answer: as recommended (owner, 2026-12-31)
 - Q6 A switch that turns this off, as the rule for features has it, though it guards? — recommendation: yes, with the plain words of R15.
-  Someone who opens only their own work can then be left alone. — answer:
+  Someone who opens only their own work can then be left alone. — answer: as recommended (owner, 2026-12-31)
 
 ## How Passenger does it
 
