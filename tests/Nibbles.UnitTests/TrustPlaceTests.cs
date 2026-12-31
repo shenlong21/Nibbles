@@ -284,7 +284,15 @@ internal sealed class TrustTree : IDisposable
         // The links go first, each by itself: a recursive delete stops at a junction.
         foreach (string link in Enumerable.Reverse(links))
         {
-            Directory.Delete(link);
+            if (OperatingSystem.IsWindows())
+            {
+                Directory.Delete(link);
+            }
+            else
+            {
+                // A link there is a file, and one that leads through too many others is no folder to the system.
+                File.Delete(link);
+            }
         }
         Directory.Delete(root, true);
     }

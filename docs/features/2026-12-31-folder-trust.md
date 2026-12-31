@@ -46,9 +46,9 @@ in the local audit (`reference/`), as the working agreement asks.
 
 - [ ] R10 Trusting starts what waited, at once and with no restart, in every window on that folder (A1)
 - [ ] R11 In an untrusted folder Source Control says why it is empty and has a button to trust; so does the notice over a file whose language server waits (A1)
-- [ ] R12 Both answers are kept from one run to the next. A list that cannot be read trusts nothing, and is not written over (A1)
+- [x] R12 Both answers are kept from one run to the next. A list that cannot be read trusts nothing, and is not written over (A1) — evidence: TrustedFoldersTests, WindowNoticeTests.A_list_of_trusted_folders_that_cannot_be_read_is_told_of
 - [ ] R13 Settings lists the trusted folders and those answered with a no, and takes either back. Trust taken back ends that folder's language servers and running Git commands (A1)
-- [ ] R14 Two paths to one folder (a link, another case on Windows) are one folder; a link inside a trusted folder does not make the place it leads to trusted when that is opened (A1)
+- [x] R14 Two paths to one folder (a link, another case on Windows) are one folder; a link inside a trusted folder does not make the place it leads to trusted when that is opened (A1) — evidence: TrustPlaceTests.A_link_is_judged_by_where_it_leads, TrustPlaceTests.Case_tells_two_folders_apart_only_where_the_disk_does, on Windows and on Linux
 - [ ] R15 The feature has one switch in Settings, on by default, whose words say that with it off every folder is trusted (A1) (Q6)
 - [ ] R16 Each item has a test that fails without it, and the whole suite passes on Windows and on Linux (A1)
 
@@ -106,7 +106,7 @@ choices go in `docs/passenger-decisions.md` once answered.
 | `AppFeatures.FolderTrust` | Core | The switch (R15) |
 | `FolderTrustController`, `IFolderTrustHost` | App, new `FolderTrust/` | One for the process, held by `WindowsController` as the updates are: which question is shown, where and when |
 | `TrustDialog`, `FolderTrustWords` | App `FolderTrust/` | The question (a `DialogWindow` with `Dialogs.WithFooter` and `Buttons`) and every word of the feature |
-| `ListSetting<T>` | Core `Preferences/`, its editor in Ui's `SettingEditors` | Shared: a Settings row that lists things kept elsewhere, each with a detail and a button, with words for none (`ListRow.Marked`) |
+| `ListSetting<T>` | Core `Preferences/`, its editor in Ui's `SettingEditors` | Shared: a Settings row that lists things kept elsewhere, each with a detail and a button, with words for none |
 
 `WindowsController` takes a `TrustedFolders` as it takes settings and a session: a test gives its own. A Nibbles that runs apart reads the
 list, keeps nothing, and its answers hold for that run.
@@ -242,20 +242,32 @@ the solution builds and its tests pass. Two workers side by side each have their
 3. `WindowsController` makes the one `TrustedFolders` (a test gives its own) and tells of a damaged or held list in its start notice.
 4. The tests' helper that gives the ordinary Trust answer; `Rig` uses it, with `trusted: false` to leave it out.
 
-Proves: R9 and R14 in Core, R12; R8 but for the dialog's words.
+Proves: R12, R14; R8 and R9 but for the dialog.
 
 Files: src/Nibbles.Core/Trust/*.cs, src/Nibbles.Core/Features/AppFeatures.cs, src/Nibbles.App/Settings.cs
 Files: src/Nibbles.App/Preferences/Declared.cs, src/Nibbles.App/Preferences/SettingsWords.cs
 Files: src/Nibbles.App/Windows/WindowsController.cs, src/Nibbles.App/Windows/WindowsWords.cs
-Files: tests/Shared/Trusting.cs, tests/Nibbles.Tests/Window/Rig.cs, tests/Nibbles.UnitTests/TrustPlaceTests.cs, tests/Nibbles.UnitTests/TrustedFoldersTests.cs
+Files: tests/Shared/Trusting.cs, tests/Nibbles.UnitTests/Nibbles.UnitTests.csproj, tests/Nibbles.Tests/Nibbles.Tests.csproj, tests/Nibbles.Tests/Window/Rig.cs, tests/Nibbles.Tests/Window/SettingsWindowTests.cs, tests/Nibbles.UnitTests/TrustPlaceTests.cs, tests/Nibbles.UnitTests/TrustedFoldersTests.cs
+
+**As built (A), for the groups after it**
+
+- `TrustedFolders.Look(folder)` reads the disk: never on the window's thread. It gives the place, the grant (null where not trusted) and the answer
+  (null where not yet asked). `Answer` and `TakeBack` say false where the disk did not take it. `Changed` is raised on the thread that made the change.
+- C runs Git at the grant's `Top` and starts none where that is null; it never lets Git find a repository by itself.
+- A failure as one grant ends stops no other from ending; it is thrown after.
+- The switch would keep a list for the whole run: a list made for less (a test's) is let go of with `LetGo`.
+- Accepted: the home folder opened by its Windows short name is not known for the home folder. An answer given there holds only for folders opened
+  by that name too.
+- For E: a `.git` that is itself a link to a folder elsewhere is not named by the dialog as history kept elsewhere.
 
 **B. A settings row that lists things (shared)**
 
 1. `ListSetting<T>` in Core beside `ActionSetting<T>`: its entries (name, detail, the button's words, what it does), its words for none, and
    what tells it that the entries changed. It knows nothing of trust.
-2. Its editor in `SettingEditors`, of `ListRow.Marked` rows; the settings search finds the row. Tested with a list of the test's own.
+2. Its editor in `SettingEditors`; the settings search finds the row. Tested with a list of the test's own. (As built: an entry is its name, wrapped
+   whole, the button beside it and the detail under it. `ListRow.Marked` is one line, which cuts a long path. `OptionRow` puts the label level with the first entry.)
 
-Files: src/Nibbles.Core/Preferences/Setting.cs, src/Nibbles.Ui/Controls/SettingEditors.cs, src/Nibbles.Ui/Controls/OptionPages.cs
+Files: src/Nibbles.Core/Preferences/Setting.cs, src/Nibbles.Ui/Controls/SettingEditors.cs, src/Nibbles.Ui/Controls/OptionPages.cs, src/Nibbles.Ui/Controls/OptionRow.cs
 Files: tests/Nibbles.Tests/Window/ListSettingTests.cs, tests/Nibbles.Tests/SettingsRulesTests.cs
 
 **C. Git's gate**
@@ -294,7 +306,7 @@ Files: tests/Nibbles.UnitTests/LspStopTests.cs, tests/Nibbles.UnitTests/ServerNe
 3. `TrustRulesTests`, now that C and D are both in, with samples it must catch and let through.
 4. Pictures of the dialog: a plain folder, a repository, a folder in a home kept in Git; light and dark.
 
-Proves: R4 to R7, R10; the rest of R8, R9 and R14.
+Proves: R4 to R7, R10; the rest of R8 and R9.
 
 Files: src/Nibbles.App/FolderTrust/*.cs, src/Nibbles.App/Windows/WindowsController.cs, src/Nibbles.App/Shell/MainWindow.FolderTrust.cs, src/Nibbles.App/Shell/MainWindow.axaml.cs
 Files: src/Nibbles.App/SourceControl/SourceControlController.cs, src/Nibbles.App/LanguageServers/LanguageServersController.cs
@@ -304,7 +316,7 @@ Files: tests/Nibbles.Tests/TrustRulesTests.cs, tests/Nibbles.Tests/Window/Folder
 
 1. The Source Control panel, the branch button and Branches…, the History window, the notice over a file, and the Trust Folder… command. Create Git
    Repository asks first. Git's commands say why they are off.
-2. The list on the Version Control page, with B's row; Forget.
+2. The list on the Version Control page, with B's row; Forget. The row's note stands close under the last entry: set it apart, or have none.
 3. Trust taken back while Git works: the confirmation, the stop and its words. The switch off and on again with folders open.
 4. R3's tests in an untrusted folder. Pictures: the panel, the notice, the list in Settings.
 
