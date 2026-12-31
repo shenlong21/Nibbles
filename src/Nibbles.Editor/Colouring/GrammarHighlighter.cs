@@ -35,7 +35,7 @@ public sealed class GrammarHighlighter : IHighlighter
     /// now, one going on from the other, so they stand once one of them is come to in the state it started in.</summary>
     private int editedTo, stillRead;
 
-    /// <summary>The last line the editor asked for, and the first it was given no colours for.</summary>
+    /// <summary>The last line the editor asked for, where it is now, and the first it was given no colours for.</summary>
     private int wanted, missed = None;
 
     /// <summary>The lines whose colours changed that the editor has not been told of.</summary>
@@ -142,6 +142,12 @@ public sealed class GrammarHighlighter : IHighlighter
         changedFrom = None;
         changedTo = -1;
         missed = missed == None ? None : Math.Min(missed, first);
+        if (wanted > oldLast)
+        {
+            // The editor keeps the lines below as it drew them, where they are now, and asks for none of them again by itself.
+            // Those of the edit it does ask for, so where it reaches past what was drawn nothing more is read for it.
+            wanted += added;
+        }
 
         // Read before the editor draws; what changes below the lines typed is told afterwards.
         ReadThrough(newLast);
