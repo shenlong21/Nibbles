@@ -10,7 +10,7 @@ The one page to read for what is being worked on, what comes next and what waits
 
 ## Now
 
-- [Trusting a folder](features/2026-12-31-folder-trust.md), the last of the known faults: approved, being designed.
+- [Trusting a folder](features/2026-12-31-folder-trust.md), the last of the known faults: approved and designed; one question (O1) waits for the owner.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, after the faults.
 
 ## Next, in order
