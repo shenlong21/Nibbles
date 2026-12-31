@@ -70,6 +70,7 @@ public sealed partial class EditorTab : ITab
                 return;
             }
             Dirty = true;
+            Compare();
             if (!IsRemote)
             {
                 autosave.Stop();
@@ -237,13 +238,6 @@ public sealed partial class EditorTab : ITab
         Save();
         return true;
     }
-
-    /// <summary>Shows in the gutter which lines differ from what is staged.</summary>
-    public void Mark(IReadOnlyList<Nibbles.Core.SourceControl.ChangeMark> marks) => Editor.SetChangeMarks([.. marks.Select(mark =>
-        mark.Kind == MarkKind.Deleted
-            // A mark of no lines is a rule between two: after the line it names, or before the first.
-            ? new Passenger.Text.ChangeMark(mark.First, 0, ChangeMarkKind.Deleted)
-            : new Passenger.Text.ChangeMark(mark.First - 1, mark.Count, mark.Kind == MarkKind.Added ? ChangeMarkKind.Added : ChangeMarkKind.Modified))]);
 
     /// <summary>The file's path; a remote file's is its <c>sftp://</c> key, never to be used as a local path.</summary>
     public string Path => remote?.Key ?? file.Path;
@@ -723,6 +717,12 @@ public sealed partial class EditorTab : ITab
         large = shaped.Mode;
         longestLine = shaped.LongestLine;
         Editor.IsReadOnly = large == LargeMode.InPieces;
+        if (large != LargeMode.None)
+        {
+            // Its lines are not the file's: only Git can say what differs.
+            staged = null;
+        }
+        Compare();
         PropertyChanged?.Invoke(this, new(nameof(Notice)));
     }
 

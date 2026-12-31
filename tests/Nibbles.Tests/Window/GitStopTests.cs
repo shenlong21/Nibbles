@@ -12,9 +12,11 @@ using Nibbles.App.Shell;
 using Nibbles.App.SourceControl;
 using Nibbles.Core.Files;
 using Nibbles.Core.SourceControl;
+using Nibbles.Core.Text;
 using Nibbles.Editor;
 using Nibbles.Ui;
 using Passenger.Editor;
+using Passenger.Text;
 using Xunit;
 
 namespace Nibbles.Tests.Window;
@@ -400,6 +402,114 @@ public sealed class GitStopTests
         await held.RunOut(() => true, "the read to end");
         Assert.Single(rig.Editor.ChangeMarks);
     });
+
+    /// <summary>With Git held at its diff no mark can come from it.</summary>
+    [Fact]
+    public Task Lines_are_marked_as_they_are_typed_without_Git() => Run(async held =>
+    {
+        Rig rig = held.Rig;
+        EditorTab tab = ((ISourceControlHost)rig.Window).ActiveEditor!;
+        await Headless.Until(() => tab.FollowsStaged, "the staged lines to be known");
+        held.Fake.Tell("hang=diff");
+
+        tab.Editor.ApplyEdits([new TextEdit(3, 0, "!\ntwo\nthree")]);
+        await Headless.Until(() => Marks(rig) == "Modified 0+3", "the lines typed to be marked");
+        rig.Shot("git-marks-typed");
+        tab.Editor.ApplyEdits([new TextEdit(3, 1, string.Empty)]);
+        await Headless.Until(() => Marks(rig) == "Added 1+2", "the first line to be as it was");
+        tab.Editor.ApplyEdits([new TextEdit(0, tab.Editor.Text.Length, string.Empty)]);
+        await Headless.Until(() => Marks(rig) == "Deleted 0+0", "the removed line to be marked");
+        tab.Editor.ApplyEdits([new TextEdit(0, 0, "one\n")]);
+        await Headless.Until(() => Marks(rig).Length == 0, "no mark");
+    });
+
+    [Fact]
+    public Task Lines_staged_are_no_longer_marked_and_the_next_ones_are() => Run(async held =>
+    {
+        Rig rig = held.Rig;
+        EditorTab tab = ((ISourceControlHost)rig.Window).ActiveEditor!;
+        await Headless.Until(() => tab.FollowsStaged, "the staged lines to be known");
+        tab.Editor.ApplyEdits([new TextEdit(4, 0, "two\n")]);
+        await Headless.Until(() => Marks(rig) == "Added 1+1", "the line typed to be marked");
+
+        tab.Save();
+        held.Git("add", "a.txt");
+        held.Refresh();
+        await Headless.Until(() => Marks(rig).Length == 0, "the staged line to be marked no more");
+
+        tab.Editor.ApplyEdits([new TextEdit(8, 0, "three\n")]);
+        await Headless.Until(() => Marks(rig) == "Added 2+1", "the next line to be marked");
+    });
+
+    [Fact]
+    public Task A_file_Git_does_not_keep_is_never_marked() => Run(async held =>
+    {
+        Rig rig = held.Rig;
+        EditorTab tab = ((ISourceControlHost)rig.Window).ActiveEditor!;
+        await Headless.Until(() => tab.FollowsStaged, "the staged lines to be known");
+
+        held.Git("rm", "-q", "--cached", "a.txt");
+        held.Refresh();
+        await Headless.Until(() => !tab.FollowsStaged, "the file to be let go");
+        tab.Editor.ApplyEdits([new TextEdit(0, 0, "zero\n")]);
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+
+        Assert.Empty(Marks(rig));
+    });
+
+    /// <summary>With Git held at its diff, only the comparison can mark the text read again.</summary>
+    [Fact]
+    public Task A_file_read_again_is_marked_as_it_is_now() => Run(async held =>
+    {
+        Rig rig = held.Rig;
+        EditorTab tab = ((ISourceControlHost)rig.Window).ActiveEditor!;
+        await Headless.Until(() => tab.FollowsStaged, "the staged lines to be known");
+        held.Fake.Tell("hang=diff");
+        tab.Editor.ApplyEdits([new TextEdit(0, 0, "typed\n")]);
+        await Headless.Until(() => Marks(rig) == "Added 0+1", "the line typed to be marked");
+
+        File.WriteAllText(rig.PathOf("a.txt"), "one\ntwo\n");
+        tab.Reload();
+
+        await Headless.Until(() => rig.Text == "one\ntwo\n" && Marks(rig) == "Added 1+1", "the other program's line to be marked");
+    });
+
+    [Fact]
+    public Task A_file_that_is_no_text_to_Git_any_more_keeps_no_old_mark() => Run(async held =>
+    {
+        Rig rig = held.Rig;
+        EditorTab tab = ((ISourceControlHost)rig.Window).ActiveEditor!;
+        await Headless.Until(() => tab.FollowsStaged, "the staged lines to be known");
+        tab.Editor.ApplyEdits([new TextEdit(0, 0, "typed\n")]);
+        await Headless.Until(() => Marks(rig) == "Added 0+1", "the line typed to be marked");
+
+        tab.SaveAs(TextFile.Encodings[2]);
+        held.Git("add", "a.txt");
+        held.Refresh();
+
+        await Headless.Until(() => Marks(rig).Length == 0 && !tab.FollowsStaged, "its mark to go");
+    });
+
+    [Fact]
+    public Task A_change_is_not_put_back_in_a_text_edited_while_Git_was_asked() => Run(async held =>
+    {
+        Rig rig = held.Rig;
+        EditorTab tab = ((ISourceControlHost)rig.Window).ActiveEditor!;
+        await Headless.Until(() => tab.FollowsStaged, "the staged lines to be known");
+        tab.Editor.ApplyEdits([new TextEdit(0, 3, "1")]);
+        await Headless.Until(() => Marks(rig) == "Modified 0+1", "the change to be marked");
+        held.Fake.Tell("gate=diff");
+
+        await rig.Press(PhysicalKey.Z, RawInputModifiers.Control | RawInputModifiers.Alt);
+        await held.Fake.Reached("diff");
+        tab.Editor.ApplyEdits([new TextEdit(0, 0, "a\nb\n")]);
+        held.Fake.Go();
+
+        await Headless.Until(() => held.Said?.StartsWith("The text was edited meanwhile", StringComparison.Ordinal) == true, "why to be said");
+        Assert.Equal("a\nb\n1\n", rig.Text);
+    });
+
+    private static string Marks(Rig rig) => string.Join(", ", rig.Editor.ChangeMarks.Select(mark => $"{mark.Kind} {mark.Line}+{mark.Count}"));
 
     [Fact]
     public Task Closing_the_window_while_Git_runs_reads_nothing_after_and_asks_nothing() => Run(async held =>

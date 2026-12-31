@@ -114,7 +114,7 @@ public sealed class GitTests : IAsyncLifetime
         await git.StageAllAsync();
         Write("lines.txt", now);
 
-        ChangeHunk hunk = ChangeHunk.At(await git.HunksAsync(Path.Combine(Work, "lines.txt")), line)!;
+        ChangeHunk hunk = ChangeHunk.At((await git.FileDiffAsync(Path.Combine(Work, "lines.txt"))).Hunks, line)!;
         (int start, int length, string back) = hunk.Restore(now, now.Contains("\r\n") ? "\r\n" : "\n");
 
         Assert.Equal(staged, now.Remove(start, length).Insert(start, back));
@@ -254,7 +254,7 @@ public sealed class GitTests : IAsyncLifetime
     {
         Write("a file.txt", text);
 
-        Assert.Equal([new ChangeMark(kind, first, count)], await git.MarksAsync(Path.Combine(Work, "a file.txt")));
+        Assert.Equal([new ChangeMark(kind, first, count)], (await git.FileDiffAsync(Path.Combine(Work, "a file.txt"))).Hunks.Select(hunk => hunk.Mark));
     }
 
     [Fact]
