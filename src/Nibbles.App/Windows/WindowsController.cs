@@ -9,6 +9,7 @@ using Nibbles.Core.Files;
 using Nibbles.Core.Preferences;
 using Nibbles.Core.Remote;
 using Nibbles.Core.State;
+using Nibbles.Core.Trust;
 using Nibbles.Core.Updates;
 using Passenger.Core;
 
@@ -42,10 +43,12 @@ internal sealed class WindowsController : IUpdatesHost
     /// <param name="app">The app, which the theme is put on.</param>
     /// <param name="settings">What a test gives in place of the file's.</param>
     /// <param name="session">What a test gives in place of the file's.</param>
+    /// <param name="trust">What a test gives in place of the file's.</param>
     /// <param name="apart">Why this Nibbles runs apart from the one already running, and so keeps nothing: it reads the
     /// settings, the session and the connections and writes none of them, has no untitled files and looks for no updates.
     /// Null for the one Nibbles.</param>
-    public WindowsController(Application app, Settings? settings = null, Session? session = null, ApartReason? apart = null)
+    public WindowsController(Application app, Settings? settings = null, Session? session = null, ApartReason? apart = null,
+        TrustedFolders? trust = null)
     {
         this.app = app;
         Themes.Load();
@@ -53,9 +56,11 @@ internal sealed class WindowsController : IUpdatesHost
         Settings = settings ?? Settings.Load(readOnly: apart is not null);
         Session = session ?? Session.Load(new KeptFile(SessionFile, readOnly: apart is not null));
         Connections = new ConnectionStore(DataFolder.Of("connections.json"), readOnly: apart is not null);
+        Trust = trust ?? new TrustedFolders(new KeptFile(DataFolder.Of("trust.json"), readOnly: apart is not null), () => Home);
         string?[] tell = KeptNothing is { } why
-            ? [WindowsWords.Apart(why), WindowsWords.Unread(Settings.Kept), WindowsWords.Unread(Session.Kept)]
-            : [WindowsWords.Of(Settings.Kept), WindowsWords.Of(Session.Kept)];
+            ? [WindowsWords.Apart(why), WindowsWords.Unread(Settings.Kept), WindowsWords.Unread(Session.Kept),
+                WindowsWords.Unread(Trust.Kept, WindowsWords.NothingTrusted)]
+            : [WindowsWords.Of(Settings.Kept), WindowsWords.Of(Session.Kept), WindowsWords.Of(Trust.Kept, WindowsWords.NothingTrusted)];
         string[] told = [.. tell.OfType<string>()];
         untold = told.Length > 0 ? string.Join(' ', told) : null;
         FeatureSwitches.PutInForce(Settings);
@@ -72,6 +77,9 @@ internal sealed class WindowsController : IUpdatesHost
 
     /// <summary>The saved connections: one, so that every Connections view hears a change.</summary>
     public ConnectionStore Connections { get; }
+
+    /// <summary>Which folders are trusted: one, so that every window hears an answer.</summary>
+    public TrustedFolders Trust { get; }
 
     /// <summary>Why nothing of this Nibbles is kept, as what it has turned off says it; null for the one Nibbles, which
     /// keeps all.</summary>

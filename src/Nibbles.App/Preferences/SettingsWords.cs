@@ -367,6 +367,13 @@ internal static class SettingsWords
 
     // Version Control
 
+    public static class FolderTrust
+    {
+        public const string Label = "Folder trust";
+        public const string Note = "Asks before Git or a language server runs in a folder you have not trusted. With this off, every folder is trusted.";
+        public const string Search = "untrusted safety security repository allow";
+    }
+
     public static class DiffSideBySide
     {
         public const string Label = "Diffs side by side";

@@ -30,9 +30,15 @@ internal static class WindowsWords
 
     /// <summary>What a kept file that was not read is in a window that writes none: the defaults. Null where it was read or
     /// is not there.</summary>
-    public static string? Unread(KeptFile? kept) => kept is { State: KeptState.Damaged or KeptState.Held }
-        ? $"{Path.GetFileName(kept.Path)} could not be read. The defaults are used."
+    public static string? Unread(KeptFile? kept, string instead = Defaults) => kept is { State: KeptState.Damaged or KeptState.Held }
+        ? $"{Path.GetFileName(kept.Path)} could not be read. {instead}"
         : null;
+
+    /// <summary>What stands in for a kept file of settings or tabs that was not read.</summary>
+    private const string Defaults = "The defaults are used.";
+
+    /// <summary>What stands in for a list of trusted folders that was not read.</summary>
+    public const string NothingTrusted = "Nothing in it is trusted.";
 
     /// <summary>Said in the folder's window as a start brings back text typed with no folder open.</summary>
     public const string TextBehind = "Text typed with no folder open is in another window.";
@@ -43,7 +49,7 @@ internal static class WindowsWords
 
     /// <summary>What to tell of a kept file that was not read: set aside, or not written from now on. Null where there is
     /// nothing to tell.</summary>
-    public static string? Of(KeptFile? kept)
+    public static string? Of(KeptFile? kept, string instead = Defaults)
     {
         if (kept is null)
         {
@@ -52,10 +58,10 @@ internal static class WindowsWords
         string name = Path.GetFileName(kept.Path);
         if (kept.Closed)
         {
-            return $"{name} could not be read, so it is not written until Nibbles is started again. The defaults are used.";
+            return $"{name} could not be read, so it is not written until Nibbles is started again. {instead}";
         }
         return kept.SetAside is { } aside
-            ? $"{name} was damaged and was set aside as {Path.GetFileName(aside)}. The defaults are used."
+            ? $"{name} was damaged and was set aside as {Path.GetFileName(aside)}. {instead}"
             : null;
     }
 }

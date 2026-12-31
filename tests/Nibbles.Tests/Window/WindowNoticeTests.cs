@@ -6,6 +6,7 @@ using Nibbles.App.Preferences;
 using Nibbles.App.Shell;
 using Nibbles.App.Windows;
 using Nibbles.Core.State;
+using Nibbles.Core.Trust;
 using Nibbles.Ui;
 using Xunit;
 
@@ -82,6 +83,29 @@ public sealed class WindowNoticeTests
 
         Assert.Equal("""{"WordWrap":true}""", File.ReadAllText(SettingsFile));
         window.Close();
+    });
+
+    [Theory]
+    [InlineData(false, "trust.json was damaged and was set aside as trust.json.bad. Nothing in it is trusted.")]
+    [InlineData(true, "trust.json could not be read, so it is not written until Nibbles is started again. Nothing in it is trusted.")]
+    public Task A_list_of_trusted_folders_that_cannot_be_read_is_told_of(bool held, string told) => Headless.Run(async () =>
+    {
+        using Kept kept = new();
+        string file = Path.Combine(kept.Folder, "trust.json");
+        File.WriteAllText(file, "not json");
+        TrustedFolders trust;
+        using (held ? new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None) : null)
+        {
+            trust = new TrustedFolders(new KeptFile(file), () => kept.Folder);
+        }
+
+        MainWindow window = Show(new WindowsController(Application.Current!, session: new Session(), trust: trust), kept.Folder);
+        await Headless.Until(() => Notice(window) is not null, "the notice");
+
+        Assert.Contains(told, Notice(window));
+        Assert.Equal(held, File.Exists(file));
+        window.Close();
+        trust.LetGo();
     });
 
     /// <summary>The run's settings and session files, which every test shares, put back as they were.</summary>

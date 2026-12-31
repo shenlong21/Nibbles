@@ -278,7 +278,7 @@ public sealed class SettingsWindowTests
         await Headless.Until(() => rig.Find<PanelView>() is GitPanel, "Source Control to show");
         SettingsWindow window = await OpenFromWindow(rig);
         window.Body.Show(Pages.VersionControl);
-        Assert.Equal(["Diffs side by side", "Changes by folder", "Sign off commits"], window.Body.Shown);
+        Assert.Equal(["Diffs side by side", "Changes by folder", "Sign off commits", "Folder trust"], window.Body.Shown);
 
         ((CheckBox)window.Body.RowOf(Declared.GitByFolder)!.Editor).IsChecked = true;
         ((CheckBox)window.Body.RowOf(Declared.SignOff)!.Editor).IsChecked = true;

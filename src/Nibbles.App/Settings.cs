@@ -146,6 +146,10 @@ internal sealed class Settings
     /// <see cref="Nibbles.Core.Features.AppFeatures"/> and never read from here.</summary>
     public bool ScriptArguments { get; set; } = true;
 
+    /// <summary>Whether a folder has to be trusted before Git or a language server runs in it. A feature's switch, asked of
+    /// as <see cref="Nibbles.Core.Features.AppFeatures"/> and never read from here.</summary>
+    public bool FolderTrust { get; set; } = true;
+
     /// <summary>Whether GitHub is asked for newer releases, at start and once a day.</summary>
     public bool CheckForUpdates { get; set; } = true;
 
