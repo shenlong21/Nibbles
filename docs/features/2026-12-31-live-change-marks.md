@@ -1,6 +1,6 @@
 # The marks of added and removed lines follow the typing
 
-status: review
+status: done
 path: small
 branch: fix/live-change-marks
 
@@ -11,6 +11,7 @@ The owner's words, as said, dated. Only ever added to.
 - A1 (2026-12-31) "the git tracking was also feeling slow, was that fixed in this?", then "i meant that the editor shows the lines that were added
   or removed. i am talking about that indication"
 - A2 (2026-12-31) "Build it", with "Compare in memory as you type, in its own ledger and worktree; I ask before merging"
+- A3 (2026-12-31) "Merge it", with "Merges into local main, removes worktree and branch, closes the ledger. No push"
 
 ## Requirement
 
@@ -88,12 +89,20 @@ reading). The path is honestly small: one more Git command that looks, and no ne
 **Not checked:** by hand in the running app; `.gitattributes` filters, Git LFS, conflicted files and the `-diff` attribute, by reading only; a JSON file laid out in lines
 (finding 2 should hold for it too); two slow reads of one tab ending out of order, which `main` could have as well.
 
-**Mended after it, by the main session,** each with a test in `GitStopTests` that fails without its mending:
+**Mended after it, by the main session,** the first three each with a test in `GitStopTests` that fails without its mending:
 
 - 1: a text read again is compared again (`A_file_read_again_is_marked_as_it_is_now`); one shown laid out in lines or in pieces lets the staged lines go.
 - 2: only edits still to be saved put off the read (`A_file_that_is_no_text_to_Git_any_more_keeps_no_old_mark`).
 - 3, here as it is in the function this fix changes: a change is put back only in the text it was found in, and otherwise the status bar says why not
   (`A_change_is_not_put_back_in_a_text_edited_while_Git_was_asked`). The card left open takes the same way; it has no test of its own.
-- 4: that comparison is off the window's thread.
+- 4: that comparison is off the window's thread. No test holds it.
 
 ## Audit
+
+- Commits: 47f980a (built), 3daa882 (the review's findings mended); merged as 6428461 on 2026-12-31, on the owner's yes (A3). `main` had gained nothing
+  since the worktree was cut. Not pushed.
+- Checked: the whole suite at 47f980a, on Windows: 2359 passed, 0 failed, 64 skipped. At 3daa882, the merged code: the Git, Source Control, editor, history,
+  save, tab and rule tests, none failed.
+- Not checked: the whole suite at 3daa882; the mending, by the reviewer; Linux; the running app by hand; Git's filters and LFS, conflicted files and the
+  `-diff` attribute but by reading; a card left open while the text is edited.
+- Left: among lines alike a mark may stand on another of them than in the diff tab (R2).
