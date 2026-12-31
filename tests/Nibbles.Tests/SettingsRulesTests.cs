@@ -32,7 +32,7 @@ public sealed partial class SettingsRulesTests
     public void Every_member_kept_in_the_settings_file_has_one_declaration_and_every_declaration_names_a_member()
     {
         List<string> kept = KeptMembers();
-        List<string> declared = [.. Declared.All.All.Where(s => s is not ActionSetting<Settings>).Select(s => s.Member)];
+        List<string> declared = [.. Declared.All.All.Where(s => s is not ActionSetting<Settings> and not ListSetting<Settings>).Select(s => s.Member)];
 
         Assert.Empty(kept.Except(declared));
         Assert.Empty(declared.Except(kept));

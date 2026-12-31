@@ -197,10 +197,16 @@ public sealed class OptionRow : Panel
     private double LineRoom(Control line, double room) => line == SaidOver ? room : Math.Min(room, Sizes.OptionEditor);
 
     /// <summary>Where the label and the editor beside it stand from the row's top: the label's first line centred on the
-    /// editor, or the editor on it where the label's line is the taller.</summary>
+    /// editor, or the editor on it where the label's line is the taller. Beside an editor of several lines set at the top
+    /// (<see cref="IFirstLine"/>), the label's line is centred on the editor's first.</summary>
     private (double Label, double Editor) Tops()
     {
         double centre = Label.Margin.Top + Label.Padding.Top + (Label.TextLayout.TextLines is [{ } line, ..] ? line.Height : 0) / 2;
+        if (Editor is IFirstLine { } lines && Editor.VerticalAlignment == VerticalAlignment.Top)
+        {
+            double top = lines.FirstLineCentre - centre;
+            return (Math.Max(0, top), Math.Max(0, -top));
+        }
         double middle = Math.Max(centre, Editor.DesiredSize.Height / 2);
         return (middle - centre, middle - (Editor.DesiredSize.Height / 2));
     }
