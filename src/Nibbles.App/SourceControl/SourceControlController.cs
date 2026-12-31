@@ -197,9 +197,9 @@ internal sealed class SourceControlController
     /// <summary>Shows what can be done with the change on a line (from zero) of an editor's file.</summary>
     public async void ShowChange(EditorTab tab, int line)
     {
-        if (await ChangeOnAsync(tab, line) is { } hunk)
+        if (await ChangeOnAsync(tab, line) is var (hunk, text))
         {
-            ChangeCard.Show(tab.Editor, hunk, () => Discard(tab, hunk), () => OpenDiff(new GitChange(Repository!.Relative(tab.Path), 'M'), staged: false));
+            ChangeCard.Show(tab.Editor, hunk, () => Discard(tab, hunk, text), () => OpenDiff(new GitChange(Repository!.Relative(tab.Path), 'M'), staged: false));
         }
     }
 
@@ -208,9 +208,9 @@ internal sealed class SourceControlController
     {
         if (host.ActiveEditor is { } tab)
         {
-            if (await ChangeOnAsync(tab, tab.Editor.CaretPosition.Line) is { } hunk)
+            if (await ChangeOnAsync(tab, tab.Editor.CaretPosition.Line) is var (hunk, text))
             {
-                Discard(tab, hunk);
+                Discard(tab, hunk, text);
             }
         }
         else if (host.ActiveDiff is { } diff && diff.DiscardAtCaret())
@@ -219,8 +219,8 @@ internal sealed class SourceControlController
         }
     }
 
-    /// <summary>The change on a line, the file saved first so that Git compares what is shown.</summary>
-    private async Task<ChangeHunk?> ChangeOnAsync(EditorTab tab, int line)
+    /// <summary>The change on a line and the text it is in, the file saved first so that Git compares what is shown.</summary>
+    private async Task<(ChangeHunk Hunk, string Text)?> ChangeOnAsync(EditorTab tab, int line)
     {
         tab.Save();
         if (Repository is null || tab.IsDirty)
@@ -232,7 +232,10 @@ internal sealed class SourceControlController
             string text = tab.Editor.Text;
             FileDiff diff = await Repository.FileDiffAsync(tab.Path);
             // Found among the changes that are marked: Git may tell a line put in among others like it by another of them.
-            return ChangeHunk.At(StagedText.From(text, diff) is { } staged && tab.FollowsStaged ? EditorTab.Hunks(staged, text) : diff.Hunks, line + 1);
+            IReadOnlyList<ChangeHunk> hunks = tab.FollowsStaged && StagedText.From(text, diff) is { } staged
+                ? await Task.Run(() => EditorTab.Hunks(staged, text))
+                : diff.Hunks;
+            return ChangeHunk.At(hunks, line + 1) is { } hunk ? (hunk, text) : null;
         }
         catch (GitEndedException ended)
         {
@@ -245,8 +248,14 @@ internal sealed class SourceControlController
         }
     }
 
-    private async void Discard(EditorTab tab, ChangeHunk hunk)
+    /// <summary>Puts a change's staged lines back where it is, which is known only in the text it was found in.</summary>
+    private async void Discard(EditorTab tab, ChangeHunk hunk, string text)
     {
+        if (tab.Editor.Text != text)
+        {
+            host.Say("The text was edited meanwhile, so the change was not discarded. Try again.");
+            return;
+        }
         if (tab.Discard(hunk))
         {
             await ReadMarksAsync(tab);
@@ -263,12 +272,12 @@ internal sealed class SourceControlController
             tab.Mark([]);
             return;
         }
-        string? saved = tab.SavedText;
-        if (saved is null && tab.FollowsStaged)
+        if (tab.IsDirty && tab.FollowsStaged)
         {
             // Edits still to be saved are marked as they are made, and their save has this read again.
             return;
         }
+        string? saved = tab.SavedText;
         try
         {
             FileDiff diff = await Repository.FileDiffAsync(tab.Path);

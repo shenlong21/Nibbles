@@ -717,6 +717,12 @@ public sealed partial class EditorTab : ITab
         large = shaped.Mode;
         longestLine = shaped.LongestLine;
         Editor.IsReadOnly = large == LargeMode.InPieces;
+        if (large != LargeMode.None)
+        {
+            // Its lines are not the file's: only Git can say what differs.
+            staged = null;
+        }
+        Compare();
         PropertyChanged?.Invoke(this, new(nameof(Notice)));
     }
 

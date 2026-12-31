@@ -41,6 +41,8 @@
 - Lines below blank ones take their new colours when lines added above them open or close a comment or a string.
 - The marks beside added, changed and removed lines follow your typing. They came more than a second after it, once the file
   was saved and Git had read it.
+- Discarding a change no longer puts its lines in the wrong place when the text is edited before Git has answered, or while the
+  change's card is open. Nothing is put back then, and the status bar says so.
 
 ### Known to be wrong
 
