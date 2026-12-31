@@ -1,6 +1,6 @@
 # Trusting a folder
 
-status: approved
+status: building
 path: full
 branch: feature/folder-trust
 
@@ -14,6 +14,7 @@ The owner's words, as said, dated. Only ever added to.
 - A3 (2026-12-31) "Approve all six": the six questions as recommended, and with them the requirement; the design is next, no code yet.
 - A4 (2026-12-31) "Approve the home rule", to: no answer ever covers all of the home folder or a whole disk (the design's O1). Then the
   build plan, no code yet.
+- A5 (2026-12-31) "Start step 1": the worktree, and the plan's groups A and B; then it is shown to the owner.
 
 ## Requirement
 
