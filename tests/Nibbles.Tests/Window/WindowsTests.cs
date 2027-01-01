@@ -223,6 +223,7 @@ public sealed class WindowsTests
         using Rig rig = Rig.Empty();
         File.WriteAllText(rig.PathOf("a.sh"), "echo a\n");
         string other = Folder("b.sh");
+        rig.Owner.Trust.Trust(other);
         MainWindow second = rig.Another(other);
         (LspConnection Server, FakeServer Remote) stays = await Served(rig.Window, rig.PathOf("a.sh"), hosts);
         (LspConnection Server, FakeServer Remote) goes = await Served(second, Path.Combine(other, "b.sh"), hosts);

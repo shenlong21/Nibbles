@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Nibbles.App.Results;
 using Nibbles.App.Shell;
+using Nibbles.Core.Trust;
 using Nibbles.Editor;
 
 namespace Nibbles.App.LanguageServers;
@@ -13,6 +14,9 @@ internal interface ILanguageServersHost
 
     /// <summary>The open folder, which a server is started for; null with none, when it is given no root.</summary>
     string? Folder { get; }
+
+    /// <summary>Which folders a server may be started for.</summary>
+    TrustedFolders Trust { get; }
 
     /// <summary>The editor tab in front, if one is.</summary>
     EditorTab? ActiveEditor { get; }

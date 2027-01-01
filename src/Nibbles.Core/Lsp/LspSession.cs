@@ -1,4 +1,5 @@
 using Nibbles.Core.Programs;
+using Nibbles.Core.Trust;
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Text.Json.Nodes;
@@ -15,6 +16,9 @@ public sealed class LspSession : IDisposable
     private readonly LspConnection connection;
     private readonly RunningChild? process;
     private JsonNode? capabilities;
+
+    /// <summary>What ends the process from outside: let go of once the session has ended.</summary>
+    private CancellationTokenRegistration[] hooks = [];
 
     public LspSession(LspConnection connection, RunningChild? process = null)
     {
@@ -67,14 +71,39 @@ public sealed class LspSession : IDisposable
         {
             process.End();
         }
+        LetGo(hooks);
         Ended?.Invoke();
+    }
+
+    /// <summary>Unregistered without waiting for a callback that runs: it only ends the process, which may be done
+    /// twice.</summary>
+    private static void LetGo(CancellationTokenRegistration[] hooks)
+    {
+        foreach (CancellationTokenRegistration hook in hooks)
+        {
+            hook.Unregister();
+        }
+    }
+
+    /// <summary>Ends the server at once, its process and all, with no goodbye: for one that may no longer run. Safe from
+    /// any thread.</summary>
+    public void End()
+    {
+        process?.End();
+        connection.Dispose();
     }
 
     /// <summary>Starts a server's process and speaks to it: over its standard streams, or over the named pipe it opens.
     /// Cancelling <paramref name="ends"/> ends the process there and then, whether or not it has begun to speak, so a
-    /// server still starting does not outlive what started it.</summary>
-    public static async Task<LspSession> StartAsync(LspLaunch launch, string? workingFolder, CancellationToken ends = default)
+    /// server still starting does not outlive what started it; so does the end of <paramref name="grant"/>.</summary>
+    /// <param name="launch">How it is started.</param>
+    /// <param name="workingFolder">The open folder, or null with none.</param>
+    /// <param name="grant">Leave to start it. One already ended starts nothing.</param>
+    /// <param name="ends">Ends it too.</param>
+    /// <exception cref="OperationCanceledException">Told to end before it had started.</exception>
+    public static async Task<LspSession> StartAsync(LspLaunch launch, string? workingFolder, TrustGrant grant, CancellationToken ends = default)
     {
+        grant.Ended.ThrowIfCancellationRequested();
         ProcessStartInfo start = launch.ToStart(workingFolder);
         // A folder of Nibbles' own, which may not have been made yet.
         if (launch.Folder is not null || workingFolder is null)
@@ -83,7 +112,7 @@ public sealed class LspSession : IDisposable
         }
         RunningChild process = ChildProcesses.Start(start, workingFolder);
         // One cancelled before now is ended at once.
-        ends.Register(process.End);
+        CancellationTokenRegistration[] hooks = [ends.Register(process.End), grant.Ended.Register(process.End)];
         // Anything the server writes to its error stream is read and dropped, or it would fill and stop the server.
         _ = Task.Run(async () =>
         {
@@ -98,7 +127,7 @@ public sealed class LspSession : IDisposable
         });
         if (launch.SessionFile is null)
         {
-            return new LspSession(new LspConnection(process.StandardOutput.BaseStream, process.StandardInput.BaseStream), process);
+            return new LspSession(new LspConnection(process.StandardOutput.BaseStream, process.StandardInput.BaseStream), process) { hooks = hooks };
         }
         _ = Task.Run(async () =>
         {
@@ -115,11 +144,12 @@ public sealed class LspSession : IDisposable
         {
             string pipe = await ReadPipeNameAsync(launch.SessionFile, process, TimeSpan.FromSeconds(60));
             NamedPipeClientStream client = new(".", pipe, PipeDirection.InOut, PipeOptions.Asynchronous);
-            await client.ConnectAsync((int)TimeSpan.FromSeconds(30).TotalMilliseconds);
-            return new LspSession(new LspConnection(client, client), process);
+            await client.ConnectAsync((int)TimeSpan.FromSeconds(30).TotalMilliseconds, ends);
+            return new LspSession(new LspConnection(client, client), process) { hooks = hooks };
         }
         catch
         {
+            LetGo(hooks);
             process.Dispose();
             throw;
         }
@@ -391,6 +421,7 @@ public sealed class LspSession : IDisposable
             // The server did not answer; it is ended below.
         }
         connection.Dispose();
+        LetGo(hooks);
         process?.Dispose();
     }
 }

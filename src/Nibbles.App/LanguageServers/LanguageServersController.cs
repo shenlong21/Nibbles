@@ -13,7 +13,7 @@ namespace Nibbles.App.LanguageServers;
 /// Symbol, Format Document) with their keys.</summary>
 internal sealed partial class LanguageServersController : IDisposable
 {
-    private readonly LspHub languageServers = new();
+    private readonly LspHub languageServers;
     private readonly ILanguageServersHost host;
     private readonly Banner notice;
 
@@ -24,6 +24,7 @@ internal sealed partial class LanguageServersController : IDisposable
     {
         this.host = host;
         this.notice = notice;
+        languageServers = new LspHub(host.Trust);
         // Lets a server put a question to the person: it is shown over the window, with the answers the server offers.
         languageServers.Asked = (message, actions) => Dispatcher.UIThread.InvokeAsync(() =>
             actions.Count == 0

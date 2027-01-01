@@ -143,6 +143,7 @@ public sealed class NoFolderTests
         string outside = Folder("a.sh");
         string hosts = Path.GetTempFileName();
         string file = Path.Combine(outside, "a.sh");
+        rig.Owner.Trust.Trust(outside);
 
         // Its language server has no root to take, and serves all the same.
         await Served(window, file, hosts);
@@ -185,6 +186,8 @@ public sealed class NoFolderTests
         string folder = Folder("kept.txt", "mine.txt");
         string outside = Folder("out.sh");
         string hosts = Path.GetTempFileName();
+        rig.Owner.Trust.Trust(folder);
+        rig.Owner.Trust.Trust(outside);
         // The folder was left with a tab and an untitled text of its own, numbered as the window's first will be.
         MainWindow before = rig.Another(folder);
         before.OpenFile(Path.Combine(folder, "kept.txt"));

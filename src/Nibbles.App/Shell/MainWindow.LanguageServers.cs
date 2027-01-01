@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Nibbles.Editor;
 using Nibbles.App.LanguageServers;
 using Nibbles.App.Results;
+using Nibbles.Core.Trust;
 
 namespace Nibbles.App.Shell;
 
@@ -11,6 +12,8 @@ internal sealed partial class MainWindow : ILanguageServersHost
     Window ILanguageServersHost.Owner => this;
 
     string? ILanguageServersHost.Folder => Folder;
+
+    TrustedFolders ILanguageServersHost.Trust => owner.Trust;
 
     EditorTab? ILanguageServersHost.ActiveEditor => ActiveLocal;
 
