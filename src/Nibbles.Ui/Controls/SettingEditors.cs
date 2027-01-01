@@ -70,6 +70,11 @@ public static class SettingEditors
             MaxWidth = Sizes.OptionEditor;
             HorizontalAlignment = HorizontalAlignment.Stretch;
             VerticalAlignment = VerticalAlignment.Top;
+            // The row's note is said of the whole list: it stands further from the last entry than that one's detail does.
+            if (setting.Row?.NoteShown is not null)
+            {
+                Margin = new Thickness(0, 0, 0, Gaps.Wide);
+            }
             // Holds the keys once the last entry has gone; Tab does not stop here.
             Focusable = true;
             KeyboardNavigation.SetIsTabStop(this, false);

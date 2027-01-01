@@ -11,6 +11,8 @@ using Nibbles.Editor;
 using Nibbles.Core.SourceControl;
 using Nibbles.Core.Text;
 using Nibbles.Core.Trust;
+using Nibbles.App.FolderTrust;
+using Passenger.Core;
 
 namespace Nibbles.App.SourceControl;
 
@@ -22,9 +24,6 @@ internal sealed class SourceControlController
     /// <summary>The local branches the drop-down lists before anything is typed.</summary>
     private const int MostBranches = 10;
 
-    /// <summary>Why nothing of Git is done in a folder that has no grant.</summary>
-    private const string NotTrusted = "Git: this folder is not trusted, so Nibbles runs no Git in it.";
-
     private readonly ISourceControlHost host;
     private readonly Settings settings;
     private readonly GitPanel panel;
@@ -33,6 +32,10 @@ internal sealed class SourceControlController
     private readonly StatusItem branchStatus;
     private readonly StatusItem changesStatus;
     private string? folder;
+
+    /// <summary>The folder found to hold a repository that waits for trust, and what is said of it.</summary>
+    private (string Folder, GitWaits Waits)? waiting;
+
     private bool reading;
     private bool readAgain;
 
@@ -69,6 +72,7 @@ internal sealed class SourceControlController
         panel.Operate = OperateAsync;
         panel.StopRequested += Stop;
         panel.RetryRequested += Retry;
+        panel.TrustRequested += () => UnawaitedWork.Observe(host.AskTrustAsync());
         host.Owner.Closed += (_, _) => closed = true;
         panel.Confirm = (message, button, files) => Dialogs.ConfirmAsync(host.Owner, "Git", message, button, files);
         panel.OpenRequested += change => host.OpenFile(FullPath(change));
@@ -87,6 +91,9 @@ internal sealed class SourceControlController
 
     /// <summary>The folder's repository, or null where there is none.</summary>
     public Git? Repository { get; private set; }
+
+    /// <summary>Set while the open folder holds a repository that Git may not be run for; null otherwise.</summary>
+    public GitWaits? Waiting => waiting is { } held && held.Folder == host.Folder ? held.Waits : null;
 
     /// <summary>What the repository holds now, or null where there is none.</summary>
     public GitStatus? Status { get; private set; }
@@ -107,6 +114,10 @@ internal sealed class SourceControlController
 
     /// <summary>Why the repository could not be read in time, or null: with it, no repository does not mean there is none.</summary>
     public string? Unread => unread;
+
+    /// <summary>The job under way, one instance for each run, with the repository it works on; null while there is
+    /// none.</summary>
+    internal GitJob? Working => running;
 
     /// <summary>Whether <see cref="Stop"/> would end something.</summary>
     public bool CanStop => running is { CanStop: true } && stopping is { IsCancellationRequested: false };
@@ -136,13 +147,18 @@ internal sealed class SourceControlController
             readAgain = false;
             string? at = host.Folder;
             Git? repository = null;
+            (string Folder, GitWaits Waits)? waits = null;
             try
             {
                 // With no folder Git is not started, and what is shown is cleared.
                 // One whose trust has gone is let go: the folder is asked about again.
-                repository = at is null ? null
-                    : Repository is { TrustEnded: false } && folder == at ? Repository
-                    : await GrantAsync(at) is { } grant ? await Git.OpenAsync(grant, Limits) : null;
+                repository = at is not null && Repository is { TrustEnded: false } && folder == at ? Repository : null;
+                if (at is not null && repository is null)
+                {
+                    (TrustGrant? grant, bool? installed) = await LookAsync(at);
+                    waits = installed is { } git ? (at, new GitWaits(git)) : null;
+                    repository = grant is null ? null : await Git.OpenAsync(grant, Limits);
+                }
                 GitStatus? status = repository is null ? null : await repository.StatusAsync();
                 IReadOnlyList<GitStash> stashes = repository is null ? [] : await repository.StashesAsync();
                 if (at != host.Folder)
@@ -150,12 +166,12 @@ internal sealed class SourceControlController
                     readAgain = true;
                     continue;
                 }
-                (Repository, folder, Status, Stashes, unread) = (repository, at, status, stashes, null);
+                (Repository, folder, Status, Stashes, unread, waiting) = (repository, at, status, stashes, null, waits);
             }
             catch (GitEndedException ended) when (ended.TrustTaken)
             {
                 // What was read under that trust goes: the next turn finds what there is without it.
-                (Repository, folder, Status, Stashes, unread) = (null, null, null, [], null);
+                (Repository, folder, Status, Stashes, unread, waiting) = (null, null, null, [], null, null);
                 readAgain = true;
                 continue;
             }
@@ -179,14 +195,14 @@ internal sealed class SourceControlController
                 {
                     Repository ??= repository;
                 }
-                unread = ended.Message;
+                (unread, waiting) = (ended.Message, null);
                 // The diffs and the marks stay as they were: each would only be waited for in turn.
                 Show();
                 continue;
             }
             catch (GitException failed)
             {
-                (Repository, Status, Stashes, unread) = (null, null, [], null);
+                (Repository, Status, Stashes, unread, waiting) = (null, null, [], null, null);
                 host.Say($"Git: {failed.Message}");
             }
             if (closed)
@@ -200,11 +216,18 @@ internal sealed class SourceControlController
         reading = false;
     }
 
-    /// <summary>Leave to run Git for a folder; null where it is not trusted. The disk is read off the window's thread.</summary>
-    private async Task<TrustGrant?> GrantAsync(string at)
+    /// <summary>Leave to run Git for a folder, null where it is not trusted, and for one that is not and holds a repository
+    /// whether there is a Git to run. The disk is read off the window's thread.</summary>
+    private Task<(TrustGrant? Grant, bool? Installed)> LookAsync(string at)
     {
         TrustedFolders trust = host.Trust;
-        return (await Task.Run(() => trust.Look(at))).Grant;
+        GitLimits limits = Limits;
+        return Task.Run(() =>
+        {
+            TrustLook look = trust.Look(at);
+            bool? installed = look is { Grant: null, Place.Top: { } top } ? Git.IsInstalled(at, top, limits) : null;
+            return (look.Grant, installed);
+        });
     }
 
     /// <summary>Reads again after a read that was ended, saying that it is reading until that ends.</summary>
@@ -345,7 +368,7 @@ internal sealed class SourceControlController
             return new GitDone(false, Failed: "Save or discard the edits Nibbles could not save first.");
         }
         using CancellationTokenSource stop = new();
-        (running, stopping) = (job, stop);
+        (running, stopping) = (job with { For = repository }, stop);
         panel.Told(null);
         ShowWork();
         GitException? problem = null;
@@ -442,6 +465,19 @@ internal sealed class SourceControlController
             if (host.Folder is not { } at)
             {
                 host.Say(ShellWords.CannotRun("Branches", NoFolderWords.Why));
+                return;
+            }
+            if (Waiting is { } waits)
+            {
+                if (waits.Installed)
+                {
+                    host.Drop(branchButton, "Version Control", "Version control",
+                        [new Choice(FolderTrustWords.Ask, at, Later(() => UnawaitedWork.Observe(host.AskTrustAsync())))]);
+                }
+                else
+                {
+                    host.Say(waits.Why);
+                }
                 return;
             }
             host.Drop(branchButton, "Version Control", "Version control", [new Choice("Create Git Repository", at, CreateRepository)]);
@@ -567,9 +603,14 @@ internal sealed class SourceControlController
         {
             return;
         }
-        if (await GrantAsync(at) is not { } grant)
+        (TrustGrant? grant, _) = await LookAsync(at);
+        if (grant is null && host.Folder == at && await host.AskTrustAsync())
         {
-            host.Say(NotTrusted);
+            (grant, _) = await LookAsync(at);
+        }
+        // Put off or refused, or the window has gone elsewhere meanwhile.
+        if (grant is null || closed || host.Folder != at)
+        {
             return;
         }
         try
@@ -598,6 +639,8 @@ internal sealed class SourceControlController
 
     private void Show()
     {
+        panel.Waiting = Waiting;
+        panel.ShownFor = host.Folder;
         panel.Update(Repository, Status, Stashes);
         panel.Unread(unread, offerRetry: true);
         branchName.Text = Status?.Branch ?? "Version control";

@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Nibbles.App.Docking;
 using Nibbles.App.History;
+using Nibbles.App.FolderTrust;
 using Nibbles.App.Shell;
 using Nibbles.App.SourceControl;
 using Nibbles.Core.Files;
@@ -537,13 +538,14 @@ public sealed class GitStopTests
         Assert.False(File.Exists(calls), File.Exists(calls) ? "Git was started: " + string.Join("; ", fake.Calls()) : null);
         Assert.Null(rig.Window.SourceControl.Repository);
 
-        // The one thing the branch button offers says why it does nothing.
+        // The one thing the branch button offers asks, and put off it starts nothing.
         rig.Window.Commands.Single(action => action.Name == "Branches…").Run();
         await Headless.Pass(TimeSpan.FromMilliseconds(200));
         await rig.Press(PhysicalKey.Enter);
-        StatusBar bar = rig.Window.GetVisualDescendants().OfType<StatusBar>().Single();
-        await Headless.Until(() => bar.Said == "Git: this folder is not trusted, so Nibbles runs no Git in it.", "why to be said");
-        Assert.False(File.Exists(calls), "Git was started to make a repository.");
+        await Headless.Until(() => rig.Window.OwnedWindows.OfType<TrustDialog>().Any(), "the question");
+        rig.Window.OwnedWindows.OfType<TrustDialog>().Single().Close();
+        await Headless.Pass(TimeSpan.FromMilliseconds(300));
+        Assert.False(File.Exists(calls), "Git was started in an untrusted folder.");
         rig.Shot("git-untrusted");
 
         // Trusted, it shows at the next read; taken back, the next read lets it go and starts nothing.

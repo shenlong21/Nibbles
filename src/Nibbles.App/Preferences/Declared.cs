@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using Nibbles.App.FolderTrust;
 using Nibbles.App.Terminals;
 using Nibbles.Core.Features;
 using Nibbles.Core.Files;
@@ -231,6 +232,14 @@ internal static class Declared
     public static readonly ToggleSetting<Settings> FolderTrust = new(nameof(Settings.FolderTrust), s => s.FolderTrust, (s, v) => s.FolderTrust = v,
         Row(Pages.VersionControl, SettingsWords.FolderTrust.Label, SettingsWords.FolderTrust.Note, SettingsWords.FolderTrust.Search));
 
+    public static readonly ListSetting<Settings> AnsweredFolders = new("AnsweredFolders",
+        () => TrustedList.Current?.Entries() ?? [], SettingsWords.AnsweredFolders.None,
+        changed => TrustedList.Current?.Listen(changed) ?? TrustedList.Nothing,
+        Row(Pages.VersionControl, SettingsWords.AnsweredFolders.Label, SettingsWords.AnsweredFolders.Note, SettingsWords.AnsweredFolders.Search))
+    {
+        When = FeatureSwitches.PartOf(AppFeatures.FolderTrust, SettingsWords.Whys.FolderTrustOff),
+    };
+
     // Kept, with no row of their own
 
     public static readonly ToggleSetting<Settings> FontSizeChosen = new(nameof(Settings.FontSizeChosen), s => s.FontSizeChosen, (s, v) => s.FontSizeChosen = v);
@@ -247,7 +256,7 @@ internal static class Declared
         VimKeys, TrimOnSave, FinalNewlineOnSave,
         AlwaysSelectOpenedFile, OpenOnOneClick, DeleteUnasked,
         TerminalShell, TerminalFont, TerminalFontSize, TerminalCursor, TerminalCopyOnSelection, ScriptArguments,
-        DiffSideBySide, GitByFolder, SignOff, FolderTrust,
+        DiffSideBySide, GitByFolder, SignOff, FolderTrust, AnsweredFolders,
         FontSizeChosen, InstallingUpdate,
     ]);
 

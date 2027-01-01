@@ -172,6 +172,10 @@ public sealed partial class Git
     /// <summary>Whether the trust it was opened under has gone: it starts nothing any more.</summary>
     public bool TrustEnded => grant.Ended.IsCancellationRequested;
 
+    /// <summary>Whether the trust it was opened under would still have a yes behind it, less what was said of
+    /// <paramref name="forgotten"/> (<see cref="TrustedFolders.Holds"/>).</summary>
+    public bool KeepsTrust(TrustedFolders trust, string? forgotten = null) => trust.Holds(grant, forgotten);
+
     /// <summary>The repository a trusted folder is in, at the top the grant found on the disk; null where it found none,
     /// where Git is not started to look, or where Git would not open it, or there is no git.</summary>
     /// <exception cref="GitEndedException">Git did not answer in time, or the trust went.</exception>

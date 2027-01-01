@@ -16,6 +16,10 @@ internal interface ISourceControlHost
     /// <summary>Which folders are trusted: Git runs only under a grant from it.</summary>
     TrustedFolders Trust { get; }
 
+    /// <summary>Asks whether the open folder is trusted, past an earlier answer. Answers whether it is now, and the window
+    /// still on it.</summary>
+    Task<bool> AskTrustAsync();
+
     /// <summary>Where a dialog starts looking: the open folder, or with none the user's own.</summary>
     string Standing { get; }
 

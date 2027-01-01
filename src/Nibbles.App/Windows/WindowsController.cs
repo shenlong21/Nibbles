@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Nibbles.App.Crashes;
@@ -6,6 +7,7 @@ using Nibbles.App.FolderTrust;
 using Nibbles.App.Preferences;
 using Nibbles.App.Shell;
 using Nibbles.App.Updates;
+using Nibbles.Core.Features;
 using Nibbles.Core.Files;
 using Nibbles.Core.Preferences;
 using Nibbles.Core.Remote;
@@ -38,6 +40,15 @@ internal sealed class WindowsController : IUpdatesHost
     /// <summary>All windows are being closed, one by one: the last folder is held still meanwhile.</summary>
     private bool closingAll;
 
+    /// <summary>The list of answered folders, and what asks before trust is taken from work under way.</summary>
+    private readonly TrustedList trusted;
+
+    /// <summary>The question whether the switch may be turned on over Git's work is up.</summary>
+    private bool askingToTurnOn;
+
+    /// <summary>It was answered with a yes: this turn of the switch is not asked about again.</summary>
+    private bool turningOn;
+
     /// <summary>The system is logging off or shutting down, which installs nothing.</summary>
     private bool systemEnding;
 
@@ -59,6 +70,7 @@ internal sealed class WindowsController : IUpdatesHost
         Connections = new ConnectionStore(DataFolder.Of("connections.json"), readOnly: apart is not null);
         Trust = trust ?? new TrustedFolders(new KeptFile(DataFolder.Of("trust.json"), readOnly: apart is not null), () => Home);
         FolderTrust = new FolderTrustController(Trust);
+        trusted = TrustedList.Current = new TrustedList(Trust, () => windows.OfType<IFolderTrustHost>());
         string?[] tell = KeptNothing is { } why
             ? [WindowsWords.Apart(why), WindowsWords.Unread(Settings.Kept), WindowsWords.Unread(Session.Kept),
                 WindowsWords.Unread(Trust.Kept, WindowsWords.NothingTrusted)]
@@ -520,11 +532,57 @@ internal sealed class WindowsController : IUpdatesHost
         }
     }
 
+    /// <summary>Folder trust turned on where that would cut Git's work: the switch is put back off, and the person is asked
+    /// first. It stays off unless they agree.</summary>
+    private bool HeldBack()
+    {
+        if (turningOn || !Declared.FolderTrust.Value(Settings) || AppFeatures.FolderTrust.IsOn || !trusted.TurningOnCutsWork)
+        {
+            return false;
+        }
+        Settings.Change(Declared.FolderTrust, false);
+        if (!askingToTurnOn)
+        {
+            UnawaitedWork.Observe(AskToTurnOnAsync());
+        }
+        return true;
+    }
+
+    private async Task AskToTurnOnAsync()
+    {
+        // Over Settings, where the switch is.
+        if (Front is not MainWindow front)
+        {
+            return;
+        }
+        Window owner = front.OwnedWindows.OfType<SettingsWindow>().LastOrDefault() as Window ?? front;
+        askingToTurnOn = true;
+        try
+        {
+            // Once the switch's own row has taken the click: it is then shown off again.
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            Settings.Announce(Declared.FolderTrust);
+            if (await trusted.AgreesToTurnOnAsync(owner))
+            {
+                turningOn = true;
+                Settings.Change(Declared.FolderTrust, true);
+            }
+        }
+        finally
+        {
+            askingToTurnOn = turningOn = false;
+        }
+    }
+
     /// <summary>What is the app's, done once however many windows there are.</summary>
     private void SettingChanged(Setting<Settings> setting)
     {
         if (FeatureSwitches.IsSwitch(setting))
         {
+            if (ReferenceEquals(setting, Declared.FolderTrust) && HeldBack())
+            {
+                return;
+            }
             // Every feature's switch, whichever it is: a new one needs no case here.
             FeatureSwitches.PutInForce(Settings);
             return;

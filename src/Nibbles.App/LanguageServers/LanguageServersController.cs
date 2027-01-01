@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Nibbles.Core.Files;
+using Nibbles.App.FolderTrust;
 using Nibbles.Core.Lsp;
 using Nibbles.Core.Text;
 using Nibbles.Editor;
@@ -79,9 +80,40 @@ internal sealed partial class LanguageServersController : IDisposable
         }
     }
 
-    /// <summary>The notice for a missing language server: what it adds, with the choice to install it or not now.</summary>
+    /// <summary>The notices of a waiting server put away for this run, by server and the folder it would be started
+    /// for.</summary>
+    private static readonly HashSet<string> PutAway = new(Paths.Comparer);
+
+    /// <summary>The notice for a server that waits for trust, with the choice to answer or not now.</summary>
+    private bool ShowWaiting(EditorTab tab)
+    {
+        if (tab.Language is not { State: LspState.Untrusted } server || !host.WaitsUnasked(tab))
+        {
+            return false;
+        }
+        string key = $"{server.Kind.Id}|{host.Folder ?? Path.GetDirectoryName(tab.Path)}";
+        if (PutAway.Contains(key))
+        {
+            return false;
+        }
+        notice.Show(FolderTrustWords.ServerWaits(server.Kind.Name, Languages.Extension(tab.Path)), BannerKind.Notice,
+            (FolderTrustWords.Ask, () => host.TrustFor(tab)),
+            (FolderTrustWords.NotNow, () =>
+            {
+                PutAway.Add(key);
+                host.ShowProblem();
+            }));
+        return true;
+    }
+
+    /// <summary>The notice for a language server that is missing (what it adds, with the choice to install it or not now) or
+    /// waits for trust.</summary>
     public bool ShowNotice(EditorTab? tab)
     {
+        if (tab is not null && ShowWaiting(tab))
+        {
+            return true;
+        }
         if (tab?.ServerNotice is not { } text)
         {
             return false;

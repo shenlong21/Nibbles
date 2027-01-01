@@ -80,7 +80,7 @@ public sealed class TrustedFolders
             {
                 return new TrustLook(null, off && Path.IsPathFullyQualified(folder) ? Grant(Path.GetFullPath(folder), null, read: false) : null, null);
             }
-            bool? answer = AnswerFor(place.Folder, place.Top, TrustPlace.Alone(home()));
+            bool? answer = AnswerFor(answers, place.Folder, place.Top, TrustPlace.Alone(home()));
             return new TrustLook(place, off || answer == true ? Grant(place.Folder, place.Top, read: true) : null, answer);
         }
     }
@@ -111,6 +111,22 @@ public sealed class TrustedFolders
     /// <summary>Forgets what was said of a folder, yes or no, and ends the grants that stood on it.</summary>
     /// <returns>False where the disk did not take it: a yes taken back is in force again at the next start.</returns>
     public bool TakeBack(string folder) => Change(now => now.Without(folder));
+
+    /// <summary>Which folders are covered only by an answer for themselves: a disk, the home folder and a folder that holds
+    /// it. Follows the home folder's links on the disk, so it is not for the window's thread; what it gives back reads no
+    /// more.</summary>
+    public Predicate<string> Alone() => TrustPlace.Alone(home());
+
+    /// <summary>Whether the answers in force, less what was said of <paramref name="forgotten"/>, have a yes behind a grant,
+    /// whatever the switch says. False for a grant that has ended.</summary>
+    internal bool Holds(TrustGrant grant, string? forgotten = null)
+    {
+        lock (gate)
+        {
+            TrustAnswers next = forgotten is null ? answers : answers.Without(forgotten);
+            return given.Find(one => ReferenceEquals(one.Grant, grant)) is { } one && Behind(one, next, TrustPlace.Alone(home()));
+        }
+    }
 
     internal static void MustBeSeal(object seal)
     {
@@ -161,7 +177,7 @@ public sealed class TrustedFolders
             return [];
         }
         Predicate<string> alone = TrustPlace.Alone(home());
-        List<Given> gone = [.. given.Where(one => !one.Read || AnswerFor(one.Grant.Folder, one.Grant.Top, alone) != true)];
+        List<Given> gone = [.. given.Where(one => !Behind(one, answers, alone))];
         given.RemoveAll(gone.Contains);
         return [.. gone.Select(one => one.Grant)];
     }
@@ -189,9 +205,13 @@ public sealed class TrustedFolders
         }
     }
 
+    /// <summary>Whether these answers have a yes behind a grant; one given with no place read has none.</summary>
+    private static bool Behind(Given one, TrustAnswers answers, Predicate<string> alone) =>
+        one.Read && AnswerFor(answers, one.Grant.Folder, one.Grant.Top, alone) == true;
+
     /// <summary>Trusted where the nearest answer over the folder and the nearest over its repository's top are both yes; a
     /// wide top has no say.</summary>
-    private bool? AnswerFor(string folder, string? top, Predicate<string> alone)
+    private static bool? AnswerFor(TrustAnswers answers, string folder, string? top, Predicate<string> alone)
     {
         bool? own = answers.Nearest(folder, alone);
         bool? above = top is null || alone(top) ? true : answers.Nearest(top, alone);

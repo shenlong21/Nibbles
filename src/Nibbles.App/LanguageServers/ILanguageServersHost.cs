@@ -21,6 +21,12 @@ internal interface ILanguageServersHost
     /// <summary>A tab's server waits for trust, which may be asked for.</summary>
     void AskTrust(EditorTab tab);
 
+    /// <summary>Whether a tab's server waits for trust with no question about it on show or to come.</summary>
+    bool WaitsUnasked(EditorTab tab);
+
+    /// <summary>Asks about what a tab's server waits for, because the person wants to.</summary>
+    void TrustFor(EditorTab tab);
+
     /// <summary>The editor tab in front, if one is.</summary>
     EditorTab? ActiveEditor { get; }
 

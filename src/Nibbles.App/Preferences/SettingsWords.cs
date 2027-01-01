@@ -40,6 +40,7 @@ internal static class SettingsWords
         public const string NoPicture = "this theme has no picture";
         public const string NothingKeeps = "nothing on this computer keeps what is deleted";
         public const string AnimationsOff = "while Animations is off";
+        public const string FolderTrustOff = "while Folder trust is off";
     }
 
     /// <summary>The words of a link that opens Settings at a page ("Explorer Settings…").</summary>
@@ -372,6 +373,14 @@ internal static class SettingsWords
         public const string Label = "Folder trust";
         public const string Note = "Asks before Git or a language server runs in a folder you have not trusted. With this off, every folder is trusted.";
         public const string Search = "untrusted safety security repository allow";
+    }
+
+    public static class AnsweredFolders
+    {
+        public const string Label = "Trusted folders";
+        public const string Note = "Forget takes an answer back.";
+        public const string None = "No folder has been answered for yet.";
+        public const string Search = "untrusted forget revoke remove repository permission allow answered";
     }
 
     public static class DiffSideBySide

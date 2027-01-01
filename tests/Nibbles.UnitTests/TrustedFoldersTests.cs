@@ -270,6 +270,50 @@ public sealed class TrustedFoldersTests : IDisposable
         }
     }
 
+    /// <summary>What is asked beforehand is what is then done.</summary>
+    [Theory]
+    [InlineData("work/yes")]
+    [InlineData("work")]
+    [InlineData("work/yes/below")]
+    public void A_grant_holds_without_an_answer_exactly_where_taking_it_back_leaves_it(string forgotten)
+    {
+        TrustedFolders trust = Load();
+        string above = tree.Folder("work"), yes = tree.Folder("work/yes"), below = tree.Folder("work/yes/below");
+        Say(trust, above, TrustAnswer.Trust);
+        Say(trust, yes, TrustAnswer.Trust);
+        TrustGrant[] grants = [.. new[] { above, yes, below }.Select(folder => trust.Look(folder).Grant!)];
+
+        bool[] foretold = [.. grants.Select(grant => trust.Holds(grant, tree.Real(forgotten)))];
+        Assert.All(grants, grant => Assert.True(trust.Holds(grant)));
+        trust.TakeBack(tree.Real(forgotten));
+
+        Assert.Equal(foretold, grants.Select(grant => !grant.Ended.IsCancellationRequested));
+    }
+
+    [Fact]
+    public void With_the_switch_off_a_grant_holds_only_where_turning_it_on_keeps_it()
+    {
+        TrustedFolders trust = Load();
+        string yes = tree.Folder("work/yes"), unasked = tree.Folder("work/unasked");
+        Say(trust, yes, TrustAnswer.Trust);
+        try
+        {
+            AppFeatures.FolderTrust.Turn(false);
+            TrustGrant[] grants = [trust.Look(yes).Grant!, trust.Look(unasked).Grant!, trust.Look(tree.Real("work/gone")).Grant!];
+
+            bool[] foretold = [.. grants.Select(grant => trust.Holds(grant))];
+            AppFeatures.FolderTrust.Turn(true);
+
+            Assert.Equal([true, false, false], foretold);
+            Assert.Equal(foretold, grants.Select(grant => !grant.Ended.IsCancellationRequested));
+            Assert.False(trust.Holds(grants[1]));
+        }
+        finally
+        {
+            AppFeatures.FolderTrust.Turn(true);
+        }
+    }
+
     [Fact]
     public void A_failure_as_one_grant_ends_leaves_no_other_standing()
     {

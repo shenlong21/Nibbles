@@ -32,6 +32,10 @@ internal sealed class FolderTrustController
     /// <summary>The tabs that were open as trust was taken from them: they are not asked about.</summary>
     private readonly ConditionalWeakTable<EditorTab, object> quiet = [];
 
+    /// <summary>The servers that waited for trust and have been looked into, each with the folder an answer would cover:
+    /// only then is it known whether a question is coming. Null where none can be asked.</summary>
+    private readonly ConditionalWeakTable<LspDocument, string?> lookedInto = [];
+
     /// <summary>The change after which a tab was last started again, so that one change starts a tab once and no
     /// more.</summary>
     private readonly ConditionalWeakTable<EditorTab, object> restarted = [];
@@ -79,6 +83,7 @@ internal sealed class FolderTrustController
         {
             return;
         }
+        host.FolderStands(folder, look.Grant is not null);
         // Opened again: what was put off is asked again.
         putOff.RemoveAll(one => Paths.Same(one.Covers, place.Covers));
         if (git)
@@ -99,6 +104,7 @@ internal sealed class FolderTrustController
         {
             return;
         }
+        LspDocument server = tab.Language!;
         if (missing is null)
         {
             // Granted while the server was starting. Once for each change, or a server that stays so would be started for ever.
@@ -108,11 +114,72 @@ internal sealed class FolderTrustController
                 host.RestartServer(tab);
             }
         }
-        else if (missing is { Answer: null, Place: { } place } && !quiet.TryGetValue(tab, out _))
+        else
         {
-            Ask(host, place, Still);
+            lookedInto.AddOrUpdate(server, missing.Place?.Covers);
+            if (missing is { Answer: null, Place: { } place } && !quiet.TryGetValue(tab, out _))
+            {
+                Ask(host, place, Still);
+            }
+            host.ShowTrustNotice();
         }
     });
+
+    /// <summary>Whether a tab's server waits for trust with no question about it on show or to come, so that a notice may
+    /// say it waits.</summary>
+    public bool WaitsUnasked(EditorTab tab) => following == 0 && tab.Language is { State: LspState.Untrusted } server
+        && lookedInto.TryGetValue(server, out string? covers) && covers is not null
+        && !shown.Any(one => Paths.Same(one.Covers, covers))
+        && !wants.Any(want => Paths.Same(want.Place.Covers, covers) && want.Still());
+
+    /// <summary>Asks because the person wants to: past an earlier no and past a "not now", over the window that asks. One
+    /// question a folder as ever: one on show elsewhere comes here. With a file, the folder its server waits for is asked
+    /// about; else the window's.</summary>
+    /// <returns>Whether all that was asked for is trusted now, and the window is still there on the same folder.</returns>
+    public async Task<bool> AskAsync(IFolderTrustHost host, string? file = null)
+    {
+        string? folder = host.Folder;
+        if (folder is null && file is null)
+        {
+            return false;
+        }
+        bool Still() => windows.ContainsKey(host) && host.Folder == folder;
+        TrustLook? missing = await MissingAsync(folder, file);
+        if (missing is not null)
+        {
+            if (!Still() || missing.Place is not { } place)
+            {
+                return false;
+            }
+            await ShowNowAsync(host, place, pastNo: missing.Answer == false);
+            missing = await MissingAsync(folder, file);
+        }
+        return missing is null && Still();
+    }
+
+    /// <summary>The first folder needed that has no grant; null where all have one. Read off the window's thread.</summary>
+    private Task<TrustLook?> MissingAsync(string? folder, string? file) => Task.Run(() =>
+        (file is null ? [folder!] : LspHub.NeededFor(folder, file)).Select(trust.Look).FirstOrDefault(look => look.Grant is null));
+
+    /// <summary>Done once the question about this folder is answered or put off.</summary>
+    private Task ShowNowAsync(IFolderTrustHost host, TrustPlace place, bool pastNo)
+    {
+        if (shown.FirstOrDefault(one => !one.Settled && Paths.Same(one.Covers, place.Covers)) is not { } there)
+        {
+            Shown question = new(host, place, new TaskCompletionSource()) { PastNo = pastNo };
+            UnawaitedWork.Observe(ShowAsync(question));
+            return question.Done.Task;
+        }
+        if (there.Host == host)
+        {
+            return there.Done.Task;
+        }
+        // It moves to the window the person asks from, and whoever waits for it waits on.
+        there.Settled = there.Moved = true;
+        there.Dialog.Close();
+        UnawaitedWork.Observe(ShowAsync(new Shown(host, place, there.Done) { PastNo = pastNo }));
+        return there.Done.Task;
+    }
 
     /// <summary>Shows what waits in the window in front, where that has no other dialog open. A question already on show
     /// elsewhere is not shown twice.</summary>
@@ -134,7 +201,7 @@ internal sealed class FolderTrustController
         wants.RemoveAll(want => want.Host == front && !want.Still());
         if (wants.FirstOrDefault(want => want.Host == front && !shown.Any(one => Paths.Same(one.Covers, want.Place.Covers))) is { } next)
         {
-            UnawaitedWork.Observe(ShowAsync(front, next.Place));
+            UnawaitedWork.Observe(ShowAsync(new Shown(front, next.Place, new TaskCompletionSource())));
         }
     }
 
@@ -152,13 +219,16 @@ internal sealed class FolderTrustController
         }
         wants.RemoveAll(want => want.Host == host && Same(want.Place.Covers));
         wants.Add(new Want(host, place, still));
+        // A notice that a server waits goes, as the question is to come.
+        ShowTrustNotices();
         Pump();
     }
 
-    private async Task ShowAsync(IFolderTrustHost host, TrustPlace place)
+    private async Task ShowAsync(Shown question)
     {
-        Shown question = new(host, place.Covers, new TrustDialog(place));
+        (IFolderTrustHost host, TrustPlace place) = (question.Host, question.Place);
         shown.Add(question);
+        ShowTrustNotices();
         TrustAnswer? answer = await Dialogs.ShowAsync<TrustAnswer?>(question.Dialog, host.Owner);
         shown.Remove(question);
         // One closed by the controller was answered elsewhere: the others that waited have heard that.
@@ -176,7 +246,24 @@ internal sealed class FolderTrustController
                 host.ShowNotice(FolderTrustWords.NotKept);
             }
         }
+        if (!question.Moved)
+        {
+            question.Done.TrySetResult();
+        }
+        // After an answer it is said once what that changes is known, or the notice would flash before the server starts.
+        if (answer is null)
+        {
+            ShowTrustNotices();
+        }
         Later(Pump);
+    }
+
+    private void ShowTrustNotices()
+    {
+        foreach (IFolderTrustHost host in windows.Keys.ToList())
+        {
+            host.ShowTrustNotice();
+        }
     }
 
     /// <summary>Raised on whatever thread made the change, which nothing may be thrown on.</summary>
@@ -193,6 +280,7 @@ internal sealed class FolderTrustController
         {
             following--;
         }
+        ShowTrustNotices();
         Pump();
     }
 
@@ -214,11 +302,20 @@ internal sealed class FolderTrustController
         {
             host.TrustChanged();
         }
+        foreach (IFolderTrustHost host in windows.Keys.ToList())
+        {
+            if (host.Folder is { } folder)
+            {
+                bool trusted = await Task.Run(() => trust.Look(folder).Grant is not null);
+                host.FolderStands(folder, trusted);
+            }
+        }
         // What is settled now is dropped, and a question on show is closed.
-        List<TrustPlace> asked = [.. wants.Select(want => want.Place)];
+        List<(TrustPlace Place, bool PastNo)> asked = [.. wants.Select(want => (want.Place, false))
+            .Concat(shown.Select(question => (question.Place, question.PastNo)))];
         List<string> settled = await Task.Run(() => asked
-            .Where(place => trust.Look(place.Folder) is { Grant: not null } or { Answer: not null })
-            .Select(place => place.Covers).ToList());
+            .Where(one => trust.Look(one.Place.Folder) is var look && (look.Grant is not null || (look.Answer is not null && !one.PastNo)))
+            .Select(one => one.Place.Covers).ToList());
         bool Settled(string covers) => settled.Contains(covers, Paths.Comparer);
         wants.RemoveAll(want => Settled(want.Place.Covers));
         foreach (Shown question in shown.Where(question => Settled(question.Covers)).ToList())
@@ -249,15 +346,25 @@ internal sealed class FolderTrustController
 
     private sealed record Want(IFolderTrustHost Host, TrustPlace Place, Func<bool> Still);
 
-    private sealed class Shown(IFolderTrustHost host, string covers, TrustDialog dialog)
+    private sealed class Shown(IFolderTrustHost host, TrustPlace place, TaskCompletionSource done)
     {
         public IFolderTrustHost Host { get; } = host;
 
-        public string Covers { get; } = covers;
+        public TrustPlace Place { get; } = place;
 
-        public TrustDialog Dialog { get; } = dialog;
+        public string Covers => Place.Covers;
 
-        /// <summary>Set as the controller closes it, an answer having come from elsewhere.</summary>
+        public TrustDialog Dialog { get; } = new(place);
+
+        /// <summary>Done once it is answered or put off, which one moved to another window is not yet.</summary>
+        public TaskCompletionSource Done { get; } = done;
+
+        /// <summary>Set as the controller closes it: an answer came from elsewhere, or it moves.</summary>
         public bool Settled { get; set; }
+
+        public bool Moved { get; set; }
+
+        /// <summary>Asked though the folder has its no, which then does not settle it: only trust does.</summary>
+        public bool PastNo { get; init; }
     }
 }

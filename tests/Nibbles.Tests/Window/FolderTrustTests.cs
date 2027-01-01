@@ -623,9 +623,19 @@ public sealed class FolderTrustTests : IDisposable
 
         public IEnumerable<EditorTab> Editors => [tab];
 
+        public Nibbles.App.SourceControl.GitJob? GitAtWork => null;
+
         public void RestartServer(EditorTab restarted) => Restarts++;
 
         public void TrustChanged()
+        {
+        }
+
+        public void FolderStands(string folder, bool trusted)
+        {
+        }
+
+        public void ShowTrustNotice()
         {
         }
 
