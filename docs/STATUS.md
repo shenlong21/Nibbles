@@ -11,7 +11,6 @@ The one page to read for what is being worked on, what comes next and what waits
 ## Now
 
 - **The release of 0.1.8** (the owner, 2027-01-01: "lets make a release"): prepared; the owner pushes, tags and publishes it.
-- [Two window tests that fail in CI](features/2027-01-01-release-ci.md), which the release waits for: mended, in review.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited; the known faults it waited for are done.
 
 ## Next, in order
@@ -72,6 +71,8 @@ Ideas, in no order.
 - Closing Nibbles while a commit or a push runs ends it half way without asking.
 - In a side 160 wide, "Sign-off" is drawn under the history button by Source Control's message box.
 - The History window says "No earlier versions yet." of a list it could not read.
+- A folder just answered for in one window can be asked about once more in another; and the completion list and hover card have
+  four small faults as the view moves ([both](features/2027-01-01-release-ci.md), Review).
 - Contrast and colour choices are not settled (Next, 3).
 
 Tests that fail now and then are in `tests/FLAKES.md`.

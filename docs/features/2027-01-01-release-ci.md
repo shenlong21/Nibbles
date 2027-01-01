@@ -1,6 +1,6 @@
 # Two window tests fail in CI before the release of 0.1.8
 
-status: review
+status: done
 path: small
 branch: fix/release-ci
 
