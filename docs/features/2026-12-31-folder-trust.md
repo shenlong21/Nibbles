@@ -18,6 +18,7 @@ The owner's words, as said, dated. Only ever added to.
 - A6 (2027-01-01) "Start step 2": the plan's groups C and D, the two gates; then it is shown to the owner. No dialog yet.
 - A7 (2027-01-01) "Start step 3": the plan's group E, the dialog and the rule test; then pictures are shown to the owner. No Settings list yet.
 - A8 (2027-01-01) "Start step 4": the plan's group F: the buttons, the file notice, the Settings list and the warning before trust is taken back; then pictures are shown to the owner.
+- A9 (2027-01-01) "Start step 5": the plan's group G: documents, crash check, the whole suite and the review; then the owner is asked before the merge.
 
 ## Requirement
 
