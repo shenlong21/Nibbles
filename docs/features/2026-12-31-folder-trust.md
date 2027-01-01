@@ -15,6 +15,7 @@ The owner's words, as said, dated. Only ever added to.
 - A4 (2026-12-31) "Approve the home rule", to: no answer ever covers all of the home folder or a whole disk (the design's O1). Then the
   build plan, no code yet.
 - A5 (2026-12-31) "Start step 1": the worktree, and the plan's groups A and B; then it is shown to the owner.
+- A6 (2027-01-01) "Start step 2": the plan's groups C and D, the two gates; then it is shown to the owner. No dialog yet.
 
 ## Requirement
 
