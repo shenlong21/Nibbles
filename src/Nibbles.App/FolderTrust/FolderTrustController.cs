@@ -306,15 +306,16 @@ internal sealed class FolderTrustController
 
     private async Task SettleAsync()
     {
+        // First, so that what was and what is are compared with nothing between them.
+        Predicate<string> alone = await Task.Run(trust.Alone);
         TrustAnswers was = answers;
         bool wasOn = on;
         (answers, on) = (trust.Answers, AppFeatures.FolderTrust.IsOn);
         change = new object();
         // Trust taken back, or the switch turned on again: what is open is not asked about over it. An answer that gave way to
-        // a new yes over it, as a no does to Trust Parent Folder, was not taken back.
-        List<string> yeses = [.. answers.Trusted.Except(was.Trusted, Paths.Comparer)];
+        // a yes over it, as a no does to Trust Parent Folder, left its folder trusted: nothing was taken back.
         if ((on && !wasOn) || was.Trusted.Concat(was.Refused).Except(answers.Trusted.Concat(answers.Refused), Paths.Comparer)
-            .Any(gone => !yeses.Any(yes => Paths.Within(gone, yes))))
+            .Any(gone => answers.Nearest(gone, alone) != true))
         {
             foreach (EditorTab tab in windows.Keys.SelectMany(host => host.Editors))
             {

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Nibbles.Core.Features;
+using Nibbles.Core.Files;
 using Nibbles.Core.State;
 using Nibbles.Core.Trust;
 using Xunit;
@@ -191,6 +192,24 @@ public sealed class TrustedFoldersTests : IDisposable
         Assert.NotNull(trust.Look(one).Grant);
         Assert.Null(trust.Look(two).Grant);
         Assert.NotNull(trust.Look(tree.Repository("work/three")).Grant);
+    }
+
+    /// <summary>The parent's yes takes the no out, so the submodule needs none of its own, which would outlive the parent's.</summary>
+    [Fact]
+    public void Trust_Parent_Folder_on_a_submodule_of_a_refused_repository_goes_with_the_parents_yes()
+    {
+        TrustedFolders trust = Load();
+        string main = tree.Repository("main"), submodule = tree.Folder("main/lib");
+        tree.Folder("main/.git/modules/lib");
+        File.WriteAllText(Path.Combine(submodule, ".git"), "gitdir: ../.git/modules/lib\n");
+        Say(trust, main, TrustAnswer.Refuse);
+
+        Say(trust, submodule, TrustAnswer.TrustParent);
+
+        Assert.NotNull(trust.Look(submodule).Grant);
+        Assert.Equal([main], trust.Answers.Trusted, Paths.Comparer);
+        trust.TakeBack(main);
+        Assert.Null(trust.Look(submodule).Grant);
     }
 
     /// <summary>A worktree works with the settings of the repository that keeps its history.</summary>

@@ -104,12 +104,11 @@ public sealed class TrustedFolders
             {
                 now = now.Without(refused);
             }
-            // The question named where the history is kept: a yes to it is one to that as well, though a no stands there.
-            if (place.History is { } history && now.Nearest(history, TrustPlace.Alone(home())) == false)
-            {
-                now = now.With(place.Covers, yes: true);
-            }
-            return now.With(answer == TrustAnswer.TrustParent ? place.Parent! : place.Covers, yes: true);
+            now = now.With(answer == TrustAnswer.TrustParent ? place.Parent! : place.Covers, yes: true);
+            // The question named where the history is kept: a yes to it is one to that as well, though a no still stands there.
+            return place.History is { } history && now.Nearest(history, TrustPlace.Alone(home())) == false
+                ? now.With(place.Covers, yes: true)
+                : now;
         });
     }
 

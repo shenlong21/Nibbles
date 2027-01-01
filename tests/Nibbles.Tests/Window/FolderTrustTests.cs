@@ -259,8 +259,10 @@ public sealed class FolderTrustTests : IDisposable
 
     /// <summary>The no that Trust Parent Folder takes out gave way to a yes: it is no trust taken back, over which the open
     /// files would not be asked about.</summary>
-    [Fact]
-    public Task Trust_Parent_Folder_past_a_no_goes_on_to_ask_about_a_file_from_elsewhere() => Headless.Run(async () =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Trust_Parent_Folder_past_a_no_goes_on_to_ask_about_a_file_from_elsewhere(bool parentTrusted) => Headless.Run(async () =>
     {
         string folder = Directory.CreateDirectory(Path.Combine(elsewhere, "group", "one")).FullName;
         string away = Directory.CreateDirectory(Path.Combine(elsewhere, "away")).FullName;
@@ -273,6 +275,11 @@ public sealed class FolderTrustTests : IDisposable
         await Answer(rig.Window, FolderTrustWords.Refuse);
         await OpenFile(rig.Window, Path.Combine(away, "b.sh"), LspState.Untrusted);
         await NoQuestion(rig, rig.Window);
+        if (parentTrusted)
+        {
+            rig.Owner.Trust.Trust(Path.Combine(elsewhere, "group"));
+            await NoQuestion(rig, rig.Window);
+        }
 
         Task<bool> asked = rig.Owner.FolderTrust.AskAsync(rig.Window);
         TrustDialog first = await Question(rig.Window);

@@ -113,6 +113,32 @@ public sealed class GitTrustTests : IAsyncLifetime
         Assert.Equal(calls, fake.Calls().Length);
     }
 
+    /// <summary>The trust goes only as the files are put back, after a commit that was stopped or that Git refused.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Trust_gone_as_the_files_of_a_commit_are_put_back_says_they_may_still_be_staged(bool stopped)
+    {
+        Git git = await Opened();
+        File.WriteAllText(Path.Combine(Work, "a.txt"), "two\n");
+        fake.Tell(stopped ? "hang=commit" : "fail=commit", "hang=reset");
+        using CancellationTokenSource stop = new();
+        Task committing = git.CommitFilesAsync([new GitChange("a.txt", 'M')], "second", cancel: stop.Token);
+        if (stopped)
+        {
+            await fake.Reached("commit");
+            stop.Cancel();
+        }
+        await fake.Reached("reset");
+
+        trust.TakeBack(Work);
+
+        GitException said = await Assert.ThrowsAnyAsync<GitException>(() => committing.WaitAsync(Soon));
+        Assert.EndsWith(stopped ? "The commit may already have been made; if not, the files ticked for it may still be staged."
+            : "The files ticked for the commit may still be staged.", said.Message);
+        Assert.Equal(stopped, said is GitEndedException);
+    }
+
     /// <summary>A hook that runs after the commit may be what was ended, and no Git may run to find out.</summary>
     [Fact]
     public async Task A_commit_of_what_is_staged_ended_by_it_says_it_may_have_been_made()

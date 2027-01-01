@@ -101,8 +101,10 @@ internal sealed class CloneDialog : DialogWindow
         try
         {
             CancellationToken stop = working.Token;
-            // Git works in a folder of this computer it clones from, so that one is asked about first.
-            IReadOnlyList<string> sources = await Task.Run(() => GitClone.SourcesOf(from, target), stop);
+            // Git works in a folder of this computer it clones from, so that one is asked about first. One that cannot be
+            // read has no question to ask: the clone says why it is refused.
+            List<string> sources = await Task.Run(
+                () => GitClone.SourcesOf(from, target).Where(folder => trust.Look(folder).Place is not null).ToList(), stop);
             if (sources.Count > 0 && !await askTrust(sources, this))
             {
                 // Put off or refused: what was typed stays, to be tried again.

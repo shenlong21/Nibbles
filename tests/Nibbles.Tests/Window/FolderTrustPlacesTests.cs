@@ -264,6 +264,31 @@ public sealed class FolderTrustPlacesTests : IDisposable
         await PutOff(window);
     });
 
+    /// <summary>There is no question to ask of one that cannot be read, and a button that does nothing says nothing.</summary>
+    [Fact]
+    public Task A_clone_from_a_folder_that_cannot_be_read_says_why_it_is_refused() => Headless.Run(async () =>
+    {
+        string source = Directory.CreateDirectory(Path.Combine(elsewhere, "source")).FullName;
+        using FileStream held = new(Path.Combine(source, ".git"), FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        held.WriteByte(1);
+        held.Flush();
+        using Rig rig = Rig.Empty(trusted: false);
+        Command(rig.Window, "Clone Repository…").Run();
+        Avalonia.Controls.Window clone = await Dialog(rig.Window);
+        TextBox[] fields = [.. clone.GetVisualDescendants().OfType<TextBox>()];
+        fields[0].Text = source;
+        fields[1].Text = Directory.CreateDirectory(Path.Combine(elsewhere, "into")).FullName;
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+
+        await Press(clone, "Clone");
+
+        await Headless.Until(() => clone.OwnedWindows.Count == 1, "the reason");
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        Assert.Contains(Said(clone.OwnedWindows[0]), words => words.Contains("is not trusted", StringComparison.Ordinal));
+        clone.OwnedWindows[0].Close();
+        clone.Close();
+    });
+
     [Fact]
     public Task A_question_on_show_in_another_window_comes_to_the_one_that_asks() => Headless.Run(async () =>
     {

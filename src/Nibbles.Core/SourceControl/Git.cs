@@ -437,16 +437,22 @@ public sealed partial class Git
             }
             catch (Exception failed) when (failed is ChildEndedException || (added && failed is GitException))
             {
-                // Where the trust has gone, no Git is started to put it back.
-                unsure = !TrustEnded ? null : added ? GitEndedException.MayBeEither : GitEndedException.MayBeStaged;
+                // One that Git itself refused was not made; one that was ended may have been.
+                bool maybeMade = added && failed is ChildEndedException;
                 // Put back with a limit of its own, as the one above may be what passed.
                 try
                 {
                     await ChangeAsync(["reset", "-q", .. fromInput], paths);
+                    unsure = maybeMade ? GitEndedException.MayBeCommitted : null;
                 }
                 catch (GitException)
                 {
-                    // Why the commit was not made is what is said.
+                    // Why the commit was not made is what is said. Where the trust has gone, no Git puts the files back.
+                    unsure = maybeMade ? GitEndedException.MayBeEither : GitEndedException.MayBeStaged;
+                    if (TrustEnded && failed is GitException)
+                    {
+                        throw new GitException($"{failed.Message}\n\n{unsure}");
+                    }
                 }
                 throw;
             }
