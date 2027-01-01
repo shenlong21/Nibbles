@@ -38,6 +38,9 @@ public sealed class CompletionList
     private int start;
     private bool manual;
 
+    /// <summary>Where the word began as the list was placed by it.</summary>
+    private Point placed;
+
     public CompletionList(CodeEditor editor, EditorLayer layer)
     {
         this.editor = editor;
@@ -47,7 +50,14 @@ public sealed class CompletionList
         layer.Children.Add(beside);
         editor.AddHandler(InputElement.KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         editor.SelectionChanged += (_, _) => Follow();
-        editor.ScrollChanged += (_, _) => Close();
+        // The editor also says so as its folds are read again, a moment after typing stops, with nothing moved.
+        editor.ScrollChanged += (_, _) =>
+        {
+            if (IsOpen && (start > editor.Document.Snapshot.Length || layer.Of(start, 1).Position != placed))
+            {
+                Close();
+            }
+        };
         editor.LostFocus += (_, _) => Close();
         layer.DetachedFromVisualTree += (_, _) => Close();
         rows.SelectionChanged += (_, _) => ShowCard();
@@ -109,7 +119,9 @@ public sealed class CompletionList
         rows.ItemsSource = shown.Select(item => new ListBoxItem { Content = item.Row(), Focusable = false, VerticalContentAlignment = VerticalAlignment.Center }).ToList();
         // A row is always chosen, as VS Code's: with nothing typed (an empty line) Enter still takes one.
         rows.SelectedIndex = !opening && chosen is not null && typed.Length == 0 ? Math.Max(0, shown.IndexOf(chosen)) : 0;
-        layer.Place(rows, layer.Of(start, 1), PopupFrame.Wide, Sizes.ListMost);
+        Rect word = layer.Of(start, 1);
+        placed = word.Position;
+        layer.Place(rows, word, PopupFrame.Wide, Sizes.ListMost);
         rows.ScrollIntoView(rows.SelectedIndex);
         ShowCard();
     }

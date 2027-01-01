@@ -44,6 +44,9 @@ public sealed class HoverHost
     private CancellationTokenSource? asking;
     private (int Start, int End)? shown;
 
+    /// <summary>Where the words began as the card was placed by them.</summary>
+    private Point placed;
+
     public HoverHost(CodeEditor editor, EditorLayer layer)
     {
         this.editor = editor;
@@ -76,7 +79,14 @@ public sealed class HoverHost
             }
         };
         editor.AddHandler(InputElement.KeyDownEvent, (_, _) => Hide(), Avalonia.Interactivity.RoutingStrategies.Tunnel);
-        editor.ScrollChanged += (_, _) => Hide();
+        // The editor also says so as its folds are read again, with nothing moved.
+        editor.ScrollChanged += (_, _) =>
+        {
+            if (shown is not var (start, _) || start > editor.Document.Snapshot.Length || layer.Of(start, 1).Position != placed)
+            {
+                Hide();
+            }
+        };
         editor.Document.Changed += (_, _) => Hide();
         // The card was placed for the editor as it was: resized or left, it goes.
         layer.SizeChanged += (_, _) => Hide();
@@ -204,7 +214,9 @@ public sealed class HoverHost
             return;
         }
         shown = (info.Start, info.Start + info.Length);
-        layer.Place(card, layer.Of(info.Start, info.Length), PopupFrame.Medium);
+        Rect words = layer.Of(info.Start, info.Length);
+        placed = words.Position;
+        layer.Place(card, words, PopupFrame.Medium);
         if (atCaret)
         {
             leave.Stop();
