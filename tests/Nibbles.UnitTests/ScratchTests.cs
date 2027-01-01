@@ -14,7 +14,14 @@ public sealed class ScratchTests : IDisposable
     public void Dispose()
     {
         Environment.SetEnvironmentVariable(DataFolder.Variable, before);
-        Directory.Delete(home, true);
+        try
+        {
+            Directory.Delete(home, true);
+        }
+        catch (Exception held) when (held is IOException or UnauthorizedAccessException)
+        {
+            // Another program, such as a virus scanner, holds it a moment; it is a temporary folder.
+        }
     }
 
     [Fact]

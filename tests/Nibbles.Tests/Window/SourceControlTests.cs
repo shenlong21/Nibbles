@@ -251,7 +251,22 @@ public sealed class SourceControlTests
         DockPanel row = Commit(rig, "first")!.GetVisualDescendants().OfType<DockPanel>().First(panel => panel.ContextMenu is not null);
         MenuItem restore = row.ContextMenu!.Items.OfType<MenuItem>().Single(item => Equals(AutomationProperties.GetName(item), "Restore This Version"));
         restore.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        await Headless.Until(() => File.ReadAllText(rig.PathOf("a.txt")) == "one\n", "the first version to be back");
+        await Headless.UntilOrSay(() =>
+        {
+            // Windows refuses the save while another program (Git, a virus scanner) holds the file. Nibbles tries for half a second,
+            // then says so and keeps the text: saved again here, as a person would.
+            if (rig.Window.FrontTab is EditorTab { IsDirty: true, Problem: not null } refused)
+            {
+                refused.Save();
+            }
+            return File.ReadAllText(rig.PathOf("a.txt")) == "one\n";
+        }, () =>
+        {
+            EditorTab? tab = rig.Window.FrontTab as EditorTab;
+            return $"the first version to be back; the status bar says \"{rig.Window.StatusBar.Said}\", the file's tab "
+                + (tab is null ? "is not in front" : $"holds \"{tab.Editor.Text}\", unsaved: {tab.IsDirty}, problem: \"{tab.Problem}\"")
+                + $", the file \"{File.ReadAllText(rig.PathOf("a.txt"))}\"";
+        });
     });
 
     private static ListBoxItem? Commit(Rig rig, string subject) => rig.Find<HistoryView>()?.GetVisualDescendants().OfType<ListBoxItem>()
