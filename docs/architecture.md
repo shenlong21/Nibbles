@@ -29,6 +29,7 @@ Each folder is its own namespace, `Nibbles.Core.<Folder>`, never named as a type
 | `Text/` | a file's text and encoding (`TextFile`), very long lines (`LargeText`), folds, JSON, problems (`Diagnostics`) |
 | `Files/` | the one whole-file writer (`AtomicFile`), the folder's files (`Workspace`), find in files (`Search`), the kinds of file (`Languages`: each one's name, extensions, icon and colour, language server, the shell it runs in, and whether it is JSON or Markdown; the one place an extension is read) |
 | `SourceControl/` | Git, through the person's `git`, each command with its limit |
+| `Trust/` | which folders may run Git and language servers (see "Trusting a folder" below): `TrustedFolders` (the answers, kept in `trusted.json`, and the one maker of a `TrustGrant`), `TrustPlace` (what an answer for a folder covers) |
 | `Programs/` | the one place a program is looked for and started: `ProgramPaths` (the PATH's absolute folders, never the open folder), `ChildProcesses` (by full path; what it runs or starts ends with Nibbles), `WindowsCommandLine` |
 | `Remote/` | saved connections, SSH and its password helper, the private clipboard, a server's session and the safe save, the tree steps (count, delete, move), the sudo save (`SudoSave` over the SFTP link and a second login with a command channel, `IRemoteCommands`; `SudoCommand` holds every line that runs as root, `SudoPassword` the typed password in memory only), and `RemoteRun`: the line that runs a script on a server (quoting, the arguments' checks, whether a login may run a file, the run bits' arithmetic) |
 | `Transfers/` | copying files and folders between this computer and a server: `Transfer.RunAsync` over two `ITransferSide`s (`LocalSide` written through `AtomicFile` alone, `RemoteSide` over a `RemoteSession`, a piece a step), the clash and its answers (`ClashPolicy`), the report |
@@ -98,6 +99,7 @@ The window does none of a feature's work. A feature that is only a view (`Welcom
 | `LanguageServers/` | `LanguageServersController` | `ILanguageServersHost` | a file's server, installing one, definitions, rename, format |
 | `Shell/` | `TabsController` | `ITabsHost` | the window: layout, the tab bar, menus, the command palette, the status bar, session |
 | `Windows/` | `WindowsController` | `IAppWindow` (in `Shell/MainWindow.Windows.cs`) | the owner of the windows (see "One Nibbles" below): the one settings, session, connections and updates, making and closing windows, one window a folder, taking what a later start hands over |
+| `FolderTrust/` | `FolderTrustController` | `IFolderTrustHost` | the question whether a folder is trusted (`TrustDialog`), one for the process: which window asks, one question a folder, "not now", and telling the windows of a change; the answered folders in Settings (`TrustedList`) |
 | `Updates/` | `UpdatesController` | `IUpdatesHost` (the owner) | looking for a newer release, downloading it and installing it as the last window closes (`VelopackUpdater`); one for the process, its words shown in each window's status bar |
 | `PathBar/` | `PathBarController` | `IPathBarHost` | the breadcrumbs over the editor and their menus |
 | `Welcome/`, `Preferences/` | | | the welcome page; the settings window (`Declared.cs`: every setting declared once, `SettingsWords.cs`: every word, `SettingsPages.cs`: the tree; `FeatureSwitches.cs`: the features turned as the settings say), whose changes the window puts in force in `Shell/MainWindow.Settings.cs` |
@@ -146,6 +148,16 @@ computer's rather than Nibbles' state (`known_hosts`, an installed language serv
 the process closes every window; the next start says so. One thrown while taking a later start's request goes to the crash
 log, and the sender is told it was not taken.
 
+## Trusting a folder
+
+Git and a language server start only with a `TrustGrant`, which their starters take as a parameter and only
+`TrustedFolders.Look(folder)` gives. No grant means neither is started, not even to ask something; what Nibbles must know
+of an untrusted folder (is there a repository, and where) it reads from the disk itself. `Look` reads the disk, so it is
+never called on the window's thread. A grant ends when its trust is taken back (`Ended`), and with it the Git commands and
+servers started under it. With `AppFeatures.FolderTrust` off, every folder is granted.
+
+A new feature that runs something a folder can name takes a grant too.
+
 ## Rules the build and the tests hold
 
 | Rule | Held by |
@@ -154,6 +166,7 @@ log, and the sender is told it was not taken.
 | An unused import is an error; a doc comment's references and parameters name what is there. | `.editorconfig` (IDE0005), `GenerateDocumentationFile` |
 | A banned call fails the build, saying what to call instead (a whole file is written only through `AtomicFile`, a program started only through `ChildProcesses`). | `src/BannedSymbols.txt` |
 | A program is started, and looked for on the PATH, only in Core's `Programs/` (the terminal's pseudo-terminal only in `PseudoTerminal`); a shell script written as a raw string is given Linux's line ends. | `ProgramRulesTests` |
+| Git and a language server start only with a `TrustGrant`, and only `TrustedFolders` makes one. | `TrustRulesTests` |
 | What each assembly may stand on. | `LayeringTests` |
 | No number of its own where a token stands; no colour outside the themes. | `DesignRulesTests`, `ThemeTests` |
 | Every key in its home: C# writes the constant, XAML the words the home holds; no class without a style. | `KeyRulesTests` |

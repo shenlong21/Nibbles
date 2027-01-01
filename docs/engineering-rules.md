@@ -43,6 +43,8 @@ can be written.
 - A program is looked for with `ProgramPaths.Find` and started with `ChildProcesses`, both asked for the open folder by the compiler, by its full
   path and, where it is run to its end, with a `ChildLimit` said outright **(test: `ProgramRulesTests` and the banned
   `Process.Start`)**.
+- Git, a language server, and anything else that runs what a folder can name, takes a `TrustGrant` **(test:
+  `TrustRulesTests`)**. How it is given: `docs/architecture.md`, Trusting a folder.
 - A shell script written in C# as a raw string takes `.ReplaceLineEndings("\n")`: the source's line ends are the building
   machine's **(test: `ProgramRulesTests`)**.
 - A language server's version is raised with `scripts/server-versions.ps1 <server> <version>`, which writes the version and
