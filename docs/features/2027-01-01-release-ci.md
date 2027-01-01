@@ -72,4 +72,40 @@ Findings, most serious first, none brought by this fix:
 Not checked: the whole suite on either system, the failing run without the fix, and the eight delays of R2, all of which the main session ran or
 runs; the unit tests of `f9ac263`, which were read and not run; the running app.
 
+R1 and R2 were reviewed at a07b639, as above. R3 was reviewed afterwards, at a190041, which still holds `main` at a320d2a.
+
+**Verdict on R3: pass with findings; nothing need be mended before the merge.** It holds, by reading.
+
+- The cause is as the ledger says: `Reshape` sets new folds 400 ms after an edit, and `KeepPlace` or `KeepTopLine` raises `ScrollChanged` whether
+  or not the view moved. Both set the view's place before they raise it, so folds or rows above that do move the word are seen to, and both close.
+- Text changed and `SelectionChanged` still to come: the guard is enough. The caret's reveal scrolls in between, with the rows already those of
+  the new text; `EditorLayer.Of` holds its own end within the text, and the start is checked. `Follow` then places the list anew.
+- Wrapping while typing: the rows are made ahead of `SelectionChanged`, so the list is placed by the new row, and the later notice finds it there.
+- The comparison is exact, and may be: with nothing moved the same sum is worked out again and gives the same number.
+- The test makes the notice by setting folds itself, checks that it came, and checks that a real scroll still closes both. No waiting in it.
+
+Findings on R3, most serious first, all small; 1 to 3 are left as they were before the fix, 4 is new:
+
+1. **A hover still being asked for is dropped by the same empty notice** (`HoverHost.cs:83-89`). With no card shown, every `ScrollChanged` cancels
+   the asking. Quick Information asked for within 400 ms of typing, from a server slower than what is left of that, shows nothing. It is the
+   same fault in the one place the fix leaves it. Mending: remember the view's place as the asking starts, and cancel only where it differs.
+2. **Typing on past the view's right edge closes the list** (`CompletionList.cs:54-60`). The view scrolls sideways before `SelectionChanged`, so
+   the word has truly moved and the list goes, though `Follow` would have placed it anew.
+3. **The folds can move the view by less than a pixel, and both then close.** `KeepTopLine` holds the part of the top row out of view to a row
+   less one pixel; a view left within that last pixel by a fine scroll is moved, once. Allowing a pixel would hold it.
+4. **Wrapping turned on with the list open and the view scrolled sideways may leave the list beside its word.** `SoftWrap` raises the notice
+   before it sets the sideways scroll to nothing, and not again in a short text. Before the fix the list closed at that notice.
+
+Not checked for R3: nothing was built or run, as the whole Windows suite was running here. The failing run without the fix and the 12 on a starved
+core are the main session's; findings 1 to 4 are by reading, not made to happen.
+
 ## Audit
+
+Commits: a07b639 (R1, R2), a190041 (R3).
+
+Checked at a190041: the whole suite on Windows, 2535 passed, 0 failed, 64 skipped; on Linux (WSL), both projects at once on four cores with
+`CI` set as GitHub runs them, 2584 passed, 0 failed, 15 skipped; the trust and hover card tests ten times more on two cores, no failure. Each new
+test was seen to fail without its fix.
+
+Not checked: GitHub's own run, which comes with the owner's push; the running app, by hand. The review's findings are left as they are: the
+question asked again after an answer in another window, and the four small ones on R3.
