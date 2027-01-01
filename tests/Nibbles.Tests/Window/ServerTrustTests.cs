@@ -20,7 +20,7 @@ public sealed class ServerTrustTests : IDisposable
     public void Dispose() => Directory.Delete(elsewhere, recursive: true);
 
     [Fact]
-    public Task An_untrusted_folder_has_no_server_until_it_is_trusted_and_asked_again() => Headless.Run(async () =>
+    public Task An_untrusted_folder_has_no_server_until_it_is_trusted_and_one_at_once_when_it_is() => Headless.Run(async () =>
     {
         using Rig rig = Rig.Empty(trusted: false);
         Stand stand = new(rig.Window);
@@ -31,10 +31,8 @@ public sealed class ServerTrustTests : IDisposable
         Assert.Null(tab.Language!.Session);
 
         rig.Owner.Trust.Trust(rig.PathOf("."));
-        await Headless.Pass(TimeSpan.FromMilliseconds(100));
-        Assert.Equal(LspState.Untrusted, tab.Language.State);
-        tab.RestartLanguage(rig.Window.LanguageServers.Hub, Folder(rig));
         await Headless.Until(() => tab.Language is { State: LspState.Ready }, "the server, once trusted");
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
         Assert.Equal(1, stand.Made);
     });
 

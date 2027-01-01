@@ -106,6 +106,7 @@ internal sealed partial class MainWindow : Window
         StartStatus();
         StartTips();
         StartScriptArguments();
+        StartFolderTrust();
         Tabs.SelectionChanged += (_, _) => ShowActive();
         // The bar's empty room, not a list's row: what a row hears is ListKeys's.
         TabStrip.AddHandler(InputElement.DoubleTappedEvent, OnTabBarDoubleTapped);
@@ -242,6 +243,10 @@ internal sealed partial class MainWindow : Window
             Watch(folder);
         }
         scm.Read();
+        if (folder is not null)
+        {
+            owner.FolderTrust.Opened(this, folder);
+        }
     }
 
     /// <summary>Says which folder is open in the title and on the project button, and has what needs one greyed, or saying

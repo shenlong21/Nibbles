@@ -200,6 +200,11 @@ public sealed partial class Git
         return git;
     }
 
+    /// <summary>Whether there is a Git to run for a folder, found as <see cref="OpenAsync"/> finds it; nothing is started.
+    /// Reads the disk.</summary>
+    public static bool IsInstalled(string folder, string? top, GitLimits? limits = null) => ProgramPaths.Find("git", folder,
+        string.Join(System.IO.Path.PathSeparator, ProgramPaths.Folders((limits ?? GitLimits.Default).SearchPath, top))) is not null;
+
     /// <summary>Makes a repository of a trusted folder: of the grant's own folder and no other.</summary>
     public static async Task InitAsync(TrustGrant grant, GitLimits? limits = null)
     {

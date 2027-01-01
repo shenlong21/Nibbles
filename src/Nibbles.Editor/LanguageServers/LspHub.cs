@@ -104,13 +104,18 @@ public sealed class LspHub : IDisposable
             : new LspJoin(session, LspState.Ready, server.Lost);
     }
 
+    /// <summary>The folders a file's server needs trust for: the window's, where it has one, and the folder the file is in, by
+    /// the name it has and by where it leads. Follows links on the disk, so it is not for the window's thread.</summary>
+    public static IReadOnlyList<string> NeededFor(string? folder, string file) =>
+        [.. new[] { folder, Path.GetDirectoryName(Path.GetFullPath(file)), Path.GetDirectoryName(Paths.Real(file)) }
+            .OfType<string>().Distinct(Paths.Comparer)];
+
     /// <summary>A grant for the window's folder, where it has one, and for the folder the file is in, by the name it has and
     /// by where it leads; null where any of them is not trusted.</summary>
     private List<TrustGrant>? Grants(string? folder, string file)
     {
         List<TrustGrant> grants = [];
-        string?[] folders = [folder, Path.GetDirectoryName(Path.GetFullPath(file)), Path.GetDirectoryName(Paths.Real(file))];
-        foreach (string at in folders.OfType<string>().Distinct(Paths.Comparer))
+        foreach (string at in NeededFor(folder, file))
         {
             if (trust.Look(at).Grant is not { } grant)
             {

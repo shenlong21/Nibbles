@@ -18,6 +18,9 @@ internal interface ILanguageServersHost
     /// <summary>Which folders a server may be started for.</summary>
     TrustedFolders Trust { get; }
 
+    /// <summary>A tab's server waits for trust, which may be asked for.</summary>
+    void AskTrust(EditorTab tab);
+
     /// <summary>The editor tab in front, if one is.</summary>
     EditorTab? ActiveEditor { get; }
 

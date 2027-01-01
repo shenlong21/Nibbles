@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Nibbles.Core.Files;
@@ -42,7 +43,32 @@ internal sealed partial class LanguageServersController : IDisposable
     }
 
     /// <summary>Starts, or joins, the language server for an editor's file.</summary>
-    public void Attach(EditorTab tab) => tab.AttachLanguage(languageServers, host.Folder);
+    public void Attach(EditorTab tab)
+    {
+        tab.AttachLanguage(languageServers, host.Folder);
+        // Once a tab: it hears each server it is given from here on.
+        tab.PropertyChanged += Heard;
+    }
+
+    /// <summary>Starts a tab's server again, after trust was given.</summary>
+    public void Restart(EditorTab tab) => tab.RestartLanguage(languageServers, host.Folder);
+
+    /// <summary>Starts again the servers that waited for trust; each that still may not run says so again.</summary>
+    public void RestartUntrusted()
+    {
+        foreach (EditorTab tab in host.OpenTabs.OfType<EditorTab>().Where(tab => tab.Language is { State: LspState.Untrusted }).ToList())
+        {
+            Restart(tab);
+        }
+    }
+
+    private void Heard(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(EditorTab.ServerNotice) && sender is EditorTab { Language.State: LspState.Untrusted } tab)
+        {
+            host.AskTrust(tab);
+        }
+    }
 
     /// <summary>The window has been given a folder: each open file's server starts again with it as its root.</summary>
     public void Reroot()

@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Nibbles.App.Crashes;
+using Nibbles.App.FolderTrust;
 using Nibbles.App.Preferences;
 using Nibbles.App.Shell;
 using Nibbles.App.Updates;
@@ -57,6 +58,7 @@ internal sealed class WindowsController : IUpdatesHost
         Session = session ?? Session.Load(new KeptFile(SessionFile, readOnly: apart is not null));
         Connections = new ConnectionStore(DataFolder.Of("connections.json"), readOnly: apart is not null);
         Trust = trust ?? new TrustedFolders(new KeptFile(DataFolder.Of("trust.json"), readOnly: apart is not null), () => Home);
+        FolderTrust = new FolderTrustController(Trust);
         string?[] tell = KeptNothing is { } why
             ? [WindowsWords.Apart(why), WindowsWords.Unread(Settings.Kept), WindowsWords.Unread(Session.Kept),
                 WindowsWords.Unread(Trust.Kept, WindowsWords.NothingTrusted)]
@@ -80,6 +82,9 @@ internal sealed class WindowsController : IUpdatesHost
 
     /// <summary>Which folders are trusted: one, so that every window hears an answer.</summary>
     public TrustedFolders Trust { get; }
+
+    /// <summary>The question whether a folder is trusted: one, so that windows on a folder share it.</summary>
+    public FolderTrustController FolderTrust { get; }
 
     /// <summary>Why nothing of this Nibbles is kept, as what it has turned off says it; null for the one Nibbles, which
     /// keeps all.</summary>

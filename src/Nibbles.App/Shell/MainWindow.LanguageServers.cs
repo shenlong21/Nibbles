@@ -15,6 +15,8 @@ internal sealed partial class MainWindow : ILanguageServersHost
 
     TrustedFolders ILanguageServersHost.Trust => owner.Trust;
 
+    void ILanguageServersHost.AskTrust(EditorTab tab) => owner.FolderTrust.Waits(this, tab);
+
     EditorTab? ILanguageServersHost.ActiveEditor => ActiveLocal;
 
     IEnumerable<ITab> ILanguageServersHost.OpenTabs => LocalTabs;
