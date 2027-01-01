@@ -28,9 +28,9 @@ in the local audit (`reference/`), as the working agreement asks.
 
 **What waits for trust**
 
-- [ ] R1 Until a folder is trusted, Nibbles starts no Git command in it: not as it opens, not as its files change, not from a command (A1) (Q1)
+- [x] R1 Until a folder is trusted, Nibbles starts no Git command in it: not as it opens, not as its files change, not from a command (A1) (Q1) — evidence: FolderTrustPlacesTests.Nothing_of_an_untrusted_repository_starts_Git_from_any_place_that_offers_it, GitStopTests.An_untrusted_folder_with_a_repository_starts_no_Git, GitTrustTests
 - [x] R2 Until a folder is trusted, no language server is started for it (A1) (Q2) — evidence: ServerTrustTests, LspStopTests.A_server_still_starting_ends_with_its_folders_trust_and_none_starts_without_it
-- [ ] R3 Reading, editing, saving, searching, the Explorer, earlier versions of files and servers over ssh work the same, trusted or not (A1)
+- [x] R3 Reading, editing, saving, searching, the Explorer, earlier versions of files and servers over ssh work the same, trusted or not (A1) — evidence: FolderTrustSettingsTests.An_untrusted_folder_is_edited_saved_searched_and_its_files_made_renamed_and_deleted, FolderTrustSettingsTests.Local_History_in_an_untrusted_folder_keeps_and_restores, FolderTrustSettingsTests.A_servers_file_is_opened_and_saved_from_a_folder_not_trusted
 - [x] R4 A rule test fails where Git or a language server can be started for a folder without asking whether it is trusted (A1) — evidence: TrustRulesTests, on Windows and on Linux
 
 **The question**
@@ -48,11 +48,11 @@ in the local audit (`reference/`), as the working agreement asks.
 **After the answer**
 
 - [x] R10 Trusting starts what waited, at once and with no restart, in every window on that folder (A1) — evidence: FolderTrustTests.Windows_on_one_repository_share_one_question_and_both_start_once_it_is_answered, FolderTrustTests.An_answer_for_the_folder_above_settles_what_waited_without_showing_it
-- [ ] R11 In an untrusted folder Source Control says why it is empty and has a button to trust; so does the notice over a file whose language server waits (A1)
+- [x] R11 In an untrusted folder Source Control says why it is empty and has a button to trust; so does the notice over a file whose language server waits (A1) — evidence: FolderTrustPlacesTests.The_panel_says_why_it_is_empty_and_its_button_asks_past_a_not_now, FolderTrustPlacesTests.The_notice_over_a_file_waits_for_the_question_to_go_and_its_button_asks
 - [x] R12 Both answers are kept from one run to the next. A list that cannot be read trusts nothing, and is not written over (A1) — evidence: TrustedFoldersTests, WindowNoticeTests.A_list_of_trusted_folders_that_cannot_be_read_is_told_of
-- [ ] R13 Settings lists the trusted folders and those answered with a no, and takes either back. Trust taken back ends that folder's language servers and running Git commands (A1)
+- [x] R13 Settings lists the trusted folders and those answered with a no, and takes either back. Trust taken back ends that folder's language servers and running Git commands (A1) — evidence: FolderTrustSettingsTests.Each_answered_folder_is_listed_with_what_was_said_of_it_in_every_Settings_window, FolderTrustSettingsTests.Forget_ends_a_server, FolderTrustSettingsTests.Forget_over_a_push_asks_first_and_Cancel_leaves_it_running
 - [x] R14 Two paths to one folder (a link, another case on Windows) are one folder; a link inside a trusted folder does not make the place it leads to trusted when that is opened (A1) — evidence: TrustPlaceTests.A_link_is_judged_by_where_it_leads, TrustPlaceTests.Case_tells_two_folders_apart_only_where_the_disk_does, on Windows and on Linux
-- [ ] R15 The feature has one switch in Settings, on by default, whose words say that with it off every folder is trusted (A1) (Q6)
+- [x] R15 The feature has one switch in Settings, on by default, whose words say that with it off every folder is trusted (A1) (Q6) — evidence: FolderTrustSettingsTests.The_switch_off_starts_what_waited_and_on_again_ends_what_no_yes_is_behind, FolderTrustPlacesTests.With_the_switch_off_none_of_it_shows_and_on_again_it_does, FeatureRulesTests
 - [ ] R16 Each item has a test that fails without it, and the whole suite passes on Windows and on Linux (A1)
 
 **What it does not promise.** What the person starts themselves is theirs: a terminal and whatever its shell runs, and a script they
@@ -360,6 +360,20 @@ Files: src/Nibbles.App/FolderTrust/*.cs, src/Nibbles.App/SourceControl/*.cs, src
 Files: src/Nibbles.App/History/*.cs, src/Nibbles.App/Shell/MainWindow.Actions.cs, src/Nibbles.App/Shell/MainWindow.Menu.cs, src/Nibbles.App/Shell/MainWindow.FolderTrust.cs, src/Nibbles.App/Shell/MainWindow.History.cs, src/Nibbles.App/Shell/MainWindow.SourceControl.cs
 Files: src/Nibbles.App/Preferences/Declared.cs, src/Nibbles.App/Preferences/SettingsWords.cs, src/Nibbles.App/Windows/WindowsController.cs
 Files: tests/Nibbles.Tests/Window/FolderTrustPlacesTests.cs, tests/Nibbles.Tests/Window/FolderTrustSettingsTests.cs
+Files: src/Nibbles.Core/Trust/TrustedFolders.cs, src/Nibbles.Core/SourceControl/Git.cs, src/Nibbles.Ui/Controls/SettingEditors.cs, src/Nibbles.App/Shell/MainWindow.LanguageServers.cs
+Files: tests/Nibbles.Tests/Window/FolderTrustTests.cs, tests/Nibbles.Tests/Window/GitStopTests.cs, tests/Nibbles.Tests/Window/SettingsWindowTests.cs, tests/Nibbles.UnitTests/TrustedFoldersTests.cs
+
+**As built (F)**
+
+- The person can ask past a no and past a "not now". A question on show in another window comes to the one that asks; one asked past a no is
+  closed only by trust, not by what is said of another folder.
+- With no Git installed the panel says so and has no button. Trust Folder… stays, as language servers wait for it too.
+- The notice's "Not now" holds for the run, for that server and the window's folder.
+- The switch turned on over Git's work is put back off, and turned on only after a yes: its box is ticked for a moment.
+- Accepted: a clone from a folder here, and Create Git Repository, are no jobs of Source Control, so the warning does not name them. Such a clone
+  ends with its source's trust and says so in its own dialog.
+- For the review: R3's tests hold what works without trust, and have no guard of their own to take out. Not tried: a job in a second window under
+  a forgotten folder, and the notice over a file from outside the window's folder.
 
 **G. To close (main session)**
 
