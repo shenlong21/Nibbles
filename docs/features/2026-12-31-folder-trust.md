@@ -27,7 +27,7 @@ in the local audit (`reference/`), as the working agreement asks.
 **What waits for trust**
 
 - [ ] R1 Until a folder is trusted, Nibbles starts no Git command in it: not as it opens, not as its files change, not from a command (A1) (Q1)
-- [ ] R2 Until a folder is trusted, no language server is started for it (A1) (Q2)
+- [x] R2 Until a folder is trusted, no language server is started for it (A1) (Q2) — evidence: ServerTrustTests, LspStopTests.A_server_still_starting_ends_with_its_folders_trust_and_none_starts_without_it
 - [ ] R3 Reading, editing, saving, searching, the Explorer, earlier versions of files and servers over ssh work the same, trusted or not (A1)
 - [ ] R4 A rule test fails where Git or a language server can be started for a folder without asking whether it is trusted (A1)
 
@@ -286,6 +286,17 @@ Files: src/Nibbles.App/SourceControl/SourceControlController.cs, src/Nibbles.App
 Files: tests/Nibbles.UnitTests/GitTests.cs, tests/Nibbles.UnitTests/GitCloneTests.cs, tests/Nibbles.UnitTests/GitLimitTests.cs, tests/Nibbles.UnitTests/StagedTextTests.cs, tests/Nibbles.UnitTests/LifelineTests.cs, tests/Nibbles.UnitTests/GitTrustTests.cs
 Files: tests/Nibbles.FakeProgram/*, tests/Shared/FakeGit.cs, tests/Nibbles.Tests/Window/LiveMarksTests.cs, tests/Nibbles.Tests/Window/GitStopTests.cs
 
+**As built (C)**
+
+- `OpenAsync` starts no Git where the grant has no `Top`. Git names its tree and its history once, at the opening; either elsewhere than the disk
+  shows is refused, in the status bar. Variables inherited from what started Nibbles that name another repository are not passed on.
+- Trust taken back is a `GitEndedException` with `TrustTaken`: its own words, and no Git after it, the reset after a commit included, so those
+  words say that files may still be staged.
+- Clone (O3): every form Git takes for a place here needs that folder's trust, its neighbours ending in `.git` and `.bundle` too. A `file://`
+  address that names no folder Nibbles can find is refused. Accepted: a `url.insteadOf` of the person's own settings is not seen.
+- For E: nothing hears `Changed` yet, so the panel shows what it last read until the next read. `SourceControlController` holds the status bar's
+  words for a folder that is not trusted; F gives them their place.
+
 **D. The language servers' gate**
 
 1. `LspSession.StartAsync` takes a grant. `LspHub` asks for the window's folder and the file's, ahead of its test stand-in, and ends the session
@@ -298,6 +309,15 @@ Proves: R2.
 Files: src/Nibbles.Core/Lsp/LspSession.cs, src/Nibbles.Editor/LanguageServers/LspHub.cs, src/Nibbles.Editor/LanguageServers/LspDocument.cs, src/Nibbles.Editor/EditorTab.Language.cs
 Files: src/Nibbles.App/LanguageServers/LanguageServersController.cs, src/Nibbles.App/LanguageServers/ILanguageServersHost.cs, src/Nibbles.App/Shell/MainWindow.LanguageServers.cs
 Files: tests/Nibbles.UnitTests/LspStopTests.cs, tests/Nibbles.UnitTests/ServerNetworkTests.cs, tests/Nibbles.Tests/Window/ServerTrustTests.cs
+Files: tests/Nibbles.Tests/Window/WindowsTests.cs, tests/Nibbles.Tests/Window/NoFolderTests.cs (each trusts its second folder)
+
+**As built (D)**
+
+- A file needs the trust of the window's folder, of the folder it is in, and of the folder it leads to where it is a link.
+- A server shared by several files ends when any trust it stands on ends; all its files come to `Untrusted`, and `RestartLanguage` gives those
+  still trusted a new one.
+- For E: after an answer, `RestartLanguage` every tab. One still `Starting` as `Changed` is raised can come to `Untrusted` just after it: it has
+  to be asked again then.
 
 **E. The question**
 
