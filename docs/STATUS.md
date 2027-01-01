@@ -73,6 +73,8 @@ Ideas, in no order.
 - The History window says "No earlier versions yet." of a list it could not read.
 - A folder just answered for in one window can be asked about once more in another; and the completion list and hover card have
   four small faults as the view moves ([both](features/2027-01-01-release-ci.md), Review).
+- A save refused because another program holds the file is said, and the text kept, but it is not tried again until the next edit,
+  a save by hand or leaving the window.
 - Contrast and colour choices are not settled (Next, 3).
 
 Tests that fail now and then are in `tests/FLAKES.md`.
