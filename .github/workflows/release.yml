@@ -32,6 +32,10 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+      # As in ci.yml: the tests open every shell Nibbles knows in a real terminal, and a missing zsh or fish fails them.
+      - name: Install an SSH server and the shells the tests open
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y --no-install-recommends openssh-server zsh fish
       # --blame names the test that was running if the test host crashes, in the log and in a Sequence file.
       - name: Test
         run: dotnet test Nibbles.slnx -c Release --blame --logger "trx;LogFilePrefix=results"
