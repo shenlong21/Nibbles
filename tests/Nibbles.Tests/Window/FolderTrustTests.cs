@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Pipelines;
 using Avalonia;
 using Avalonia.Controls;
@@ -12,6 +13,7 @@ using Nibbles.Core.Files;
 using Nibbles.Core.Lsp;
 using Nibbles.Core.SourceControl;
 using Nibbles.Core.State;
+using Nibbles.Core.Trust;
 using Nibbles.Editor;
 using Nibbles.Editor.LanguageServers;
 using Nibbles.Ui;
@@ -494,6 +496,37 @@ public sealed class FolderTrustTests : IDisposable
         await Headless.Until(() => rig.Window.SourceControl.Repository is null, "the panel to keep nothing of it");
         await NoQuestion(rig, rig.Window);
         Assert.Equal(1, stand.Made);
+    });
+
+    /// <summary>What is open is marked as not to be asked about before its server's end is looked into, however slow the
+    /// disk.</summary>
+    [Fact]
+    public Task Trust_taken_back_asks_nothing_where_the_disk_is_slow_to_say_which_folders_stand_alone() => Headless.Run(async () =>
+    {
+        string repo = Repository("repo");
+        File.WriteAllText(Path.Combine(repo, "a.sh"), "echo a\n");
+        using Rig rig = Rig.On(repo, 1100, 800, trusted: false);
+        _ = new Stand(rig.Window);
+        await Question(rig.Window);
+        await Answer(rig.Window, FolderTrustWords.Trust);
+        EditorTab tab = await OpenFile(rig.Window, Path.Combine(repo, "a.sh"), LspState.Ready);
+        using ManualResetEventSlim disk = new();
+        rig.HomeRead = () =>
+        {
+            if (new StackTrace().GetFrames().Any(frame => frame.GetMethod()?.Name == nameof(TrustedFolders.Alone)
+                && frame.GetMethod()?.DeclaringType == typeof(TrustedFolders)))
+            {
+                disk.Wait(TimeSpan.FromSeconds(30));
+            }
+        };
+
+        rig.Owner.Trust.TakeBack(Paths.Real(repo));
+
+        // The disk answers only once the file whose server ended has been looked into.
+        await Headless.Until(() => tab.Language is { Session: null, State: LspState.Untrusted }, "the server to end");
+        await rig.Owner.FolderTrust.Looked(rig.Window);
+        disk.Set();
+        await NoQuestion(rig, rig.Window);
     });
 
     [Fact]

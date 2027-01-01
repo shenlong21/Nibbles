@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Nibbles.Editor;
+using Nibbles.Editor.LanguageServers;
 using Nibbles.Ui;
 using Xunit;
 
@@ -19,6 +20,9 @@ public sealed class EditorTests
     public Task TheCardStaysWhileThePointerGoesToItAndGoesWhenItLeaves() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("broken.json", Broken);
+        // Where there is no JSON server a notice says so over the editor, and moves the word down from under the pointer.
+        await Headless.Until(() => rig.Window.FrontTab is EditorTab { Language.State: not LspState.Starting }, "the language server to be looked for");
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
         Point word = rig.PointOf(Broken.IndexOf(": ,", StringComparison.Ordinal) + 2);
 
         await rig.PointAt(word);
@@ -172,6 +176,31 @@ public sealed class EditorTests
 
         Assert.Equal("Get-ChildItem", rig.Text.ReplaceLineEndings("\n").TrimEnd('\n'));
         Assert.False(list.IsOpen, "The list stayed after its choice was taken.");
+    });
+
+    /// <summary>The folds are read again a moment after typing stops, and the editor then says it scrolled though nothing
+    /// moved.</summary>
+    [Fact]
+    public Task TheListAndTheCardStayAsTheFoldsAreReadAgainAndGoAsTheTextScrolls() => Headless.Run(async () =>
+    {
+        using Rig rig = await Rig.Open("a.txt", "Get\n" + string.Concat(Enumerable.Repeat("line\n", 200)));
+        CompletionList list = new(rig.Editor, rig.Layer);
+        HoverHost hover = new(rig.Editor, rig.Layer);
+        list.Open([new Word("Get-Item")], 0, asked: true);
+        hover.ShowInfo(new HoverInfo(0, 3, [], "What it does", Plain: true));
+        int told = 0;
+        rig.Editor.ScrollChanged += (_, _) => told++;
+
+        rig.Editor.SetFoldRegions(new List<Passenger.Editor.FoldRegion>());
+
+        Assert.True(told > 0, "The editor no longer says it scrolled as its folds are set: this test holds nothing.");
+        Assert.True(list.IsOpen, "The list went though nothing moved.");
+        Assert.True(rig.Card is not null, "The card went though nothing moved.");
+
+        rig.Editor.ScrollTo(new Vector(0, rig.Editor.LineHeight * 3));
+
+        Assert.False(list.IsOpen, "The list stayed where its word had been.");
+        Assert.True(rig.Card is null, "The card stayed where its words had been.");
     });
 
     [Fact]

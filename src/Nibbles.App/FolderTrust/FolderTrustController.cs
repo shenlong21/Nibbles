@@ -48,9 +48,13 @@ internal sealed class FolderTrustController
     /// <summary>How many changes are being followed: until what they settle is known, nothing more is shown.</summary>
     private int following;
 
+    /// <summary>Which answers cover their folder alone; found once, off the window's thread, as it reads the disk.</summary>
+    private readonly Task<Predicate<string>> alone;
+
     public FolderTrustController(TrustedFolders trust)
     {
         this.trust = trust;
+        alone = Task.Run(trust.Alone);
         answers = trust.Answers;
         trust.Changed += Heard;
     }
@@ -306,8 +310,9 @@ internal sealed class FolderTrustController
 
     private async Task SettleAsync()
     {
-        // First, so that what was and what is are compared with nothing between them.
-        Predicate<string> alone = await Task.Run(trust.Alone);
+        // Known since the start, so nothing is waited for here: a tab whose server has just ended would be asked about before it
+        // is marked below as one not to ask about.
+        Predicate<string> byItself = await alone;
         TrustAnswers was = answers;
         bool wasOn = on;
         (answers, on) = (trust.Answers, AppFeatures.FolderTrust.IsOn);
@@ -315,7 +320,7 @@ internal sealed class FolderTrustController
         // Trust taken back, or the switch turned on again: what is open is not asked about over it. An answer that gave way to
         // a yes over it, as a no does to Trust Parent Folder, left its folder trusted: nothing was taken back.
         if ((on && !wasOn) || was.Trusted.Concat(was.Refused).Except(answers.Trusted.Concat(answers.Refused), Paths.Comparer)
-            .Any(gone => answers.Nearest(gone, alone) != true))
+            .Any(gone => answers.Nearest(gone, byItself) != true))
         {
             foreach (EditorTab tab in windows.Keys.SelectMany(host => host.Editors))
             {
