@@ -10,6 +10,7 @@ using Nibbles.Core.Files;
 using Nibbles.Editor;
 using Nibbles.Core.SourceControl;
 using Nibbles.Core.Text;
+using Nibbles.Core.Trust;
 
 namespace Nibbles.App.SourceControl;
 
@@ -20,6 +21,9 @@ internal sealed class SourceControlController
 {
     /// <summary>The local branches the drop-down lists before anything is typed.</summary>
     private const int MostBranches = 10;
+
+    /// <summary>Why nothing of Git is done in a folder that has no grant.</summary>
+    private const string NotTrusted = "Git: this folder is not trusted, so Nibbles runs no Git in it.";
 
     private readonly ISourceControlHost host;
     private readonly Settings settings;
@@ -135,8 +139,10 @@ internal sealed class SourceControlController
             try
             {
                 // With no folder Git is not started, and what is shown is cleared.
+                // One whose trust has gone is let go: the folder is asked about again.
                 repository = at is null ? null
-                    : Repository is not null && folder == at ? Repository : await Git.OpenAsync(at, Limits);
+                    : Repository is { TrustEnded: false } && folder == at ? Repository
+                    : await GrantAsync(at) is { } grant ? await Git.OpenAsync(grant, Limits) : null;
                 GitStatus? status = repository is null ? null : await repository.StatusAsync();
                 IReadOnlyList<GitStash> stashes = repository is null ? [] : await repository.StashesAsync();
                 if (at != host.Folder)
@@ -145,6 +151,13 @@ internal sealed class SourceControlController
                     continue;
                 }
                 (Repository, folder, Status, Stashes, unread) = (repository, at, status, stashes, null);
+            }
+            catch (GitEndedException ended) when (ended.TrustTaken)
+            {
+                // What was read under that trust goes: the next turn finds what there is without it.
+                (Repository, folder, Status, Stashes, unread) = (null, null, null, [], null);
+                readAgain = true;
+                continue;
             }
             catch (GitEndedException ended)
             {
@@ -185,6 +198,13 @@ internal sealed class SourceControlController
         }
         while (readAgain && !closed);
         reading = false;
+    }
+
+    /// <summary>Leave to run Git for a folder; null where it is not trusted. The disk is read off the window's thread.</summary>
+    private async Task<TrustGrant?> GrantAsync(string at)
+    {
+        TrustedFolders trust = host.Trust;
+        return (await Task.Run(() => trust.Look(at))).Grant;
     }
 
     /// <summary>Reads again after a read that was ended, saying that it is reading until that ends.</summary>
@@ -367,10 +387,11 @@ internal sealed class SourceControlController
             }
             return new GitDone(true, Stopped: true);
         }
-        string words = job.Sends ? $"{ended.Message}\n\n{GitWords.MayHaveReached}" : ended.Message;
-        if (ended.Why != ChildEnd.Cancelled)
+        string words = job.Sends && ended.Ran ? $"{ended.Message}\n\n{GitWords.MayHaveReached}" : ended.Message;
+        // Trust taken back is no Stop of the person's: it is told as a failure is.
+        if (ended.Why != ChildEnd.Cancelled || ended.TrustTaken)
         {
-            return new GitDone(false, stopped, words);
+            return new GitDone(false, stopped && !ended.TrustTaken, words);
         }
         // Their own stop is no fault to be told in a dialog, unless it has left something for them to see to.
         panel.Told(words);
@@ -534,7 +555,7 @@ internal sealed class SourceControlController
     {
         string? open = host.Folder;
         string beside = open is null ? host.Standing : Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(open)) ?? open;
-        if (await Dialogs.ShowAsync<string>(new CloneDialog(beside) { OpenFolder = open }, host.Owner) is { } cloned)
+        if (await Dialogs.ShowAsync<string>(new CloneDialog(beside, host.Trust) { OpenFolder = open }, host.Owner) is { } cloned)
         {
             host.OpenFolder(cloned);
         }
@@ -546,9 +567,14 @@ internal sealed class SourceControlController
         {
             return;
         }
+        if (await GrantAsync(at) is not { } grant)
+        {
+            host.Say(NotTrusted);
+            return;
+        }
         try
         {
-            await Git.InitAsync(at, Limits);
+            await Git.InitAsync(grant, Limits);
         }
         catch (GitException failed)
         {

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using Nibbles.Core.Programs;
 using Nibbles.Core.State;
+using Nibbles.Core.Trust;
 
 namespace Nibbles.Core.SourceControl;
 
@@ -26,12 +27,15 @@ public static class GitClone
 
     /// <summary>Clones <paramref name="address"/> into <paramref name="target"/>, which must not hold anything. Stopped or
     /// failed, what it made there is taken away again. It may take as long as it keeps saying something
-    /// (<see cref="GitLimits.Silence"/>). Git is never looked for in <paramref name="openFolder"/>, nor beside the target.</summary>
-    /// <exception cref="GitException">Git was not found, the folder is not empty, or Git would not clone.</exception>
-    /// <exception cref="GitEndedException">It said nothing for too long.</exception>
+    /// (<see cref="GitLimits.Silence"/>). Git is never looked for in <paramref name="openFolder"/>, nor beside the target. It
+    /// runs in Nibbles' own folder, so that no folder of the person's is worked in; an address that is a place on this
+    /// computer is worked in too, and takes that folder's trust (<paramref name="trust"/>).</summary>
+    /// <exception cref="GitException">Git was not found, the folder is not empty, the address is a folder that is not
+    /// trusted, or Git would not clone.</exception>
+    /// <exception cref="GitEndedException">It said nothing for too long, or the source's trust was taken back.</exception>
     /// <exception cref="OperationCanceledException">It was stopped.</exception>
     public static async Task CloneAsync(string address, string target, IProgress<string> progress, CancellationToken cancel,
-        string? openFolder, GitLimits? limits = null)
+        TrustedFolders trust, string? openFolder, GitLimits? limits = null)
     {
         limits ??= GitLimits.Default;
         Remember(address);
@@ -47,30 +51,35 @@ public static class GitClone
         {
             throw new GitException($"{target} already exists and is not empty.");
         }
-        // Git runs in the nearest folder that is there: it makes the rest of the target's path itself.
-        while (parent is not null && !Directory.Exists(parent))
-        {
-            parent = Path.GetDirectoryName(parent);
-        }
-        ProcessStartInfo start = new(program) { WorkingDirectory = parent ?? full };
+        // Off the window's thread: the disk is read.
+        (string from, List<TrustGrant> grants) = await Task.Run(() => Source(address, parent ?? full, trust), CancellationToken.None);
+        string own = Directory.CreateDirectory(DataFolder.Root).FullName;
+        ProcessStartInfo start = new(program) { WorkingDirectory = own };
         // After "--", an address that starts with a dash is not read as an option.
-        foreach (string argument in (string[])[.. Git.Careful, "clone", "--progress", "--", address, full])
+        foreach (string argument in (string[])[.. Git.Careful, "clone", "--progress", "--", from, full])
         {
             start.ArgumentList.Add(argument);
         }
+        Git.Hold(start, own);
         GitPrompts.Refuse(start);
+        using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource([cancel, .. grants.Select(grant => grant.Ended)]);
+        bool Untrusted() => grants.Any(grant => grant.Ended.IsCancellationRequested);
         bool done = false;
         try
         {
             // Progress is written over and over on one line, ended by a carriage return.
             ChildResult ran = await ChildProcesses.RunAsync(start, openFolder, ChildLimit.Silent(limits.Silence, limits.Clock),
-                said: progress.Report, letGo: true, cancel: cancel);
+                said: progress.Report, letGo: true, cancel: either.Token);
             cancel.ThrowIfCancellationRequested();
             done = ran.ExitCode == 0;
             if (!done)
             {
                 throw new GitException(GitPrompts.Explain(Lasting(ran.Errors)));
             }
+        }
+        catch (ChildEndedException ended) when (ended.Why == ChildEnd.Cancelled && Untrusted() && !cancel.IsCancellationRequested)
+        {
+            throw GitEndedException.Untrusted(limits.Silence, ran: true, []);
         }
         catch (ChildEndedException ended) when (ended.Why == ChildEnd.Cancelled)
         {
@@ -90,6 +99,94 @@ public static class GitClone
             if (!done)
             {
                 Remove(full, keep: there);
+            }
+        }
+    }
+
+    private const string FileScheme = "file://";
+
+    /// <summary>What Git is given as the source, and the trust it takes. A server's address takes none. A place on this
+    /// computer is given by its full path, a relative one being meant from the folder the clone is made in, and every
+    /// folder Git might open for it must be trusted: Git also tries the name with ".git" and ".bundle" after it.</summary>
+    private static (string From, List<TrustGrant> Grants) Source(string address, string beside, TrustedFolders trust)
+    {
+        bool url = address.StartsWith(FileScheme, StringComparison.OrdinalIgnoreCase);
+        if (address.Length == 0 || (!url && !IsPath(address)))
+        {
+            return (address, []);
+        }
+        string from;
+        List<string> folders;
+        try
+        {
+            from = url ? address : Path.GetFullPath(address, beside);
+            folders = [.. (url ? PathsOf(address) : [from]).SelectMany(Opened).Distinct(Files.Paths.Comparer)];
+        }
+        catch (Exception doubt) when (doubt is ArgumentException or IOException or NotSupportedException)
+        {
+            throw new GitException(Unknown(address));
+        }
+        // A path with nothing there is Git's to say; a URL that leads nowhere known may be read otherwise by Git.
+        if (url && folders.Count == 0)
+        {
+            throw new GitException(Unknown(address));
+        }
+        return (from, [.. folders.Select(folder => trust.Look(folder).Grant ?? throw new GitException(
+            $"{folder} is not trusted, so Nibbles does not clone from it: that would run Git there."))]);
+
+        static string Unknown(string address) => $"Nibbles cannot tell which folder {address} names, so it does not clone from it.";
+    }
+
+    /// <summary>Git's own rule for an address that is no URL: a colon makes it a server's ("host:path"), unless a slash
+    /// comes before it or, on Windows, it follows a drive's letter.</summary>
+    private static bool IsPath(string address)
+    {
+        int colon = address.IndexOf(':');
+        int slash = address.IndexOf('/');
+        return !address.Contains("://", StringComparison.Ordinal)
+            && (colon < 0 || (slash >= 0 && slash < colon) || (OperatingSystem.IsWindows() && colon == 1));
+    }
+
+    /// <summary>The paths a "file://" address may stand for, as Git reads it; none where that cannot be told.</summary>
+    private static string[] PathsOf(string address)
+    {
+        string rest = Uri.UnescapeDataString(address[FileScheme.Length..]);
+        bool windows = OperatingSystem.IsWindows();
+        string[] paths;
+        if (windows && rest.Length > 1 && rest[1] == ':')
+        {
+            paths = [rest];
+        }
+        else
+        {
+            int slash = windows ? rest.IndexOfAny(['/', '\\']) : rest.IndexOf('/');
+            if (slash < 0)
+            {
+                return [];
+            }
+            string host = rest[..slash], path = rest[slash..];
+            paths = !windows ? [path]
+                : path.Length > 2 && path[2] == ':' ? [path[1..]]
+                : host.Length > 0 ? [$@"\\{host}{path}", path]
+                : [path];
+        }
+        // ".." after a link means one place to Linux and another to a path made full by its letters.
+        return paths.Any(path => !Path.IsPathFullyQualified(path) && !windows || path.Split('/', '\\').Contains("..")) ? [] : paths;
+    }
+
+    /// <summary>The folders Git might work in for a path.</summary>
+    private static IEnumerable<string> Opened(string path)
+    {
+        string plain = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        foreach (string candidate in new[] { plain, plain + ".git", plain + ".bundle" })
+        {
+            if (Directory.Exists(candidate))
+            {
+                yield return candidate;
+            }
+            else if (File.Exists(candidate))
+            {
+                yield return Path.GetDirectoryName(candidate)!;
             }
         }
     }

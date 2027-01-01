@@ -4,6 +4,8 @@ using System.Text.Json;
 using Nibbles.Core.Files;
 using Nibbles.Core.Programs;
 using Nibbles.Core.SourceControl;
+using Nibbles.Core.State;
+using Nibbles.Core.Trust;
 
 // What a test tells it to be: its first argument is the manner, the rest what that manner takes. No sleeps: it waits for
 // what it is to wait for.
@@ -83,15 +85,18 @@ switch (args.Length > 0 ? args[0] : string.Empty)
     case "work":
         {
             GitLimits limits = new() { SearchPath = rest[0] };
+            // Trusted as a person does it, in a list of this run's own.
+            TrustedFolders trust = new(new KeptFile(rest[3] + ".trust"), () => rest[3] + ".home");
             try
             {
                 if (rest[1] == "clone")
                 {
-                    await GitClone.CloneAsync("https://example.invalid/a.git", rest[2], new Progress<string>(), CancellationToken.None, openFolder: null, limits);
+                    await GitClone.CloneAsync("https://example.invalid/a.git", rest[2], new Progress<string>(), CancellationToken.None, trust, openFolder: null, limits);
                 }
                 else
                 {
-                    await (await Git.OpenAsync(rest[2], limits))!.FetchAsync();
+                    trust.Answer(trust.Look(rest[2]).Place!, TrustAnswer.Trust);
+                    await (await Git.OpenAsync(trust.Look(rest[2]).Grant!, limits))!.FetchAsync();
                 }
             }
             catch (GitException)
@@ -172,7 +177,8 @@ static bool Took(string file)
 static void Forever() => Thread.CurrentThread.Join();
 
 // Git, as told by "git.told" beside it: lines of "name=value", the commands named by their first word. Every call is
-// added to "git.calls", and the PATH it was given is put in "git.path". The real Git (real=) does all that it is not told otherwise. A command it is to stop at makes
+// added to "git.calls", the PATH it was given is put in "git.path", and in "git.from" the folder it ran in, then its
+// GIT_ variables. The real Git (real=) does all that it is not told otherwise. A command it is to stop at makes
 // the files of lock=, then "git.at.<command>", and:
 //   gate=<command>  waits for the file "git.go", then does the command.
 //   hang=<command>  waits for ever, saying a line on its errors each time the file "git.say" is made. A clone has then
@@ -194,6 +200,14 @@ static int StandForGit(string[] arguments, Stream errors)
     Held(() =>
     {
         File.WriteAllText(Path.Combine(home, "git.path"), Environment.GetEnvironmentVariable("PATH"));
+        return true;
+    });
+    Held(() =>
+    {
+        File.WriteAllLines(Path.Combine(home, "git.from"), Environment.GetEnvironmentVariables().Keys.Cast<string>()
+            .Where(name => name.StartsWith("GIT_", StringComparison.OrdinalIgnoreCase))
+            .Select(name => name + "=" + Environment.GetEnvironmentVariable(name))
+            .Prepend(Environment.CurrentDirectory));
         return true;
     });
     int at = 0;

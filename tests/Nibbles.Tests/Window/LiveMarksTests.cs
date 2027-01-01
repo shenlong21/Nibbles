@@ -17,7 +17,7 @@ public sealed class LiveMarksTests
         {
             FakeGit.Run(folder, "init", "-q");
             FakeGit.Run(folder, "config", "core.autocrlf", "false");
-            Git git = (await Git.OpenAsync(folder))!;
+            Git git = (await Git.OpenAsync(Trusting.Folders().Trust(folder)))!;
             string file = Path.Combine(folder, "a.txt");
             Random random = new(7);
             string staged = Text(random, newLine);

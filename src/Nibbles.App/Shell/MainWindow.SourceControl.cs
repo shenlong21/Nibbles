@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Nibbles.App.Docking;
 using Nibbles.App.SourceControl;
 using Nibbles.Core.Files;
+using Nibbles.Core.Trust;
 using Nibbles.Editor;
 
 namespace Nibbles.App.Shell;
@@ -19,6 +20,8 @@ internal sealed partial class MainWindow : ISourceControlHost
     string? ISourceControlHost.Folder => Folder;
 
     string ISourceControlHost.Standing => Standing;
+
+    TrustedFolders ISourceControlHost.Trust => owner.Trust;
 
     Window ISourceControlHost.Owner => this;
 

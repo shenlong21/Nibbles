@@ -3,6 +3,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Nibbles.Core.SourceControl;
+using Nibbles.Core.Trust;
 
 namespace Nibbles.App.SourceControl;
 
@@ -17,12 +18,14 @@ internal sealed class CloneDialog : DialogWindow
     private readonly TextBlock progress = new() { Classes = { StyleClasses.Muted, StyleClasses.Caption }, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly Button clone;
     private CancellationTokenSource? working;
+    private readonly TrustedFolders trust;
 
     /// <summary>The folder open in the window that asked, where no Git is to be looked for.</summary>
     public string? OpenFolder { get; init; }
 
-    public CloneDialog(string startIn) : base("Clone Repository", PopupFrame.Narrow)
+    public CloneDialog(string startIn, TrustedFolders trust) : base("Clone Repository", PopupFrame.Narrow)
     {
+        this.trust = trust;
         parent = new TextBox { Text = startIn };
         clone = Buttons.Default("Clone", Clone);
         Button browse = Buttons.Of("Browse…", Browse);
@@ -91,7 +94,7 @@ internal sealed class CloneDialog : DialogWindow
         }));
         try
         {
-            await GitClone.CloneAsync(address.Text!.Trim(), target, said, working.Token, openFolder: OpenFolder);
+            await GitClone.CloneAsync(address.Text!.Trim(), target, said, working.Token, trust, openFolder: OpenFolder);
             working = null;
             Close(target);
         }

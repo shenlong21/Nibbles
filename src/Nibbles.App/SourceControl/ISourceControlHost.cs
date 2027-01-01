@@ -2,6 +2,7 @@ using Nibbles.Core.History;
 using Avalonia.Controls;
 using Nibbles.Editor;
 using Nibbles.App.Shell;
+using Nibbles.Core.Trust;
 
 namespace Nibbles.App.SourceControl;
 
@@ -11,6 +12,9 @@ internal interface ISourceControlHost
 {
     /// <summary>The open folder; null with none.</summary>
     string? Folder { get; }
+
+    /// <summary>Which folders are trusted: Git runs only under a grant from it.</summary>
+    TrustedFolders Trust { get; }
 
     /// <summary>Where a dialog starts looking: the open folder, or with none the user's own.</summary>
     string Standing { get; }

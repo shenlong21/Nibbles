@@ -3,6 +3,7 @@ using Nibbles.Core.Files;
 using Nibbles.Core.Programs;
 using Nibbles.Core.SourceControl;
 using Nibbles.Core.State;
+using Nibbles.Core.Trust;
 using Nibbles.Tests;
 using Xunit;
 
@@ -11,6 +12,7 @@ namespace Nibbles.UnitTests;
 public sealed class GitCloneTests : IDisposable
 {
     private readonly string folder = Directory.CreateTempSubdirectory("nibbles-clone-").FullName;
+    private readonly TrustedFolders trust = Trusting.Folders();
 
     public void Dispose()
     {
@@ -38,8 +40,9 @@ public sealed class GitCloneTests : IDisposable
         Run(source, "add", "a.txt");
         Run(source, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "first");
         string target = Path.Combine(folder, "copy");
+        trust.Trust(source);
 
-        await GitClone.CloneAsync(source, target, new Progress<string>(), CancellationToken.None, openFolder: null);
+        await GitClone.CloneAsync(source, target, new Progress<string>(), CancellationToken.None, trust, openFolder: null);
 
         Assert.True(File.Exists(Path.Combine(target, "a.txt")));
     }
@@ -50,7 +53,7 @@ public sealed class GitCloneTests : IDisposable
         string target = Path.Combine(folder, "copy");
 
         GitException failed = await Assert.ThrowsAsync<GitException>(() =>
-            GitClone.CloneAsync(Path.Combine(folder, "not-there"), target, new Progress<string>(), CancellationToken.None, openFolder: null));
+            GitClone.CloneAsync(Path.Combine(folder, "not-there"), target, new Progress<string>(), CancellationToken.None, trust, openFolder: null));
 
         Assert.Contains("not-there", failed.Message);
         Assert.False(Directory.Exists(target));
@@ -62,7 +65,7 @@ public sealed class GitCloneTests : IDisposable
         File.WriteAllText(Path.Combine(folder, "mine.txt"), "x");
 
         await Assert.ThrowsAsync<GitException>(() =>
-            GitClone.CloneAsync("https://example.invalid/a.git", folder, new Progress<string>(), CancellationToken.None, openFolder: null));
+            GitClone.CloneAsync("https://example.invalid/a.git", folder, new Progress<string>(), CancellationToken.None, trust, openFolder: null));
 
         Assert.True(File.Exists(Path.Combine(folder, "mine.txt")));
     }
@@ -76,7 +79,7 @@ public sealed class GitCloneTests : IDisposable
         string target = Path.Combine(folder, "copy");
         Heard heard = new();
 
-        Task running = GitClone.CloneAsync("https://example.invalid/a.git", target, heard, CancellationToken.None, openFolder: null,
+        Task running = GitClone.CloneAsync("https://example.invalid/a.git", target, heard, CancellationToken.None, trust, openFolder: null,
             new GitLimits { Clock = time, SearchPath = fake.Folder });
         await fake.Reached("clone");
         for (int line = 1; line <= 2; line++)
@@ -100,7 +103,7 @@ public sealed class GitCloneTests : IDisposable
         FakeGit planted = new(Path.Combine(folder, "open"));
 
         GitException failed = await Assert.ThrowsAsync<GitException>(() => GitClone.CloneAsync("https://example.invalid/a.git",
-            Path.Combine(folder, "copy"), new Heard(), CancellationToken.None, planted.Folder, new GitLimits { SearchPath = planted.Folder }));
+            Path.Combine(folder, "copy"), new Heard(), CancellationToken.None, trust, planted.Folder, new GitLimits { SearchPath = planted.Folder }));
 
         Assert.Contains("Git was not found", failed.Message);
         Assert.False(File.Exists(Path.Combine(planted.Folder, "git.calls")));
@@ -116,7 +119,7 @@ public sealed class GitCloneTests : IDisposable
         using (OnThePath.With(open))
         {
             await Assert.ThrowsAsync<GitException>(() => GitClone.CloneAsync("https://example.invalid/a.git",
-                Path.Combine(folder, "elsewhere", "copy"), new Heard(), CancellationToken.None, open, new GitLimits { SearchPath = fake.Folder }));
+                Path.Combine(folder, "elsewhere", "copy"), new Heard(), CancellationToken.None, trust, open, new GitLimits { SearchPath = fake.Folder }));
         }
 
         Assert.DoesNotContain(open, fake.Searched(), Paths.Comparer);
@@ -131,7 +134,7 @@ public sealed class GitCloneTests : IDisposable
         string target = Path.Combine(folder, "copy");
         using CancellationTokenSource stop = new();
 
-        Task running = GitClone.CloneAsync("https://example.invalid/a.git", target, new Progress<string>(), stop.Token, openFolder: null,
+        Task running = GitClone.CloneAsync("https://example.invalid/a.git", target, new Progress<string>(), stop.Token, trust, openFolder: null,
             new GitLimits { SearchPath = fake.Folder });
         int id = await fake.Reached("clone");
         stop.Cancel();
@@ -157,7 +160,7 @@ public sealed class GitCloneTests : IDisposable
         })
         {
             GitException failed = await Assert.ThrowsAsync<GitException>(() =>
-                GitClone.CloneAsync(address, Path.Combine(folder, "copy"), heard, CancellationToken.None, openFolder: null, limits));
+                GitClone.CloneAsync(address, Path.Combine(folder, "copy"), heard, CancellationToken.None, trust, openFolder: null, limits));
 
             // The progress Git wrote over is no part of why it failed.
             Assert.Equal("remote: counting 100%\nfatal: told to fail clone", failed.Message);

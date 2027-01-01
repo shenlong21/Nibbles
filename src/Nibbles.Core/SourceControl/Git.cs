@@ -1,10 +1,12 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
 using Nibbles.Core.Files;
 using Nibbles.Core.Programs;
 using Nibbles.Core.Text;
+using Nibbles.Core.Trust;
 
 namespace Nibbles.Core.SourceControl;
 
@@ -67,18 +69,44 @@ public sealed record ChangeMark(MarkKind Kind, int First, int Count);
 /// shown to the person.</summary>
 public class GitException(string message) : Exception(message);
 
-/// <summary>Git, and all it started, was ended by Nibbles before it ended itself: its limit passed, or it was stopped. Never
-/// to be read as "there is nothing there".</summary>
+/// <summary>Git, and all it started, was ended by Nibbles before it ended itself: its limit passed, it was stopped, or the
+/// trust it ran under was taken back (after which none is started). Never to be read as "there is nothing there".</summary>
 public sealed class GitEndedException : GitException
 {
     internal GitEndedException(ChildEnd why, TimeSpan limit, bool looking, IReadOnlyList<string> locks, bool committed = false)
-        : base(Words(why, limit, looking, locks, committed))
+        : this(Words(why, limit, looking, committed), why, limit, locks)
     {
         Committed = committed;
+    }
+
+    private GitEndedException(string said, ChildEnd why, TimeSpan limit, IReadOnlyList<string> locks)
+        : base(WithLocks(said, locks))
+    {
         Why = why;
         Limit = limit;
         Locks = locks;
     }
+
+    /// <summary>Ended, or not started, as the folder is no longer trusted.</summary>
+    /// <param name="limit">The limit the command would run under.</param>
+    /// <param name="ran">Whether Git had been started when the trust went.</param>
+    /// <param name="locks">The lock files it left.</param>
+    /// <param name="staged">Whether files added for a commit could not be taken out again, as that takes Git.</param>
+    internal static GitEndedException Untrusted(TimeSpan limit, bool ran, IReadOnlyList<string> locks, bool staged = false) => new(
+        (ran ? "Git was stopped: this folder is no longer trusted." : "Git was not run: this folder is no longer trusted.")
+            + (staged ? " The files ticked for the commit may still be staged." : string.Empty),
+        ChildEnd.Cancelled, limit, locks)
+    {
+        TrustTaken = true,
+        Ran = ran,
+    };
+
+    /// <summary>Whether it was the trust going that ended it; <see cref="Why"/> is then <see cref="ChildEnd.Cancelled"/>,
+    /// though nobody pressed Stop.</summary>
+    public bool TrustTaken { get; private init; }
+
+    /// <summary>Whether Git was started at all: one refused for lack of trust had done nothing.</summary>
+    public bool Ran { get; private init; } = true;
 
     public ChildEnd Why { get; }
 
@@ -92,7 +120,7 @@ public sealed class GitEndedException : GitException
     /// <summary>Whether it was a commit, and was ended only once the commit was made (a hook that runs after it, or Git's tidying).</summary>
     public bool Committed { get; }
 
-    private static string Words(ChildEnd why, TimeSpan limit, bool looking, IReadOnlyList<string> locks, bool committed)
+    private static string Words(ChildEnd why, TimeSpan limit, bool looking, bool committed)
     {
         string time = limit is { TotalMinutes: >= 2, Seconds: 0 }
             ? Plurals.Of((int)limit.TotalMinutes, "minute", "minutes")
@@ -104,11 +132,13 @@ public sealed class GitEndedException : GitException
             ChildEnd.SaidNothing => $"Git said nothing for {time}, and was ended.",
             _ => "Git was stopped.",
         } + (committed ? " The commit had already been made." : string.Empty);
-        return locks.Count == 0 ? said
-            : said + "\n\nA lock file that was not there before is left:\n" + string.Join('\n', locks)
-                + "\n\nThe command that was ended most likely left it, but another Git at work in this repository makes the same "
-                + "file. Delete it only if no other Git is running.";
+        return said;
     }
+
+    private static string WithLocks(string said, IReadOnlyList<string> locks) => locks.Count == 0 ? said
+        : said + "\n\nA lock file that was not there before is left:\n" + string.Join('\n', locks)
+            + "\n\nThe command that was ended most likely left it, but another Git at work in this repository makes the same "
+            + "file. Delete it only if no other Git is running.";
 }
 
 /// <summary>A commit that changed a file, with the change as that commit made it (the file's path then).</summary>
@@ -117,20 +147,21 @@ public sealed record GitCommit(string Hash, string Author, string When, string S
     public string ShortHash => Hash[..Math.Min(7, Hash.Length)];
 }
 
-/// <summary>A repository, worked with through the user's own git.</summary>
-public sealed class Git
+/// <summary>A repository, worked with through the user's own git. Only a <see cref="TrustGrant"/> makes one, and every
+/// command looks at it again: once it has ended nothing more is started, and what runs is ended.</summary>
+public sealed partial class Git
 {
     private readonly string program;
     private readonly GitLimits limits;
-    private readonly string openFolder;
+    private readonly TrustGrant grant;
 
-    /// <summary>The Git directory and the common one, once asked for.</summary>
+    /// <summary>The Git directory and the common one, where the repository was opened; null for one being made.</summary>
     private (string Own, string Common)? directories;
 
-    private Git(string program, string root, GitLimits limits, string openFolder)
+    private Git(string program, TrustGrant grant, string root, GitLimits limits)
     {
-        this.openFolder = openFolder;
         this.program = program;
+        this.grant = grant;
         this.limits = limits;
         Root = root;
     }
@@ -138,37 +169,105 @@ public sealed class Git
     /// <summary>The top folder of the working tree.</summary>
     public string Root { get; }
 
-    /// <summary>The repository a folder is in, or null where there is none, or no git.</summary>
-    /// <exception cref="GitEndedException">Git did not answer in time.</exception>
-    public static async Task<Git?> OpenAsync(string folder, GitLimits? limits = null)
+    /// <summary>Whether the trust it was opened under has gone: it starts nothing any more.</summary>
+    public bool TrustEnded => grant.Ended.IsCancellationRequested;
+
+    /// <summary>The repository a trusted folder is in, at the top the grant found on the disk; null where it found none,
+    /// where Git is not started to look, or where Git would not open it, or there is no git.</summary>
+    /// <exception cref="GitEndedException">Git did not answer in time, or the trust went.</exception>
+    /// <exception cref="GitException">Git names a working tree or a Git directory elsewhere than what the disk shows.</exception>
+    public static async Task<Git?> OpenAsync(TrustGrant grant, GitLimits? limits = null)
     {
         limits ??= GitLimits.Default;
-        // Found on the PATH by its full path: a bare name would also be looked for in the current folder, where an
-        // opened project could plant a git.exe of its own.
-        if (ProgramPaths.Find("git", folder, limits.SearchPath) is not { } program)
+        if (grant.Top is not { } top || Find(grant, limits) is not { } program)
         {
             return null;
         }
+        Git git = new(program, grant, top, limits);
+        string[] said;
         try
         {
-            string root = (await new Git(program, folder, limits, folder).LookAsync("rev-parse", "--show-toplevel")).Trim();
-            return root.Length == 0 ? null : new Git(program, System.IO.Path.GetFullPath(root), limits, folder);
+            said = (await git.LookAsync("rev-parse", "--show-toplevel", "--git-dir", "--git-common-dir"))
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries);
         }
         catch (GitException failed) when (failed is not GitEndedException)
         {
             return null;
         }
+        // Read off the window's thread, which a slow disk would hold.
+        git.directories = await Task.Run(() => Held(top, said)) ?? throw new GitException(
+            $"Git names a repository elsewhere than the one found in {top}, so Nibbles does not work on it.");
+        return git;
     }
 
-    /// <summary>Makes a repository of a folder.</summary>
-    public static async Task InitAsync(string folder, GitLimits? limits = null)
+    /// <summary>Makes a repository of a trusted folder: of the grant's own folder and no other.</summary>
+    public static async Task InitAsync(TrustGrant grant, GitLimits? limits = null)
     {
         limits ??= GitLimits.Default;
-        if (ProgramPaths.Find("git", folder, limits.SearchPath) is not { } program)
+        if (Find(grant, limits) is not { } program)
         {
             throw new GitException("Git was not found. Install it, then open Nibbles again.");
         }
-        await new Git(program, folder, limits, folder).ChangeAsync("init");
+        await new Git(program, grant, grant.Folder, limits).ChangeAsync("init");
+    }
+
+    /// <summary>Found on the PATH by its full path: a bare name would also be looked for in the current folder, where an
+    /// opened project could plant a git.exe of its own.</summary>
+    private static string? Find(TrustGrant grant, GitLimits limits) => ProgramPaths.Find("git", grant.Folder,
+        string.Join(System.IO.Path.PathSeparator, ProgramPaths.Folders(limits.SearchPath, grant.Top)));
+
+    /// <summary>The Git directory and the common one, from what Git named at a top; null where the working tree or either
+    /// of them is not what the disk shows there. A worktree's and a submodule's history is where their ".git" file says.</summary>
+    private static (string Own, string Common)? Held(string top, string[] said)
+    {
+        if (said.Length != 3 || TrustPlace.Of(top, string.Empty) is not { } place || !Files.Paths.Same(place.Top, top))
+        {
+            return null;
+        }
+        string[] named = [.. said.Select(path => Long(Files.Paths.Real(System.IO.Path.GetFullPath(path.TrimEnd('\r'), top))))];
+        (string tree, string own, string common) = (named[0], named[1], named[2]);
+        string at = Long(top);
+        bool held = Files.Paths.Same(tree, at)
+            && (place.History is { } history ? Files.Paths.Same(own, Long(history))
+                // A ".git" that is itself a link leads where it leads.
+                : Files.Paths.Within(own, at) || Files.Paths.Same(own, Long(Files.Paths.Real(System.IO.Path.Combine(top, ".git")))))
+            && (Files.Paths.Same(common, own) || Files.Paths.Within(own, System.IO.Path.Combine(common, "worktrees")));
+        return held ? (own, common) : null;
+    }
+
+    /// <summary>A path with Windows' short names ("PROGRA~1") written out, as Git writes them.</summary>
+    private static string Long(string path)
+    {
+        if (!OperatingSystem.IsWindows() || !path.Contains('~'))
+        {
+            return path;
+        }
+        char[] into = new char[short.MaxValue];
+        uint length = GetLongPathName(path, into, (uint)into.Length);
+        return length > 0 && length < into.Length ? new string(into, 0, (int)length) : path;
+    }
+
+    [LibraryImport("kernel32", EntryPoint = "GetLongPathNameW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial uint GetLongPathName(string path, [Out] char[] into, uint size);
+
+    /// <summary>What Git reads from the environment to work on another repository than the one where it runs, which
+    /// whatever started Nibbles may have left there. The person's own settings (GIT_CONFIG_GLOBAL and the like) stay.</summary>
+    private static readonly string[] Elsewhere =
+    [
+        "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_PREFIX", "GIT_IMPLICIT_WORK_TREE", "GIT_GRAFT_FILE",
+        "GIT_SHALLOW_FILE", "GIT_REPLACE_REF_BASE",
+    ];
+
+    /// <summary>Holds a Git to the folder it runs in: nothing inherited points it elsewhere, and it looks for no repository
+    /// above.</summary>
+    internal static void Hold(ProcessStartInfo start, string at)
+    {
+        foreach (string variable in Elsewhere)
+        {
+            start.Environment.Remove(variable);
+        }
+        start.Environment["GIT_CEILING_DIRECTORIES"] = System.IO.Path.GetDirectoryName(at) ?? at;
     }
 
     public async Task<GitStatus> StatusAsync() =>
@@ -276,6 +375,7 @@ public sealed class Git
         // The paths go in on the input, which has no limit, where a command line has one.
         string paths = string.Join('\0', changes.SelectMany(Paths));
         string[] fromInput = ["--pathspec-from-file=-", "--pathspec-file-nul"];
+        bool staged = false;
         // The add and the commit are one change, under one limit and one stop.
         await ChangeAsync(async stop =>
         {
@@ -288,6 +388,8 @@ public sealed class Git
             }
             catch (Exception failed) when (failed is ChildEndedException || (added && failed is GitException))
             {
+                // Where the trust has gone, no Git is started to put it back.
+                staged = TrustEnded;
                 // Put back with a limit of its own, as the one above may be what passed.
                 try
                 {
@@ -299,7 +401,7 @@ public sealed class Git
                 }
                 throw;
             }
-        }, cancel);
+        }, cancel, () => staged);
     }
 
     /// <summary>Makes a commit; one that is ended says whether the commit had been made by then.</summary>
@@ -791,9 +893,14 @@ public sealed class Git
         }
         using CancellationTokenSource time = new(limits.Look, limits.Clock);
         using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(cancel, time.Token);
+        bool ran = !TrustEnded;
         try
         {
             return await RunAsync(arguments, null, either.Token);
+        }
+        catch (ChildEndedException) when (TrustEnded)
+        {
+            throw GitEndedException.Untrusted(limits.Look, ran, []);
         }
         catch (ChildEndedException)
         {
@@ -808,9 +915,14 @@ public sealed class Git
 
     /// <summary>One change, of one command or several, under one limit and one stop. Ended, it names the lock files it
     /// left.</summary>
-    private async Task<string> ChangeAsync(Func<CancellationToken, Task<string>> change, CancellationToken cancel)
+    private async Task<string> ChangeAsync(Func<CancellationToken, Task<string>> change, CancellationToken cancel,
+        Func<bool>? staged = null)
     {
-        IReadOnlyList<string>? before = await LocksAsync(cancel);
+        if (TrustEnded)
+        {
+            throw GitEndedException.Untrusted(limits.Change, ran: false, []);
+        }
+        IReadOnlyList<string>? before = await LocksAsync();
         using CancellationTokenSource time = new(limits.Change, limits.Clock);
         using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(cancel, time.Token);
         try
@@ -820,40 +932,28 @@ public sealed class Git
         catch (ChildEndedException)
         {
             // Without knowing what was there before, no lock can be said to be left by this.
-            IReadOnlyList<string>? after = before is null ? null : await LocksAsync(CancellationToken.None);
-            throw new GitEndedException(cancel.IsCancellationRequested ? ChildEnd.Cancelled : ChildEnd.TookTooLong, limits.Change,
-                looking: false, after is null ? [] : [.. after.Except(before!, Files.Paths.Comparer)]);
+            IReadOnlyList<string>? after = before is null ? null : await LocksAsync();
+            IReadOnlyList<string> left = after is null ? [] : [.. after.Except(before!, Files.Paths.Comparer)];
+            throw TrustEnded ? GitEndedException.Untrusted(limits.Change, ran: true, left, staged?.Invoke() == true)
+                : new GitEndedException(cancel.IsCancellationRequested ? ChildEnd.Cancelled : ChildEnd.TookTooLong, limits.Change,
+                    looking: false, left);
         }
     }
 
-    /// <summary>The lock files there are now; null where Git cannot say where they would be.</summary>
-    private async Task<IReadOnlyList<string>?> LocksAsync(CancellationToken cancel)
+    /// <summary>The lock files there are now, looked for on the disk alone; null while the repository is being made.</summary>
+    private async Task<IReadOnlyList<string>?> LocksAsync()
     {
-        if (directories is null)
+        if (directories is not var (own, common))
         {
-            using CancellationTokenSource time = new(limits.Look, limits.Clock);
-            using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(cancel, time.Token);
-            try
-            {
-                string[] said = Lines(await RunAsync(["rev-parse", "--git-dir", "--git-common-dir"], null, either.Token));
-                if (said.Length != 2)
-                {
-                    return null;
-                }
-                directories = (System.IO.Path.GetFullPath(said[0], Root), System.IO.Path.GetFullPath(said[1], Root));
-            }
-            catch (Exception failed) when (failed is GitException or ChildEndedException)
-            {
-                return null;
-            }
+            return null;
         }
         // Read off the window's thread, which a slow disk would hold.
-        (string own, string common) = directories.Value;
         return await Task.Run(() => GitLocks.In(own, common), CancellationToken.None);
     }
 
-    /// <summary>Runs Git to its end, until <paramref name="stop"/> ends it: <see cref="LookAsync(string[])"/> and
-    /// <see cref="ChangeAsync(string[])"/> say what stops it.</summary>
+    /// <summary>Runs Git to its end, until <paramref name="stop"/> or the end of the grant ends it: <see cref="LookAsync(string[])"/>
+    /// and <see cref="ChangeAsync(string[])"/> say what stops it. Every command passes here, and none is started under a
+    /// grant that has ended.</summary>
     /// <exception cref="ChildEndedException">It was ended.</exception>
     private async Task<string> RunAsync(string[] arguments, string? input, CancellationToken stop)
     {
@@ -865,13 +965,15 @@ public sealed class Git
         {
             start.ArgumentList.Add(argument);
         }
+        Hold(start, Root);
         // No one can answer a prompt here.
         GitPrompts.Refuse(start);
         // Looking at the status must not take the lock a commit in a terminal needs.
         start.Environment["GIT_OPTIONAL_LOCKS"] = "0";
         try
         {
-            ChildResult ran = await ChildProcesses.RunAsync(start, openFolder, ChildLimit.None, input, letGo: true, cancel: stop);
+            using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(stop, grant.Ended);
+            ChildResult ran = await ChildProcesses.RunAsync(start, grant.Folder, ChildLimit.None, input, letGo: true, cancel: either.Token);
             string complaint = ran.Errors.Trim();
             return ran.ExitCode == 0
                 ? ran.Output
