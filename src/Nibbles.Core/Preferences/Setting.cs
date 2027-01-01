@@ -209,3 +209,33 @@ public sealed class ActionSetting<T>(string member, string buttonWords, Func<obj
     {
     }
 }
+
+/// <summary>One entry of a <see cref="ListSetting{T}"/>: what it is, what is said of it, and the words on its button with what
+/// the button does (given the button, so it may find its window).</summary>
+public sealed record ListedEntry(string Name, string? Detail, string ButtonWords, Func<object, Task> RunAsync);
+
+/// <summary>A row that lists things kept elsewhere, each with one button. It keeps nothing, as <see cref="ActionSetting{T}"/>:
+/// its member is the row's own name. The entries are read each time they are shown; <c>listen</c> takes what to call when
+/// they have changed (from any thread) and gives back what stops the calls.</summary>
+public sealed class ListSetting<T>(string member, Func<IReadOnlyList<ListedEntry>> entries, string noneWords, Func<Action, IDisposable> listen, SettingRow row)
+    : Setting<T>(member, row) where T : class, new()
+{
+    /// <summary>What the row says while there is no entry.</summary>
+    public string NoneWords => noneWords;
+
+    /// <summary>The entries as they are now.</summary>
+    public IReadOnlyList<ListedEntry> Entries() => entries();
+
+    /// <summary>Calls <paramref name="changed"/> after each change of the entries, until the result is disposed.</summary>
+    public IDisposable Listen(Action changed) => listen(changed);
+
+    public override bool IsDefault(T settings) => true;
+
+    public override void Reset(T settings)
+    {
+    }
+
+    public override void Clamp(T settings)
+    {
+    }
+}

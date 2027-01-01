@@ -4,6 +4,14 @@
 
 ### New since 0.1.7
 
+- **Trusting a folder.** Before Git or a language server runs in a folder, Nibbles asks once whether you trust it: Trust,
+  Trust Parent Folder or Open Without Trusting. Folders you already use are asked about too, each the first time you open it. Without trust, files are still read, edited, saved and searched, and
+  Local History is kept; there are no changes, branches or commits, and no completion or problems from a server. Trust
+  Folder… in Source Control, in the File menu and over a file asks again. Cloning from a folder of this computer asks about
+  that folder too.
+- **Trusted folders** are listed in Settings, Version Control, each with Forget, which takes the answer back. If a commit or a
+  push is under way there, it asks before stopping it. Folder trust, in the same place, turns all of this off: every folder is
+  then trusted.
 - **Your system's own shell.** A new terminal opens the shell the system has for you: on Linux your own, zsh and fish
   included, and on Windows PowerShell. Settings, Terminal, Shell offers the others found on the computer. Command Prompt is
   new on Windows, and what was called Git Bash is called Bash on Linux.
@@ -49,6 +57,7 @@
 - zsh, fish, sh and Command Prompt terminals have no command marks, so Ctrl+Up, Ctrl+Down and the red mark of a failed
   command do nothing in them.
 - Command Prompt cannot stand in a network folder (`\\server\share`). It says so and opens in the Windows folder.
+- A clone from a folder of this computer ends, with no question first, if that folder is forgotten meanwhile. It says so.
 
 ## 0.1.7 (2026-12-27)
 

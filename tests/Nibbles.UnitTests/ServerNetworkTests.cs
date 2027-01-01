@@ -1,4 +1,5 @@
 using Nibbles.Core.Lsp;
+using Nibbles.Tests;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -73,7 +74,7 @@ public sealed class ServerNetworkTests(ITestOutputHelper output)
     {
         await kind.InstallAsync(new Progress<string>(), folder, CancellationToken.None).WaitAsync(TimeSpan.FromMinutes(5));
         LspLaunch launch = kind.Find(folder) ?? throw new InvalidOperationException("installed, but not found");
-        using LspSession session = await LspSession.StartAsync(launch, folder);
+        using LspSession session = await LspSession.StartAsync(launch, folder, Trusting.Folders().Trust(folder));
         Assert.True(await session.InitializeAsync(folder, TimeSpan.FromSeconds(90)), "did not answer its introduction");
         string path = Path.Combine(folder, name);
         File.WriteAllText(path, text);

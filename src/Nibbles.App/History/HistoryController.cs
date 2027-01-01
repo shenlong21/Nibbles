@@ -2,6 +2,7 @@ using Nibbles.App.Preferences;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Nibbles.App.SourceControl;
+using Nibbles.App.FolderTrust;
 using Nibbles.Core.Files;
 using Nibbles.Core.History;
 using Nibbles.Core.SourceControl;
@@ -142,7 +143,11 @@ internal sealed class HistoryController
         if (host.Repository is not { } repository || path is null)
         {
             view.Unread(null);
-            if (path is not null && host.GitUnread is { } why)
+            if (host.GitWaits is { } waits)
+            {
+                view.ShowCommits([], waits.Why, waits.Installed ? FolderTrustWords.Ask : null, host.TrustFolder);
+            }
+            else if (path is not null && host.GitUnread is { } why)
             {
                 view.ShowCommits([], why, GitWords.TryAgain, host.RetryGit);
             }

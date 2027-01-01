@@ -1,6 +1,8 @@
+using System.ComponentModel;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Nibbles.Core.Files;
+using Nibbles.App.FolderTrust;
 using Nibbles.Core.Lsp;
 using Nibbles.Core.Text;
 using Nibbles.Editor;
@@ -13,7 +15,7 @@ namespace Nibbles.App.LanguageServers;
 /// Symbol, Format Document) with their keys.</summary>
 internal sealed partial class LanguageServersController : IDisposable
 {
-    private readonly LspHub languageServers = new();
+    private readonly LspHub languageServers;
     private readonly ILanguageServersHost host;
     private readonly Banner notice;
 
@@ -24,6 +26,7 @@ internal sealed partial class LanguageServersController : IDisposable
     {
         this.host = host;
         this.notice = notice;
+        languageServers = new LspHub(host.Trust);
         // Lets a server put a question to the person: it is shown over the window, with the answers the server offers.
         languageServers.Asked = (message, actions) => Dispatcher.UIThread.InvokeAsync(() =>
             actions.Count == 0
@@ -41,7 +44,32 @@ internal sealed partial class LanguageServersController : IDisposable
     }
 
     /// <summary>Starts, or joins, the language server for an editor's file.</summary>
-    public void Attach(EditorTab tab) => tab.AttachLanguage(languageServers, host.Folder);
+    public void Attach(EditorTab tab)
+    {
+        tab.AttachLanguage(languageServers, host.Folder);
+        // Once a tab: it hears each server it is given from here on.
+        tab.PropertyChanged += Heard;
+    }
+
+    /// <summary>Starts a tab's server again, after trust was given.</summary>
+    public void Restart(EditorTab tab) => tab.RestartLanguage(languageServers, host.Folder);
+
+    /// <summary>Starts again the servers that waited for trust; each that still may not run says so again.</summary>
+    public void RestartUntrusted()
+    {
+        foreach (EditorTab tab in host.OpenTabs.OfType<EditorTab>().Where(tab => tab.Language is { State: LspState.Untrusted }).ToList())
+        {
+            Restart(tab);
+        }
+    }
+
+    private void Heard(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(EditorTab.ServerNotice) && sender is EditorTab { Language.State: LspState.Untrusted } tab)
+        {
+            host.AskTrust(tab);
+        }
+    }
 
     /// <summary>The window has been given a folder: each open file's server starts again with it as its root.</summary>
     public void Reroot()
@@ -52,9 +80,40 @@ internal sealed partial class LanguageServersController : IDisposable
         }
     }
 
-    /// <summary>The notice for a missing language server: what it adds, with the choice to install it or not now.</summary>
+    /// <summary>The notices of a waiting server put away for this run, by server and the folder it would be started
+    /// for.</summary>
+    private static readonly HashSet<string> PutAway = new(Paths.Comparer);
+
+    /// <summary>The notice for a server that waits for trust, with the choice to answer or not now.</summary>
+    private bool ShowWaiting(EditorTab tab)
+    {
+        if (tab.Language is not { State: LspState.Untrusted } server || !host.WaitsUnasked(tab))
+        {
+            return false;
+        }
+        string key = $"{server.Kind.Id}|{host.Folder ?? Path.GetDirectoryName(tab.Path)}";
+        if (PutAway.Contains(key))
+        {
+            return false;
+        }
+        notice.Show(FolderTrustWords.ServerWaits(server.Kind.Name, Languages.Extension(tab.Path)), BannerKind.Notice,
+            (FolderTrustWords.Ask, () => host.TrustFor(tab)),
+            (FolderTrustWords.NotNow, () =>
+            {
+                PutAway.Add(key);
+                host.ShowProblem();
+            }));
+        return true;
+    }
+
+    /// <summary>The notice for a language server that is missing (what it adds, with the choice to install it or not now) or
+    /// waits for trust.</summary>
     public bool ShowNotice(EditorTab? tab)
     {
+        if (tab is not null && ShowWaiting(tab))
+        {
+            return true;
+        }
         if (tab?.ServerNotice is not { } text)
         {
             return false;

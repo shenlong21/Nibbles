@@ -1,6 +1,7 @@
 using Nibbles.Core.Files;
 using Nibbles.Core.Programs;
 using Nibbles.Core.SourceControl;
+using Nibbles.Core.Trust;
 using Nibbles.Tests;
 using Xunit;
 
@@ -12,6 +13,7 @@ public sealed class GitLimitTests : IAsyncLifetime
 {
     private readonly string folder = Directory.CreateTempSubdirectory("nibbles-limits-").FullName;
     private readonly HeldTime time = new();
+    private readonly TrustedFolders trust = Trusting.Folders();
     private FakeGit fake = null!;
     private Git git = null!;
 
@@ -19,6 +21,8 @@ public sealed class GitLimitTests : IAsyncLifetime
     private static readonly TimeSpan Minute = TimeSpan.FromMinutes(1);
 
     private string Work => Path.Combine(folder, "work");
+
+    private TrustGrant Grant(string at) => trust.Trust(at);
 
     private string Changed => Path.Combine(Work, "a.txt");
 
@@ -38,7 +42,7 @@ public sealed class GitLimitTests : IAsyncLifetime
         File.WriteAllText(Changed, "stashed\n");
         FakeGit.Run(Work, "stash", "push", "-q");
         fake = new FakeGit(Path.Combine(folder, "fake"));
-        git = (await Git.OpenAsync(Work, Limits))!;
+        git = (await Git.OpenAsync(Grant(Work), Limits))!;
     }
 
     public Task DisposeAsync()
@@ -57,7 +61,7 @@ public sealed class GitLimitTests : IAsyncLifetime
         string open = Directory.CreateDirectory(Path.Combine(Work, "open")).FullName;
         using (OnThePath.With(open))
         {
-            Git inside = (await Git.OpenAsync(open, Limits))!;
+            Git inside = (await Git.OpenAsync(Grant(open), Limits))!;
             Assert.DoesNotContain(open, fake.Searched(), Paths.Comparer);
 
             await inside.StatusAsync();
@@ -124,7 +128,7 @@ public sealed class GitLimitTests : IAsyncLifetime
         File.WriteAllText(Path.Combine(begun, "a.txt"), "one\n");
         FakeGit.Run(begun, "add", "a.txt");
         FakeGit.HoldAfterCommit(begun, ran);
-        Git empty = (await Git.OpenAsync(begun, Limits))!;
+        Git empty = (await Git.OpenAsync(Grant(begun), Limits))!;
         using CancellationTokenSource stop = new();
 
         Task running = empty.CommitAsync("the first", cancel: stop.Token);
@@ -173,7 +177,7 @@ public sealed class GitLimitTests : IAsyncLifetime
 
         Task running = command switch
         {
-            "rev-parse" => Git.OpenAsync(Work, Limits),
+            "rev-parse" => Git.OpenAsync(Grant(Work), Limits),
             "status" => git.StatusAsync(),
             "log messages" => git.MessagesAsync(5),
             "log history" => git.FileHistoryAsync(Changed, 5),
@@ -232,7 +236,7 @@ public sealed class GitLimitTests : IAsyncLifetime
             "switch create" => git.CreateBranchAsync("new"),
             "merge" => git.MergeAsync("other"),
             "branch" => git.DeleteBranchAsync("other", lose: false),
-            _ => Git.InitAsync(Path.Combine(folder, "work"), Limits),
+            _ => Git.InitAsync(Grant(Path.Combine(folder, "work")), Limits),
         };
         await fake.Reached(first);
         time.Pass(Minute);
@@ -393,7 +397,7 @@ public sealed class GitLimitTests : IAsyncLifetime
             own = Path.Combine(common, "worktrees", "linked");
             FakeGit.Run(Work, "worktree", "add", "-q", root, "other");
         }
-        Git open = (await Git.OpenAsync(root, Limits))!;
+        Git open = (await Git.OpenAsync(Grant(root), Limits))!;
         // Another Git's, there before the command began: nothing says this command left it.
         File.WriteAllText(Path.Combine(common, "config.lock"), string.Empty);
         string[] left = [Path.Combine(own, "index.lock"), Path.Combine(own, "HEAD.lock"), Path.Combine(common, "refs", "heads", "main.lock"),
@@ -418,7 +422,8 @@ public sealed class GitLimitTests : IAsyncLifetime
         await git.StatusAsync();
         await git.StageAllAsync();
         await git.StashesAsync();
-        await GitClone.CloneAsync(Work, Path.Combine(folder, "copy"), new Progress<string>(), CancellationToken.None, openFolder: null, Limits);
+        trust.Trust(Work);
+        await GitClone.CloneAsync(Work, Path.Combine(folder, "copy"), new Progress<string>(), CancellationToken.None, trust, openFolder: null, Limits);
 
         string[] calls = fake.Calls();
         Assert.All(calls, call => Assert.Contains("-c\tcore.fsmonitor=false\t-c\tgc.autoDetach=false\t-c\tmaintenance.autoDetach=false\t", call));

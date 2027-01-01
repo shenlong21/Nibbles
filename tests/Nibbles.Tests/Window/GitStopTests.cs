@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Nibbles.App.Docking;
 using Nibbles.App.History;
+using Nibbles.App.FolderTrust;
 using Nibbles.App.Shell;
 using Nibbles.App.SourceControl;
 using Nibbles.Core.Files;
@@ -186,6 +187,7 @@ public sealed class GitStopTests
         FakeGit.Run(folder, "config", "user.email", "test@example.invalid");
         FakeGit.Run(folder, "commit", "-q", "--allow-empty", "-m", "not to be sent");
         FakeGit.Run(folder, "remote", "add", "origin", second);
+        held.Rig.Owner.Trust.Trust(folder);
         if (held.Git("remote").Length > 0)
         {
             held.Git("remote", "remove", "origin");
@@ -507,6 +509,59 @@ public sealed class GitStopTests
 
         await Headless.Until(() => held.Said?.StartsWith("The text was edited meanwhile", StringComparison.Ordinal) == true, "why to be said");
         Assert.Equal("a\nb\n1\n", rig.Text);
+    });
+
+    [Fact]
+    public Task An_untrusted_folder_with_a_repository_starts_no_Git() => Headless.Run(async () =>
+    {
+        string fakes = Directory.CreateTempSubdirectory("nibbles-fakegit-").FullName;
+        using Rig rig = await Rig.Open("a.txt", "one\n", trusted: false);
+        string folder = Path.GetDirectoryName(rig.PathOf("a.txt"))!;
+        FakeGit.Run(folder, "init", "-q", "--initial-branch=main");
+        FakeGit fake = new(fakes);
+        GitLimits limits = new() { SearchPath = fake.Folder };
+        string calls = Path.Combine(fake.Folder, "git.calls");
+        rig.Window.SourceControl.Limits = limits;
+
+        // A window that opens on it, given the fake before what it reads from the disk has come back.
+        MainWindow window = rig.Another(folder);
+        window.SourceControl.Limits = limits;
+        await Read(window);
+        await rig.Press(PhysicalKey.G, CtrlShift);
+        File.WriteAllText(rig.PathOf("new.txt"), "new\n");
+        rig.Editor.ApplyEdits([new TextEdit(0, 0, "two\n")]);
+        await rig.Press(PhysicalKey.S, RawInputModifiers.Control);
+        await Headless.Pass(TimeSpan.FromSeconds(1));
+        rig.Window.SourceControl.Read();
+        await Read(rig.Window);
+
+        Assert.False(File.Exists(calls), File.Exists(calls) ? "Git was started: " + string.Join("; ", fake.Calls()) : null);
+        Assert.Null(rig.Window.SourceControl.Repository);
+
+        // The one thing the branch button offers asks, and put off it starts nothing.
+        rig.Window.Commands.Single(action => action.Name == "Branches…").Run();
+        await Headless.Pass(TimeSpan.FromMilliseconds(200));
+        await rig.Press(PhysicalKey.Enter);
+        await Headless.Until(() => rig.Window.OwnedWindows.OfType<TrustDialog>().Any(), "the question");
+        rig.Window.OwnedWindows.OfType<TrustDialog>().Single().Close();
+        await Headless.Pass(TimeSpan.FromMilliseconds(300));
+        Assert.False(File.Exists(calls), "Git was started in an untrusted folder.");
+        rig.Shot("git-untrusted");
+
+        // Trusted, it shows at the next read; taken back, the next read lets it go and starts nothing.
+        rig.Owner.Trust.Trust(folder);
+        rig.Window.SourceControl.Read();
+        await Headless.Until(() => rig.Window.SourceControl.Status is not null, "the repository");
+        await Read(rig.Window);
+        await Read(window);
+        rig.Owner.Trust.TakeBack(folder);
+        int started = fake.Calls().Length;
+        rig.Window.SourceControl.Read();
+        await Read(rig.Window);
+        Assert.Null(rig.Window.SourceControl.Repository);
+        Assert.Equal(started, fake.Calls().Length);
+
+        static Task Read(MainWindow window) => Headless.Until(() => !window.ReadingRepository, "the folder to be read");
     });
 
     private static string Marks(Rig rig) => string.Join(", ", rig.Editor.ChangeMarks.Select(mark => $"{mark.Kind} {mark.Line}+{mark.Count}"));

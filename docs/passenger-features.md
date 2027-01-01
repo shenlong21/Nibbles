@@ -34,7 +34,7 @@ unit tests and coverage, Aspire, EF migrations, Unity, Godot, the IL viewer, the
 | Zoom the whole window, not only the text | ✗ (text only) | Yes, S–M; helps with the contrast and size complaints |
 | Restore the default layout; hide the sides; collapse or expand all in a tree | ✗ | Yes, S each |
 | A window reopens where it was, maximized or not | ✓ | |
-| First-time questions: asked once, when it first matters, answer kept per repository | ✗ | With trust, S |
+| First-time questions: asked once, when it first matters, answer kept per repository | ½ (trusting a folder, 1 Jan) | The others: each with its feature |
 
 ## The editor
 
@@ -147,7 +147,7 @@ Many of these are already in the copied editor (`EditorActions`) and only need a
 | Keymaps: Visual Studio, VS Code, IntelliJ | ✗ (VS Code's) | Decided: VS Code |
 | Edit a shortcut; mouse shortcuts | ✗ | Out of version 1 (keybinding editor) |
 | A theme gallery (every control in a theme) | ✗ | In `STATUS.md`, with the themes |
-| Trusted folders listed and taken back | ✗ | With trusting a folder (`STATUS.md`, the foundations) |
+| Trusted folders listed and taken back | ✓ (1 Jan) | |
 | The app in ten languages | ✗ | Needs your decision (see the architecture report) |
 | Check for updates, release notes, report a problem, about | ✓ | |
 | What's New shown after an update | ✗ (opens the web page) | Yes, S–M |

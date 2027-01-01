@@ -14,6 +14,7 @@
     <!-- A held clock with timers, and the program that tests start in place of Git, node or npm. -->
     <Compile Include="../Shared/HeldTime.cs" Link="Shared/HeldTime.cs" />
     <Compile Include="../Shared/FakeGit.cs" Link="Shared/FakeGit.cs" />
+    <Compile Include="../Shared/Trusting.cs" Link="Shared/Trusting.cs" />
     <ProjectReference Include="../Nibbles.FakeProgram/Nibbles.FakeProgram.csproj" />
   </ItemGroup>
 </Project>

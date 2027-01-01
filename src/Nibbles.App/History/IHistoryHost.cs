@@ -1,6 +1,7 @@
 using Nibbles.Core.Preferences;
 using Nibbles.Core.SourceControl;
 using Nibbles.Editor;
+using Nibbles.App.SourceControl;
 
 namespace Nibbles.App.History;
 
@@ -27,6 +28,12 @@ internal interface IHistoryHost
 
     /// <summary>Why the folder's repository could not be read in time, or null.</summary>
     string? GitUnread { get; }
+
+    /// <summary>Set while the folder's repository waits for trust, else null.</summary>
+    GitWaits? GitWaits { get; }
+
+    /// <summary>Asks whether the open folder is trusted.</summary>
+    void TrustFolder();
 
     /// <summary>Reads the repository again.</summary>
     void RetryGit();

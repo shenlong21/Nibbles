@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Nibbles.Core.SourceControl;
 using Nibbles.Core.Text;
+using Nibbles.Tests;
 using Xunit;
 
 namespace Nibbles.UnitTests;
@@ -17,7 +18,7 @@ public sealed class StagedTextTests : IAsyncLifetime
     {
         Run("init", "-q", "--initial-branch=main");
         Run("config", "core.autocrlf", "false");
-        git = (await Git.OpenAsync(folder))!;
+        git = (await Git.OpenAsync(Trusting.Folders().Trust(folder)))!;
     }
 
     public Task DisposeAsync()

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Nibbles.Tests;
 using Xunit;
 using Nibbles.Core.SourceControl;
 
@@ -19,7 +20,7 @@ public sealed class GitTests : IAsyncLifetime
         Configure(Work);
         Write("a file.txt", "one\ntwo\nthree\n");
         Write("old.txt", "some text to be recognised\nafter a rename\n");
-        git = (await Git.OpenAsync(Work))!;
+        git = (await Git.OpenAsync(Trusting.Folders().Trust(Work)))!;
         await git.StageAllAsync();
         await git.CommitAsync("first\n\nwith a body: \"quotes\" and é");
     }
@@ -352,7 +353,7 @@ public sealed class GitTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AFolderOutsideARepositoryHasNone() => Assert.Null(await Git.OpenAsync(folder));
+    public async Task AFolderOutsideARepositoryHasNone() => Assert.Null(await Git.OpenAsync(Trusting.Folders().Trust(folder)));
 
     private void Write(string name, string text) => File.WriteAllText(Path.Combine(Work, name), text);
 

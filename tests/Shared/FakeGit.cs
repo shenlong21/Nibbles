@@ -80,6 +80,12 @@ internal sealed class FakeGit
     /// <summary>The arguments of each call so far, with tabs between.</summary>
     public string[] Calls() => File.ReadAllLines(Path.Combine(Folder, "git.calls"));
 
+    /// <summary>The folder its last call ran in.</summary>
+    public string RanIn() => File.ReadAllLines(Path.Combine(Folder, "git.from"))[0];
+
+    /// <summary>The GIT_ variables its last call was given, each as "name=value".</summary>
+    public string[] Variables() => File.ReadAllLines(Path.Combine(Folder, "git.from"))[1..];
+
     /// <summary>The folders of the PATH its last call was given, where Git looks for what it starts in turn.</summary>
     public string[] Searched() => File.ReadAllText(Path.Combine(Folder, "git.path")).Split(Path.PathSeparator);
 

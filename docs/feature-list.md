@@ -6,7 +6,7 @@ switch, is changed here too.
 
 | | Features |
 |---|---|
-| Have a switch | 6 (the animations, script arguments and the background picture) |
+| Have a switch | 7 (the animations, script arguments, the background picture and folder trust) |
 | Whole features with no switch yet | 20 |
 | Parts of the editor with no feature switch | 20 |
 | The window itself, which is always there | 11 |
@@ -14,7 +14,7 @@ switch, is changed here too.
 ## 1. Have a switch
 
 The animations in Settings, Appearance, Animations; Script arguments in Settings, Terminal; the background picture in Settings,
-Appearance.
+Appearance; folder trust in Settings, Version Control.
 
 | Feature | Switch | What it does |
 |---|---|---|
@@ -24,6 +24,7 @@ Appearance.
 | Folded code | `CodeFoldAnimation` | The lines under a fold slide in the editor |
 | Script arguments | `ScriptArguments` | Arguments for a script, local or on a server, passed when it runs |
 | Background picture | `BackgroundPicture` | The picture some themes draw behind the window's areas. Off, its file is not read |
+| Folder trust | `FolderTrust` | Asks before Git or a language server runs in a folder, and lists the answers in Settings. Off, every folder is trusted; the answers are kept |
 
 ## 2. Whole features, no switch yet
 

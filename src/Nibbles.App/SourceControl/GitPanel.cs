@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
+using Nibbles.App.FolderTrust;
 using Nibbles.App.Shell;
 using Nibbles.Core.Files;
 using Nibbles.Core.SourceControl;
@@ -88,6 +89,23 @@ internal sealed class GitPanel : PanelView
     /// <summary>Raised by the button shown while no folder is open.</summary>
     public event Action? OpenFolderRequested;
 
+    /// <summary>Raised by Trust Folder…, offered where the repository waits for trust.</summary>
+    public event Action? TrustRequested;
+
+    /// <summary>Set while the folder's repository waits for trust: then the panel says so.</summary>
+    public GitWaits? Waiting
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                Say();
+            }
+        }
+    }
+
     /// <summary>Whether no folder is open: then the panel says so, whatever it was last told of a repository.</summary>
     public bool NoFolder
     {
@@ -143,18 +161,37 @@ internal sealed class GitPanel : PanelView
 
     internal bool Busy { get; private set; }
 
+    /// <summary>The folder what is shown is of: what was told of another's job goes as it changes.</summary>
+    public string? ShownFor
+    {
+        get;
+        set
+        {
+            if (!Paths.Same(field, value))
+            {
+                field = value;
+                Told(null);
+            }
+        }
+    }
+
     public void Update(Git? repository, GitStatus? now, IReadOnlyList<GitStash> saved)
     {
         bool same = Repository?.Root == repository?.Root && Status is { } was && now is not null
             && was.Staged.SequenceEqual(now.Staged) && was.Unstaged.SequenceEqual(now.Unstaged)
             && was.Branch == now.Branch && Saved.SequenceEqual(saved);
         bool moved = Repository?.Root != repository?.Root;
+        // A repository that went with its trust leaves why its job was stopped.
+        bool lost = repository is null && Repository is { TrustEnded: true };
         Repository = repository;
         Status = now;
         Saved = saved;
         if (moved)
         {
-            told = null;
+            if (!lost)
+            {
+                told = null;
+            }
             changes.Forget();
             stashes.Forget();
         }
@@ -298,6 +335,14 @@ internal sealed class GitPanel : PanelView
         if (NoFolder)
         {
             none.Offer(NoFolderWords.Said, NoFolderWords.OpenFolder, () => OpenFolderRequested?.Invoke());
+        }
+        else if (Status is null && Waiting is { Installed: true } locked)
+        {
+            none.Offer(locked.Why, FolderTrustWords.Ask, () => TrustRequested?.Invoke());
+        }
+        else if (Status is null && Waiting is { } missing)
+        {
+            none.Say(missing.Why);
         }
         else if (Status is not null || unread is null)
         {

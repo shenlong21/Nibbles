@@ -2,6 +2,8 @@ using Avalonia.Controls;
 using Nibbles.Editor;
 using Nibbles.App.LanguageServers;
 using Nibbles.App.Results;
+using Nibbles.Core.Trust;
+using Passenger.Core;
 
 namespace Nibbles.App.Shell;
 
@@ -11,6 +13,14 @@ internal sealed partial class MainWindow : ILanguageServersHost
     Window ILanguageServersHost.Owner => this;
 
     string? ILanguageServersHost.Folder => Folder;
+
+    TrustedFolders ILanguageServersHost.Trust => owner.Trust;
+
+    void ILanguageServersHost.AskTrust(EditorTab tab) => owner.FolderTrust.Waits(this, tab);
+
+    bool ILanguageServersHost.WaitsUnasked(EditorTab tab) => owner.FolderTrust.WaitsUnasked(tab);
+
+    void ILanguageServersHost.TrustFor(EditorTab tab) => UnawaitedWork.Observe(AskTrustAsync(tab));
 
     EditorTab? ILanguageServersHost.ActiveEditor => ActiveLocal;
 

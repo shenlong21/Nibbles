@@ -2,6 +2,7 @@ using Nibbles.Core.History;
 using Avalonia.Controls;
 using Nibbles.Editor;
 using Nibbles.App.Shell;
+using Nibbles.Core.Trust;
 
 namespace Nibbles.App.SourceControl;
 
@@ -11,6 +12,17 @@ internal interface ISourceControlHost
 {
     /// <summary>The open folder; null with none.</summary>
     string? Folder { get; }
+
+    /// <summary>Which folders are trusted: Git runs only under a grant from it.</summary>
+    TrustedFolders Trust { get; }
+
+    /// <summary>Asks whether the open folder is trusted, past an earlier answer. Answers whether it is now, and the window
+    /// still on it.</summary>
+    Task<bool> AskTrustAsync();
+
+    /// <summary>Asks about folders a dialog of the window needs, over that dialog. Answers whether all are trusted
+    /// now.</summary>
+    Task<bool> AskTrustForAsync(IReadOnlyList<string> folders, Window over);
 
     /// <summary>Where a dialog starts looking: the open folder, or with none the user's own.</summary>
     string Standing { get; }

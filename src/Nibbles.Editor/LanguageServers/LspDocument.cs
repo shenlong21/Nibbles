@@ -21,6 +21,10 @@ public enum LspState
 
     /// <summary>The server is installed but did not start.</summary>
     Failed,
+
+    /// <summary>The server is installed, and the window's folder or the file's is not trusted: nothing runs for the
+    /// file.</summary>
+    Untrusted,
 }
 
 /// <summary>An editor's text as its language server knows it: opened with the server, kept in step as it changes (the changed
@@ -39,6 +43,11 @@ public sealed class LspDocument : IDisposable
     private bool wholeText;
     private int version;
     private bool disposed;
+    private LspState state = LspState.None;
+
+    /// <summary>Cancelled when trust the server stood on went.</summary>
+    private CancellationToken lost;
+    private CancellationTokenRegistration onLost;
 
     public LspDocument(CodeEditor editor, string path, LspServerKind kind, string? folder, LspHub hub)
     {
@@ -52,7 +61,8 @@ public sealed class LspDocument : IDisposable
 
     public LspServerKind Kind { get; }
 
-    public LspState State { get; private set; } = LspState.None;
+    /// <summary>Where the file stands; Untrusted from the moment the trust goes, whatever thread took it.</summary>
+    public LspState State => lost.IsCancellationRequested ? LspState.Untrusted : state;
 
     public LspSession? Session { get; private set; }
 
@@ -66,14 +76,20 @@ public sealed class LspDocument : IDisposable
     public async Task StartAsync()
     {
         SetState(LspState.Starting);
-        LspSession? session = await hub.SessionAsync(Kind, folder);
+        LspJoin join = await hub.SessionAsync(Kind, folder, path);
         if (disposed)
         {
             return;
         }
-        if (session is null)
+        if (join.Session is not { } session)
         {
-            SetState(Kind.Find(folder) is null ? LspState.Missing : LspState.Failed);
+            SetState(join.State);
+            return;
+        }
+        lost = join.Lost;
+        if (lost.IsCancellationRequested)
+        {
+            SetState(LspState.Untrusted);
             return;
         }
         Session = session;
@@ -82,12 +98,30 @@ public sealed class LspDocument : IDisposable
         version = 1;
         _ = session.OpenAsync(path, LspServerKind.LanguageId(path), version, editor.Text);
         SetState(LspState.Ready);
+        // Posted: this runs on whatever thread takes the trust away, and must not fail there.
+        onLost = lost.Register(() => Dispatcher.UIThread.Post(LetServerGo));
     }
 
-    private void SetState(LspState state)
+    private void SetState(LspState now)
     {
-        State = state;
+        state = now;
         StateChanged?.Invoke();
+    }
+
+    /// <summary>The server was ended: what it said goes with it.</summary>
+    private void LetServerGo()
+    {
+        if (disposed || Session is not { } session)
+        {
+            return;
+        }
+        session.Diagnosed -= OnDiagnosed;
+        editor.Document.ChangedFirst -= OnChanged;
+        flushing.Stop();
+        pending.Clear();
+        Session = null;
+        DiagnosticsChanged?.Invoke([]);
+        SetState(LspState.Untrusted);
     }
 
     // ---- keeping the server's copy of the text in step ----
@@ -153,7 +187,7 @@ public sealed class LspDocument : IDisposable
         }
         Dispatcher.UIThread.Post(() =>
         {
-            if (!disposed)
+            if (!disposed && State != LspState.Untrusted)
             {
                 DiagnosticsChanged?.Invoke(LspText.ReadDiagnostics(list, editor.Text));
             }
@@ -283,6 +317,7 @@ public sealed class LspDocument : IDisposable
             return;
         }
         disposed = true;
+        onLost.Unregister();
         flushing.Stop();
         editor.Document.ChangedFirst -= OnChanged;
         if (Session is { } session)

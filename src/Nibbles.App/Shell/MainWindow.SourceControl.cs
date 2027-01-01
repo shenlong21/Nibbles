@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Nibbles.App.Docking;
 using Nibbles.App.SourceControl;
 using Nibbles.Core.Files;
+using Nibbles.Core.Trust;
 using Nibbles.Editor;
 
 namespace Nibbles.App.Shell;
@@ -20,7 +21,14 @@ internal sealed partial class MainWindow : ISourceControlHost
 
     string ISourceControlHost.Standing => Standing;
 
+    TrustedFolders ISourceControlHost.Trust => owner.Trust;
+
     Window ISourceControlHost.Owner => this;
+
+    Task<bool> ISourceControlHost.AskTrustAsync() => AskTrustAsync();
+
+    Task<bool> ISourceControlHost.AskTrustForAsync(IReadOnlyList<string> folders, Window over) =>
+        owner.FolderTrust.AskForAsync(this, folders, over);
 
     EditorLook ISourceControlHost.Look => Look();
 

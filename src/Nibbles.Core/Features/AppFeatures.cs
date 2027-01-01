@@ -22,6 +22,9 @@ public static class AppFeatures
     /// <summary>The picture some themes draw behind the window's areas.</summary>
     public static readonly Feature BackgroundPicture = new("BackgroundPicture");
 
+    /// <summary>A folder is trusted before Git or a language server runs in it; off, every folder is.</summary>
+    public static readonly Feature FolderTrust = new("FolderTrust");
+
     public static IReadOnlyList<Feature> All { get; } =
-        [Animations, SidePanelAnimation, FolderAnimation, CodeFoldAnimation, ScriptArguments, BackgroundPicture];
+        [Animations, SidePanelAnimation, FolderAnimation, CodeFoldAnimation, ScriptArguments, BackgroundPicture, FolderTrust];
 }

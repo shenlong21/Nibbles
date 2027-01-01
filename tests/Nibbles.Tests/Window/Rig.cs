@@ -6,6 +6,7 @@ using Avalonia.VisualTree;
 using Nibbles.App.Shell;
 using Nibbles.App.Windows;
 using Nibbles.Core.State;
+using Nibbles.Core.Trust;
 using Nibbles.Editor;
 using Nibbles.Ui;
 using Passenger.Editor;
@@ -20,32 +21,51 @@ internal sealed class Rig : IDisposable
     private readonly string folder;
     private readonly string home = Directory.CreateTempSubdirectory("nibbles-home-").FullName;
     private readonly bool ownsFolder;
+    private readonly string trustFolder = Directory.CreateTempSubdirectory("nibbles-trust-").FullName;
+    private readonly List<TrustedFolders> trustLists = [];
     private readonly double width;
     private readonly double height;
 
-    private Rig() : this(Directory.CreateTempSubdirectory("nibbles-rig-").FullName, true, 1100, 800)
+    private Rig(bool trusted) : this(Directory.CreateTempSubdirectory("nibbles-rig-").FullName, true, 1100, 800, trusted)
     {
     }
 
-    private Rig(string folder, bool ownsFolder, double width, double height)
+    private Rig(string folder, bool ownsFolder, double width, double height, bool trusted)
     {
         this.folder = folder;
         this.ownsFolder = ownsFolder;
         this.width = width;
         this.height = height;
+        if (trusted)
+        {
+            // As a person gives it, before the window opens.
+            Trusted().Trust(folder);
+        }
         // A session of the test's own: what other tests left in the folder of the run is not brought in.
         Window = Show(new Session());
     }
 
     /// <summary>A window of a given size on a folder that already exists, which the rig does not delete when it is done:
     /// whoever made the folder takes it away.</summary>
-    public static Rig On(string folder, double width, double height) => new(folder, false, width, height);
+    /// <param name="folder">The folder.</param>
+    /// <param name="width">The window's width.</param>
+    /// <param name="height">The window's height.</param>
+    /// <param name="trusted">False leaves the folder as one never answered for, for the tests of trust.</param>
+    public static Rig On(string folder, double width, double height, bool trusted = true) => new(folder, false, width, height, trusted);
+
+    /// <summary>The rig's own list of trusted folders, read from its file as a start reads it.</summary>
+    private TrustedFolders Trusted()
+    {
+        TrustedFolders list = new(new KeptFile(Path.Combine(trustFolder, "trust.json")), () => home);
+        trustLists.Add(list);
+        return list;
+    }
 
     /// <param name="session">The session, or null for the one in the file.</param>
     private MainWindow Show(Session? session)
     {
         // Never the person's own home folder, which a window with no folder stands on.
-        Owner = new WindowsController(Application.Current!, session: session) { Home = home };
+        Owner = new WindowsController(Application.Current!, session: session, trust: Trusted()) { Home = home };
         MainWindow window = Owner.Make(folder);
         window.Width = width;
         window.Height = height;
@@ -109,9 +129,9 @@ internal sealed class Rig : IDisposable
     }
 
     /// <summary>A window with a file of this text open in it, its editor drawn.</summary>
-    public static async Task<Rig> Open(string name, string text)
+    public static async Task<Rig> Open(string name, string text, bool trusted = true)
     {
-        Rig rig = new();
+        Rig rig = new(trusted);
         File.WriteAllText(rig.PathOf(name), text);
         rig.Window.OpenFile(rig.PathOf(name));
         await Headless.Until(() => rig.Find<CodeEditor>() is { Bounds.Height: > 0 }, "the editor to show");
@@ -120,7 +140,7 @@ internal sealed class Rig : IDisposable
     }
 
     /// <summary>A window with nothing open in it.</summary>
-    public static Rig Empty() => new();
+    public static Rig Empty(bool trusted = true) => new(trusted);
 
     public string PathOf(string name) => Path.Combine(folder, name);
 
@@ -286,6 +306,9 @@ internal sealed class Rig : IDisposable
             other.Close();
         }
         Window.Close();
+        // The switch would keep each list, and this rig's windows with it, to the end of the run.
+        trustLists.ForEach(list => list.LetGo());
+        Delete(trustFolder);
         Delete(home);
         if (ownsFolder)
         {

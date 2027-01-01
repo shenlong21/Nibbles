@@ -2,6 +2,8 @@ using Nibbles.App.History;
 using Nibbles.Core.Files;
 using Nibbles.Core.SourceControl;
 using Nibbles.Editor;
+using Nibbles.App.SourceControl;
+using Passenger.Core;
 
 namespace Nibbles.App.Shell;
 
@@ -33,6 +35,10 @@ internal sealed partial class MainWindow : IHistoryHost
     string? IHistoryHost.GitUnread => scm.Unread;
 
     void IHistoryHost.RetryGit() => scm.Retry();
+
+    GitWaits? IHistoryHost.GitWaits => scm.Waiting;
+
+    void IHistoryHost.TrustFolder() => UnawaitedWork.Observe(AskTrustAsync());
 
     void IHistoryHost.ShowCommit(GitCommit commit) => scm.OpenCommit(commit);
 

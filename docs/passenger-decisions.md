@@ -27,7 +27,7 @@ Two causes sit under it:
 | 4 | Faults | Unhandled and unobserved exceptions are caught, a crash is kept in `logs/crash.log` and said at the next start | No handler at all | A fault closes the window with nothing to report | **Take** |
 | 5 | Async work | Analyzers fail `async void`, blocking waits and unawaited tasks; background work is counted so tests can wait for it | 31 `async void`, 27 discarded tasks, no rule | Lost errors, work racing a closing tab | **Take** the rules (needed by 1) |
 | 6 | Programs started | All through `ChildProcesses`, with a watchdog, so none outlives the IDE | One starter (`ChildProcesses`), each child ended with Nibbles however it ends (2026-12-28) | Nothing left of the fault | **Taken**, a smaller form (see Programs started below) |
-| 7 | An untrusted folder | Nothing of its code runs until the person trusts it | No trust. Git's `fsmonitor` is off; filters and other programs a repository's own settings name can still run | Opening a downloaded folder could run its program | **Take**, small form. What a language server runs from a folder is not yet checked |
+| 7 | An untrusted folder | Nothing of its code runs until the person trusts it | Git and language servers start only in a trusted folder (2027-01-01) | Nothing left of the fault | **Taken**, a smaller form (see Trusting a folder below) |
 | 8 | State files | One store: versioned, clamped, debounced, locked across processes, a bad file set aside as `.bad` | Written atomically; one Nibbles writes them for all its windows; a bad file is set aside as `.bad`, a held one is not written over (2026-12-27) | Nothing left of the two faults | **Taken**: the `.bad` copy, and one owner in place of a merge on write |
 | 9 | Autosave's safety net | Local History keeps what each save replaced | None, with autosave on | A saved mistake is gone once the tab closes | **Later**: a feature, not a foundation |
 
@@ -390,3 +390,15 @@ terminal opens in the home folder. Different:
 | When they are worked out | At each edit, in memory, off the window's thread | The same | **Taken** |
 | Against what | The last commit's text | What is staged | As the diff and the discard are |
 | Where that text is from | Read from Git and freed of its line endings | Worked out from Git's own diff and the saved text | A file kept with other line endings or by a filter is not marked all over |
+
+## Trusting a folder (2027-01-01, `docs/features/2026-12-31-folder-trust.md`)
+
+As Passenger: one dialog with three answers, no key that gives trust, a no that is kept, the nearest answer over a folder, a
+repository answered for as a whole, never a whole home folder or disk, and a list in Settings. Different:
+
+1. **No Git at all in an untrusted folder.** Passenger runs a guarded one, which is a list to keep of every Git setting that can
+   name a program.
+2. **The nearest repository counts,** as Git finds it, and Git is held to it.
+3. **Trusting a parent leaves a neighbour's no standing.**
+4. **A worktree of a repository is answered for by itself.**
+5. **Settings has Forget on each folder,** in place of a tick box, and asks first where it would stop a commit or a push.

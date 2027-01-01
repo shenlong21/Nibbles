@@ -23,7 +23,7 @@ namespace Nibbles.Tests.Window;
 /// The files are those of the run's data folder, which every test shares, put back as they were.</summary>
 public sealed class ApartWindowTests
 {
-    private static readonly string[] Kept = ["settings.json", "session.json", "connections.json"];
+    private static readonly string[] Kept = ["settings.json", "session.json", "connections.json", "trust.json"];
 
     private static byte[]? Bytes(string file) => File.Exists(file) ? File.ReadAllBytes(file) : null;
 
@@ -63,6 +63,7 @@ public sealed class ApartWindowTests
             session.SetLastFolder(folder);
             File.Delete(DataFolder.Of("session.json"));
             session.Save(DataFolder.Of("session.json"));
+            File.WriteAllText(DataFolder.Of("trust.json"), """{"Trusted":[],"Refused":[]}""");
             Dictionary<string, byte[]> written = Kept.ToDictionary(name => name, name => File.ReadAllBytes(DataFolder.Of(name)));
 
             WindowsController owner = new(Application.Current!, apart: ApartReason.NoAnswer);
@@ -120,6 +121,7 @@ public sealed class ApartWindowTests
             // A setting holds, and a tab, a bookmark's folder and the layout change, in this process alone.
             owner.Settings.Change(Declared.WordWrap, true);
             Assert.True(owner.Settings.WordWrap);
+            Assert.NotNull(owner.Trust.Trust(folder));
             window.OpenFile(Path.Combine(folder, "b.txt"));
             owner.NewWindow(window);
             Assert.Equal(2, owner.Windows.Count);

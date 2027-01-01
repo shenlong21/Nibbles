@@ -82,8 +82,9 @@ public sealed class TerminalTypingTests
     {
         await using TerminalSession session = new();
         Task<bool> ready = session.ReadyAsync(Quiet, Far);
-        session.Say("Welcome to a server\r\n");
+        // Read before the output: read after it, a stall between the two would make the quiet look too short.
         DateTime said = DateTime.UtcNow;
+        session.Say("Welcome to a server\r\n");
 
         bool done = await ready.WaitAsync(TimeSpan.FromSeconds(10));
 
