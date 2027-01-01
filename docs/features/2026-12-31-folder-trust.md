@@ -392,11 +392,14 @@ A file an existing test needs changed that is on no list is told to the main ses
 
 2027-01-01, Windows, the Release build of this branch, a scratch `NIBBLES_HOME` and a scratch repository.
 
-- Killed while: the question was open, and in another run 0.2 s after Trust was pressed.
-- Files and unsaved text: the folder's file as it was; text of an untitled file, typed before, still there after each kill.
-- Settings: killed at the question, no answer was kept and the next start asked again. Killed after Trust, the answer was whole in `trust.json`; the
-  next start asked nothing and showed the repository.
-- Left behind: no Git, no lock file in the repository, no half-written file. Before the answer Nibbles had started no program.
+Killed while: the question was open, and in another run 0.2 s after Trust was pressed.
+
+Files and unsaved text: the folder's file as it was; text of an untitled file, typed before, still there after each kill.
+
+Settings: killed at the question, no answer was kept and the next start asked again. Killed after Trust, the answer was whole in `trust.json`; the
+next start asked nothing and showed the repository.
+
+Left behind: no Git, no lock file in the repository, no half-written file. Before the answer Nibbles had started no program.
 
 ## Review
 
