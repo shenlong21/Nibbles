@@ -100,11 +100,10 @@ public sealed class GeneralSettingsTests
         Assert.Equal(folder.PathOf("a.txt"), (Tree(window).SelectedItem as ExplorerNode)?.Path);
         Assert.False(IsOpen(window, folder.PathOf("a.txt")));
 
-        // The second click of the pair, at once, as a person's.
-        window.MouseDown(at, MouseButton.Left);
-        window.MouseUp(at, MouseButton.Left);
-        await Headless.Pass(TimeSpan.FromMilliseconds(100));
-        Assert.True(IsOpen(window, folder.PathOf("a.txt")), $"second press click count {pressed!.ClickCount}");
+        // A pair of its own, with nothing waited for between its clicks: on a slow machine the wait above is longer than a double
+        // click may take, and a click after it is a first one again.
+        Rig.Press(window, at, times: 2);
+        await Headless.UntilOrSay(() => IsOpen(window, folder.PathOf("a.txt")), () => $"the file to open; last press click count {pressed!.ClickCount}");
     });
 
     [Fact]
