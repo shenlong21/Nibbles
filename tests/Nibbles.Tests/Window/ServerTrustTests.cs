@@ -127,11 +127,7 @@ public sealed class ServerTrustTests : IDisposable
         rig.Owner.Trust.TakeBack(Paths.Real(elsewhere));
 
         await Headless.Until(() => stand.Ended(0), "the server to be ended");
-        Assert.Equal(LspState.Untrusted, own.Language!.State);
-        Assert.Equal(LspState.Untrusted, other.Language!.State);
-        // The window's own file is still trusted, and asking again gives it a server of its own.
-        own.RestartLanguage(rig.Window.LanguageServers.Hub, Folder(rig));
-        other.RestartLanguage(rig.Window.LanguageServers.Hub, Folder(rig));
+        // The window's own file is still trusted, and is given a server of its own.
         await Headless.Until(() => own.Language is { State: LspState.Ready } && other.Language is { State: LspState.Untrusted },
             "only the trusted file to have a server again");
         Assert.Equal(2, stand.Made);
@@ -196,8 +192,6 @@ public sealed class ServerTrustTests : IDisposable
         File.WriteAllText(file, "#!/bin/sh\nexit 0\n");
         File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     }
-
-    private static string Folder(Rig rig) => Path.GetDirectoryName(rig.PathOf("a.sh"))!;
 
     private static string Written(string folder, string name)
     {
