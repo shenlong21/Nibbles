@@ -51,6 +51,23 @@ public sealed class ShellTerminalTests
     [Fact]
     public void Every_shell_that_can_be_offered_here_has_a_real_terminal_test() => Assert.Empty(TerminalShells.Known.Except(Tried));
 
+    /// <summary>A missing zsh or fish fails on GitHub's Linux, which would stop a release that CI let through.</summary>
+    [Fact]
+    public void Every_workflow_that_runs_the_tests_installs_their_shells_first()
+    {
+        string[] testing = [.. Directory.GetFiles(Path.Combine(Scripts.Root, ".github", "workflows"), "*.yml")
+            .Where(file => File.ReadAllText(file).Contains("dotnet test", StringComparison.Ordinal))];
+        Assert.True(testing.Length >= 2, "CI and the release both run the tests");
+        Assert.All(testing, file =>
+        {
+            string text = File.ReadAllText(file);
+            string? install = text.Split('\n').FirstOrDefault(line => line.Contains("apt-get install", StringComparison.Ordinal));
+            Assert.True(install is not null && install.Contains(" zsh", StringComparison.Ordinal) && install.Contains(" fish", StringComparison.Ordinal)
+                && text.IndexOf(install, StringComparison.Ordinal) < text.IndexOf("dotnet test", StringComparison.Ordinal),
+                $"{Path.GetFileName(file)} runs the tests without installing zsh and fish first");
+        });
+    }
+
     [TerminalShellFact(TerminalShells.PowerShell)]
     public Task A_PowerShell_terminal_stands_in_the_folder_asked_for() => StandsInTheFolder(TerminalShells.PowerShell);
 
@@ -243,10 +260,12 @@ public sealed class ShellTerminalTests
         await End(panel);
     });
 
-    /// <summary>Gives the shells a home of their own: zsh asks a new user its questions unless there is a .zshrc.</summary>
+    /// <summary>Gives the shells a home of their own: zsh asks a new user its questions unless there is a .zshrc. Ubuntu's own
+    /// start file asks another where others may write to zsh's folders, as on CI's computers; this is its switch for that.</summary>
     private static void Scratched(Rig rig, Scratch home)
     {
         File.WriteAllText(Path.Combine(home.Path, ".zshrc"), string.Empty);
+        File.WriteAllText(Path.Combine(home.Path, ".zshenv"), "skip_global_compinit=1\n");
         // An empty value takes the variable away.
         rig.Window.TerminalWork.Variables = new Dictionary<string, string> { ["HOME"] = home.Path, ["ZDOTDIR"] = string.Empty, ["XDG_CONFIG_HOME"] = string.Empty };
     }
