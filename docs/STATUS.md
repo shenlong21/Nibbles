@@ -10,13 +10,12 @@ The one page to read for what is being worked on, what comes next and what waits
 
 ## Now
 
-- [Trusting a folder](features/2026-12-31-folder-trust.md), the last of the known faults: being built, step 1 of 5.
-- [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited, after the faults.
+- [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited; the known faults it waited for are done.
 
 ## Next, in order
 
-The known faults come before anything new (the owner, 2026-12-28): the everyday ones, the small ones in the window, the tests', then
-trusting a folder. After them, as recommended on 2026-12-26 and not settled by the owner. Each gets its ledger when it starts.
+The known faults, which the owner put before anything new (2026-12-28), are done, [trusting a folder](features/2026-12-31-folder-trust.md)
+the last. What follows is as recommended on 2026-12-26 and not settled by the owner. Each gets its ledger when it starts.
 
 1. **A switch for each of the 20 older features** ([the list](feature-list.md), [the rule](feature-switches.md)), on the modules above.
 2. **Find in Files:** scopes, and a preview under the rows.
@@ -27,7 +26,7 @@ trusting a folder. After them, as recommended on 2026-12-26 and not settled by t
 5. **The foundations** left in the local audit (`reference/`, not in the repository): rules for background work, and package lock files.
 6. **The next release,** only when the owner says so. To check with it: Restart to update with several windows open, and
    whether the Linux AppImage's own updating needs FUSE.
-7. **More languages** (`REQUIREMENTS.md`, Later): Python, then C# and Java once a folder can be trusted.
+7. **More languages** (`REQUIREMENTS.md`, Later): Python, then C# and Java, now that a folder can be trusted.
 
 ## Backlog
 
@@ -81,4 +80,5 @@ Tests that fail now and then are in `tests/FLAKES.md`.
 - The Setup.exe on a computer that never had Nibbles. (The owner's own copy was updated to 0.1.7 on 2026-12-28.)
 - Menus and dialogs in the new shapes; a real crash and the next start's line.
 - Several windows: coming to the front on X11 and Wayland, one as administrator, Restart to update, a log-off.
+- Trusting a folder: on a mapped network drive, and with the real language servers.
 - The Server Explorer with a login that asks more than the password (a one-time code).

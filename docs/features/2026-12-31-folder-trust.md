@@ -1,6 +1,6 @@
 # Trusting a folder
 
-status: review
+status: done
 path: full
 branch: feature/folder-trust
 
@@ -19,6 +19,7 @@ The owner's words, as said, dated. Only ever added to.
 - A7 (2027-01-01) "Start step 3": the plan's group E, the dialog and the rule test; then pictures are shown to the owner. No Settings list yet.
 - A8 (2027-01-01) "Start step 4": the plan's group F: the buttons, the file notice, the Settings list and the warning before trust is taken back; then pictures are shown to the owner.
 - A9 (2027-01-01) "Start step 5": the plan's group G: documents, crash check, the whole suite and the review; then the owner is asked before the merge.
+- A10 (2027-01-01) "Merge it": into `main` on this computer, marked done there, the worktree and the branch taken away. No push.
 
 ## Requirement
 
@@ -455,7 +456,7 @@ trust then goes, it is said that the files may still be staged. No reviewer has 
 
 ## Audit
 
-Commits: `d119d97..f9ac263` on `feature/folder-trust`. After `f9ac263` only documents changed.
+Commits: `d119d97..f9ac263` on `feature/folder-trust`. After `f9ac263` only documents changed. Merged as `0f5eba0`.
 
 - **Windows, Release, the whole suite** (`a8d955f`, the reviewer, 2027-01-01): 2,520 passed, 64 skipped, none failed. Not run whole again after the review's
   mends: on `f9ac263` the tests of trust, Git, the rules and the windows touched were run, 650, all passed.
