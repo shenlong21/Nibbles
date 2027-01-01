@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
+using Microsoft.Win32.SafeHandles;
 using Nibbles.Core.Files;
 using Nibbles.Core.Programs;
 using Nibbles.Core.Text;
@@ -91,15 +92,21 @@ public sealed class GitEndedException : GitException
     /// <param name="limit">The limit the command would run under.</param>
     /// <param name="ran">Whether Git had been started when the trust went.</param>
     /// <param name="locks">The lock files it left.</param>
-    /// <param name="staged">Whether files added for a commit could not be taken out again, as that takes Git.</param>
-    internal static GitEndedException Untrusted(TimeSpan limit, bool ran, IReadOnlyList<string> locks, bool staged = false) => new(
+    /// <param name="unsure">What a commit may have done by then, which takes Git to find out.</param>
+    internal static GitEndedException Untrusted(TimeSpan limit, bool ran, IReadOnlyList<string> locks, string? unsure = null) => new(
         (ran ? "Git was stopped: this folder is no longer trusted." : "Git was not run: this folder is no longer trusted.")
-            + (staged ? " The files ticked for the commit may still be staged." : string.Empty),
+            + (unsure is null ? string.Empty : " " + unsure),
         ChildEnd.Cancelled, limit, locks)
     {
         TrustTaken = true,
         Ran = ran,
     };
+
+    internal const string MayBeCommitted = "The commit may already have been made.";
+
+    internal const string MayBeStaged = "The files ticked for the commit may still be staged.";
+
+    internal const string MayBeEither = "The commit may already have been made; if not, the files ticked for it may still be staged.";
 
     /// <summary>Whether it was the trust going that ended it; <see cref="Why"/> is then <see cref="ChildEnd.Cancelled"/>,
     /// though nobody pressed Stop.</summary>
@@ -233,16 +240,46 @@ public sealed partial class Git
         {
             return null;
         }
-        string[] named = [.. said.Select(path => Long(Files.Paths.Real(System.IO.Path.GetFullPath(path.TrimEnd('\r'), top))))];
+        string[] named = [.. said.Select(path => Final(Files.Paths.Real(System.IO.Path.GetFullPath(path.TrimEnd('\r'), top))))];
         (string tree, string own, string common) = (named[0], named[1], named[2]);
-        string at = Long(top);
+        string at = Final(top);
         bool held = Files.Paths.Same(tree, at)
-            && (place.History is { } history ? Files.Paths.Same(own, Long(history))
+            && (place.History is { } history ? Files.Paths.Same(own, Final(history))
                 // A ".git" that is itself a link leads where it leads.
-                : Files.Paths.Within(own, at) || Files.Paths.Same(own, Long(Files.Paths.Real(System.IO.Path.Combine(top, ".git")))))
+                : Files.Paths.Within(own, at) || Files.Paths.Same(own, Final(Files.Paths.Real(System.IO.Path.Combine(top, ".git")))))
             && (Files.Paths.Same(common, own) || Files.Paths.Within(own, System.IO.Path.Combine(common, "worktrees")));
         return held ? (own, common) : null;
     }
+
+    /// <summary>A path as Windows itself names it in the end: a drive's letter that stands for a folder (made with
+    /// <c>subst</c>) or for a network share gives way to what it stands for, as Git writes it. Where the disk does not say,
+    /// only the short names are written out.</summary>
+    private static string Final(string path)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return path;
+        }
+        // Asks for nothing but the name, and shares everything; the flag lets a folder be opened.
+        const uint ShareAll = 7, OpenExisting = 3, AFolderToo = 0x02000000;
+        using SafeFileHandle handle = CreateFile(path, 0, ShareAll, 0, OpenExisting, AFolderToo, 0);
+        if (!handle.IsInvalid)
+        {
+            char[] into = new char[short.MaxValue];
+            uint length = GetFinalPathNameByHandle(handle, into, (uint)into.Length, 0);
+            if (length > 0 && length < into.Length)
+            {
+                return TrustPlace.Plain(new string(into, 0, (int)length));
+            }
+        }
+        return Long(path);
+    }
+
+    [LibraryImport("kernel32", EntryPoint = "CreateFileW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial SafeFileHandle CreateFile(string path, uint access, uint share, nint security, uint how, uint flags, nint template);
+
+    [LibraryImport("kernel32", EntryPoint = "GetFinalPathNameByHandleW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial uint GetFinalPathNameByHandle(SafeFileHandle file, [Out] char[] into, uint size, uint flags);
 
     /// <summary>A path with Windows' short names ("PROGRA~1") written out, as Git writes them.</summary>
     private static string Long(string path)
@@ -365,7 +402,10 @@ public sealed partial class Git
 
     /// <summary>Commits what is staged; <paramref name="amend"/> in place of the last commit.</summary>
     public Task CommitAsync(string message, bool amend = false, bool signOff = false, CancellationToken cancel = default) =>
-        CommittingAsync(() => ChangeAsync(["commit", "--file=-", .. How(amend, signOff)], message, cancel), message, amend, cancel);
+        CommittingAsync(() => CommitAloneAsync(["commit", "--file=-", .. How(amend, signOff)], message, cancel), message, amend, cancel);
+
+    private Task CommitAloneAsync(string[] arguments, string message, CancellationToken cancel) =>
+        ChangeAsync(stop => RunAsync(arguments, message, stop), cancel, () => GitEndedException.MayBeCommitted);
 
     /// <summary>Commits these files as they are in the folder, new ones among them, and nothing else; with none and
     /// <paramref name="amend"/>, only the last commit's message is changed. Where the commit is not made, the files are
@@ -378,13 +418,13 @@ public sealed partial class Git
     {
         if (changes.Count == 0)
         {
-            await ChangeAsync(["commit", "--only", "--file=-", .. How(amend, signOff)], message, cancel);
+            await CommitAloneAsync(["commit", "--only", "--file=-", .. How(amend, signOff)], message, cancel);
             return;
         }
         // The paths go in on the input, which has no limit, where a command line has one.
         string paths = string.Join('\0', changes.SelectMany(Paths));
         string[] fromInput = ["--pathspec-from-file=-", "--pathspec-file-nul"];
-        bool staged = false;
+        string? unsure = null;
         // The add and the commit are one change, under one limit and one stop.
         await ChangeAsync(async stop =>
         {
@@ -398,7 +438,7 @@ public sealed partial class Git
             catch (Exception failed) when (failed is ChildEndedException || (added && failed is GitException))
             {
                 // Where the trust has gone, no Git is started to put it back.
-                staged = TrustEnded;
+                unsure = !TrustEnded ? null : added ? GitEndedException.MayBeEither : GitEndedException.MayBeStaged;
                 // Put back with a limit of its own, as the one above may be what passed.
                 try
                 {
@@ -410,7 +450,7 @@ public sealed partial class Git
                 }
                 throw;
             }
-        }, cancel, () => staged);
+        }, cancel, () => unsure);
     }
 
     /// <summary>Makes a commit; one that is ended says whether the commit had been made by then.</summary>
@@ -925,7 +965,7 @@ public sealed partial class Git
     /// <summary>One change, of one command or several, under one limit and one stop. Ended, it names the lock files it
     /// left.</summary>
     private async Task<string> ChangeAsync(Func<CancellationToken, Task<string>> change, CancellationToken cancel,
-        Func<bool>? staged = null)
+        Func<string?>? unsure = null)
     {
         if (TrustEnded)
         {
@@ -943,7 +983,7 @@ public sealed partial class Git
             // Without knowing what was there before, no lock can be said to be left by this.
             IReadOnlyList<string>? after = before is null ? null : await LocksAsync();
             IReadOnlyList<string> left = after is null ? [] : [.. after.Except(before!, Files.Paths.Comparer)];
-            throw TrustEnded ? GitEndedException.Untrusted(limits.Change, ran: true, left, staged?.Invoke() == true)
+            throw TrustEnded ? GitEndedException.Untrusted(limits.Change, ran: true, left, unsure?.Invoke())
                 : new GitEndedException(cancel.IsCancellationRequested ? ChildEnd.Cancelled : ChildEnd.TookTooLong, limits.Change,
                     looking: false, left);
         }

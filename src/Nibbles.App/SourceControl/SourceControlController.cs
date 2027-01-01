@@ -202,7 +202,8 @@ internal sealed class SourceControlController
             }
             catch (GitException failed)
             {
-                (Repository, Status, Stashes, unread, waiting) = (null, null, [], null, null);
+                // Not that there is none, which would offer to make one inside it.
+                (Repository, Status, Stashes, unread, waiting) = (null, null, [], at == host.Folder ? failed.Message : null, null);
                 host.Say($"Git: {failed.Message}");
             }
             if (closed)
@@ -591,7 +592,7 @@ internal sealed class SourceControlController
     {
         string? open = host.Folder;
         string beside = open is null ? host.Standing : Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(open)) ?? open;
-        if (await Dialogs.ShowAsync<string>(new CloneDialog(beside, host.Trust) { OpenFolder = open }, host.Owner) is { } cloned)
+        if (await Dialogs.ShowAsync<string>(new CloneDialog(beside, host.Trust, host.AskTrustForAsync) { OpenFolder = open }, host.Owner) is { } cloned)
         {
             host.OpenFolder(cloned);
         }

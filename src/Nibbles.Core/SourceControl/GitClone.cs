@@ -52,7 +52,12 @@ public static class GitClone
             throw new GitException($"{target} already exists and is not empty.");
         }
         // Off the window's thread: the disk is read.
-        (string from, List<TrustGrant> grants) = await Task.Run(() => Source(address, parent ?? full, trust), CancellationToken.None);
+        (string from, List<TrustGrant> grants) = await Task.Run(() =>
+        {
+            (string given, List<string> folders) = Source(address, Beside(target));
+            return (given, folders.Select(folder => trust.Look(folder).Grant ?? throw new GitException(
+                $"{folder} is not trusted, so Nibbles does not clone from it: that would run Git there.")).ToList());
+        }, CancellationToken.None);
         string own = Directory.CreateDirectory(DataFolder.Root).FullName;
         ProcessStartInfo start = new(program) { WorkingDirectory = own };
         // After "--", an address that starts with a dash is not read as an option.
@@ -105,10 +110,21 @@ public static class GitClone
 
     private const string FileScheme = "file://";
 
-    /// <summary>What Git is given as the source, and the trust it takes. A server's address takes none. A place on this
+    /// <summary>The folders of this computer whose trust a clone takes; none for a server's address. Reads the disk.</summary>
+    /// <exception cref="GitException">It cannot be told which folder the address names.</exception>
+    public static IReadOnlyList<string> SourcesOf(string address, string target) => Source(address, Beside(target)).Folders;
+
+    /// <summary>The folder a clone is made in, from which a relative address is meant.</summary>
+    private static string Beside(string target)
+    {
+        string full = Path.GetFullPath(target);
+        return Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(full)) ?? full;
+    }
+
+    /// <summary>What Git is given as the source, and the folders whose trust it takes. A server's address takes none. A place on this
     /// computer is given by its full path, a relative one being meant from the folder the clone is made in, and every
     /// folder Git might open for it must be trusted: Git also tries the name with ".git" and ".bundle" after it.</summary>
-    private static (string From, List<TrustGrant> Grants) Source(string address, string beside, TrustedFolders trust)
+    private static (string From, List<string> Folders) Source(string address, string beside)
     {
         bool url = address.StartsWith(FileScheme, StringComparison.OrdinalIgnoreCase);
         if (address.Length == 0 || (!url && !IsPath(address)))
@@ -131,8 +147,7 @@ public static class GitClone
         {
             throw new GitException(Unknown(address));
         }
-        return (from, [.. folders.Select(folder => trust.Look(folder).Grant ?? throw new GitException(
-            $"{folder} is not trusted, so Nibbles does not clone from it: that would run Git there."))]);
+        return (from, folders);
 
         static string Unknown(string address) => $"Nibbles cannot tell which folder {address} names, so it does not clone from it.";
     }

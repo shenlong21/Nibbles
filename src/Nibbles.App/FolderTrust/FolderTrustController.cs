@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using Nibbles.Core.Features;
 using Nibbles.Core.Files;
@@ -143,30 +144,49 @@ internal sealed class FolderTrustController
         {
             return false;
         }
+        return await AskAsync(host, () => file is null ? [folder!] : LspHub.NeededFor(folder, file), host.Owner);
+    }
+
+    /// <summary>Asks about folders a dialog of the window needs, each in turn over that dialog, until one is not
+    /// trusted.</summary>
+    /// <returns>Whether all are trusted now, and the window is still there on the same folder.</returns>
+    public async Task<bool> AskForAsync(IFolderTrustHost host, IReadOnlyList<string> folders, Window over)
+    {
+        foreach (string folder in folders)
+        {
+            if (!await AskAsync(host, () => [folder], over))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private async Task<bool> AskAsync(IFolderTrustHost host, Func<IEnumerable<string>> needed, Window over)
+    {
+        string? folder = host.Folder;
         bool Still() => windows.ContainsKey(host) && host.Folder == folder;
-        TrustLook? missing = await MissingAsync(folder, file);
+        // The first folder needed that has no grant, read off the window's thread.
+        Task<TrustLook?> MissingAsync() => Task.Run(() => needed().Select(trust.Look).FirstOrDefault(look => look.Grant is null));
+        TrustLook? missing = await MissingAsync();
         if (missing is not null)
         {
             if (!Still() || missing.Place is not { } place)
             {
                 return false;
             }
-            await ShowNowAsync(host, place, pastNo: missing.Answer == false);
-            missing = await MissingAsync(folder, file);
+            await ShowNowAsync(host, place, over, pastNo: missing.Answer == false);
+            missing = await MissingAsync();
         }
         return missing is null && Still();
     }
 
-    /// <summary>The first folder needed that has no grant; null where all have one. Read off the window's thread.</summary>
-    private Task<TrustLook?> MissingAsync(string? folder, string? file) => Task.Run(() =>
-        (file is null ? [folder!] : LspHub.NeededFor(folder, file)).Select(trust.Look).FirstOrDefault(look => look.Grant is null));
-
     /// <summary>Done once the question about this folder is answered or put off.</summary>
-    private Task ShowNowAsync(IFolderTrustHost host, TrustPlace place, bool pastNo)
+    private Task ShowNowAsync(IFolderTrustHost host, TrustPlace place, Window over, bool pastNo)
     {
         if (shown.FirstOrDefault(one => !one.Settled && Paths.Same(one.Covers, place.Covers)) is not { } there)
         {
-            Shown question = new(host, place, new TaskCompletionSource()) { PastNo = pastNo };
+            Shown question = new(host, place, new TaskCompletionSource()) { Over = over, PastNo = pastNo };
             UnawaitedWork.Observe(ShowAsync(question));
             return question.Done.Task;
         }
@@ -177,7 +197,7 @@ internal sealed class FolderTrustController
         // It moves to the window the person asks from, and whoever waits for it waits on.
         there.Settled = there.Moved = true;
         there.Dialog.Close();
-        UnawaitedWork.Observe(ShowAsync(new Shown(host, place, there.Done) { PastNo = pastNo }));
+        UnawaitedWork.Observe(ShowAsync(new Shown(host, place, there.Done) { Over = over, PastNo = pastNo }));
         return there.Done.Task;
     }
 
@@ -229,7 +249,7 @@ internal sealed class FolderTrustController
         (IFolderTrustHost host, TrustPlace place) = (question.Host, question.Place);
         shown.Add(question);
         ShowTrustNotices();
-        TrustAnswer? answer = await Dialogs.ShowAsync<TrustAnswer?>(question.Dialog, host.Owner);
+        TrustAnswer? answer = await Dialogs.ShowAsync<TrustAnswer?>(question.Dialog, question.Over);
         shown.Remove(question);
         // One closed by the controller was answered elsewhere: the others that waited have heard that.
         if (!question.Settled)
@@ -290,8 +310,11 @@ internal sealed class FolderTrustController
         bool wasOn = on;
         (answers, on) = (trust.Answers, AppFeatures.FolderTrust.IsOn);
         change = new object();
-        // Trust taken back, or the switch turned on again: what is open is not asked about over it.
-        if ((on && !wasOn) || was.Trusted.Concat(was.Refused).Except(answers.Trusted.Concat(answers.Refused), Paths.Comparer).Any())
+        // Trust taken back, or the switch turned on again: what is open is not asked about over it. An answer that gave way to
+        // a new yes over it, as a no does to Trust Parent Folder, was not taken back.
+        List<string> yeses = [.. answers.Trusted.Except(was.Trusted, Paths.Comparer)];
+        if ((on && !wasOn) || was.Trusted.Concat(was.Refused).Except(answers.Trusted.Concat(answers.Refused), Paths.Comparer)
+            .Any(gone => !yeses.Any(yes => Paths.Within(gone, yes))))
         {
             foreach (EditorTab tab in windows.Keys.SelectMany(host => host.Editors))
             {
@@ -349,6 +372,9 @@ internal sealed class FolderTrustController
     private sealed class Shown(IFolderTrustHost host, TrustPlace place, TaskCompletionSource done)
     {
         public IFolderTrustHost Host { get; } = host;
+
+        /// <summary>What it stands over: the window, or a dialog of it that needs the answer.</summary>
+        public Window Over { get; init; } = host.Owner;
 
         public TrustPlace Place { get; } = place;
 

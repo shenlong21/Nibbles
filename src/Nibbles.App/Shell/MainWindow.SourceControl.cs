@@ -27,6 +27,9 @@ internal sealed partial class MainWindow : ISourceControlHost
 
     Task<bool> ISourceControlHost.AskTrustAsync() => AskTrustAsync();
 
+    Task<bool> ISourceControlHost.AskTrustForAsync(IReadOnlyList<string> folders, Window over) =>
+        owner.FolderTrust.AskForAsync(this, folders, over);
+
     EditorLook ISourceControlHost.Look => Look();
 
     EditorTab? ISourceControlHost.ActiveEditor => ActiveLocal;

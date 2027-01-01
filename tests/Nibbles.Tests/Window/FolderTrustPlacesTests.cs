@@ -206,6 +206,64 @@ public sealed class FolderTrustPlacesTests : IDisposable
         await NoQuestion(rig, window);
     });
 
+    /// <summary>One that Nibbles will not work on is not said to be none: making one there would put it inside the other.</summary>
+    [Fact]
+    public Task A_repository_that_names_a_tree_elsewhere_is_said_and_none_is_offered_in_its_place() => Headless.Run(async () =>
+    {
+        string repo = Repository("repo"), other = Directory.CreateDirectory(Path.Combine(elsewhere, "other")).FullName;
+        FakeGit.Run(repo, "config", "core.worktree", other.Replace('\\', '/'));
+        using Rig rig = Rig.On(repo, 1100, 800);
+        MainWindow window = rig.Window;
+        await rig.Press(PhysicalKey.G, CtrlShift);
+
+        await Headless.Until(() => window.GetVisualDescendants().OfType<GitPanel>().Single() is { } panel
+            && Said(panel).Any(words => words.Contains("repository elsewhere", StringComparison.Ordinal)), "the panel to say why");
+        Assert.False(Says(window, "This folder is not in a Git repository."));
+        Command(window, "Branches…").Run();
+        await Headless.Until(() => DropRows(window).Count > 0, "the drop-down");
+        Assert.DoesNotContain(Said(Assert.Single(DropRows(window))), words => words == "Create Git Repository");
+    });
+
+    /// <summary>Git works in the folder it clones from, so that one is asked about first, over the dialog.</summary>
+    [Fact]
+    public Task A_clone_from_a_folder_of_this_computer_asks_about_it_first() => Headless.Run(async () =>
+    {
+        string source = Repository("source"), into = Directory.CreateDirectory(Path.Combine(elsewhere, "into")).FullName;
+        string target = Path.Combine(into, "source");
+        using Rig rig = Rig.Empty(trusted: false);
+        MainWindow window = rig.Window;
+        Command(window, "Clone Repository…").Run();
+        CloneDialog clone = (CloneDialog)await Dialog(window);
+        TextBox[] fields = [.. clone.GetVisualDescendants().OfType<TextBox>()];
+        fields[0].Text = source;
+        fields[1].Text = into;
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
+        async Task<TrustDialog> Asked()
+        {
+            await Headless.Until(() => clone.OwnedWindows.OfType<TrustDialog>().Any(), "the question over the dialog");
+            await Headless.Pass(TimeSpan.FromMilliseconds(100));
+            return clone.OwnedWindows.OfType<TrustDialog>().Single();
+        }
+
+        // Put off, the dialog waits with what was typed, and nothing is made.
+        await Press(clone, "Clone");
+        (await Asked()).Close();
+        await Headless.Until(() => clone.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Clone")).IsEnabled,
+            "the dialog to be ready again");
+        Assert.True(clone.IsVisible);
+        Assert.Equal(source, fields[0].Text);
+        Assert.Empty(clone.OwnedWindows);
+        Assert.False(Directory.Exists(target));
+
+        await Press(clone, "Clone");
+        await Press(await Asked(), FolderTrustWords.Trust);
+
+        await Headless.Until(() => !clone.IsVisible && Paths.Same(OwnFolder(window), target), "the clone to be made and opened");
+        Assert.True(Directory.Exists(Path.Combine(target, ".git")));
+        // The clone itself is a folder not yet answered for.
+        await PutOff(window);
+    });
+
     [Fact]
     public Task A_question_on_show_in_another_window_comes_to_the_one_that_asks() => Headless.Run(async () =>
     {

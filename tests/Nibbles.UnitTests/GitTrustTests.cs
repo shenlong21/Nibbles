@@ -108,9 +108,62 @@ public sealed class GitTrustTests : IAsyncLifetime
         trust.TakeBack(Work);
 
         GitEndedException ended = await Assert.ThrowsAsync<GitEndedException>(() => committing.WaitAsync(Soon));
-        Assert.Equal("Git was stopped: this folder is no longer trusted. The files ticked for the commit may still be staged.",
-            ended.Message);
+        Assert.Equal("Git was stopped: this folder is no longer trusted. The commit may already have been made; if not, the files "
+            + "ticked for it may still be staged.", ended.Message);
         Assert.Equal(calls, fake.Calls().Length);
+    }
+
+    /// <summary>A hook that runs after the commit may be what was ended, and no Git may run to find out.</summary>
+    [Fact]
+    public async Task A_commit_of_what_is_staged_ended_by_it_says_it_may_have_been_made()
+    {
+        Git git = await Opened();
+        fake.Tell("hang=commit");
+        Task committing = git.CommitAsync("second");
+        await fake.Reached("commit");
+
+        trust.TakeBack(Work);
+
+        GitEndedException ended = await Assert.ThrowsAsync<GitEndedException>(() => committing.WaitAsync(Soon));
+        Assert.Equal("Git was stopped: this folder is no longer trusted. The commit may already have been made.", ended.Message);
+    }
+
+    /// <summary>Git names the folder behind a drive's letter, Nibbles the letter: they are one place.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_repository_on_a_drive_that_stands_for_a_folder_is_worked_on(bool whole)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        string[] taken = Directory.GetLogicalDrives();
+        string drive = Enumerable.Range('G', 'Z' - 'G' + 1).Select(letter => $"{(char)letter}:").Last(name => !taken.Contains(name + '\\'));
+        Subst(drive, whole ? Work : folder);
+        try
+        {
+            string at = whole ? drive + '\\' : Path.Combine(drive + '\\', "work");
+
+            Git git = (await Git.OpenAsync(trust.Trust(at), Limits))!;
+
+            Assert.True(Paths.Same(at, git.Root), git.Root);
+            File.WriteAllText(Path.Combine(at, "a.txt"), "two\n");
+            Assert.Equal("a.txt", Assert.Single((await git.StatusAsync()).Unstaged).Path);
+        }
+        finally
+        {
+            Subst(drive, "/D");
+        }
+
+        static void Subst(string drive, string to)
+        {
+            ProcessStartInfo command = new("subst.exe", [drive, to]) { RedirectStandardOutput = true, CreateNoWindow = true };
+            using Process made = Process.Start(command)!;
+            string said = made.StandardOutput.ReadToEnd();
+            made.WaitForExit();
+            Assert.True(made.ExitCode == 0, said);
+        }
     }
 
     [Fact]

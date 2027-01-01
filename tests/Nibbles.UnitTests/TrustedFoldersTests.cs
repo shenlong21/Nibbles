@@ -193,6 +193,34 @@ public sealed class TrustedFoldersTests : IDisposable
         Assert.NotNull(trust.Look(tree.Repository("work/three")).Grant);
     }
 
+    /// <summary>A worktree works with the settings of the repository that keeps its history.</summary>
+    [Fact]
+    public void A_no_where_the_history_is_kept_holds_for_a_worktree_trusted_only_by_what_is_above_it()
+    {
+        TrustedFolders trust = Load();
+        string main = tree.Repository("main"), worktree = tree.Folder("work/linked");
+        File.WriteAllText(Path.Combine(worktree, ".git"), $"gitdir: {tree.Folder("main/.git/worktrees/linked")}\n");
+        Say(trust, tree.Folder("work"), TrustAnswer.Trust);
+        TrustGrant before = trust.Look(worktree).Grant!;
+
+        Say(trust, main, TrustAnswer.Refuse);
+
+        Assert.True(before.Ended.IsCancellationRequested);
+        Assert.Null(trust.Look(worktree).Grant);
+        Assert.Equal(false, trust.Look(worktree).Answer);
+
+        // The question names where the history is kept, so either yes to it is enough, now and at the next start.
+        foreach (TrustAnswer yes in new[] { TrustAnswer.Trust, TrustAnswer.TrustParent })
+        {
+            Say(trust, worktree, yes);
+            Assert.NotNull(trust.Look(worktree).Grant);
+            Assert.NotNull(Load().Look(worktree).Grant);
+            Assert.Null(trust.Look(main).Grant);
+            trust.TakeBack(worktree);
+            Assert.Null(trust.Look(worktree).Grant);
+        }
+    }
+
     [Fact]
     public void Trust_taken_back_ends_the_grants_that_stood_on_it_and_no_other()
     {

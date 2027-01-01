@@ -19,13 +19,20 @@ internal sealed class CloneDialog : DialogWindow
     private readonly Button clone;
     private CancellationTokenSource? working;
     private readonly TrustedFolders trust;
+    private readonly Func<IReadOnlyList<string>, Window, Task<bool>> askTrust;
 
     /// <summary>The folder open in the window that asked, where no Git is to be looked for.</summary>
     public string? OpenFolder { get; init; }
 
-    public CloneDialog(string startIn, TrustedFolders trust) : base("Clone Repository", PopupFrame.Narrow)
+    /// <param name="startIn">The folder to put it in, until another is given.</param>
+    /// <param name="trust">Which folders are trusted.</param>
+    /// <param name="askTrust">Asks about the folders of this computer a clone would read, over a window; answers whether all
+    /// are trusted now.</param>
+    public CloneDialog(string startIn, TrustedFolders trust, Func<IReadOnlyList<string>, Window, Task<bool>> askTrust)
+        : base("Clone Repository", PopupFrame.Narrow)
     {
         this.trust = trust;
+        this.askTrust = askTrust;
         parent = new TextBox { Text = startIn };
         clone = Buttons.Default("Clone", Clone);
         Button browse = Buttons.Of("Browse…", Browse);
@@ -83,8 +90,7 @@ internal sealed class CloneDialog : DialogWindow
         }
         working = new CancellationTokenSource();
         Check();
-        ring.IsVisible = true;
-        progress.Text = "Cloning…";
+        string from = address.Text!.Trim();
         Progress<string> said = new(line => Dispatcher.UIThread.Post(() =>
         {
             if (working is not null)
@@ -94,7 +100,20 @@ internal sealed class CloneDialog : DialogWindow
         }));
         try
         {
-            await GitClone.CloneAsync(address.Text!.Trim(), target, said, working.Token, trust, openFolder: OpenFolder);
+            CancellationToken stop = working.Token;
+            // Git works in a folder of this computer it clones from, so that one is asked about first.
+            IReadOnlyList<string> sources = await Task.Run(() => GitClone.SourcesOf(from, target), stop);
+            if (sources.Count > 0 && !await askTrust(sources, this))
+            {
+                // Put off or refused: what was typed stays, to be tried again.
+                working = null;
+                Check();
+                return;
+            }
+            stop.ThrowIfCancellationRequested();
+            ring.IsVisible = true;
+            progress.Text = "Cloning…";
+            await GitClone.CloneAsync(from, target, said, stop, trust, openFolder: OpenFolder);
             working = null;
             Close(target);
         }

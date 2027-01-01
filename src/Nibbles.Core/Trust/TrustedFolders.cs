@@ -78,10 +78,10 @@ public sealed class TrustedFolders
             bool off = !AppFeatures.FolderTrust.IsOn;
             if (place is null)
             {
-                return new TrustLook(null, off && Path.IsPathFullyQualified(folder) ? Grant(Path.GetFullPath(folder), null, read: false) : null, null);
+                return new TrustLook(null, off && Path.IsPathFullyQualified(folder) ? Grant(Path.GetFullPath(folder), null, null, read: false) : null, null);
             }
-            bool? answer = AnswerFor(answers, place.Folder, place.Top, TrustPlace.Alone(home()));
-            return new TrustLook(place, off || answer == true ? Grant(place.Folder, place.Top, read: true) : null, answer);
+            bool? answer = AnswerFor(answers, place.Folder, place.Top, place.History, TrustPlace.Alone(home()));
+            return new TrustLook(place, off || answer == true ? Grant(place.Folder, place.Top, place.History, read: true) : null, answer);
         }
     }
 
@@ -103,6 +103,11 @@ public sealed class TrustedFolders
             foreach (string refused in now.Refused.Where(entry => Paths.Within(place.Folder, entry) && Paths.Within(entry, place.Covers)))
             {
                 now = now.Without(refused);
+            }
+            // The question named where the history is kept: a yes to it is one to that as well, though a no stands there.
+            if (place.History is { } history && now.Nearest(history, TrustPlace.Alone(home())) == false)
+            {
+                now = now.With(place.Covers, yes: true);
             }
             return now.With(answer == TrustAnswer.TrustParent ? place.Parent! : place.Covers, yes: true);
         });
@@ -207,33 +212,41 @@ public sealed class TrustedFolders
 
     /// <summary>Whether these answers have a yes behind a grant; one given with no place read has none.</summary>
     private static bool Behind(Given one, TrustAnswers answers, Predicate<string> alone) =>
-        one.Read && AnswerFor(answers, one.Grant.Folder, one.Grant.Top, alone) == true;
+        one.Read && AnswerFor(answers, one.Grant.Folder, one.Grant.Top, one.History, alone) == true;
 
     /// <summary>Trusted where the nearest answer over the folder and the nearest over its repository's top are both yes; a
-    /// wide top has no say.</summary>
-    private static bool? AnswerFor(TrustAnswers answers, string folder, string? top, Predicate<string> alone)
+    /// wide top has no say. A no over the place where the repository's history is kept is a no here too, unless this very
+    /// folder was given its yes: that question named the place.</summary>
+    private static bool? AnswerFor(TrustAnswers answers, string folder, string? top, string? history, Predicate<string> alone)
     {
+        string covers = top is null || alone(top) ? folder : top;
+        if (history is not null && answers.Nearest(history, alone) == false && !answers.Trusted.Contains(covers, Paths.Comparer))
+        {
+            return false;
+        }
         bool? own = answers.Nearest(folder, alone);
         bool? above = top is null || alone(top) ? true : answers.Nearest(top, alone);
         return own == false || above == false ? false : own == true && above == true ? true : null;
     }
 
     /// <summary>The grant that stands for a folder, or a new one, so that all who hold it hear its end.</summary>
-    private TrustGrant Grant(string folder, string? top, bool read)
+    private TrustGrant Grant(string folder, string? top, string? history, bool read)
     {
-        if (given.Find(one => one.Read == read && Paths.Same(one.Grant.Folder, folder) && Paths.Same(one.Grant.Top, top)) is { } has)
+        if (given.Find(one => one.Read == read && Paths.Same(one.Grant.Folder, folder) && Paths.Same(one.Grant.Top, top)
+            && Paths.Same(one.History, history)) is { } has)
         {
             return has.Grant;
         }
         TrustGrant grant = new(Seal, folder, top);
-        given.Add(new Given(grant, read));
+        given.Add(new Given(grant, history, read));
         return grant;
     }
 
     /// <param name="Grant">The grant.</param>
+    /// <param name="History">Where its repository keeps its history, when that is elsewhere.</param>
     /// <param name="Read">Whether the disk said what the folder is; one given without (the feature off) ends as the feature
     /// comes on.</param>
-    private sealed record Given(TrustGrant Grant, bool Read);
+    private sealed record Given(TrustGrant Grant, string? History, bool Read);
 
     private sealed record OnDisk(List<string?>? Trusted, List<string?>? Refused);
 }

@@ -20,6 +20,10 @@ internal interface ISourceControlHost
     /// still on it.</summary>
     Task<bool> AskTrustAsync();
 
+    /// <summary>Asks about folders a dialog of the window needs, over that dialog. Answers whether all are trusted
+    /// now.</summary>
+    Task<bool> AskTrustForAsync(IReadOnlyList<string> folders, Window over);
+
     /// <summary>Where a dialog starts looking: the open folder, or with none the user's own.</summary>
     string Standing { get; }
 

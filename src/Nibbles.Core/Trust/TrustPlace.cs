@@ -142,7 +142,7 @@ public sealed class TrustPlace
 
     /// <summary>A path without Windows' long-path prefix, under which the home folder or a disk would pass for another
     /// folder.</summary>
-    private static string Plain(string path)
+    internal static string Plain(string path)
     {
         const string Unc = @"\\?\UNC\", Long = @"\\?\";
         if (!OperatingSystem.IsWindows())

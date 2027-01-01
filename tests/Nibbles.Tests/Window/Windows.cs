@@ -52,9 +52,11 @@ internal static class Windows
         return window.OwnedWindows[0];
     }
 
-    public static async Task Answer(MainWindow window, string words)
+    public static async Task Answer(MainWindow window, string words) => await Press(await Dialog(window), words);
+
+    /// <summary>Clicks the button with these words in a dialog.</summary>
+    public static async Task Press(Avalonia.Controls.Window dialog, string words)
     {
-        Avalonia.Controls.Window dialog = await Dialog(window);
         Button button = dialog.GetVisualDescendants().OfType<Button>().Single(found => Equals(found.Content, words));
         Point at = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), dialog)!.Value;
         dialog.MouseMove(at);

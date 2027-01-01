@@ -257,6 +257,31 @@ public sealed class FolderTrustTests : IDisposable
         Assert.Equal(0, stand.Made);
     });
 
+    /// <summary>The no that Trust Parent Folder takes out gave way to a yes: it is no trust taken back, over which the open
+    /// files would not be asked about.</summary>
+    [Fact]
+    public Task Trust_Parent_Folder_past_a_no_goes_on_to_ask_about_a_file_from_elsewhere() => Headless.Run(async () =>
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(elsewhere, "group", "one")).FullName;
+        string away = Directory.CreateDirectory(Path.Combine(elsewhere, "away")).FullName;
+        File.WriteAllText(Path.Combine(folder, "a.sh"), "echo a\n");
+        File.WriteAllText(Path.Combine(away, "b.sh"), "echo b\n");
+        using Rig rig = Rig.On(folder, 1100, 800, trusted: false);
+        _ = new Stand(rig.Window);
+        await OpenFile(rig.Window, Path.Combine(folder, "a.sh"), LspState.Untrusted);
+        await Question(rig.Window);
+        await Answer(rig.Window, FolderTrustWords.Refuse);
+        await OpenFile(rig.Window, Path.Combine(away, "b.sh"), LspState.Untrusted);
+        await NoQuestion(rig, rig.Window);
+
+        Task<bool> asked = rig.Owner.FolderTrust.AskAsync(rig.Window);
+        TrustDialog first = await Question(rig.Window);
+        await Answer(rig.Window, FolderTrustWords.TrustParent);
+
+        Assert.True(await asked);
+        Assert.Contains(Paths.Real(away), Said(await Question(rig.Window, after: first)));
+    });
+
     /// <summary>One that opened and closed by itself could take a click meant for something else.</summary>
     [Fact]
     public Task An_answer_for_the_folder_above_settles_what_waited_without_showing_it() => Headless.Run(async () =>
