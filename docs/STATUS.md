@@ -11,6 +11,7 @@ The one page to read for what is being worked on, what comes next and what waits
 ## Now
 
 - **The release of 0.1.8** (the owner, 2027-01-01: "lets make a release"): prepared; the owner pushes, tags and publishes it.
+- [Two window tests that fail in CI](features/2027-01-01-release-ci.md), which the release waits for: mended, in review.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited; the known faults it waited for are done.
 
 ## Next, in order
