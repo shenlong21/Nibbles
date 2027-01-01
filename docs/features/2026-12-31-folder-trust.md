@@ -1,6 +1,6 @@
 # Trusting a folder
 
-status: building
+status: review
 path: full
 branch: feature/folder-trust
 
@@ -54,7 +54,7 @@ in the local audit (`reference/`), as the working agreement asks.
 - [x] R13 Settings lists the trusted folders and those answered with a no, and takes either back. Trust taken back ends that folder's language servers and running Git commands (A1) — evidence: FolderTrustSettingsTests.Each_answered_folder_is_listed_with_what_was_said_of_it_in_every_Settings_window, FolderTrustSettingsTests.Forget_ends_a_server, FolderTrustSettingsTests.Forget_over_a_push_asks_first_and_Cancel_leaves_it_running
 - [x] R14 Two paths to one folder (a link, another case on Windows) are one folder; a link inside a trusted folder does not make the place it leads to trusted when that is opened (A1) — evidence: TrustPlaceTests.A_link_is_judged_by_where_it_leads, TrustPlaceTests.Case_tells_two_folders_apart_only_where_the_disk_does, on Windows and on Linux
 - [x] R15 The feature has one switch in Settings, on by default, whose words say that with it off every folder is trusted (A1) (Q6) — evidence: FolderTrustSettingsTests.The_switch_off_starts_what_waited_and_on_again_ends_what_no_yes_is_behind, FolderTrustPlacesTests.With_the_switch_off_none_of_it_shows_and_on_again_it_does, FeatureRulesTests
-- [ ] R16 Each item has a test that fails without it, and the whole suite passes on Windows and on Linux (A1)
+- [x] R16 Each item has a test that fails without it, and the whole suite passes on Windows and on Linux (A1) — evidence: the Audit: each item's part taken out, Windows on `a8d955f`, Linux on `f9ac263`
 
 **What it does not promise.** What the person starts themselves is theirs: a terminal and whatever its shell runs, and a script they
 run (Q4). Trust is about what Nibbles starts unasked.
@@ -433,4 +433,38 @@ it was run in WSL by the main session, which gives its counts.
 **Not checked.** A mapped network drive, and a disk that does not answer. Real language servers under trust (the tests use stand-ins). A job in a second window
 under a forgotten folder, beyond reading it. The crash check was read, not repeated. Breaking each part on purpose was not repeated.
 
+**Recheck**, 2027-01-01, same folder, same `main`; `a8d955f..45114cb`. **Pass with findings**: nothing left stops the merge.
+
+- Mended: 1 (the drive, and what the panel and the branch button say), 2, 3, 5, 6, 7. Each test named for them asserts what it says.
+- 4, in part: where the parent is trusted already and the folder has its own no, Trust Parent Folder still counts as trust taken back, and the
+  open tabs are not asked about (`FolderTrustController.cs`, `SettleAsync`: only a yes that is new is looked at). Proved.
+- New, a. Trust Parent Folder, for a submodule whose parent repository has a no, also keeps a yes for the submodule, though the parent's yes is
+  enough. When the parent is forgotten later, the submodule stays trusted; it is listed in Settings (`TrustedFolders.cs`, `Answer`). Proved.
+- New, b, small, read. Where the folder to clone from cannot be looked into, Clone does nothing and says nothing; before, it gave a reason
+  (`CloneDialog.cs`, `Clone`). And a commit that is stopped or runs out of time, with the trust going while its files are being unstaged, still
+  says neither that it may have been made nor that they may be staged (`Git.cs`, `CommitOnlyAsync`).
+
+**Tests.** Windows, Release, a copy of this commit: 48 of `GitTrustTests` and `TrustedFoldersTests`, and 5 window tests (those of 1, 2, 4, 6), all
+passed. The two marked proved were shown by tests put in that copy alone.
+
+**Not checked.** The whole suite, on Windows or Linux: the main session's. A mapped network drive. Closing the clone dialog while its question is
+open or has moved to another window was read, not run: nothing is cloned, and no question is left hanging.
+
+**After the recheck** (`f9ac263`). Its three findings are mended, each with a test seen to fail without the mend. Also, where Git refuses a commit and the
+trust then goes, it is said that the files may still be staged. No reviewer has read this last commit.
+
 ## Audit
+
+Commits: `8a2b271..f9ac263` on `feature/folder-trust`. After `f9ac263` only documents changed.
+
+- **Windows, Release, the whole suite** (`a8d955f`, the reviewer, 2027-01-01): 2,520 passed, 64 skipped, none failed. Not run whole again after the review's
+  mends: on `f9ac263` the tests of trust, Git, the rules and the windows touched were run, 650, all passed.
+- **Linux (WSL, Ubuntu 24.04), the whole suite** (`f9ac263`, 2027-01-01): 2,581 passed, 15 skipped, none failed. The run before it, on `a8d955f`, had one
+  failure, in a test of the terminal that is not of this work (`tests/FLAKES.md`).
+- **Each item's test seen to fail with its part taken out** (Windows): R1, R2, R5 to R15, one part of each, and each mend after the review that
+  changed what Nibbles does. Not every test named as evidence was tried so. R3 has no part to take out; R4 is a rule test, shown by its samples.
+- **The running app:** the crash check, above.
+- **Not checked:** a mapped network drive; a disk that does not answer; real language servers under trust; a job in a second window under a
+  forgotten folder.
+- **Known:** a worktree under a trusted parent opens without a question where nothing was said of the repository that keeps its history. Turned on in
+  one Settings window, the switch's warning shows over the window in front.
