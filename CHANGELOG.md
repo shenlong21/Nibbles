@@ -1,14 +1,17 @@
 # Changelog
 
-## 0.1.8 (not released)
+## 0.1.8 (2027-01-01)
+
+For Windows and Linux (x64). The same downloads as 0.1.7; an installed 0.1.7 offers this one by itself. The first time you open
+a folder you already use, this version asks whether you trust it.
 
 ### New since 0.1.7
 
 - **Trusting a folder.** Before Git or a language server runs in a folder, Nibbles asks once whether you trust it: Trust,
-  Trust Parent Folder or Open Without Trusting. Folders you already use are asked about too, each the first time you open it. Without trust, files are still read, edited, saved and searched, and
-  Local History is kept; there are no changes, branches or commits, and no completion or problems from a server. Trust
-  Folder… in Source Control, in the File menu and over a file asks again. Cloning from a folder of this computer asks about
-  that folder too.
+  Trust Parent Folder or Open Without Trusting. Folders you already use are asked about too, each the first time you open it.
+  Without trust, files are still read, edited, saved and searched, and Local History is kept; there are no changes, branches
+  or commits, and no completion or problems from a server. Trust Folder… in Source Control, in the File menu and over a file
+  asks again. Cloning from a folder of this computer asks about that folder too.
 - **Trusted folders** are listed in Settings, Version Control, each with Forget, which takes the answer back. If a commit or a
   push is under way there, it asks before stopping it. Folder trust, in the same place, turns all of this off: every folder is
   then trusted.
@@ -58,6 +61,15 @@
   command do nothing in them.
 - Command Prompt cannot stand in a network folder (`\\server\share`). It says so and opens in the Windows folder.
 - A clone from a folder of this computer ends, with no question first, if that folder is forgotten meanwhile. It says so.
+- A Git worktree inside a trusted folder opens without a question, though the repository that keeps its history was never asked
+  about. A no given to that repository does count.
+- What 0.1.7 lists below as known to be wrong still is.
+
+### Not yet seen working
+
+- Trusting a folder on a mapped network drive.
+- By hand, only the tests have: trusting a folder with the real language servers; starting with no folder; and, as in 0.1.7,
+  Restart to update and logging off with several windows, and a second start bringing its window to the front on Linux.
 
 ## 0.1.7 (2026-12-27)
 
