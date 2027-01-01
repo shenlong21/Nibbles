@@ -30,23 +30,23 @@ in the local audit (`reference/`), as the working agreement asks.
 - [ ] R1 Until a folder is trusted, Nibbles starts no Git command in it: not as it opens, not as its files change, not from a command (A1) (Q1)
 - [x] R2 Until a folder is trusted, no language server is started for it (A1) (Q2) — evidence: ServerTrustTests, LspStopTests.A_server_still_starting_ends_with_its_folders_trust_and_none_starts_without_it
 - [ ] R3 Reading, editing, saving, searching, the Explorer, earlier versions of files and servers over ssh work the same, trusted or not (A1)
-- [ ] R4 A rule test fails where Git or a language server can be started for a folder without asking whether it is trusted (A1)
+- [x] R4 A rule test fails where Git or a language server can be started for a folder without asking whether it is trusted (A1) — evidence: TrustRulesTests, on Windows and on Linux
 
 **The question**
 
-- [ ] R5 A folder not yet answered for asks once, in a dialog that names it and says what trusting lets run: Trust, Trust Parent Folder, Open Without Trusting (A1) (Q3)
-- [ ] R6 It is asked when it first matters: as a folder in a Git repository opens, or as a language server would first start. A folder of plain text files asks nothing (A1)
-- [ ] R7 Enter answers nothing. Escape, or closing the dialog, leaves the folder untrusted, and it is asked again at its next open (A1)
-- [ ] R8 Trust takes in every folder below. Where the folder is inside a Git repository it is the whole repository that is trusted, and the dialog says so (A1, A4)
+- [x] R5 A folder not yet answered for asks once, in a dialog that names it and says what trusting lets run: Trust, Trust Parent Folder, Open Without Trusting (A1) (Q3) — evidence: FolderTrustTests.A_repository_asks_as_it_opens_in_words_that_name_it_and_what_trust_lets_run, FolderTrustTests.Each_answer_is_kept_as_what_it_says
+- [x] R6 It is asked when it first matters: as a folder in a Git repository opens, or as a language server would first start. A folder of plain text files asks nothing (A1) — evidence: FolderTrustTests.Plain_text_what_is_not_installed_and_a_repository_made_later_ask_nothing, FolderTrustTests.Restored_tabs_that_need_one_folder_are_one_question_and_the_windows_folder_comes_first
+- [x] R7 Enter answers nothing. Escape, or closing the dialog, leaves the folder untrusted, and it is asked again at its next open (A1) — evidence: FolderTrustTests.No_key_answers_of_itself_and_Space_presses_the_button_that_has_the_keys, FolderTrustTests.Put_off_keeps_nothing_and_asks_at_the_folders_next_open_and_not_before
+- [x] R8 Trust takes in every folder below. Where the folder is inside a Git repository it is the whole repository that is trusted, and the dialog says so (A1, A4) — evidence: TrustPlaceTests, GitTrustTests, FolderTrustTests.The_dialog_says_what_a_repository_in_a_home_folder_covers_and_offers_no_parent
   - No answer covers all of the home folder, a folder that holds it, or a whole disk. Opened itself, such a folder is trusted alone, without
     what is below it.
   - Where the repository is such a folder (a home folder kept in Git), a folder inside it is trusted with what is below *it*. Git then works on
     that repository, and the dialog says so.
-- [ ] R9 Trust Parent Folder is not offered where the parent is a whole disk, the home folder or a folder that holds it (A1)
+- [x] R9 Trust Parent Folder is not offered where the parent is a whole disk, the home folder or a folder that holds it (A1) — evidence: TrustPlaceTests, FolderTrustTests.The_dialog_says_what_a_repository_in_a_home_folder_covers_and_offers_no_parent
 
 **After the answer**
 
-- [ ] R10 Trusting starts what waited, at once and with no restart, in every window on that folder (A1)
+- [x] R10 Trusting starts what waited, at once and with no restart, in every window on that folder (A1) — evidence: FolderTrustTests.Windows_on_one_repository_share_one_question_and_both_start_once_it_is_answered, FolderTrustTests.An_answer_for_the_folder_above_settles_what_waited_without_showing_it
 - [ ] R11 In an untrusted folder Source Control says why it is empty and has a button to trust; so does the notice over a file whose language server waits (A1)
 - [x] R12 Both answers are kept from one run to the next. A list that cannot be read trusts nothing, and is not written over (A1) — evidence: TrustedFoldersTests, WindowNoticeTests.A_list_of_trusted_folders_that_cannot_be_read_is_told_of
 - [ ] R13 Settings lists the trusted folders and those answered with a no, and takes either back. Trust taken back ends that folder's language servers and running Git commands (A1)
@@ -333,6 +333,17 @@ Proves: R4 to R7, R10; the rest of R8 and R9.
 Files: src/Nibbles.App/FolderTrust/*.cs, src/Nibbles.App/Windows/WindowsController.cs, src/Nibbles.App/Shell/MainWindow.FolderTrust.cs, src/Nibbles.App/Shell/MainWindow.axaml.cs
 Files: src/Nibbles.App/SourceControl/SourceControlController.cs, src/Nibbles.App/LanguageServers/LanguageServersController.cs
 Files: tests/Nibbles.Tests/TrustRulesTests.cs, tests/Nibbles.Tests/Window/FolderTrustTests.cs
+Files: src/Nibbles.App/LanguageServers/ILanguageServersHost.cs, src/Nibbles.App/Shell/MainWindow.LanguageServers.cs, src/Nibbles.Core/SourceControl/Git.cs (`IsInstalled`), src/Nibbles.Editor/LanguageServers/LspHub.cs (`NeededFor`), tests/Nibbles.Tests/Window/ServerTrustTests.cs
+
+**As built (E)**
+
+- No button is the favoured one. "Not now" on the window's folder also holds back the question for files from elsewhere.
+- While one window shows the question, another window on the same top shows nothing and can be worked in.
+- After trust is taken back, or the switch is turned on again, tabs already open are not asked about.
+- Until an answer is taken in, no further question is shown: what it settles must not open and close by itself.
+- For F: the controller cannot yet be told to ask. Trust Folder… and Create Git Repository need that, past a no or a "not now", and to hear
+  the answer.
+- Proved in part: a tab still starting as the answer comes is tried with a stand-in window, not by the race itself.
 
 **F. Where it is offered, and taking it back**
 
