@@ -133,8 +133,8 @@ list, keeps nothing, and its answers hold for that run.
 - **The top** is the nearest folder upward with a `.git` folder, or a `.git` file (a worktree, a submodule) that names one. Nearest, where Passenger
   takes the outermost: a clone kept inside another repository is asked about by itself. A worktree or submodule is answered for by its own
   top; where its history is kept elsewhere, the dialog names that place.
-- **Git is held to that top:** it is told not to look above it (`GIT_CEILING_DIRECTORIES`), and a top it names elsewhere is refused unless that is
-  trusted too. No top found means no repository: Git is not started to find out, in a trusted folder either.
+  A no over that place is a no for the worktree or submodule too, unless it was given a yes of its own. With no answer there, it goes by its own.
+- **Git is held to that top:** it is told not to look above it (`GIT_CEILING_DIRECTORIES`), and a top it names elsewhere is refused. No top found means no repository: Git is not started to find out, in a trusted folder either.
 - **Paths:** `Paths.Real` first, then `Paths.Within` and `Same`. The real path is what is kept, shown and compared; if the folder was opened by
   another name, the dialog shows both. So a link inside a trusted folder is judged by where it leads. The disk is read off the window's thread.
 - **The home folder, a folder that holds it, and a disk** are never covered whole (R8). An answer for one is kept as for that folder alone. As
@@ -383,6 +383,8 @@ Files: tests/Nibbles.Tests/Window/FolderTrustTests.cs, tests/Nibbles.Tests/Windo
 
 Files: CHANGELOG.md, docs/feature-list.md, docs/feature-switches.md, docs/architecture.md, docs/engineering-rules.md, docs/passenger-decisions.md, docs/passenger-features.md
 
+Files: tests/FLAKES.md, tests/Nibbles.Tests/TerminalTypingTests.cs, tests/Nibbles.Tests/Window/ApartWindowTests.cs, tests/Nibbles.Tests/Window/Windows.cs
+
 A file an existing test needs changed that is on no list is told to the main session before it is touched.
 
 ## Crash check
@@ -396,5 +398,39 @@ A file an existing test needs changed that is on no list is told to the main ses
 - Left behind: no Git, no lock file in the repository, no half-written file. Before the answer Nibbles had started no program.
 
 ## Review
+
+2027-01-01, `.claude/worktrees/folder-trust`, holding `main` at `d119d97`; `main...a8d955f`. **Fail**: finding 1 is to be mended before the
+merge. "Proved" means seen by running it, "read" from the code alone.
+
+**Findings, the most serious first**
+
+1. **A repository on a drive made with `subst` no longer works once trusted** (`Git.cs:239`, `Held`). Git names its tree by the real path, and
+   Nibbles compares that with the drive's letter, which `Paths.Real` does not resolve. Proved with this branch's Core and Git 2.55: the same
+   repository opens by its own path, and by `X:\repo` is refused ("Git names a repository elsewhere…"). By reading, `main` takes the root from Git
+   and opens it. A mapped network drive most likely fails the same way; not tried. What is shown is then wrong too, by reading: the panel says the
+   folder is in no Git repository, and the branch button offers Create Git Repository, which in a subfolder would make a second one inside the
+   first (`SourceControlController.cs:203`, `:483`). The ledger accepts that such a drive asks again, not that Git stops. No test has it.
+2. **A clone from a folder of this computer is refused, where the Design says it asks** (`GitClone.cs:134`, `CloneDialog.cs`). The dialog says only
+   that the folder is not trusted, with no way to answer; the person has to open that folder, trust it and come back. The changelog names only
+   that such a clone ends if the folder is forgotten. Offer the question, or settle it with the owner and say it in both places.
+3. **`docs/architecture.md:32` names the wrong file:** `trusted.json`; it is `trust.json` (`WindowsController.cs:71`).
+4. **Trust Parent Folder after a no is taken for trust taken back** (`FolderTrustController.cs:294`). The no that it removes is missing from the new
+   answers, so every open tab in every window is marked as not to be asked about. A file from elsewhere then gets only the notice, where after a
+   plain Trust it gets the question. Read.
+5. **A commit cut as its trust goes may have been made, and that is not said** (`Git.cs:424`). No Git may run to find out, so the words should say
+   that it may have been. They say only that files may still be staged, or, where all that is staged is committed, nothing. Read.
+6. **No test holds that a Nibbles running apart leaves `trust.json` alone:** `ApartWindowTests.Kept` lists the other three files. The code does it.
+7. A finding told to the main session.
+
+**Asks and items.** Every ask has its R item. The evidence named exists and asserts what its item says, and no tick is taken away; finding 1 is a case
+none of it covers (R8, R10). R3 has no part to take out: its tests do the work in an untrusted folder and check the result, which is enough for
+R16. R16 stays open until the Linux run is settled. The pictures of the dialog, panel, notice, list and both warnings were looked at: nothing is
+out of line. The crash check fits what the feature keeps and starts.
+
+**Tests.** Windows, Release, the whole suite once: 2520 passed, 0 failed, 64 skipped, of 2584. Linux was needed, as this touches programs and paths;
+it was run in WSL by the main session, which gives its counts.
+
+**Not checked.** A mapped network drive, and a disk that does not answer. Real language servers under trust (the tests use stand-ins). A job in a second window
+under a forgotten folder, beyond reading it. The crash check was read, not repeated. Breaking each part on purpose was not repeated.
 
 ## Audit

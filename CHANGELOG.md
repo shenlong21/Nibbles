@@ -7,7 +7,8 @@
 - **Trusting a folder.** Before Git or a language server runs in a folder, Nibbles asks once whether you trust it: Trust,
   Trust Parent Folder or Open Without Trusting. Folders you already use are asked about too, each the first time you open it. Without trust, files are still read, edited, saved and searched, and
   Local History is kept; there are no changes, branches or commits, and no completion or problems from a server. Trust
-  Folder… in Source Control, in the File menu and over a file asks again.
+  Folder… in Source Control, in the File menu and over a file asks again. Cloning from a folder of this computer asks about
+  that folder too.
 - **Trusted folders** are listed in Settings, Version Control, each with Forget, which takes the answer back. If a commit or a
   push is under way there, it asks before stopping it. Folder trust, in the same place, turns all of this off: every folder is
   then trusted.
