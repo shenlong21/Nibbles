@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Nibbles.Editor;
+using Nibbles.Editor.LanguageServers;
 using Nibbles.Ui;
 using Xunit;
 
@@ -19,6 +20,9 @@ public sealed class EditorTests
     public Task TheCardStaysWhileThePointerGoesToItAndGoesWhenItLeaves() => Headless.Run(async () =>
     {
         using Rig rig = await Rig.Open("broken.json", Broken);
+        // Where there is no JSON server a notice says so over the editor, and moves the word down from under the pointer.
+        await Headless.Until(() => rig.Window.FrontTab is EditorTab { Language.State: not LspState.Starting }, "the language server to be looked for");
+        await Headless.Pass(TimeSpan.FromMilliseconds(100));
         Point word = rig.PointOf(Broken.IndexOf(": ,", StringComparison.Ordinal) + 2);
 
         await rig.PointAt(word);

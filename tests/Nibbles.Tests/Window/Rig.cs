@@ -56,10 +56,18 @@ internal sealed class Rig : IDisposable
     /// <summary>The rig's own list of trusted folders, read from its file as a start reads it.</summary>
     private TrustedFolders Trusted()
     {
-        TrustedFolders list = new(new KeptFile(Path.Combine(trustFolder, "trust.json")), () => home);
+        TrustedFolders list = new(new KeptFile(Path.Combine(trustFolder, "trust.json")), () =>
+        {
+            HomeRead?.Invoke();
+            return home;
+        });
         trustLists.Add(list);
         return list;
     }
+
+    /// <summary>Runs as the list of trusted folders asks where the home folder is, on the thread that asks: a test makes a slow
+    /// disk of it.</summary>
+    public Action? HomeRead { get; set; }
 
     /// <param name="session">The session, or null for the one in the file.</param>
     private MainWindow Show(Session? session)
