@@ -233,6 +233,31 @@ public sealed class ProgramsTests : IDisposable
         Assert.False(held.OnPool, "The output was read on a thread of the pool, which other work can hold up.");
     }
 
+    [Fact]
+    public async Task A_cancel_is_heard_while_the_output_of_a_program_that_ended_is_still_read()
+    {
+        string ids = Ids();
+        using HeldEncoding held = new();
+        using CancellationTokenSource stop = new();
+        ProcessStartInfo start = Fake.Start("spawn", ids, "leave");
+        start.StandardOutputEncoding = held;
+        Task<ChildResult> run = ChildProcesses.RunAsync(start, null, ChildLimit.None, cancel: stop.Token);
+        try
+        {
+            Fake.Until(() => File.Exists(ids) && !Fake.Runs(Fake.Ids(ids)[0]), "the program to end");
+
+            await stop.CancelAsync();
+
+            // Not what was read by then, which is nothing, as if it were all it said.
+            ChildEndedException ended = await Assert.ThrowsAsync<ChildEndedException>(() => run.WaitAsync(Long));
+            Assert.Equal(ChildEnd.Cancelled, ended.Why);
+        }
+        finally
+        {
+            held.Go.Set();
+        }
+    }
+
     [Theory]
     [InlineData("wait")]
     [InlineData("chatter")]
@@ -248,13 +273,13 @@ public sealed class ProgramsTests : IDisposable
     }
 
     /// <summary>A reader given all it asked for may ask again before it hands on what it has, and wait there for ever.</summary>
+    /// <remarks>4096 bytes, and 8192 in fewer characters than are asked for at once.</remarks>
     [Theory]
-    [InlineData(4096)]
-    [InlineData(8191)]
-    [InlineData(8192)]
-    public async Task What_fills_a_read_to_the_brim_is_given_though_the_output_is_held(int bytes)
+    [InlineData('é', 2048, "")]
+    [InlineData('漢', 2730, "ab")]
+    public async Task What_fills_a_read_to_the_brim_is_given_though_the_output_is_held(char letter, int count, string end)
     {
-        string much = new string('é', bytes / 2) + (bytes % 2 == 0 ? string.Empty : "e");
+        string much = new string(letter, count) + end;
 
         ChildResult result = await ChildProcesses.RunAsync(Fake.Start("spawn", Ids(), "leave", much), null, ChildLimit.Whole(Long)).WaitAsync(Long);
 

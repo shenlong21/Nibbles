@@ -119,4 +119,36 @@ None: a fix; nothing more is kept, written or started.
 
 ## Review
 
+Folder `.claude/worktrees/program-output-cut`, at `4bf5662`, holding `main` at `bb87d08`.
+
+**Verdict: pass with findings.** No way was found for the program's own text to be lost, other than the risk the design names (a
+waiting thread not woken for 2 s). A1 is covered by R1 and R2, and the evidence of both shows what they say. R2 is still unticked;
+its evidence holds.
+
+1. **The guard of one byte less is held by no test** (`ProgramOutput.cs:103`, `ProgramsTests.cs`,
+   `What_fills_a_read_to_the_brim_is_given_though_the_output_is_held`). With `Room - 1` taken out, all its rows still pass: 8192 bytes of
+   "é" are 4096 characters, exactly the reader's array, so it does not read again. 2730 of "漢" and "ab" (8192 bytes, 2732 characters)
+   loses its text without the guard and passes with it. Such a row is wanted; the present 8191 and 8192 also pass on the old code.
+2. **The wait after the program's end has no upper bound, and neither the limit nor a cancel is heard in it**
+   (`ChildProcesses.cs:124`). Before, it was 2 s at most. If what was left behind fills every read, or `said` stands still, the
+   result does not come and Stop does nothing. Unlikely: with a child writing 64 KB pieces without a pause the result came in 4 to 5 s,
+   five times of five. The design names the first case, but not that a cancel does not help.
+
+**Tests.** The main session runs the whole suite, on Windows and on Linux (WSL), and gives its counts; not run here. Linux is needed, as
+this is how programs are read. Run here, on Windows, in a copy outside the worktree: `ProgramsTests` with two probes added, 22 of 22.
+On the old `ChildProcesses.cs`, `Output_not_read_yet...` and the row of 4096 fail, for the right reason. With rule (b) taken out, the
+"chatter" row times out, so it does guard it. On a machine so slow that the program takes over 4 s to start, `Output_not_read_yet...`
+still passes, and only its check of the thread then tells the old code from the new.
+
+**Read and found in order:** the order of `Emptied` against the hand-over to `Take`, the fields the two threads share, a fault in `said`
+(still thrown), a reader left behind after the process is disposed, the input no longer waited for, the end by limit or cancel, and the
+three callers. Crash check: right, nothing more is kept, written or started.
+
+**Not checked:** Linux, other than by reading; the probe of 100 pieces of 1 s (0 of 448) was not repeated.
+
+**Mended after the review** (main session): both findings. 1: the row of 漢 is in, in place of those of 8191 and 8192, and fails without the
+guard. 2: after a limit or a cancel the reading gets 4 s more, and the run is then said to have been ended, never given with what was read by
+then (`A_cancel_is_heard_while_the_output_of_a_program_that_ended_is_still_read`, which fails without it). A `said` that never returns
+would still hold it; the one there is posts and returns. R2 is ticked.
+
 ## Audit

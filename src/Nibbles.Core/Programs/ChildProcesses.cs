@@ -28,7 +28,8 @@ public static class ChildProcesses
     /// person's tabs in it.</summary>
     /// <exception cref="ArgumentException">The program is not a full path.</exception>
     /// <exception cref="Win32Exception">It did not start.</exception>
-    /// <exception cref="ChildEndedException">The limit passed, or it was cancelled; it and all it started have been ended.</exception>
+    /// <exception cref="ChildEndedException">The limit passed, or it was cancelled; it and all it started have been ended. Or it
+    /// had ended by itself, and what it said could not be read to its end in time.</exception>
     public static async Task<ChildResult> RunAsync(ProcessStartInfo start, string? openFolder, ChildLimit limit, string? input = null,
         Action<string>? said = null, bool letGo = false, CancellationToken cancel = default)
     {
@@ -110,6 +111,7 @@ public static class ChildProcesses
             await family.EndAsync().ConfigureAwait(false);
         }
         await Task.WhenAny(exit, Task.Delay(Left, CancellationToken.None)).ConfigureAwait(false);
+        bool givenUp = false;
         if (stopped)
         {
             // What it said is not given, so it need not be whole.
@@ -121,8 +123,16 @@ public static class ChildProcesses
             second.ProgramEnded();
             // Looks are counted, not time: one that comes late only makes the wait longer.
             bool all = false;
+            int since = 0;
             for (int looks = 0; !streams.IsCompleted && !(all && looks >= ProgramOutput.Looks); looks++)
             {
+                // Ended by the limit or a cancel, it gets twice as long as what is left behind takes, and is then given up: what
+                // has been read may not be whole, so it is not given as the program's.
+                if (ended.Task.IsCompleted && ++since > 2 * ProgramOutput.Looks)
+                {
+                    givenUp = true;
+                    break;
+                }
                 await Task.WhenAny(streams, Task.Delay(Left / ProgramOutput.Looks, CancellationToken.None)).ConfigureAwait(false);
                 // Both are looked at each time, as each counts its own looks.
                 bool firstAll = first.Look() || firstRead.IsCompleted, secondAll = second.Look() || secondRead.IsCompleted;
@@ -142,7 +152,7 @@ public static class ChildProcesses
             over = true;
             Say();
         }
-        if (stopped)
+        if (stopped || givenUp)
         {
             throw new ChildEndedException(program, await ended.Task.ConfigureAwait(false), limit.Time);
         }
