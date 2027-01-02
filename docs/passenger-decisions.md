@@ -373,6 +373,9 @@ As Passenger: one class starts every program, and each is tied to the life of th
 3. **Git has limits:** a time for a look and for a change, and for a clone a time of silence, with Stop for a fetch, pull,
    push or commit.
 4. **The crash log is masked with keyed hashes** of the secrets, so that no list of them is held for masking.
+5. **Output is read on threads of its own, and until it is read** (2027-01-02,
+   `docs/features/2027-01-02-program-output-cut.md`). Passenger reads on the pool and gives 2 seconds after the program's end;
+   on a busy machine that cut Git's answer short. What holds the output open afterwards is let go of, where Passenger ends it.
 
 ## A window with no folder (2026-12-30, `docs/features/2026-12-30-no-folder.md`)
 

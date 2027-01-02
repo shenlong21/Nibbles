@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Text;
 using System.Text.Json;
 using Nibbles.Core.Programs;
 using Nibbles.Tests;
@@ -207,16 +208,57 @@ public sealed class ProgramsTests : IDisposable
         Assert.False(File.Exists(ids));
     }
 
+    /// <summary>A reader that is slow for longer than what was left behind is waited for, as on a machine with much to do: its
+    /// text was lost, and an empty answer taken for the program's.</summary>
     [Fact]
-    public async Task A_program_that_ended_is_given_though_what_it_left_holds_its_output()
+    public async Task Output_not_read_yet_when_the_program_ended_is_waited_for()
+    {
+        using HeldEncoding held = new();
+        ProcessStartInfo start = Fake.Start("echo");
+        start.StandardOutputEncoding = start.StandardErrorEncoding = held;
+
+        Task<ChildResult> run = ChildProcesses.RunAsync(start, null, ChildLimit.None, "é said\n");
+        try
+        {
+            await Assert.ThrowsAsync<TimeoutException>(() => run.WaitAsync(TimeSpan.FromSeconds(4)));
+        }
+        finally
+        {
+            held.Go.Set();
+        }
+
+        ChildResult result = await run.WaitAsync(Long);
+        Assert.Equal("é said\n", result.Output);
+        Assert.Equal("é said\n", result.Errors);
+        Assert.False(held.OnPool, "The output was read on a thread of the pool, which other work can hold up.");
+    }
+
+    [Theory]
+    [InlineData("wait")]
+    [InlineData("chatter")]
+    public async Task A_program_that_ended_is_given_though_what_it_left_holds_its_output(string left)
     {
         string ids = Ids();
 
-        ChildResult result = await ChildProcesses.RunAsync(Fake.Start("spawn", ids, "leave"), null, ChildLimit.Whole(Long)).WaitAsync(Long);
+        ChildResult result = await ChildProcesses.RunAsync(Fake.Start("spawn", ids, "leave", "left", left), null, ChildLimit.Whole(Long)).WaitAsync(Long);
 
         Assert.Equal("left", result.Output);
         // What it left is not ended with it: it is held until Nibbles ends.
         Assert.True(Fake.Runs(Fake.Ids(ids)[1]));
+    }
+
+    /// <summary>A reader given all it asked for may ask again before it hands on what it has, and wait there for ever.</summary>
+    [Theory]
+    [InlineData(4096)]
+    [InlineData(8191)]
+    [InlineData(8192)]
+    public async Task What_fills_a_read_to_the_brim_is_given_though_the_output_is_held(int bytes)
+    {
+        string much = new string('é', bytes / 2) + (bytes % 2 == 0 ? string.Empty : "e");
+
+        ChildResult result = await ChildProcesses.RunAsync(Fake.Start("spawn", Ids(), "leave", much), null, ChildLimit.Whole(Long)).WaitAsync(Long);
+
+        Assert.Equal(much, result.Output);
     }
 
     [Fact]
@@ -242,4 +284,31 @@ public sealed class ProgramsTests : IDisposable
     private string Make(string name) => Directory.CreateDirectory(Path.Combine(folder, name)).FullName;
 
     private string Ids() => Path.Combine(folder, $"{Guid.NewGuid():N}.ids");
+
+    /// <summary>UTF-8 whose reader stands still, with what it read in its hands, until it is told to go on.</summary>
+    private sealed class HeldEncoding() : UTF8Encoding(encoderShouldEmitUTF8Identifier: false), IDisposable
+    {
+        private volatile bool onPool;
+
+        public ManualResetEventSlim Go { get; } = new();
+
+        /// <summary>Whether any of it was read on a thread of the pool.</summary>
+        public bool OnPool => onPool;
+
+        public override Decoder GetDecoder() => new Held(this, base.GetDecoder());
+
+        public void Dispose() => Go.Dispose();
+
+        private sealed class Held(HeldEncoding from, Decoder inner) : Decoder
+        {
+            public override int GetCharCount(byte[] bytes, int index, int count) => inner.GetCharCount(bytes, index, count);
+
+            public override int GetChars(byte[] bytes, int byteIndex, int byteCount, char[] chars, int charIndex)
+            {
+                from.onPool |= Thread.CurrentThread.IsThreadPoolThread;
+                from.Go.Wait();
+                return inner.GetChars(bytes, byteIndex, byteCount, chars, charIndex);
+            }
+        }
+    }
 }

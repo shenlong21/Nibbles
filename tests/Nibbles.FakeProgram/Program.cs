@@ -60,16 +60,27 @@ switch (args.Length > 0 ? args[0] : string.Empty)
             SpinWait.SpinUntil(() => File.Exists(rest[0]) && Took(rest[0]));
             Write(errors, $"line {said}\r");
         }
-    // Starts a child of its own, which holds its streams, writes both ids into a file, and stays or leaves.
+    // Goes on saying lines on its errors, some each second, whoever reads them.
+    case "chatter":
+        {
+            using PeriodicTimer pace = new(TimeSpan.FromMilliseconds(50));
+            while (await pace.WaitForNextTickAsync())
+            {
+                Write(errors, "still here\n");
+            }
+            return 0;
+        }
+    // Starts a child of its own, which holds its streams, writes both ids into a file, and stays, or leaves with a word said.
+    // What is said may be named, and the child's manner after it.
     case "spawn":
         {
-            using Process child = Process.Start(Self("wait"))!;
+            using Process child = Process.Start(Self(rest.Length > 3 ? rest[3] : "wait"))!;
             Report(rest[0], Environment.ProcessId, child.Id);
             if (rest[1] == "stay")
             {
                 Forever();
             }
-            Write(output, "left");
+            Write(output, rest.Length > 2 ? rest[2] : "left");
             return 0;
         }
     // Stands for another Nibbles at an install: fills a fresh folder for the one named, writes its id into a file, and waits.

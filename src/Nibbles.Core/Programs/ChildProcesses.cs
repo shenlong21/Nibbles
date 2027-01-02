@@ -17,12 +17,13 @@ public static class ChildProcesses
 {
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
-    /// <summary>How long output held open by something a program left behind is waited for, once the program has ended.</summary>
+    /// <summary>How long output held open by something a program left behind is waited for, once the program has ended. What the
+    /// program itself wrote is waited for until it is read.</summary>
     private static readonly TimeSpan Left = TimeSpan.FromSeconds(2);
 
     /// <summary>Runs a program to its end. <paramref name="input"/> is written to it as the output is read, and then its
     /// input is closed. <paramref name="said"/> hears each line of its errors as it comes, ended by a line feed or a
-    /// carriage return, on a pool thread. <paramref name="start"/> is filled in here. With <paramref name="letGo"/>, what the
+    /// carriage return, on the thread that reads them. <paramref name="start"/> is filled in here. With <paramref name="letGo"/>, what the
     /// program leaves behind once it has ended by itself is not Nibbles' to end: a browser that Git's sign-in opened, with the
     /// person's tabs in it.</summary>
     /// <exception cref="ArgumentException">The program is not a full path.</exception>
@@ -61,51 +62,45 @@ public static class ChildProcesses
             }
         }
 
-        async Task ReadAsync(StreamReader reader, StringBuilder into, bool lines)
+        bool Take(ReadOnlySpan<char> read, StringBuilder into, bool lines)
         {
-            char[] read = new char[4096];
-            try
+            lock (gate)
             {
-                for (int count; (count = await reader.ReadAsync(read).ConfigureAwait(false)) > 0;)
+                if (over)
                 {
-                    lock (gate)
+                    return false;
+                }
+                into.Append(read);
+                if (limit.OfSilence)
+                {
+                    timer?.Change(limit.Time!.Value, Timeout.InfiniteTimeSpan);
+                }
+                if (lines && said is not null)
+                {
+                    foreach (char c in read)
                     {
-                        if (over)
+                        if (c is '\r' or '\n')
                         {
-                            return;
+                            Say();
                         }
-                        into.Append(read, 0, count);
-                        if (limit.OfSilence)
+                        else
                         {
-                            timer?.Change(limit.Time!.Value, Timeout.InfiniteTimeSpan);
-                        }
-                        if (lines && said is not null)
-                        {
-                            foreach (char c in read.AsSpan(0, count))
-                            {
-                                if (c is '\r' or '\n')
-                                {
-                                    Say();
-                                }
-                                else
-                                {
-                                    line.Append(c);
-                                }
-                            }
+                            line.Append(c);
                         }
                     }
                 }
-            }
-            catch (Exception failed) when (failed is IOException or ObjectDisposedException)
-            {
-                // The pipe was let go of.
+                return true;
             }
         }
 
-        Task streams = Task.WhenAll(
-            ReadAsync(process.StandardOutput, output, false),
-            ReadAsync(process.StandardError, errors, true),
-            Task.Run(() => WriteAsync(process.StandardInput.BaseStream, (start.StandardInputEncoding ?? Utf8).GetBytes(input ?? string.Empty)), CancellationToken.None));
+        ProgramOutput first = new(process.StandardOutput.BaseStream, start.StandardOutputEncoding ?? Utf8);
+        ProgramOutput second = new(process.StandardError.BaseStream, start.StandardErrorEncoding ?? Utf8);
+        Task firstRead = first.ReadAsync(read => Take(read, output, false));
+        Task secondRead = second.ReadAsync(read => Take(read, errors, true));
+        Task streams = Task.WhenAll(firstRead, secondRead);
+        // Taken here: a process that is let go of has none.
+        Stream into = process.StandardInput.BaseStream;
+        Task written = Task.Run(() => WriteAsync(into, (start.StandardInputEncoding ?? Utf8).GetBytes(input ?? string.Empty)), CancellationToken.None);
         Task exit = process.WaitForExitAsync(CancellationToken.None);
         await Task.WhenAny(exit, ended.Task).ConfigureAwait(false);
         // A program that has ended by now did its work, whatever else came at the same moment.
@@ -115,7 +110,25 @@ public static class ChildProcesses
             await family.EndAsync().ConfigureAwait(false);
         }
         await Task.WhenAny(exit, Task.Delay(Left, CancellationToken.None)).ConfigureAwait(false);
-        await Task.WhenAny(streams, Task.Delay(Left, CancellationToken.None)).ConfigureAwait(false);
+        if (stopped)
+        {
+            // What it said is not given, so it need not be whole.
+            await Task.WhenAny(streams, Task.Delay(Left, CancellationToken.None)).ConfigureAwait(false);
+        }
+        else
+        {
+            first.ProgramEnded();
+            second.ProgramEnded();
+            // Looks are counted, not time: one that comes late only makes the wait longer.
+            bool all = false;
+            for (int looks = 0; !streams.IsCompleted && !(all && looks >= ProgramOutput.Looks); looks++)
+            {
+                await Task.WhenAny(streams, Task.Delay(Left / ProgramOutput.Looks, CancellationToken.None)).ConfigureAwait(false);
+                // Both are looked at each time, as each counts its own looks.
+                bool firstAll = first.Look() || firstRead.IsCompleted, secondAll = second.Look() || secondRead.IsCompleted;
+                all = firstAll && secondAll;
+            }
+        }
         if (letGo && !stopped)
         {
             family.LetGo();
@@ -133,9 +146,12 @@ public static class ChildProcesses
         {
             throw new ChildEndedException(program, await ended.Task.ConfigureAwait(false), limit.Time);
         }
-        if (streams.IsFaulted)
+        foreach (Task done in (Task[])[firstRead, secondRead, written])
         {
-            await streams.ConfigureAwait(false);
+            if (done.IsFaulted)
+            {
+                await done.ConfigureAwait(false);
+            }
         }
         return new ChildResult(process.ExitCode, output.ToString(), errors.ToString());
     }
