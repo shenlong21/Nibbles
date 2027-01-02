@@ -1,6 +1,6 @@
 # A program's output is cut short on a busy machine, and taken as whole
 
-status: refining
+status: approved
 path: full
 branch: fix/program-output-cut
 
@@ -12,7 +12,7 @@ The owner's words, as said, dated. Only ever added to.
 
 ## Requirement
 
-Approved by the owner: not yet
+Approved by the owner: 2027-01-02 ("Approve R1 and R2")
 
 It is not small: it is in how programs are started (`README.md`, The small path).
 

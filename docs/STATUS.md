@@ -12,7 +12,7 @@ The one page to read for what is being worked on, what comes next and what waits
 
 - **The release of 0.1.8** (the owner, 2027-01-01: "lets make a release"): prepared; the owner pushes, tags and publishes it.
   It waits for the next line.
-- [A program's output cut short on a busy machine](features/2027-01-02-program-output-cut.md), which failed CI on Windows: found; waits for the owner's yes.
+- [A program's output cut short on a busy machine](features/2027-01-02-program-output-cut.md), which failed CI on Windows: found and approved; being mended.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited; the known faults it waited for are done.
 
 ## Next, in order
