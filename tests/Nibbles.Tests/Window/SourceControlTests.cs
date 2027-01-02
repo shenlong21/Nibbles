@@ -278,19 +278,20 @@ public sealed class SourceControlTests
     private static Button? Offered(Rig rig, string words) => Avalonia.Controls.TopLevel.GetTopLevel(rig.Window)!.GetVisualDescendants()
         .OfType<Button>().FirstOrDefault(button => Equals(button.Content, words) && button.IsEffectivelyVisible);
 
-    /// <summary>Clicks a button that is offered, once it has its place: a diff read again makes its buttons anew, and one just made
-    /// lies nowhere yet. It is pressed where it is found, before anything can move it.</summary>
+    /// <summary>Clicks a button that is offered, until it is heard: a diff read again makes its buttons anew, and where that comes
+    /// between the press and the release the click is lost. A person clicks again.</summary>
     private static async Task ClickOffered(Rig rig, string words)
     {
+        bool heard = false;
         await Headless.Until(() =>
         {
-            if (Offered(rig, words) is not { Bounds.Height: > 0 } button)
+            if (!heard && Offered(rig, words) is { Bounds.Height: > 0 } button)
             {
-                return false;
+                button.Click += (_, _) => heard = true;
+                Rig.Press(rig.Window, rig.Of(button).Center);
             }
-            Rig.Press(rig.Window, rig.Of(button).Center);
-            return true;
-        }, $"\"{words}\" to have its place");
+            return heard;
+        }, $"the click on \"{words}\" to be heard");
         await Headless.Pass(TimeSpan.FromMilliseconds(50));
     }
 
