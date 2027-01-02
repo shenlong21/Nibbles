@@ -11,8 +11,6 @@ The one page to read for what is being worked on, what comes next and what waits
 ## Now
 
 - **The release of 0.1.8** (the owner, 2027-01-01: "lets make a release"): prepared; the owner pushes, tags and publishes it.
-  It waits for the next line.
-- [A program's output cut short on a busy machine](features/2027-01-02-program-output-cut.md), which failed CI on Windows: found and approved; being mended.
 - [Features as modules](features/2026-12-26-feature-modules.md), so that each can have its switch: audited; the known faults it waited for are done.
 
 ## Next, in order
@@ -77,6 +75,7 @@ Ideas, in no order.
   four small faults as the view moves ([both](features/2027-01-01-release-ci.md), Review).
 - A save refused because another program holds the file is said, and the text kept, but it is not tried again until the next edit,
   a save by hand or leaving the window.
+- A click on a diff's button is lost where the diff is read again between the press and the release, as its buttons are made anew.
 - Contrast and colour choices are not settled (Next, 3).
 
 Tests that fail now and then are in `tests/FLAKES.md`.

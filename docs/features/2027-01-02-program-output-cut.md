@@ -1,6 +1,6 @@
 # A program's output is cut short on a busy machine, and taken as whole
 
-status: review
+status: done
 path: full
 branch: fix/program-output-cut
 
@@ -155,3 +155,13 @@ would still hold it; the one there is posts and returns. R2 is ticked.
 took it, and a click was lost as a diff made its buttons anew. The second is a small fault of Nibbles too, not mended here.
 
 ## Audit
+
+Merged on 2027-01-02, at the owner's yes: `cbb7891`. Commits: 2455953 (R1, R2), 315845e (the review's findings), 6e6fd9e, c72e39d and 747c0c9
+(tests alone).
+
+Checked at bdf6554: the whole suite on Windows, 2540 passed, 0 failed, 64 skipped; on Linux (WSL), on four cores with `CI` set as GitHub runs
+it, 2589 passed, 0 failed, 15 skipped. The probe of "What was found" after the mending: 0 of 448 cut. Each new test was seen to fail
+without its fix, but for the row of what goes on writing, which guards the new rule (the reviewer saw it fail without that rule).
+
+Not checked: GitHub's own run, which comes with the owner's push; a real sign-in that opens a browser; the running app, by hand. The
+mends after the review were not read by a reviewer.
