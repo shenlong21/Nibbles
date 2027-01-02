@@ -19,7 +19,7 @@ It is not small: it is in how programs are started (`README.md`, The small path)
 - [x] R1 What a program wrote before it ended is read whole, however busy Nibbles' own threads are (A1) — evidence: ProgramsTests.Output_not_read_yet_when_the_program_ended_is_waited_for
   Held by a test that fails without the mending: seen, and `What_fills_a_read_to_the_brim_is_given_though_the_output_is_held` too (its row of
   4096). The probe of "What was found", 100 pieces of 1 s: 0 of 448 cut, where it was 13 of 687
-- [ ] R2 A program that has ended is still given after about 2 seconds where something it left behind holds its output open, as now (A1) — evidence: ProgramsTests.A_program_that_ended_is_given_though_what_it_left_holds_its_output
+- [x] R2 A program that has ended is still given after about 2 seconds where something it left behind holds its output open, as now (A1) — evidence: ProgramsTests.A_program_that_ended_is_given_though_what_it_left_holds_its_output
   Such as a browser that Git's sign-in opened
 
 ## What was found
