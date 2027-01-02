@@ -4,6 +4,11 @@ using Xunit;
 
 namespace Nibbles.UnitTests;
 
+/// <summary>The home folder is the whole process', so the tests that name another run with none beside them.</summary>
+[CollectionDefinition(nameof(HomeOfItsOwn), DisableParallelization = true)]
+public sealed class HomeOfItsOwn;
+
+[Collection(nameof(HomeOfItsOwn))]
 public sealed class ScratchTests : IDisposable
 {
     private readonly string home = Directory.CreateTempSubdirectory("nibbles-scratch-").FullName;

@@ -55,6 +55,8 @@ a folder you already use, this version asks whether you trust it.
 - Discarding a change no longer puts its lines in the wrong place when the text is edited before Git has answered, or while the
   change's card is open. Nothing is put back then, and the status bar says so.
 - The completion list no longer closes by itself less than half a second after you stop typing.
+- On a very busy computer, what Git answered could be lost, and Source Control could then show too little or say that the
+  repository is elsewhere. It is now waited for until it is read.
 
 ### Known to be wrong
 

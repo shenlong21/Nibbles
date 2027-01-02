@@ -163,7 +163,7 @@ public sealed class SourceControlTests
         await Headless.Until(() => Offered(rig, "Discard change") is not null, "the card");
         await Headless.Pass(TimeSpan.FromMilliseconds(100));
         rig.Shot("git-change-card");
-        await rig.Click(Offered(rig, "Discard change")!);
+        await ClickOffered(rig, "Discard change");
 
         await Headless.Until(() => rig.Text == "one\ntwo\nthree\nfour\nfive\nsix\n", "the line to be put back");
         await Headless.Until(() => rig.Editor.ChangeMarks.Count == 1, "its mark to go");
@@ -194,7 +194,7 @@ public sealed class SourceControlTests
 
         // The diff opens on its first change, once Git has answered; its banner is there before that.
         await Headless.Until(() => Sides(rig) is [{ } shown] && shown.Text.StartsWith("one", StringComparison.Ordinal), "the lines");
-        await rig.Click(Offered(rig, "Discard change")!);
+        await ClickOffered(rig, "Discard change");
 
         await Headless.Until(() => File.ReadAllText(rig.PathOf("a.txt")) == "one\ntwo\n3\n", "that change alone to be put back");
     });
@@ -209,17 +209,17 @@ public sealed class SourceControlTests
         await Headless.Until(() => Offered(rig, "Side by side") is not null && Sides(rig) is [{ } shown]
             && shown.Text.Contains("half", StringComparison.Ordinal), "the diff");
 
-        await rig.Click(Offered(rig, "Side by side")!);
+        await ClickOffered(rig, "Side by side");
         await Headless.Until(() => Offered(rig, "Inline") is not null && Sides(rig).Count == 2, "the two columns");
         await Headless.Pass(TimeSpan.FromMilliseconds(200));
         Assert.Equal("one\ntwo\n\nthree\nfour", Sides(rig)[0].Text);
         Assert.Equal("one\n2\nand a half\nthree\n", Sides(rig)[1].Text);
         rig.Shot("git-side-by-side");
 
-        await rig.Click(Offered(rig, "Discard change")!);
+        await ClickOffered(rig, "Discard change");
         await Headless.Until(() => File.ReadAllText(rig.PathOf("a.txt")) == "one\ntwo\nthree\n", "the change to be put back");
 
-        await rig.Click(Offered(rig, "Inline")!);
+        await ClickOffered(rig, "Inline");
         await Headless.Until(() => Sides(rig).Count == 1, "the inline view again");
     });
 
@@ -277,6 +277,23 @@ public sealed class SourceControlTests
 
     private static Button? Offered(Rig rig, string words) => Avalonia.Controls.TopLevel.GetTopLevel(rig.Window)!.GetVisualDescendants()
         .OfType<Button>().FirstOrDefault(button => Equals(button.Content, words) && button.IsEffectivelyVisible);
+
+    /// <summary>Clicks a button that is offered, until it is heard: a diff read again makes its buttons anew, and where that comes
+    /// between the press and the release the click is lost. A person clicks again.</summary>
+    private static async Task ClickOffered(Rig rig, string words)
+    {
+        bool heard = false;
+        await Headless.Until(() =>
+        {
+            if (!heard && Offered(rig, words) is { Bounds.Height: > 0 } button)
+            {
+                button.Click += (_, _) => heard = true;
+                Rig.Press(rig.Window, rig.Of(button).Center);
+            }
+            return heard;
+        }, $"the click on \"{words}\" to be heard");
+        await Headless.Pass(TimeSpan.FromMilliseconds(50));
+    }
 
     private static async Task<Rig> Committed(string committed, string now)
     {
