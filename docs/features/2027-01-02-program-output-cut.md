@@ -151,4 +151,7 @@ guard. 2: after a limit or a cancel the reading gets 4 s more, and the run is th
 then (`A_cancel_is_heard_while_the_output_of_a_program_that_ended_is_still_read`, which fails without it). A `said` that never returns
 would still hold it; the one there is posts and returns. R2 is ticked.
 
+**Met on the way, in tests alone** (`tests/FLAKES.md`, 2027-01-02): the tests that name a home folder of their own ran beside a clone that
+took it, and a click was lost as a diff made its buttons anew. The second is a small fault of Nibbles too, not mended here.
+
 ## Audit
